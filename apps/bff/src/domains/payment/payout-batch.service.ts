@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, EntityManager, In, IsNull, Repository } from 'typeorm';
+import { DataSource, EntityManager, In, IsNull, Not, Repository } from 'typeorm';
 import Stripe from 'stripe';
 import { ConfigService } from '@nestjs/config';
 import { PayoutBatch } from './entities/payout-batch.entity';
@@ -131,8 +131,9 @@ export class PayoutBatchService {
     this.stripe = key ? createStripeClient(key) : null;
   }
 
-  async getUpcomingPreview(): Promise<PayoutUpcomingPreviewDto> {
-    const payoutDate = getUpcomingPayoutDate();
+  async getUpcomingPreview(selectedDate?: string): Promise<PayoutUpcomingPreviewDto> {
+    const payoutDate = selectedDate ?? getUpcomingPayoutDate();
+    this.assertBuildableDate(payoutDate);
     const existing = await this.batchRepo.findOne({
       where: {
         payoutDate,
@@ -240,15 +241,25 @@ export class PayoutBatchService {
     );
   }
 
-  async buildDraftBatch(payoutDate?: string): Promise<PayoutBatchReviewDto> {
-    const date = payoutDate ?? getUpcomingPayoutDate();
+  private assertBuildableDate(date: string): void {
     try {
       assertBuildablePayoutDate(date);
     } catch (err) {
       throw new BadRequestException((err as Error).message);
     }
+  }
+
+  /** Serialize creation/date changes so a date cannot gain competing review batches. */
+  private async lockBatchScheduling(manager: EntityManager): Promise<void> {
+    await manager.query("SELECT pg_advisory_xact_lock(hashtext('welpco:payout-batch-scheduling'))");
+  }
+
+  async buildDraftBatch(payoutDate?: string): Promise<PayoutBatchReviewDto> {
+    const date = payoutDate ?? getUpcomingPayoutDate();
+    this.assertBuildableDate(date);
 
     const batchId = await this.dataSource.transaction(async (manager) => {
+      await this.lockBatchScheduling(manager);
       await manager.update(
         WelperPayoutLedger,
         { status: WelperPayoutLedgerStatus.FAILED, stripeTransferId: IsNull() },
@@ -300,6 +311,83 @@ export class PayoutBatchService {
     });
 
     return this.getBatchReview(batchId);
+  }
+
+  async changePayoutDate(batchId: string, payoutDate: string): Promise<{
+    previousPayoutDate: string;
+    batch: PayoutBatchReviewDto;
+  }> {
+    this.assertBuildableDate(payoutDate);
+
+    const previousPayoutDate = await this.dataSource.transaction(async (manager) => {
+      await this.lockBatchScheduling(manager);
+      const batchRepo = manager.getRepository(PayoutBatch);
+      const ledgerRepo = manager.getRepository(WelperPayoutLedger);
+      const bookingRepo = manager.getRepository(BookingRequest);
+      const batch = await batchRepo.findOne({
+        where: { id: batchId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!batch) throw new NotFoundException('Payout batch not found');
+      if (
+        batch.status !== PayoutBatchStatus.REVIEW ||
+        batch.approvedAt || batch.approvedBy || batch.executedAt || batch.executionSummary
+      ) {
+        throw new BadRequestException('Only unexecuted review batches can change payout date');
+      }
+
+      const conflicting = await batchRepo.findOne({
+        where: {
+          id: Not(batchId),
+          payoutDate,
+          status: In([PayoutBatchStatus.REVIEW, PayoutBatchStatus.APPROVED, PayoutBatchStatus.EXECUTING]),
+        },
+      });
+      if (conflicting) {
+        throw new BadRequestException(
+          `Batch ${conflicting.id} already uses ${payoutDate} and is ${conflicting.status}. Resolve that batch before changing this date.`,
+        );
+      }
+
+      // Inspect every attached line, including excluded/previously transferred lines.
+      const lines = await ledgerRepo.find({
+        where: { payoutBatchId: batchId },
+        order: { id: 'ASC' },
+        lock: { mode: 'pessimistic_write' },
+      });
+      const bookings = lines.length ? await bookingRepo.find({
+        where: { id: In([...new Set(lines.map((line) => line.bookingId))]) },
+      }) : [];
+      const statuses = new Map(bookings.map((booking) => [booking.id, booking.status]));
+      const now = new Date();
+      const blocked = lines.flatMap((line) => {
+        let reason: string | null = null;
+        if (line.stripeTransferId) reason = 'already has a Stripe transfer';
+        else if (line.status !== WelperPayoutLedgerStatus.SCHEDULED || line.exclusionReason || line.welperNetCents <= 0) {
+          reason = 'is no longer eligible for payout';
+        } else if (formatDateInPayoutTz(line.paymentReleasedAt) > payoutDate) {
+          reason = `payment was released after ${payoutDate}`;
+        } else if (!isEligibleForPayout(line.paymentReleasedAt, now)) {
+          reason = 'has not completed the 24-hour hold';
+        } else if (
+          statuses.get(line.bookingId) !== BookingRequestStatus.PAYMENT_RELEASED &&
+          statuses.get(line.bookingId) !== BookingRequestStatus.COMPLETED
+        ) {
+          reason = 'is disputed, missing, or no longer payable';
+        }
+        return reason ? [`Booking ${line.bookingId}: ${reason}`] : [];
+      });
+      if (blocked.length) {
+        throw new BadRequestException(`Cannot change payout date. ${blocked.join('; ')}`);
+      }
+
+      const previous = batch.payoutDate;
+      batch.payoutDate = payoutDate;
+      await batchRepo.save(batch);
+      return previous;
+    });
+
+    return { previousPayoutDate, batch: await this.getBatchReview(batchId) };
   }
 
   async listBatchSummaries(limit = 20, payoutDate?: string): Promise<PayoutBatchSummaryDto[]> {
@@ -494,6 +582,12 @@ export class PayoutBatchService {
       if (!lockedBatch) {
         throw new BadRequestException('Batch is no longer in review status');
       }
+      // A concurrent date change may have happened after the initial review read.
+      if (!isPayoutDateReached(lockedBatch.payoutDate)) {
+        throw new BadRequestException(
+          `Transfers are only allowed on or after the payout date (${lockedBatch.payoutDate}, America/Toronto)`,
+        );
+      }
 
       const lines = await ledgerRepo.find({
         where: {
@@ -530,6 +624,7 @@ export class PayoutBatchService {
       lockedBatch.approvedBy = adminUserId;
       lockedBatch.approvedAt = new Date();
       await batchRepo.save(lockedBatch);
+      Object.assign(batch, lockedBatch);
 
       return lines;
     });

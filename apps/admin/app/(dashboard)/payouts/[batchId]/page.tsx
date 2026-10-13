@@ -18,6 +18,8 @@ import { AdminPageHeader } from "@/components/admin-page-header";
 import { formatAdminMoneyCents, formatAdminStatusLabel, shortId } from "@/lib/admin-format";
 import { getPayoutBatch } from "@/lib/services/admin-payouts-service";
 import { PayoutApproveAction } from "../payout-batch-actions";
+import { PayoutChangeDateAction } from "../payout-date-controls";
+import { payoutDateOptions } from "@/lib/payout-dates";
 import { PayoutLineDetailsButton, PayoutWelperDetailsButton } from "../payout-computation-details-modal";
 import { PayoutBatchExportClient } from "./payout-batch-export-client";
 
@@ -45,6 +47,7 @@ export default async function PayoutBatchPage({ params }: { params: Promise<{ ba
   }
 
   const blockedWelpers = batch.welpers.filter((w) => w.welperNetCents > 0 && !w.connectReady).length;
+  const dates = payoutDateOptions();
 
   return (
     <Flex direction="column" gap="4">
@@ -93,7 +96,10 @@ export default async function PayoutBatchPage({ params }: { params: Promise<{ ba
           </Flex>
           <Flex direction="column" gap="2" align="end">
             <PayoutApproveAction
+              key={`${batch.payoutDate}-${batch.status}`}
               batchId={batch.id}
+              payoutDate={batch.payoutDate}
+              initialToday={dates.today}
               status={batch.status}
               totalWelperNetCents={batch.totalWelperNetCents}
               welperCount={batch.welperCount}
@@ -120,6 +126,16 @@ export default async function PayoutBatchPage({ params }: { params: Promise<{ ba
           ))}
         </Flex>
       </Card>
+
+      {batch.status === "review" && !batch.approvedAt && !batch.executedAt && !batch.executionSummary ? (
+        <Card style={{ padding: "1.25rem" }}>
+          <PayoutChangeDateAction
+            batchId={batch.id}
+            payoutDate={batch.payoutDate}
+            upcomingMonday={dates.upcomingMonday}
+          />
+        </Card>
+      ) : null}
 
       {batch.welpers.map((welper) => (
         <Card key={welper.welperId} style={{ padding: "1.25rem" }}>

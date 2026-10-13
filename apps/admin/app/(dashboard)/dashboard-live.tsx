@@ -279,7 +279,7 @@ export function DashboardLive() {
 
   const payoutQuery = useQuery({
     queryKey: ["adminPayoutUpcoming", live],
-    queryFn: getPayoutUpcoming,
+    queryFn: () => getPayoutUpcoming(),
     refetchInterval,
     refetchIntervalInBackground: false,
     staleTime: live ? 0 : 60_000,

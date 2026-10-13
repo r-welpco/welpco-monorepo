@@ -96,8 +96,10 @@ export interface PayoutTaxFailure {
   updatedAt: string;
 }
 
-export async function getPayoutUpcoming(): Promise<PayoutUpcomingPreview> {
-  return apiClient.get<PayoutUpcomingPreview>("/api/admin/payouts/upcoming");
+export async function getPayoutUpcoming(payoutDate?: string): Promise<PayoutUpcomingPreview> {
+  return apiClient.get<PayoutUpcomingPreview>("/api/admin/payouts/upcoming", {
+    params: { payoutDate },
+  });
 }
 
 export async function listPayoutBatches(params?: {
@@ -146,6 +148,12 @@ export async function buildPayoutBatch(payoutDate?: string): Promise<PayoutBatch
 
 export async function approvePayoutBatch(id: string): Promise<PayoutBatchReview> {
   return apiClient.post<PayoutBatchReview>(`/api/admin/payouts/batches/${encodeURIComponent(id)}/approve`);
+}
+
+export async function changePayoutBatchDate(id: string, payoutDate: string): Promise<PayoutBatchReview> {
+  return apiClient.patch<PayoutBatchReview>(`/api/admin/payouts/batches/${encodeURIComponent(id)}/date`, {
+    payoutDate,
+  });
 }
 
 export async function refreshPendingPayoutFees(): Promise<{

@@ -201,6 +201,19 @@ describe('PayoutBatchService', () => {
   });
 
   describe('approveAndExecute', () => {
+    it('rechecks the date under lock if another admin moves the batch into the future', async () => {
+      jest.spyOn(payoutEligibility, 'isPayoutDateReached')
+        .mockReturnValueOnce(true).mockReturnValueOnce(false);
+      mockBatchRepo.findOne.mockResolvedValue({
+        id: 'batch-1', status: PayoutBatchStatus.REVIEW, payoutDate: '2026-10-12',
+      });
+      mockApproveTransaction([scheduledLine], '2026-10-19');
+      mockLedgerRepo.find.mockResolvedValue([scheduledLine]);
+
+      await expect(service.approveAndExecute('batch-1', 'admin-1')).rejects.toThrow(/2026-10-19/);
+      expect(transfersCreate).not.toHaveBeenCalled();
+    });
+
     it('rejects when the payout date has not been reached', async () => {
       jest.spyOn(payoutEligibility, 'isPayoutDateReached').mockReturnValue(false);
       mockBatchRepo.findOne.mockResolvedValue({
@@ -308,6 +321,29 @@ describe('PayoutBatchService', () => {
       expect(result.welpers[0]?.lines[0]?.status).toBe(WelperPayoutLedgerStatus.TRANSFERRED);
     });
 
+    it('executes a missed Monday on Tuesday and preserves the date read under lock', async () => {
+      jest.useFakeTimers().setSystemTime(new Date('2026-10-13T16:00:00Z'));
+      jest.spyOn(payoutEligibility, 'isPayoutDateReached').mockRestore();
+      try {
+        // Simulate another admin correcting the date between reads.
+        mockBatchRepo.findOne.mockResolvedValue({
+          id: 'batch-1', status: PayoutBatchStatus.REVIEW, payoutDate: '2026-10-05',
+        });
+        mockApproveTransaction([scheduledLine], '2026-10-12');
+        mockLedgerRepo.find.mockResolvedValue([scheduledLine]);
+        mockWelperProfileRepo.findOne.mockResolvedValue({ stripeConnectAccountId: 'acct_real_123' });
+
+        await service.approveAndExecute('batch-1', 'admin-1');
+
+        expect(transfersCreate).toHaveBeenCalledTimes(1);
+        expect(mockBatchRepo.save).toHaveBeenCalledWith(expect.objectContaining({
+          payoutDate: '2026-10-12', status: PayoutBatchStatus.COMPLETED,
+        }));
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
     it('does not transfer when a dispute wins the booking lock first', async () => {
       mockBatchRepo.findOne.mockResolvedValue({
         id: 'batch-1',
@@ -367,6 +403,157 @@ describe('PayoutBatchService', () => {
     });
   });
 
+  describe('changePayoutDate', () => {
+    let batch: PayoutBatch;
+    let lines: typeof scheduledLine[];
+    let txBatchRepo: { findOne: jest.Mock; save: jest.Mock };
+    let txBookingRepo: { find: jest.Mock };
+
+    beforeEach(() => {
+      jest.useFakeTimers().setSystemTime(new Date('2026-10-13T16:00:00Z'));
+      batch = {
+        id: 'batch-1', payoutDate: '2026-10-19', status: PayoutBatchStatus.REVIEW,
+        approvedAt: null, approvedBy: null, executedAt: null, executionSummary: null,
+        totalWelperNetCents: 10000, bookingCount: 1,
+      } as PayoutBatch;
+      lines = [{ ...scheduledLine, paymentReleasedAt: new Date('2026-10-11T03:59:00Z') }];
+      txBatchRepo = {
+        findOne: jest.fn(async ({ where }) => typeof where.id === 'string' ? batch : null),
+        save: jest.fn(async (value) => value),
+      };
+      txBookingRepo = { find: jest.fn().mockResolvedValue([
+        { id: 'b1', status: BookingRequestStatus.PAYMENT_RELEASED },
+      ]) };
+      mockDataSource.transaction.mockImplementation(async (fn) => fn({
+        query: jest.fn().mockResolvedValue([]),
+        getRepository: (entity: unknown) => {
+          if (entity === PayoutBatch) return txBatchRepo;
+          if (entity === WelperPayoutLedger) return { find: jest.fn(async () => lines) };
+          if (entity === BookingRequest) return txBookingRepo;
+        },
+      }));
+      jest.spyOn(service, 'getBatchReview').mockImplementation(async () => ({
+        ...batch, welpers: [],
+      } as Awaited<ReturnType<PayoutBatchService['getBatchReview']>>));
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+      expect(transfersCreate).not.toHaveBeenCalled();
+      expect(mockLedgerRepo.save).not.toHaveBeenCalled();
+      expect(mockLedgerRepo.update).not.toHaveBeenCalled();
+    });
+
+    it('moves October 19 to October 12, retaining the batch, bookings, and amounts', async () => {
+      const originalLines = structuredClone(lines);
+      const result = await service.changePayoutDate('batch-1', '2026-10-12');
+      expect(result.previousPayoutDate).toBe('2026-10-19');
+      expect(result.batch).toMatchObject({
+        id: 'batch-1', payoutDate: '2026-10-12', totalWelperNetCents: 10000, bookingCount: 1,
+      });
+      expect(lines).toEqual(originalLines);
+      expect(txBatchRepo.save).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(['2026-10-13', '2026-10-26', '2026-02-30', 'bad-date'])('rejects invalid date %s', async (date) => {
+      await expect(service.changePayoutDate('batch-1', date)).rejects.toBeInstanceOf(BadRequestException);
+      expect(txBatchRepo.save).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      PayoutBatchStatus.APPROVED, PayoutBatchStatus.EXECUTING, PayoutBatchStatus.COMPLETED,
+      PayoutBatchStatus.PARTIAL, PayoutBatchStatus.FAILED,
+    ])('rejects a %s batch', async (status) => {
+      batch.status = status;
+      await expect(service.changePayoutDate('batch-1', '2026-10-12')).rejects.toThrow(/unexecuted review/);
+      expect(txBatchRepo.save).not.toHaveBeenCalled();
+    });
+
+    it.each(['approvedAt', 'executedAt', 'approvedBy', 'executionSummary'] as const)(
+      'rejects review batches with execution evidence in %s', async (field) => {
+        Object.assign(batch, { [field]: field === 'executionSummary' ? { transfers: [] } : 'recorded' });
+        await expect(service.changePayoutDate('batch-1', '2026-10-12')).rejects.toThrow(/unexecuted review/);
+        expect(txBatchRepo.save).not.toHaveBeenCalled();
+      },
+    );
+
+    it('rejects a conflicting active batch at the destination date', async () => {
+      txBatchRepo.findOne.mockResolvedValueOnce(batch).mockResolvedValueOnce({ id: 'batch-2', status: 'review' });
+      await expect(service.changePayoutDate('batch-1', '2026-10-12')).rejects.toThrow(/batch-2 already uses/);
+      expect(txBatchRepo.save).not.toHaveBeenCalled();
+    });
+
+    it('identifies bookings released after the selected Monday without changing the date', async () => {
+      lines[0].paymentReleasedAt = new Date('2026-10-13T04:00:00Z');
+      await expect(service.changePayoutDate('batch-1', '2026-10-12')).rejects.toThrow(/Booking b1: payment was released after/);
+      expect(batch.payoutDate).toBe('2026-10-19');
+      expect(txBatchRepo.save).not.toHaveBeenCalled();
+    });
+
+    it('uses Toronto release dates and accepts exactly 24 elapsed hours', async () => {
+      // 01:00 UTC Tuesday is still Monday in Toronto.
+      jest.setSystemTime(new Date('2026-10-14T01:00:00Z'));
+      lines[0].paymentReleasedAt = new Date('2026-10-13T01:00:00Z');
+      await expect(service.changePayoutDate('batch-1', '2026-10-12')).resolves.toBeDefined();
+    });
+
+    it('rejects a payment one millisecond before the 24-hour hold expires', async () => {
+      lines[0].paymentReleasedAt = new Date('2026-10-12T16:00:00.001Z');
+      await expect(service.changePayoutDate('batch-1', '2026-10-12')).rejects.toThrow(/Booking b1: has not completed the 24-hour hold/);
+      expect(txBatchRepo.save).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      { stripeTransferId: 'tr_already_sent' },
+      { status: WelperPayoutLedgerStatus.TRANSFERRED },
+      { status: WelperPayoutLedgerStatus.EXCLUDED },
+      { exclusionReason: 'stripe_tax_pending' },
+      { exclusionReason: 'stripe_fee_pending' },
+      { welperNetCents: 0 },
+    ])('rejects an unsafe attached ledger line: %j', async (changes) => {
+      Object.assign(lines[0], changes);
+      await expect(service.changePayoutDate('batch-1', '2026-10-12')).rejects.toThrow(/Booking b1:/);
+      expect(txBatchRepo.save).not.toHaveBeenCalled();
+    });
+
+    it.each([BookingRequestStatus.DISPUTED, BookingRequestStatus.CANCELLED, undefined])(
+      'rejects disputed, cancelled, or missing bookings (%s)', async (status) => {
+        txBookingRepo.find.mockResolvedValue(status ? [{ id: 'b1', status }] : []);
+        await expect(service.changePayoutDate('batch-1', '2026-10-12')).rejects.toThrow(/Booking b1: is disputed, missing, or no longer payable/);
+        expect(txBatchRepo.save).not.toHaveBeenCalled();
+      },
+    );
+  });
+
+  describe('getUpcomingPreview', () => {
+    beforeEach(() => {
+      jest.useFakeTimers().setSystemTime(new Date('2026-10-13T16:00:00Z'));
+      mockBatchRepo.findOne.mockResolvedValue(null);
+      mockLedgerRepo.find.mockReset().mockResolvedValue([]);
+    });
+    afterEach(() => jest.useRealTimers());
+
+    it('defaults to next Monday, but supports previewing a missed Monday', async () => {
+      expect((await service.getUpcomingPreview()).payoutDate).toBe('2026-10-19');
+      expect((await service.getUpcomingPreview('2026-10-12')).payoutDate).toBe('2026-10-12');
+    });
+
+    it('returns the existing review batch for the selected date', async () => {
+      mockBatchRepo.findOne.mockResolvedValue({ id: 'missed-batch', status: PayoutBatchStatus.REVIEW });
+      jest.spyOn(service, 'getBatchReview').mockResolvedValue({
+        bookingCount: 1, welperCount: 1, totalWelperNetCents: 10000, welpers: [],
+      } as Awaited<ReturnType<PayoutBatchService['getBatchReview']>>);
+      expect(await service.getUpcomingPreview('2026-10-12')).toMatchObject({
+        payoutDate: '2026-10-12', existingBatchId: 'missed-batch', eligiblePendingCount: 1,
+      });
+      expect(mockLedgerRepo.find).not.toHaveBeenCalled();
+    });
+
+    it('rejects a non-Monday preview', async () => {
+      await expect(service.getUpcomingPreview('2026-10-13')).rejects.toBeInstanceOf(BadRequestException);
+    });
+  });
+
   describe('buildDraftBatch', () => {
     it('schedules eligible pending ledger lines', async () => {
       const monday = '2026-06-08';
@@ -421,6 +608,7 @@ describe('PayoutBatchService', () => {
 
       mockDataSource.transaction.mockImplementation(async (fn) =>
         fn({
+          query: jest.fn().mockResolvedValue([]),
           update: jest.fn().mockResolvedValue(undefined),
           getRepository: jest.fn((entity) => {
             if (entity === PayoutBatch) return txBatchRepo;

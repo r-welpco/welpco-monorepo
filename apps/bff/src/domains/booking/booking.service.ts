@@ -8,7 +8,7 @@ import {
   forwardRef,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, QueryRunner, Repository } from 'typeorm';
+import { DataSource, In, QueryRunner, Repository } from 'typeorm';
 import { BookingRequest, BookingRequestStatus } from './entities/booking-request.entity';
 import { BookingServiceReceipt } from './entities/booking-service-receipt.entity';
 import { CreateBookingRequestDto } from './dto/create-booking-request.dto';
@@ -579,6 +579,41 @@ export class BookingService {
     }
   }
 
+  /**
+   * Batch-populate `welperEarningsCents` for list responses. Detail fetches
+   * already call {@link attachPaymentAndReceipt}; list did not, so the welper
+   * dashboard "Total earnings" tile stayed at $0.00.
+   */
+  private async attachWelperEarningsForList(dtos: BookingResponseDto[]): Promise<void> {
+    if (dtos.length === 0) return;
+
+    for (const dto of dtos) {
+      dto.welperEarningsCents = null;
+    }
+
+    const earningEligible = dtos.filter(
+      (d) =>
+        d.status === BookingRequestStatus.COMPLETED ||
+        d.status === BookingRequestStatus.PAYMENT_RELEASED,
+    );
+    if (earningEligible.length === 0) return;
+
+    const receipts = await this.serviceReceiptRepo.find({
+      where: { bookingId: In(earningEligible.map((d) => d.id)) },
+      select: ['bookingId', 'subtotalCents'],
+    });
+    const subtotalByBookingId = new Map(
+      receipts.map((r) => [r.bookingId, r.subtotalCents] as const),
+    );
+
+    for (const dto of earningEligible) {
+      const subtotalCents = subtotalByBookingId.get(dto.id);
+      if (typeof subtotalCents === 'number') {
+        dto.welperEarningsCents = computeWelperGrossCentsFromCustomerSubtotal(subtotalCents);
+      }
+    }
+  }
+
   private async attachDisputeReportWindow(
     dto: BookingResponseDto,
     booking: BookingRequest,
@@ -855,6 +890,9 @@ export class BookingService {
     const userRole = role as 'customer' | 'welper';
     const dtos = data.map((b) => this.toResponse(b, userId, userRole));
     await this.attachCustomerDisplayInfoForList(dtos, userRole);
+    if (userRole === 'welper') {
+      await this.attachWelperEarningsForList(dtos);
+    }
     return {
       data: dtos,
       total,

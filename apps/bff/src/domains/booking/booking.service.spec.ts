@@ -56,6 +56,7 @@ describe('BookingService', () => {
 
   const mockServiceReceiptRepo = {
     findOne: jest.fn().mockResolvedValue(null),
+    find: jest.fn().mockResolvedValue([]),
     save: jest.fn(),
     delete: jest.fn(),
     create: jest.fn(),
@@ -104,6 +105,7 @@ describe('BookingService', () => {
       displayName: 'Test Customer',
       photoUrl: null,
     }),
+    findDisplayInfoByCustomerIds: jest.fn().mockResolvedValue(new Map()),
   };
 
   const mockWelperProfileService = {
@@ -857,6 +859,85 @@ describe('BookingService', () => {
         BadRequestException,
       );
       expect(txBookingRepo.save).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('findAll — welper earnings for dashboard', () => {
+    it('attaches welperEarningsCents from receipts for completed bookings', async () => {
+      const completed = {
+        id: 'b-done',
+        customerId: 'c1',
+        welperId: 'w1',
+        serviceOfferingId: 'so1',
+        status: BookingRequestStatus.COMPLETED,
+        answers: {},
+        scheduledDate: '2026-05-01',
+        scheduledStartTime: '10:00',
+        scheduledEndTime: '12:00',
+        durationMinutes: 120,
+        hourlyRate: 40,
+        totalPrice: 100,
+        address: null,
+        notes: null,
+        cancellationReason: null,
+        cancelledBy: null,
+        cancellationSource: null,
+        cancellationFeeCents: 0,
+        declineReason: null,
+        acceptedAt: new Date(),
+        declinedAt: null,
+        cancelledAt: null,
+        checkedInAt: new Date(),
+        checkedOutAt: new Date(),
+        completedAt: new Date(),
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+      const pending = {
+        ...completed,
+        id: 'b-pending',
+        status: BookingRequestStatus.PENDING,
+        completedAt: null,
+        checkedInAt: null,
+        checkedOutAt: null,
+      };
+
+      const qb = {
+        where: jest.fn().mockReturnThis(),
+        andWhere: jest.fn().mockReturnThis(),
+        orderBy: jest.fn().mockReturnThis(),
+        skip: jest.fn().mockReturnThis(),
+        take: jest.fn().mockReturnThis(),
+        getManyAndCount: jest.fn().mockResolvedValue([[completed, pending], 2]),
+      };
+      mockBookingRepo.createQueryBuilder.mockReturnValue(qb);
+      mockServiceReceiptRepo.find.mockResolvedValue([
+        { bookingId: 'b-done', subtotalCents: 12500 },
+      ]);
+
+      const result = await service.findAll('w1', 'Welper', { page: 1, limit: 20 });
+
+      const done = result.data.find((d) => d.id === 'b-done');
+      const open = result.data.find((d) => d.id === 'b-pending');
+      expect(done?.welperEarningsCents).toBe(10000);
+      expect(open?.welperEarningsCents).toBeNull();
+      expect(mockServiceReceiptRepo.find).toHaveBeenCalled();
+    });
+
+    it('does not load receipts for customer list views', async () => {
+      const qb = {
+        where: jest.fn().mockReturnThis(),
+        andWhere: jest.fn().mockReturnThis(),
+        orderBy: jest.fn().mockReturnThis(),
+        skip: jest.fn().mockReturnThis(),
+        take: jest.fn().mockReturnThis(),
+        getManyAndCount: jest.fn().mockResolvedValue([[], 0]),
+      };
+      mockBookingRepo.createQueryBuilder.mockReturnValue(qb);
+
+      await service.findAll('c1', 'Customer', { page: 1, limit: 20 });
+
+      expect(mockServiceReceiptRepo.find).not.toHaveBeenCalled();
     });
   });
 });

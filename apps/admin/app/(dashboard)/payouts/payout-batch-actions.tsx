@@ -2,7 +2,7 @@
 
 import { Button, Flex, Text } from "@welpco/ui";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AdminErrorCallout, AdminSuccessCallout } from "@/components/admin-callout";
 import {
   approvePayoutBatch,
@@ -12,6 +12,7 @@ import {
   retryPayoutTax,
 } from "@/lib/services/admin-payouts-service";
 import { formatAdminMoneyCents } from "@/lib/admin-format";
+import { formatPayoutDate, payoutToday } from "@/lib/payout-dates";
 
 export function PayoutBuildAction({
   payoutDate,
@@ -166,12 +167,16 @@ export function PayoutRecoveryRefreshAction({ stripeTransferId }: { stripeTransf
 
 export function PayoutApproveAction({
   batchId,
+  payoutDate,
+  initialToday,
   status,
   totalWelperNetCents,
   welperCount,
   blockedWelpers,
 }: {
   batchId: string;
+  payoutDate: string;
+  initialToday: string;
   status: string;
   totalWelperNetCents: number;
   welperCount: number;
@@ -182,10 +187,23 @@ export function PayoutApproveAction({
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [today, setToday] = useState(initialToday);
 
-  const canApprove = status === "review" && blockedWelpers === 0 && totalWelperNetCents > 0;
+  useEffect(() => {
+    const updateToday = () => setToday(payoutToday());
+    const timer = window.setInterval(updateToday, 60_000);
+    window.addEventListener("focus", updateToday);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", updateToday);
+    };
+  }, []);
+
+  const dateReached = payoutDate <= today;
+  const canApprove = status === "review" && dateReached && blockedWelpers === 0 && totalWelperNetCents > 0;
 
   async function onApprove() {
+    if (!canApprove) return;
     setError(null);
     setSuccess(null);
     setLoading(true);
@@ -224,6 +242,11 @@ export function PayoutApproveAction({
     <Flex direction="column" gap="2">
       {error ? <AdminErrorCallout message={error} /> : null}
       {success ? <AdminSuccessCallout message={success} /> : null}
+      {status === "review" && !dateReached ? (
+        <Text size="2" color="gray" role="status">
+          Available {formatPayoutDate(payoutDate)} (Toronto). To catch up on a missed Monday, change the payout date below.
+        </Text>
+      ) : null}
       {blockedWelpers > 0 ? (
         <AdminErrorCallout
           message={`${blockedWelpers} welper(s) are missing Stripe Connect — resolve before approving.`}
@@ -241,7 +264,7 @@ export function PayoutApproveAction({
             {welperCount === 1 ? "" : "s"} via Stripe Connect. This cannot be undone automatically.
           </Text>
           <Flex gap="2">
-            <Button type="button" disabled={loading} onClick={() => void onApprove()}>
+            <Button type="button" disabled={loading || !canApprove} onClick={() => void onApprove()}>
               Confirm transfer
             </Button>
             <Button type="button" variant="soft" disabled={loading} onClick={() => setConfirmOpen(false)}>

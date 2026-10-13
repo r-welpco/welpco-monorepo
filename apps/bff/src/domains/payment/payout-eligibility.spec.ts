@@ -8,6 +8,19 @@ import {
 } from './payout-eligibility';
 
 describe('payout-eligibility', () => {
+  it('permits building and executing missed Monday October 12 on Tuesday October 13', () => {
+    const tuesday = new Date('2026-10-13T16:00:00Z');
+    expect(getUpcomingPayoutDate(tuesday)).toBe('2026-10-19');
+    expect(() => assertBuildablePayoutDate('2026-10-12', tuesday)).not.toThrow();
+    expect(isPayoutDateReached('2026-10-12', tuesday)).toBe(true);
+    expect(isPayoutDateReached('2026-10-19', tuesday)).toBe(false);
+  });
+
+  it('uses Toronto midnight for approval across the daylight-saving change', () => {
+    expect(isPayoutDateReached('2026-11-02', new Date('2026-11-02T04:59:59Z'))).toBe(false);
+    expect(isPayoutDateReached('2026-11-02', new Date('2026-11-02T05:00:00Z'))).toBe(true);
+  });
+
   it('requires 24 complete elapsed hours after payment release', () => {
     const released = new Date('2026-06-06T15:00:00.000Z');
     expect(isEligibleForPayout(released, new Date('2026-06-07T14:59:59.999Z'))).toBe(false);

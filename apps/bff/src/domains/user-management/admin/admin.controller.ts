@@ -39,6 +39,7 @@ import { AccountType, AccountStatus, UserAccount } from '../entities/user-accoun
 import { BackgroundCheckStatus } from '../entities/verification-status.entity';
 import { AccountLockoutService } from '../auth/account-lockout.service';
 import { PayoutBatchService } from '../../payment/payout-batch.service';
+import { ChangePayoutDateDto } from '../../payment/dto/change-payout-date.dto';
 import { StripeOperationsService } from '../../payment/stripe-operations.service';
 import { ApplicationSettingsService, PAYMENT_CAPTURE_DELAY_KEY } from '../../payment/application-settings.service';
 import { CurrentUser, CurrentUserData } from '../../../common/auth/decorators/current-user.decorator';
@@ -763,9 +764,10 @@ export class AdminController {
   }
 
   @Get('payouts/upcoming')
-  @ApiOperation({ summary: 'Preview upcoming Monday welper payout batch' })
-  async getPayoutUpcoming() {
-    return this.payoutBatchService.getUpcomingPreview();
+  @ApiOperation({ summary: 'Preview selected Monday welper payout batch (defaults to upcoming Monday)' })
+  @ApiQuery({ name: 'payoutDate', required: false, description: 'YYYY-MM-DD (Toronto Monday)' })
+  async getPayoutUpcoming(@Query('payoutDate') payoutDate?: string) {
+    return this.payoutBatchService.getUpcomingPreview(payoutDate?.trim() || undefined);
   }
 
   @Get('payouts/recoveries')
@@ -835,6 +837,22 @@ export class AdminController {
       totalWelperNetCents: batch.totalWelperNetCents,
     });
     return batch;
+  }
+
+  @Patch('payouts/batches/:id/date')
+  @ApiOperation({ summary: 'Change the payout Monday of an unexecuted review batch' })
+  async changePayoutBatchDate(
+    @CurrentUser() actor: CurrentUserData,
+    @Param('id') id: string,
+    @Body() dto: ChangePayoutDateDto,
+  ) {
+    const result = await this.payoutBatchService.changePayoutDate(id, dto.payoutDate);
+    await this.adminAuditService.record(actor.userId, 'admin.payout_batch.change_date', {
+      batchId: id,
+      previousPayoutDate: result.previousPayoutDate,
+      payoutDate: result.batch.payoutDate,
+    });
+    return result.batch;
   }
 
   @Post('payouts/refresh-pending-fees')

@@ -28,6 +28,8 @@ import {
   PayoutTaxRetryAction,
 } from "./payout-batch-actions";
 import { PayoutWelpersTable } from "./payout-welpers-table";
+import { PayoutDateSelection } from "./payout-date-controls";
+import { payoutDateOptions } from "@/lib/payout-dates";
 
 export const dynamic = "force-dynamic";
 
@@ -44,7 +46,12 @@ function SummaryCard({ label, value }: { label: string; value: string }) {
   );
 }
 
-export default async function PayoutsPage() {
+export default async function PayoutsPage({ searchParams }: {
+  searchParams: Promise<{ payoutDate?: string | string[] }>;
+}) {
+  const query = await searchParams;
+  const selectedDate = typeof query.payoutDate === "string" ? query.payoutDate : undefined;
+  const dates = payoutDateOptions();
   let upcoming;
   let batches: Awaited<ReturnType<typeof listPayoutBatches>>["data"] = [];
   let recoveries: Awaited<ReturnType<typeof listPaymentRecoveries>>["data"] = [];
@@ -53,7 +60,7 @@ export default async function PayoutsPage() {
 
   try {
     const [upcomingResult, list, recoveryList, taxFailureList] = await Promise.all([
-      getPayoutUpcoming(),
+      getPayoutUpcoming(selectedDate),
       listPayoutBatches({ limit: 12 }),
       listPaymentRecoveries(),
       listPayoutTaxFailures({ limit: 25 }),
@@ -83,7 +90,7 @@ export default async function PayoutsPage() {
     <Flex direction="column" gap="4">
       <AdminPageHeader
         title="Payouts"
-        description="Review Monday welper payout batches. Build a batch from eligible ledger lines (48-hour hold), verify Connect readiness, then approve Stripe transfers."
+        description="Review Monday welper payout batches. Build a batch from eligible payments after the 24-hour hold, verify Connect readiness, then approve Stripe transfers. Missed batches can be processed after their payout date."
       />
 
       {err ? <AdminErrorCallout message={err} /> : null}
@@ -204,20 +211,27 @@ export default async function PayoutsPage() {
 
       <Card style={{ padding: "1.25rem" }}>
         <Flex direction="column" gap="3">
+          <PayoutDateSelection
+            key={upcoming.payoutDate}
+            payoutDate={err ? dates.upcomingMonday : upcoming.payoutDate}
+            upcomingMonday={dates.upcomingMonday}
+            recentMonday={dates.recentMonday}
+          />
           <Flex justify="between" align="center" wrap="wrap" gap="2">
             <div>
               <Text size="2" color="gray">
-                Upcoming payout Monday (Toronto)
+                Selected payout Monday (Toronto)
               </Text>
               <Text size="5" weight="medium" style={{ display: "block" }}>
                 {upcoming.payoutDate}
               </Text>
             </div>
-            <PayoutBuildAction
+            {!err ? <PayoutBuildAction
+              key={upcoming.payoutDate}
               payoutDate={upcoming.payoutDate}
               existingBatchId={upcoming.existingBatchId}
               existingBatchStatus={upcoming.existingBatchStatus}
-            />
+            /> : null}
           </Flex>
 
           <Flex gap="3" wrap="wrap">
@@ -238,12 +252,12 @@ export default async function PayoutsPage() {
         title={
           upcoming.existingBatchStatus === "review"
             ? "Welpers in current batch (review)"
-            : "Eligible welpers (upcoming Monday)"
+            : "Eligible welpers (selected Monday)"
         }
         emptyMessage={
           upcoming.existingBatchStatus === "review"
             ? "No welpers in this batch."
-            : "No eligible payout lines yet. Ensure bookings are payment_released and past the 48-hour hold."
+            : "No eligible payout lines for this date. Payments must be released, past the 24-hour hold, and not already assigned to another batch."
         }
       />
 
