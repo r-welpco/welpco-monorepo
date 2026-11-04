@@ -67,3 +67,5 @@ docker-compose.override.yml
 
 # Zellij
 .zellij/
+# Local design-system screenshot evidence
+apps/design-system/test-results/

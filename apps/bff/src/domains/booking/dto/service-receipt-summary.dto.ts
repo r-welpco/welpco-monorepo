@@ -22,6 +22,8 @@ export class ReceiptEvidenceFileDto {
 }
 
 export class ServiceReceiptDto {
+  @ApiProperty() originalSubtotalCents!: number;
+  @ApiProperty() discountCents!: number;
   @ApiProperty() id!: string;
   @ApiProperty() bookingId!: string;
   @ApiProperty() billingCheckInAt!: string;

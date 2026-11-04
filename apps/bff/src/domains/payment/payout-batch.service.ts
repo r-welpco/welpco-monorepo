@@ -38,6 +38,8 @@ export type PayoutBatchLineDto = {
   customerId: string;
   paymentReleasedAt: string;
   customerSubtotalCents: number;
+  originalSubtotalCents: number;
+  discountCents: number;
   customerTaxCents: number;
   customerTotalCents: number;
   welperGrossCents: number;
@@ -522,6 +524,8 @@ export class PayoutBatchService {
         customerId: line.customerId,
         paymentReleasedAt: line.paymentReleasedAt.toISOString(),
         customerSubtotalCents: line.customerSubtotalCents,
+        originalSubtotalCents: line.originalSubtotalCents ?? line.customerSubtotalCents,
+        discountCents: line.discountCents ?? 0,
         customerTaxCents: line.customerTaxCents,
         customerTotalCents: line.customerTotalCents,
         welperGrossCents: line.welperGrossCents,
@@ -862,7 +866,7 @@ export class PayoutBatchService {
   async exportBatchCsv(batchId: string): Promise<string> {
     const review = await this.getBatchReview(batchId);
     const header =
-      'welper_id,welper_email,booking_id,customer_total_cents,welper_net_cents,platform_gross_cents,stripe_fee_cents,platform_net_cents,stripe_transfer_id,payment_released_at';
+      'welper_id,welper_email,booking_id,customer_total_cents,welper_net_cents,platform_gross_cents,stripe_fee_cents,platform_net_cents,stripe_transfer_id,payment_released_at,original_subtotal_cents,discount_cents';
     const rows: string[] = [header];
     const csv = (value: string | number | null | undefined) => {
       const text = value == null ? '' : String(value);
@@ -882,6 +886,8 @@ export class PayoutBatchService {
             line.platformNetCents,
             line.stripeTransferId ?? '',
             line.paymentReleasedAt,
+            line.originalSubtotalCents,
+            line.discountCents,
           ].map(csv).join(','),
         );
       }

@@ -47,6 +47,7 @@ import {
 import { getSmsBody } from '@welpco/sms';
 import { buildBookingActionUrl, getFrontendBaseUrl } from '../notification/notification-locale.helper';
 import { Message } from '../communication/entities';
+import { PromoRedemption } from '../promotions/promo.entities';
 
 const OPEN_STATUSES: string[] = ['open', 'in_review', 'escalated'];
 const RESOLVABLE_STATUSES: string[] = ['open', 'in_review'];
@@ -863,6 +864,7 @@ export class DisputeService {
 
       booking.status = nextStatus;
       if (nextStatus === BookingRequestStatus.CANCELLED) {
+        if (booking.promo) await queryRunner.manager.getRepository(PromoRedemption).update({ bookingId: booking.id, state: 'reserved' }, { state: 'released' });
         booking.cancelledAt = now;
         booking.cancelledBy = adminUserId;
         const reasonFromNotes = dto.notes?.trim();
@@ -873,6 +875,9 @@ export class DisputeService {
 
       await queryRunner.commitTransaction();
       transactionCommitted = true;
+      if (nextStatus === BookingRequestStatus.COMPLETED) {
+        await this.paymentService.tryCompletePaymentReleasedForBooking(booking.id);
+      }
       const stripeRefund: StripeRefundOutcome = { status: 'not_applicable' };
       await this.adminAuditService.record(adminUserId, 'dispute.resolution', {
         disputeId,
@@ -945,6 +950,7 @@ export class DisputeService {
     const queryRunner = this.dataSource.createQueryRunner();
     await queryRunner.connect();
     await queryRunner.startTransaction();
+    let committed = false;
     try {
       const disputeRepo = queryRunner.manager.getRepository(Dispute);
       const bookingRepo = queryRunner.manager.getRepository(BookingRequest);
@@ -996,8 +1002,9 @@ export class DisputeService {
       }
 
       await queryRunner.commitTransaction();
-
+      committed = true;
       if (booking?.status === BookingRequestStatus.COMPLETED) {
+        await this.paymentService.tryCompletePaymentReleasedForBooking(dispute.bookingId);
         await this.welperPayoutLedgerService.restoreAfterDisputeResolved(dispute.bookingId);
       }
 
@@ -1029,7 +1036,7 @@ export class DisputeService {
 
       return await this.toDto(savedDispute);
     } catch (e) {
-      await queryRunner.rollbackTransaction();
+      if (!committed) await queryRunner.rollbackTransaction();
       throw e;
     } finally {
       await queryRunner.release();

@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { PromotionsService } from '../promotions/promotions.service';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import { ConfigService } from '@nestjs/config';
@@ -38,6 +39,8 @@ describe('PaymentService', () => {
   };
   const mockReceiptRepo = {
     findOne: jest.fn(),
+    createQueryBuilder: jest.fn(),
+    update: jest.fn(),
   };
 
   const mockUserRepo = {
@@ -52,6 +55,7 @@ describe('PaymentService', () => {
 
   const mockDataSource = {
     transaction: jest.fn(),
+    getRepository: jest.fn(() => mockReceiptRepo),
   };
 
   const mockConfig = {
@@ -138,10 +142,10 @@ describe('PaymentService', () => {
             };
           }
           if (entity === BookingServiceReceipt) {
-            return { createQueryBuilder: jest.fn(() => receiptQb) };
+            return { createQueryBuilder: jest.fn(() => receiptQb), findOne: mockReceiptRepo.findOne };
           }
           if (entity === BookingPayment) {
-            return { createQueryBuilder: jest.fn(() => paymentQb) };
+            return { ...mockBookingPaymentRepo, createQueryBuilder: jest.fn(() => paymentQb) };
           }
           return {};
         },
@@ -151,6 +155,7 @@ describe('PaymentService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         PaymentService,
+        { provide: PromotionsService, useValue: { transition: jest.fn() } },
         { provide: ConfigService, useValue: mockConfig },
         { provide: DataSource, useValue: mockDataSource },
         {
@@ -453,7 +458,153 @@ describe('PaymentService', () => {
     });
   });
 
+  describe('promo receipt capture', () => {
+    function retryFixture(totalCents = 900) {
+      const booking = { id: 'retry', customerId: 'c1', welperId: 'w1', status: BookingRequestStatus.COMPLETED };
+      const hold = { id: 'hold', bookingId: booking.id, stripePaymentIntentId: 'pi_hold', amountCents: 1000,
+        status: BookingPaymentRecordStatus.AUTHORIZED, paymentKind: BookingPaymentKind.HOLD };
+      let delta: Record<string, unknown> | null = null;
+      mockBookingRepo.findOne.mockResolvedValue(booking);
+      mockReceiptRepo.findOne.mockResolvedValue({ id: 'saved', totalCents });
+      mockBookingPaymentRepo.findOne.mockImplementation(async options => options?.where?.paymentKind === BookingPaymentKind.HOLD ? hold : delta);
+      mockBookingPaymentRepo.create.mockImplementation(row => ({ id: 'delta', ...row }));
+      mockBookingPaymentRepo.save.mockImplementation(async row => {
+        if (row.paymentKind === BookingPaymentKind.DELTA_RECEIPT) delta = row;
+        return row;
+      });
+      jest.spyOn(service, 'ensureStripeCustomer').mockResolvedValue({ stripeCustomerId: 'cus', stripeDefaultPaymentMethodId: 'pm' } as UserAccount);
+      jest.spyOn(service, 'tryCompletePaymentReleasedForBooking').mockResolvedValue(undefined);
+      const intents = {
+        retrieve: jest.fn().mockResolvedValue({ id: 'pi_hold', status: 'requires_capture' }),
+        capture: jest.fn().mockResolvedValue({ id: 'pi_hold', status: 'succeeded', amount_received: Math.min(totalCents, 1000) }),
+        create: jest.fn().mockResolvedValue({ id: 'pi_delta', status: 'requires_confirmation', amount: totalCents - 1000 }),
+        confirm: jest.fn().mockResolvedValue({ id: 'pi_delta', status: 'succeeded', amount_received: totalCents - 1000 }),
+        cancel: jest.fn(),
+      };
+      (service as unknown as { stripe: unknown }).stripe = { paymentIntents: intents };
+      return { params: { bookingId: 'retry', customerId: 'c1', welperId: 'w1', receiptId: 'saved', receiptTotalCents: totalCents }, intents, hold, booking };
+    }
+
+    it('does not recapture after Stripe succeeded but its capture response was lost', async () => {
+      const { params, intents, hold } = retryFixture();
+      intents.capture.mockImplementationOnce(async () => {
+        intents.retrieve.mockResolvedValue({ id: 'pi_hold', status: 'succeeded', amount_received: 900 });
+        throw new Error('connection lost after Stripe capture');
+      });
+      await expect(service.captureForServiceReceipt(params)).rejects.toThrow('connection lost');
+      await service.captureForServiceReceipt({ ...params, receiptTotalCents: 999999 });
+      expect(intents.capture).toHaveBeenCalledTimes(1);
+      expect(intents.create).not.toHaveBeenCalled();
+      expect(hold.status).toBe(BookingPaymentRecordStatus.CAPTURED);
+      expect(hold).toMatchObject({ capturedAmountCents: 900 });
+    });
+
+    it('reuses a paid delta after an ambiguous confirmation error without charging twice', async () => {
+      const { params, intents } = retryFixture(1500);
+      const deltaPaid = { id: 'pi_delta', status: 'succeeded', amount: 500, amount_received: 500 };
+      intents.confirm.mockImplementationOnce(async () => {
+        intents.retrieve.mockImplementation(async id => id === 'pi_hold'
+          ? { id, status: 'succeeded', amount_received: 1000 } : deltaPaid);
+        throw new Error('connection lost after delta confirmation');
+      });
+      await service.captureForServiceReceipt(params);
+      await service.captureForServiceReceipt(params);
+      expect(intents.create).toHaveBeenCalledTimes(1);
+      expect(intents.confirm).toHaveBeenCalledTimes(1);
+      expect(intents.capture).toHaveBeenCalledTimes(1);
+      expect(intents.cancel).not.toHaveBeenCalled();
+    });
+
+    it('does not retry customer authentication or processing by confirming again', async () => {
+      const { params, intents } = retryFixture(1500);
+      intents.confirm.mockResolvedValue({ id: 'pi_delta', status: 'requires_action', amount: 500, client_secret: 'secret' });
+      await service.captureForServiceReceipt(params);
+      intents.retrieve.mockImplementation(async id => id === 'pi_hold'
+        ? { id, status: 'succeeded', amount_received: 1000 }
+        : { id, status: 'requires_action', amount: 500, client_secret: 'secret' });
+      const result = await service.captureForServiceReceipt(params);
+      expect(result.deltaPayment?.requiresAction).toBe(true);
+      expect(intents.confirm).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves an unconfirmed customer-authentication fallback for the customer, not the scheduler', async () => {
+      const { params, intents } = retryFixture(1500);
+      intents.confirm.mockRejectedValue({ type: 'StripeCardError', code: 'authentication_required' });
+      intents.create.mockResolvedValueOnce({ id: 'pi_delta', status: 'requires_confirmation', amount: 500 })
+        .mockResolvedValueOnce({ id: 'pi_sca', status: 'requires_confirmation', amount: 500, client_secret: 'customer-secret' });
+      await service.captureForServiceReceipt(params);
+      intents.retrieve.mockImplementation(async id => id === 'pi_hold'
+        ? { id, status: 'succeeded', amount_received: 1000 }
+        : { id, status: 'requires_confirmation', amount: 500, client_secret: 'customer-secret' });
+      const result = await service.captureForServiceReceipt(params);
+      expect(result.deltaPayment).toMatchObject({ requiresAction: true, clientSecret: 'customer-secret' });
+      expect(intents.confirm).toHaveBeenCalledTimes(1);
+      expect(intents.create).toHaveBeenCalledTimes(2);
+      expect(intents.cancel).toHaveBeenCalledTimes(1);
+    });
+
+    it('refuses receipt retries during a dispute before calling Stripe', async () => {
+      const { params, intents, booking } = retryFixture();
+      booking.status = BookingRequestStatus.DISPUTED;
+      await expect(service.captureForServiceReceipt(params)).rejects.toThrow('booking state');
+      expect(intents.retrieve).not.toHaveBeenCalled();
+      expect(intents.capture).not.toHaveBeenCalled();
+    });
+
+    it('scheduled recovery retries the persisted receipt and continues after a failed booking', async () => {
+      const receipts = [{ id: 'r1', bookingId: 'b1', totalCents: 1234 }, { id: 'r2', bookingId: 'b2', totalCents: 5678 }];
+      const qb = { innerJoin: jest.fn().mockReturnThis(), where: jest.fn().mockReturnThis(),
+        andWhere: jest.fn().mockReturnThis(), orderBy: jest.fn().mockReturnThis(), take: jest.fn().mockReturnThis(),
+        getMany: jest.fn().mockResolvedValue(receipts) };
+      mockReceiptRepo.createQueryBuilder.mockReturnValue(qb);
+      mockBookingRepo.findOne.mockImplementation(async options => ({ id: options.where.id, customerId: 'c1', welperId: 'w1' }));
+      const capture = jest.spyOn(service, 'captureForServiceReceipt').mockRejectedValueOnce(new Error('temporary error'))
+        .mockResolvedValue({ primaryCapturedCents: 5678 });
+      await service.reconcileCompletedServiceReceipts();
+      expect(qb.where).toHaveBeenCalledWith('booking.status = :status', { status: BookingRequestStatus.COMPLETED });
+      expect(capture).toHaveBeenCalledTimes(2);
+      expect(capture).toHaveBeenLastCalledWith({ bookingId: 'b2', customerId: 'c1', welperId: 'w1', receiptId: 'r2', receiptTotalCents: 5678 });
+      expect(mockReceiptRepo.update).toHaveBeenCalledTimes(2);
+    });
+    it('splits a tiny balance into a valid 50-cent delta without changing the final total', async () => {
+      const hold = { id: 'hold', bookingId: 'promo', stripePaymentIntentId: 'pi_hold', amountCents: 125, status: BookingPaymentRecordStatus.AUTHORIZED, customerId: 'c1', welperId: 'w1', currency: 'cad' };
+      mockBookingPaymentRepo.findOne.mockImplementation(async options => options?.where?.paymentKind === BookingPaymentKind.HOLD ? hold : null);
+      mockBookingPaymentRepo.save.mockImplementation(async row => row);
+      mockBookingPaymentRepo.create.mockImplementation(row => ({ ...row, id: 'delta' }));
+      mockBookingRepo.findOne.mockResolvedValue({ id: 'promo', customerId: 'c1', welperId: 'w1', status: BookingRequestStatus.COMPLETED, promo: { percentage: 10 } });
+      mockReceiptRepo.findOne.mockResolvedValue({ id: 'receipt', totalCents: 126 });
+      jest.spyOn(service as never, 'ensureStripeCustomer' as never).mockResolvedValue({ stripeCustomerId: 'cus_test', stripeDefaultPaymentMethodId: 'pm_test' } as never);
+      jest.spyOn(service, 'tryCompletePaymentReleasedForBooking').mockResolvedValue(undefined);
+      const capture = jest.fn().mockResolvedValue({ status: 'succeeded', amount_received: 76 });
+      const create = jest.fn().mockResolvedValue({ id: 'pi_delta', amount: 50, status: 'requires_confirmation' });
+      (service as unknown as { stripe: unknown }).stripe = { paymentIntents: {
+        capture, create,
+        retrieve: jest.fn().mockResolvedValue({ status: 'requires_capture' }),
+        confirm: jest.fn().mockResolvedValue({ status: 'succeeded' }),
+      } };
+      await service.captureForServiceReceipt({ bookingId: 'promo', customerId: 'c1', welperId: 'w1', receiptId: 'receipt', receiptTotalCents: 126 });
+      expect(capture).toHaveBeenCalledWith('pi_hold', { amount_to_capture: 76 }, expect.objectContaining({ idempotencyKey: 'receipt-receipt-capture-pi_hold' }));
+      expect(create).toHaveBeenCalledWith(expect.objectContaining({ amount: 50 }), expect.anything());
+      expect(hold).toMatchObject({ capturedAmountCents: 76 });
+    });
+  });
+
   describe('syncPaymentIntentFromWebhook', () => {
+    it('redeems the promo only when the receipt is fully paid, including repeated callbacks', async () => {
+      const promo = { id: 'promo', code: 'SAVE10', percentage: 10, revision: 'revision', usageType: 'once_per_customer' as const };
+      const booking = { id: 'promo-paid', status: BookingRequestStatus.COMPLETED, customerId: 'c1', welperId: 'w1', promo } as BookingRequest;
+      mockBookingRepo.findOne.mockResolvedValue(booking);
+      mockBookingPaymentRepo.find.mockResolvedValue([{ status: BookingPaymentRecordStatus.REQUIRES_ACTION, amountCents: 1000, paymentKind: BookingPaymentKind.DELTA_RECEIPT }]);
+      const promotions = (service as unknown as { promotionsService: PromotionsService }).promotionsService;
+      await service.tryCompletePaymentReleasedForBooking(booking.id);
+      expect(promotions.transition).not.toHaveBeenCalled();
+      mockBookingPaymentRepo.find.mockResolvedValue([{ status: BookingPaymentRecordStatus.CAPTURED, capturedAt: new Date(), capturedAmountCents: 1000, stripeFeeCents: 30, stripeBalanceTransactionId: 'txn_paid', paymentKind: BookingPaymentKind.HOLD }]);
+      await service.tryCompletePaymentReleasedForBooking(booking.id);
+      await service.tryCompletePaymentReleasedForBooking(booking.id);
+      expect(booking.status).toBe(BookingRequestStatus.PAYMENT_RELEASED);
+      expect(promotions.transition).toHaveBeenCalledWith(expect.anything(), booking.id, 'redeemed');
+      expect(mockWelperPayoutLedger.upsertLedgerForReleasedBooking).toHaveBeenCalled();
+    });
     it('moves booking from completed to payment_released when PI succeeds', async () => {
       const bookingId = 'b1';
       const row: Partial<BookingPayment> = {

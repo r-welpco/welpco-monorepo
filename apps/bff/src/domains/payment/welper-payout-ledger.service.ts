@@ -6,7 +6,6 @@ import { ConfigService } from '@nestjs/config';
 import { BookingRequest, BookingRequestStatus } from '../booking/entities/booking-request.entity';
 import { BookingServiceReceipt } from '../booking/entities/booking-service-receipt.entity';
 import {
-  computePlatformGrossCents,
   computeWelperGrossCentsFromCustomerSubtotal,
   computeWelperRefundShareCents,
 } from '../booking/booking-pricing';
@@ -17,6 +16,7 @@ import { WelperPayoutLedgerStatus } from './entities/payout-ledger-status.enum';
 import { createStripeClient } from './stripe-client';
 import { isStripeFeeSynced, syncStripeFeeForPaymentIntent } from './stripe-fee.util';
 import { applyTotalsToBatch, computeTotalsFromLines } from './payout-batch-totals.util';
+import { promoWelperRefundCents } from '../promotions/promo-pricing';
 
 export const STRIPE_FEE_PENDING_REASON = 'stripe_fee_pending';
 export const STRIPE_TAX_PENDING_REASON = 'stripe_tax_pending';
@@ -139,9 +139,15 @@ export class WelperPayoutLedgerService {
     }
 
     const { totalFeeCents, allSynced } = fees;
-    const welperGrossCents = computeWelperGrossCentsFromCustomerSubtotal(receipt.subtotalCents);
-    const platformGrossCents = computePlatformGrossCents(receipt.subtotalCents);
-    const welperRefundCents = existing?.welperRefundCents ?? 0;
+    const originalSubtotalCents = receipt.originalSubtotalCents ?? receipt.subtotalCents;
+    const welperGrossCents = computeWelperGrossCentsFromCustomerSubtotal(originalSubtotalCents);
+    const platformGrossCents = receipt.subtotalCents - welperGrossCents;
+    let welperRefundCents = existing?.welperRefundCents ?? 0;
+    if (receipt.discountCents > 0) {
+      const payments = await (manager ? manager.getRepository(BookingPayment) : this.bookingPaymentRepo).find({ where: { bookingId: booking.id } });
+      const refundedCents = payments.reduce((sum, payment) => sum + (payment.refundedAmountCents ?? 0), 0);
+      welperRefundCents = Math.max(welperRefundCents, promoWelperRefundCents(welperGrossCents, refundedCents, receipt.totalCents));
+    }
     const welperNetCents = Math.max(0, welperGrossCents - welperRefundCents);
 
     const feePending = !allSynced;
@@ -158,6 +164,8 @@ export class WelperPayoutLedgerService {
       customerId: booking.customerId,
       paymentReleasedAt: booking.paymentReleasedAt,
       customerSubtotalCents: receipt.subtotalCents,
+      originalSubtotalCents,
+      discountCents: receipt.discountCents ?? 0,
       customerTaxCents: receipt.taxCents,
       customerTotalCents: receipt.totalCents,
       welperGrossCents,
@@ -250,6 +258,33 @@ export class WelperPayoutLedgerService {
     if (!row) return;
     if (row.status === WelperPayoutLedgerStatus.TRANSFERRED) {
       this.logger.warn(`Refund after transfer for booking ${bookingId}; manual ops required`);
+      return;
+    }
+
+    if (row.discountCents > 0) {
+      const batchId = await this.ledgerRepo.manager.transaction(async manager => {
+        // Match payout/dispute lock ordering: booking first, then its ledger.
+        await manager.getRepository(BookingRequest).findOne({ where: { id: bookingId }, lock: { mode: 'pessimistic_write' } });
+        const repo = manager.getRepository(WelperPayoutLedger);
+        const locked = await repo.findOne({ where: { bookingId }, lock: { mode: 'pessimistic_write' } });
+        if (!locked || locked.status === WelperPayoutLedgerStatus.TRANSFERRED) return null;
+        const payments = await manager.getRepository(BookingPayment).find({ where: { bookingId } });
+        const refunded = payments.reduce((sum, payment) => sum + (payment.refundedAmountCents ?? 0), 0);
+        locked.welperRefundCents = Math.max(locked.welperRefundCents ?? 0, promoWelperRefundCents(locked.welperGrossCents, refunded, locked.customerTotalCents));
+        locked.welperNetCents = Math.max(0, locked.welperGrossCents - locked.welperRefundCents);
+        const previousBatch = locked.payoutBatchId;
+        if (locked.welperNetCents <= 0) {
+          locked.status = WelperPayoutLedgerStatus.EXCLUDED;
+          locked.exclusionReason = 'fully_refunded';
+          locked.payoutBatchId = null;
+        } else if (locked.status === WelperPayoutLedgerStatus.SCHEDULED) {
+          locked.status = WelperPayoutLedgerStatus.PENDING;
+          locked.payoutBatchId = null;
+        }
+        await repo.save(locked);
+        return previousBatch;
+      });
+      if (batchId) await this.recalculateBatchTotals(batchId);
       return;
     }
 

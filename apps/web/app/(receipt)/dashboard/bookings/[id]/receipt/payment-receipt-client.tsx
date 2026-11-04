@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   ArrowLeft,
   CalendarDays,
@@ -50,6 +50,7 @@ export default function PaymentReceiptClient({
   shouldPrint,
 }: PaymentReceiptClientProps) {
   const locale = useLocale();
+  const promoLabels = useTranslations("dashboard.promo");
   const intlLocale = locale === "fr" ? "fr-CA" : "en-CA";
   const labels = usePaymentReceiptLabels();
   const categoryDisplayName = useCategoryDisplayName();
@@ -270,6 +271,10 @@ export default function PaymentReceiptClient({
         <section className={`${styles.section} ${styles.summarySection}`}>
           <h2>{labels.paymentSummary}</h2>
           <dl className={styles.summary}>
+            {!!receipt.discountCents && <>
+              <div><dt>{promoLabels("originalSubtotal")}</dt><dd>{currencyFormatter.format((receipt.originalSubtotalCents ?? receipt.subtotalCents) / 100)}</dd></div>
+              <div><dt>{promoLabels("discount")}{booking.promo ? ` (${booking.promo.code}, ${booking.promo.percentage}%)` : ""}</dt><dd>−{currencyFormatter.format(receipt.discountCents / 100)}</dd></div>
+            </>}
             <div>
               <dt>{labels.subtotal}</dt>
               <dd>{currencyFormatter.format(receipt.subtotalCents / 100)}</dd>

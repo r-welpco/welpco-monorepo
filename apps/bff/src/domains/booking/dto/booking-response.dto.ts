@@ -1,7 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import type { PromoSnapshot } from '../../promotions/promo-pricing';
 import { ServiceReceiptDto } from './service-receipt-summary.dto';
 
 export class BookingResponseDto {
+  @ApiPropertyOptional() promo?: PromoSnapshot | null;
   @ApiProperty() id!: string;
   @ApiProperty() customerId!: string;
   @ApiProperty() welperId!: string;

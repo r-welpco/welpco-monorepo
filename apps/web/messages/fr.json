@@ -1417,6 +1417,17 @@
     }
   },
   "dashboard": {
+    "promo": {
+      "applied": "{code} appliqué — rabais de {percentage} % sur le service.",
+      "previewLoading": "Calcul du paiement final, du rabais et des taxes…", "previewFailed": "Impossible de calculer le paiement final. Vérifiez les heures de facturation et réessayez.", "retry": "Réessayer",
+      "title": "Vous avez un code promo?", "placeholder": "BIENVENUE10", "inputLabel": "Code promo", "apply": "Appliquer", "applying": "Application…", "remove": "Retirer le code promo",
+      "active": "{code} actif — {percentage} % de rabais sur votre paiement final de service.",
+      "holdNote": "La retenue sur votre carte reste la même. Le rabais s'applique au paiement final du service selon les heures réellement facturées, avant les taxes.",
+      "pickService": "Choisissez un service pour appliquer votre code promo.", "discount": "Rabais promotionnel", "originalSubtotal": "Sous-total initial", "discountedSubtotal": "Sous-total réduit (avant taxes)",
+      "errors": {
+        "PROMO_INVALID": "Impossible de valider ce code promo. Vérifiez-le et réessayez.", "PROMO_INACTIVE": "Ce code promo est inactif.", "PROMO_EXPIRED": "Ce code promo a expiré.", "PROMO_ALREADY_USED": "Vous avez déjà utilisé ce code promo.", "PROMO_RESERVED": "Ce code promo est réservé pour une autre réservation. Annulez celle-ci pour l'utiliser ici.", "PROMO_CHANGED": "Ce code promo a changé. Appliquez-le à nouveau avant d'envoyer votre demande de réservation.", "PROMO_MINIMUM_AMOUNT": "Ce rabais laisserait moins de 0,50 $ CA pour ce service. Choisissez un autre code ou retirez-le pour continuer.", "PROMO_INVALID_SERVICE": "Choisissez un service disponible pour appliquer ce code promo."
+      }
+    },
     "share": {
       "title": "Partagez votre profil",
       "subtitle": "Votre lien, votre code QR et des cartes à télécharger — tout ce qu'il faut pour amener des clients vers votre profil.",

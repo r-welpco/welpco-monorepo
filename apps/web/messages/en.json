@@ -1418,6 +1418,17 @@
     }
   },
   "dashboard": {
+    "promo": {
+      "applied": "{code} applied — {percentage}% service discount.",
+      "previewLoading": "Calculating the final payment, discount and tax…", "previewFailed": "We couldn't calculate the final payment. Check the billing times and retry.", "retry": "Retry",
+      "title": "Have a promo code?", "placeholder": "WELCOME10", "inputLabel": "Promo code", "apply": "Apply", "applying": "Applying…", "remove": "Remove promo code",
+      "active": "{code} active — {percentage}% off your final service payment.",
+      "holdNote": "Your card hold stays the same. Your discount applies to the final service payment based on actual billed hours, before tax.",
+      "pickService": "Select a service to apply your promo code.", "discount": "Promo discount", "originalSubtotal": "Original subtotal", "discountedSubtotal": "Discounted subtotal (before tax)",
+      "errors": {
+        "PROMO_INVALID": "We couldn't validate this promo code. Check it and try again.", "PROMO_INACTIVE": "This promo code is inactive.", "PROMO_EXPIRED": "This promo code has expired.", "PROMO_ALREADY_USED": "You have already used this promo code.", "PROMO_RESERVED": "This promo code is reserved on another booking. Cancel that booking to use it here.", "PROMO_CHANGED": "This promo code changed. Apply it again before requesting your booking.", "PROMO_MINIMUM_AMOUNT": "This discount would leave less than CAD 0.50 for this service. Choose another code or remove it to continue.", "PROMO_INVALID_SERVICE": "Select an available service to apply this promo code."
+      }
+    },
     "share": {
       "title": "Share your profile",
       "subtitle": "Your link, QR code, and downloadable cards — everything you need to bring customers to your profile.",

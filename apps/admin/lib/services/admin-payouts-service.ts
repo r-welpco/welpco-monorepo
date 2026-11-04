@@ -10,6 +10,8 @@ export interface PayoutBatchLine {
   customerId: string;
   paymentReleasedAt: string;
   customerSubtotalCents: number;
+  originalSubtotalCents?: number;
+  discountCents?: number;
   customerTaxCents: number;
   customerTotalCents: number;
   welperGrossCents: number;

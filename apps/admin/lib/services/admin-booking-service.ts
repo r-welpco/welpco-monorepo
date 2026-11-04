@@ -1,6 +1,8 @@
 import { apiClient } from "@/lib/api/client";
 
 export interface ServiceReceiptSummary {
+  originalSubtotalCents?: number;
+  discountCents?: number;
   id: string;
   bookingId: string;
   billingCheckInAt: string;
@@ -21,6 +23,7 @@ export interface ServiceReceiptSummary {
 }
 
 export interface AdminBookingDetail {
+  promo?: { code: string; percentage: number } | null;
   id: string;
   customerId: string;
   welperId: string;

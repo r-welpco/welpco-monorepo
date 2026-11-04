@@ -280,6 +280,10 @@ export default async function AdminBookingDetailPage({ params }: { params: Promi
             <DetailRow label="Subtotal">
               {formatAdminMoneyCents(receipt.subtotalCents, receipt.currency)}
             </DetailRow>
+            {!!receipt.discountCents && <>
+              <DetailRow label="Original subtotal">{formatAdminMoneyCents(receipt.originalSubtotalCents ?? receipt.subtotalCents, receipt.currency)}</DetailRow>
+              <DetailRow label="Promo discount funded by Welpco">−{formatAdminMoneyCents(receipt.discountCents, receipt.currency)}{booking.promo ? ` (${booking.promo.code}, ${booking.promo.percentage}%)` : ""}</DetailRow>
+            </>}
             <DetailRow label="Tax">
               {formatAdminMoneyCents(receipt.taxCents, receipt.currency)} ({receipt.taxRateBps} bps)
             </DetailRow>

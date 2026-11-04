@@ -15,10 +15,13 @@ import { Dispute } from '../dispute/entities/dispute.entity';
 import { WelperPayoutLedger } from './entities/welper-payout-ledger.entity';
 import { WelperPayoutLedgerStatus } from './entities/payout-ledger-status.enum';
 import { computeWelperRefundShareCents } from '../booking/booking-pricing';
+import { promoWelperRefundCents } from '../promotions/promo-pricing';
+import { PromoRedemption } from '../promotions/promo.entities';
 import { WelperPayoutLedgerService } from './welper-payout-ledger.service';
 import { NotificationService } from '../notification/notification.service';
 import { NotificationCategory } from '../notification/entities';
 import { getDisputeResolutionSummary } from '@welpco/email';
+import { settleCapturedServicePayment } from './payment-settlement';
 
 export type RefundAllocation = {
   paymentIntentId: string;
@@ -435,11 +438,22 @@ export class StripeOperationsService {
 
     const ledger = await this.ledgerRepo.findOne({ where: { bookingId } });
     if (ledger?.status === WelperPayoutLedgerStatus.TRANSFERRED && ledger.stripeTransferId) {
-      const required = computeWelperRefundShareCents(
+      let required = computeWelperRefundShareCents(
         resolution.refundTargetCents,
         ledger.customerSubtotalCents,
         ledger.customerTotalCents,
       );
+      if (ledger.discountCents > 0) {
+        const payments = await this.bookingPaymentRepo.find({ where: { bookingId } });
+        const refundedCents = payments.reduce((sum, payment) => sum + (payment.refundedAmountCents ?? 0), 0);
+        const recoveries = await this.recoveryTaskRepo.find({ where: { bookingId } });
+        const previousRequired = recoveries.filter(task => task.resolutionId !== resolution.id)
+          .reduce((sum, task) => sum + task.requiredReversalCents, 0);
+        required = Math.min(ledger.welperNetCents, Math.max(0,
+          promoWelperRefundCents(ledger.welperGrossCents, refundedCents, ledger.customerTotalCents)
+          - ledger.welperRefundCents - previousRequired,
+        ));
+      }
       let task = await this.recoveryTaskRepo.findOne({ where: { resolutionId: resolution.id } });
       if (!task) {
         task = this.recoveryTaskRepo.create({
@@ -657,12 +671,22 @@ export class StripeOperationsService {
     resolution.workflowStatus = 'completed';
     resolution.refundStatus = 'succeeded';
     resolution.refundException = null;
-    await Promise.all([
-      this.bookingRepo.save(booking),
-      this.disputeRepo.save(dispute),
-      this.resolutionRepo.save(resolution),
-    ]);
+    if (booking.promo && outcome === 'cancelled') {
+      await this.bookingRepo.manager.transaction(async manager => {
+        await manager.save(BookingRequest, booking);
+        await manager.save(Dispute, dispute);
+        await manager.save(Resolution, resolution);
+        await manager.getRepository(PromoRedemption).update({ bookingId: booking.id, state: 'reserved' }, { state: 'released' });
+      });
+    } else {
+      await Promise.all([
+        this.bookingRepo.save(booking), this.disputeRepo.save(dispute), this.resolutionRepo.save(resolution),
+      ]);
+    }
     if (outcome === 'completed') {
+      await this.bookingRepo.manager.transaction(manager => settleCapturedServicePayment(
+        manager, booking.id, (...args) => this.ledgerService.upsertLedgerForReleasedBooking(...args),
+      ));
       await this.ledgerService.restoreAfterDisputeResolved(booking.id);
     }
     for (const userId of [booking.customerId, booking.welperId]) {

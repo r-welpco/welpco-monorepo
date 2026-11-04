@@ -34,9 +34,11 @@ import { WelperPayoutLedger } from '../../payment/entities/welper-payout-ledger.
 import { BookingRefund } from '../../payment/entities/booking-refund.entity';
 import { VercelModule } from '../../../clients/vercel/vercel.module';
 import { ResendModule } from '../../../clients/resend/resend.module';
+import { PromotionsModule } from '../../promotions/promotions.module';
 
 @Module({
   imports: [
+    PromotionsModule,
     TypeOrmModule.forFeature([
       UserAccount,
       VerificationStatus,

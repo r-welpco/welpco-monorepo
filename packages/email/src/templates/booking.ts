@@ -12,6 +12,9 @@ export interface BookingEmailVariables {
   endTime?: string;
   address?: string;
   totalPrice?: string;
+  promoCode?: string;
+  promoPercentage?: string;
+  promoDiscountAmount?: string;
   bookingUrl?: string;
   searchUrl?: string;
   reviewUrl?: string;
@@ -581,6 +584,7 @@ ${reason}
       content = `
 <h1 style="${h1Style}">${fr ? "Laissez un avis sur votre Welper" : "Leave a review for your Welper"}</h1>
 <p style="${pStyle}">${greeting(v.firstName, locale)}</p>
+${v.promoCode ? `<p style="${pStyle}">${fr ? `Votre code ${escapeHtml(v.promoCode)} a appliqué un rabais de ${escapeHtml(v.promoPercentage ?? '')} % (${escapeHtml(v.promoDiscountAmount ?? '')} CAD) à votre service, avant les taxes.` : `Your code ${escapeHtml(v.promoCode)} applied ${escapeHtml(v.promoPercentage ?? '')}% off (${escapeHtml(v.promoDiscountAmount ?? '')} CAD) your service before tax.`}</p>` : ''}
 <p style="${pStyle}">${fr
         ? `Nous espérons que votre expérience avec ${welperName} a été satisfaisante et que le service a répondu ou dépassé vos attentes.`
         : `We hope your experience with ${welperName} was satisfactory and that the service met or exceeded your expectations.`}</p>

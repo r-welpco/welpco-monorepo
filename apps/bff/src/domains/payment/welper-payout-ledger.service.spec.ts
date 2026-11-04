@@ -32,6 +32,7 @@ describe('WelperPayoutLedgerService', () => {
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    mockBookingPaymentRepo.find.mockResolvedValue([]);
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         WelperPayoutLedgerService,
@@ -62,6 +63,33 @@ describe('WelperPayoutLedgerService', () => {
   });
 
   describe('createLedgerForPaymentReleased', () => {
+    it.each([[2825, 5000], [5650, 10000]])('accounts for a %i-cent promo refund recorded before ledger creation', async (refunded, share) => {
+      mockLedgerRepo.findOne.mockResolvedValue(null);
+      mockBookingPaymentRepo.find.mockResolvedValue([{ refundedAmountCents: refunded }]);
+      const booking = { id: 'early-refund', paymentReleasedAt: new Date() } as BookingRequest;
+      const receipt = { originalSubtotalCents: 12500, discountCents: 7500, subtotalCents: 5000,
+        totalCents: 5650, taxCents: 650, stripeTaxTransactionStatus: 'succeeded' } as BookingServiceReceipt;
+      const ledger = await service.upsertLedgerForReleasedBooking(booking, receipt, { totalFeeCents: 100, allSynced: true });
+      expect(ledger.welperRefundCents).toBe(share);
+      expect(ledger.welperNetCents).toBe(10000 - share);
+      if (refunded === 5650) expect(ledger.status).toBe(WelperPayoutLedgerStatus.EXCLUDED);
+    });
+
+    it('never restores a previously accounted promo refund when a ledger refresh reads less', async () => {
+      mockLedgerRepo.findOne.mockResolvedValue({ status: WelperPayoutLedgerStatus.PENDING, welperRefundCents: 5000 });
+      mockBookingPaymentRepo.find.mockResolvedValue([{ refundedAmountCents: 100 }]);
+      const ledger = await service.upsertLedgerForReleasedBooking({ id: 'b', paymentReleasedAt: new Date() } as BookingRequest,
+        { originalSubtotalCents: 12500, discountCents: 7500, subtotalCents: 5000, totalCents: 5650, stripeTaxTransactionStatus: 'succeeded' } as BookingServiceReceipt,
+        { totalFeeCents: 100, allSynced: true });
+      expect(ledger.welperRefundCents).toBe(5000);
+    });
+    it('preserves Welper earnings and records negative platform earnings for a funded discount', async () => {
+      mockLedgerRepo.findOne.mockResolvedValue(null);
+      const booking = { id: 'promo-booking', welperId: 'w1', customerId: 'c1', paymentReleasedAt: new Date() } as BookingRequest;
+      const receipt = { originalSubtotalCents: 12500, subtotalCents: 5000, discountCents: 7500, taxCents: 650, totalCents: 5650, stripeTaxTransactionStatus: 'succeeded' } as BookingServiceReceipt;
+      const row = await service.upsertLedgerForReleasedBooking(booking, receipt, { totalFeeCents: 100, allSynced: true });
+      expect(row).toMatchObject({ customerSubtotalCents: 5000, originalSubtotalCents: 12500, discountCents: 7500, welperGrossCents: 10000, welperNetCents: 10000, platformGrossCents: -5000 });
+    });
     const booking = {
       id: 'booking-1',
       welperId: 'w1',
@@ -131,6 +159,18 @@ describe('WelperPayoutLedgerService', () => {
   });
 
   describe('applyRefundDelta', () => {
+    it('recomputes promo refunds cumulatively and reverses full original earnings for a full refund', async () => {
+      Object.assign(mockLedgerRepo, { manager: { transaction: async (fn: (manager: unknown) => Promise<unknown>) => fn({ getRepository: (entity: unknown) => entity === WelperPayoutLedger ? mockLedgerRepo : entity === BookingRequest ? mockBookingRepo : mockBookingPaymentRepo }) } });
+      const ledger = { id: 'promo-ledger', discountCents: 7500, customerSubtotalCents: 5000, customerTotalCents: 5650, welperGrossCents: 10000, welperRefundCents: 0, welperNetCents: 10000, status: WelperPayoutLedgerStatus.PENDING };
+      mockLedgerRepo.findOne.mockResolvedValue(ledger);
+      mockBookingPaymentRepo.find.mockResolvedValue([{ refundedAmountCents: 2825 }]);
+      await service.applyRefundDelta('promo-booking', 2825);
+      expect(ledger.welperRefundCents).toBe(5000);
+      mockBookingPaymentRepo.find.mockResolvedValue([{ refundedAmountCents: 5650 }]);
+      await service.applyRefundDelta('promo-booking', 2825);
+      expect(ledger.welperRefundCents).toBe(10000);
+      expect(ledger.welperNetCents).toBe(0);
+    });
     it('caps cumulative welper refund at welper gross', async () => {
       mockLedgerRepo.findOne.mockResolvedValue({
         id: 'ledger-1',

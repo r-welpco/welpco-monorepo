@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   # PostgreSQL Database
   postgres:
@@ -42,10 +40,11 @@ services:
       timeout: 5s
       retries: 5
 
-  # MinIO - S3-compatible object storage for local dev (profile + portfolio
-  # photos, dispute evidence). Keeps dev off real AWS entirely.
+  # MinIO-compatible object storage for local dev (profile + portfolio
+  # photos, dispute evidence). Upstream minio/minio and minio/mc were removed
+  # from Docker Hub (2026); pgsty/minio is a drop-in community fork (Silo).
   minio:
-    image: minio/minio:latest
+    image: pgsty/minio:latest
     container_name: welpco-minio
     command: server /data --console-address ":9001"
     environment:
@@ -59,7 +58,7 @@ services:
     networks:
       - welpco-network
     healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -68,7 +67,7 @@ services:
   # prefixes (profiles/*, portfolio/*), mirroring the production bucket policy
   # so local display URLs resolve. Exits 0 when done.
   minio-init:
-    image: minio/mc:latest
+    image: pgsty/mc:latest
     container_name: welpco-minio-init
     depends_on:
       minio:
@@ -93,4 +92,3 @@ volumes:
 networks:
   welpco-network:
     driver: bridge
-

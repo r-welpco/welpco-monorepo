@@ -28,6 +28,12 @@ export class WelperPayoutLedger extends BaseEntity {
   @Column({ name: 'customer_subtotal_cents', type: 'int' })
   customerSubtotalCents!: number;
 
+  @Column({ name: 'original_subtotal_cents', type: 'int', nullable: true })
+  originalSubtotalCents!: number | null;
+
+  @Column({ name: 'discount_cents', type: 'int', default: 0 })
+  discountCents!: number;
+
   @Column({ name: 'customer_tax_cents', type: 'int' })
   customerTaxCents!: number;
 

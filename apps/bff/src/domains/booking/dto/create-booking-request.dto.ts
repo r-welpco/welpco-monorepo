@@ -14,7 +14,7 @@ import {
   ValidationOptions,
   ValidationArguments,
 } from 'class-validator';
-import { Type } from 'class-transformer';
+import { Type, Transform } from 'class-transformer';
 
 /** Validates that scheduledEndTime is after scheduledStartTime when both are present. */
 function IsAfterStartTime(validationOptions?: ValidationOptions) {
@@ -39,6 +39,14 @@ function IsAfterStartTime(validationOptions?: ValidationOptions) {
 }
 
 export class CreateBookingRequestDto {
+  @ApiPropertyOptional()
+  @Transform(({ value }) => typeof value === 'string' ? value.trim().toUpperCase() : value)
+  @IsOptional() @IsString() @Matches(/^[A-Za-z0-9_-]{3,32}$/)
+  promoCode?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsUUID()
+  promoRevision?: string;
   @ApiProperty({ description: 'Welper user ID' })
   @IsUUID()
   welperId!: string;

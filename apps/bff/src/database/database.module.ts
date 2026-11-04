@@ -54,8 +54,10 @@ import { BackgroundCheckOrder } from '../domains/safety-verification/entities';
 import { MinorGuardianConsent } from '../domains/safety-verification/entities/minor-guardian-consent.entity';
 import { JobPosting, JobApplication } from '../domains/job-posting/entities';
 import { postgresSslOption } from './db-cli-options';
+import { PromoCode, PromoRedemption } from '../domains/promotions/promo.entities';
 
 export const allEntities = [
+  PromoCode, PromoRedemption,
   UserAccount,
   VerificationStatus,
   ReferralCode,

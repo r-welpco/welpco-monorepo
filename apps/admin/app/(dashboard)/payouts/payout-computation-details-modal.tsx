@@ -63,7 +63,7 @@ export function PayoutComputationDetailsModal({
         style={{ maxWidth: 720 }}
       >
         <Text size="2" color="gray">
-          Customer subtotal is split 80% welper / 20% platform (25% markup on welper rate). Tax is
+          Welper earnings use the original service subtotal before promo discounts. Welpco funds discounts; platform gross is the discounted subtotal minus Welper earnings and may be negative. Tax is
           collected from the customer and is not part of the welper transfer. Stripe fees reduce
           platform net only.
         </Text>
@@ -78,7 +78,7 @@ export function PayoutComputationDetailsModal({
             hint="= welper gross − refunds, per booking"
           />
           <SummaryRow
-            label="Welper gross (80% of customer subtotal)"
+            label="Welper gross (80% of original subtotal)"
             value={formatAdminMoneyCents(welperGrossCents, "CAD")}
           />
           {welperRefundCents > 0 ? (
@@ -107,7 +107,7 @@ export function PayoutComputationDetailsModal({
             value={formatAdminMoneyCents(welper.customerCapturedCents, "CAD")}
           />
           <SummaryRow
-            label="Platform gross (20% of subtotal)"
+            label="Platform gross after promotions"
             value={formatAdminMoneyCents(welper.platformGrossCents, "CAD")}
           />
           <SummaryRow
@@ -212,11 +212,18 @@ export function PayoutLineDetailsButton({
           style={{ maxWidth: 520 }}
         >
           <Text size="2" color="gray">
-            One booking line. Welper transfer uses 80% of customer subtotal (pre-tax), minus any
-            refunds. Platform keeps 20% of subtotal minus Stripe fees.
+            Welper transfer uses 80% of the original service subtotal, minus refunds. Promo discounts reduce platform earnings. Stripe fees also reduce platform earnings.
           </Text>
 
           <Flex direction="column" gap="1" className="admin-card" style={{ padding: "1rem" }}>
+            <SummaryRow
+              label="Original subtotal (before promo)"
+              value={formatAdminMoneyCents(line.originalSubtotalCents ?? line.customerSubtotalCents, "CAD")}
+            />
+            <SummaryRow
+              label="Promo discount funded by Welpco"
+              value={`−${formatAdminMoneyCents(line.discountCents ?? 0, "CAD")}`}
+            />
             <SummaryRow
               label="Customer subtotal (pre-tax service)"
               value={formatAdminMoneyCents(line.customerSubtotalCents, "CAD")}
@@ -231,7 +238,7 @@ export function PayoutLineDetailsButton({
               value={formatAdminMoneyCents(line.customerTotalCents, "CAD")}
             />
             <SummaryRow
-              label="Welper gross (80%)"
+              label="Welper gross (80% of original subtotal)"
               value={formatAdminMoneyCents(line.welperGrossCents, "CAD")}
             />
             {line.welperRefundCents > 0 ? (
@@ -245,7 +252,7 @@ export function PayoutLineDetailsButton({
               value={formatAdminMoneyCents(line.welperNetCents, "CAD")}
             />
             <SummaryRow
-              label="Platform gross (20%)"
+              label="Platform gross after promotions"
               value={formatAdminMoneyCents(line.platformGrossCents, "CAD")}
             />
             <SummaryRow

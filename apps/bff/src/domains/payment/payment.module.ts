@@ -31,9 +31,11 @@ import { StripeTransferState } from './entities/stripe-transfer-state.entity';
 import { Resolution } from '../dispute/entities/resolution.entity';
 import { Dispute } from '../dispute/entities/dispute.entity';
 import { StripeOperationsService } from './stripe-operations.service';
+import { PromotionsModule } from '../promotions/promotions.module';
 
 @Module({
   imports: [
+    PromotionsModule,
     ConfigModule,
     TypeOrmModule.forFeature([
       ApplicationSetting,

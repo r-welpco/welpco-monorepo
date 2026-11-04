@@ -17,9 +17,11 @@ import { EmailVerifiedGuardModule } from '../../common/guards/email-verified.gua
 import { SafetyVerificationModule } from '../safety-verification/safety-verification.module';
 import { JobPostingModule } from '../job-posting/job-posting.module';
 import { RateLimitGuard } from '../user-management/auth/guards/rate-limit.guard';
+import { PromotionsModule } from '../promotions/promotions.module';
 
 @Module({
   imports: [
+    PromotionsModule,
     TypeOrmModule.forFeature([BookingRequest, BookingServiceReceipt]),
     AuthModule,
     ServiceOfferingModule,

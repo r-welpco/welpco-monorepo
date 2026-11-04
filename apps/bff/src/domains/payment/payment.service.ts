@@ -1,12 +1,11 @@
 import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, Repository } from 'typeorm';
+import { DataSource, EntityManager, Repository } from 'typeorm';
 import Stripe from 'stripe';
 import { ConfigService } from '@nestjs/config';
 import { createStripeClient } from './stripe-client';
 import { BookingRequest, BookingRequestStatus } from '../booking/entities/booking-request.entity';
 import { BookingServiceReceipt } from '../booking/entities/booking-service-receipt.entity';
-import { validateTransition } from '../booking/booking-state-machine';
 import { UserAccount } from '../user-management/entities/user-account.entity';
 import { CustomerProfileService } from '../profile-management/customer-profile/customer-profile.service';
 import { ApplicationSettingsService } from './application-settings.service';
@@ -25,8 +24,10 @@ import { getBookingNotificationCopy } from '@welpco/email';
 import { getSmsBody } from '@welpco/sms';
 import { buildBookingActionUrl, getFrontendBaseUrl } from '../notification/notification-locale.helper';
 import { WelperPayoutLedgerService } from './welper-payout-ledger.service';
-import { isStripeFeeSynced, syncStripeFeeForPaymentIntent } from './stripe-fee.util';
+import { syncStripeFeeForPaymentIntent } from './stripe-fee.util';
 import { scheduledTimeToUtcMs } from '../booking/booking-schedule-time';
+import { PromotionsService } from '../promotions/promotions.service';
+import { settleCapturedServicePayment } from './payment-settlement';
 import {
   StripeOperationsService,
   type PaymentRecoveryTaskSummary,
@@ -72,6 +73,7 @@ export class PaymentService {
     private readonly notificationService: NotificationService,
     private readonly welperPayoutLedgerService: WelperPayoutLedgerService,
     private readonly stripeOperationsService: StripeOperationsService,
+    private readonly promotionsService: PromotionsService,
   ) {
     const key = this.config.get<string>('STRIPE_SECRET_KEY');
     this.stripe = key ? createStripeClient(key) : null;
@@ -743,6 +745,7 @@ export class PaymentService {
           .getOne();
         if (!row) return null;
         row.status = BookingRequestStatus.CANCELLED;
+        if (row.promo) await this.promotionsService.transition(manager, row.id, 'released');
         row.cancelledAt = new Date();
         row.cancelledBy = null;
         row.cancellationSource = 'payment_authorization_deadline';
@@ -1063,92 +1066,12 @@ export class PaymentService {
     await this.syncCapturedPaymentStripeFees(bookingId);
     await this.stripeOperationsService.ensureTaxTransaction(bookingId);
 
-    const released = await this.dataSource.transaction(async (manager) => {
-      const bookingRepo = manager.getRepository(BookingRequest);
-      const receiptRepo = manager.getRepository(BookingServiceReceipt);
-      const paymentRepo = manager.getRepository(BookingPayment);
-
-      const booking = await bookingRepo
-        .createQueryBuilder('booking')
-        .setLock('pessimistic_write')
-        .where('booking.id = :bookingId', { bookingId })
-        .getOne();
-      if (
-        !booking ||
-        (booking.status !== BookingRequestStatus.COMPLETED && booking.status !== BookingRequestStatus.PAYMENT_RELEASED)
-      ) {
-        return null;
-      }
-
-      const receipt = await receiptRepo
-        .createQueryBuilder('receipt')
-        .setLock('pessimistic_read')
-        .where('receipt.booking_id = :bookingId', { bookingId })
-        .getOne();
-      if (!receipt) {
-        this.logger.warn(`Cannot release booking ${bookingId}: service receipt is missing`);
-        return null;
-      }
-
-      const rows = await paymentRepo
-        .createQueryBuilder('payment')
-        .setLock('pessimistic_write')
-        .where('payment.booking_id = :bookingId', { bookingId })
-        .andWhere('payment.payment_kind IN (:...kinds)', {
-          kinds: [BookingPaymentKind.HOLD, BookingPaymentKind.DELTA_RECEIPT],
-        })
-        .getMany();
-
-      const unsettled = rows.some((row) =>
-        [
-          BookingPaymentRecordStatus.AUTHORIZED,
-          BookingPaymentRecordStatus.PENDING,
-          BookingPaymentRecordStatus.REQUIRES_ACTION,
-          BookingPaymentRecordStatus.FAILED,
-        ].includes(row.status),
-      );
-      if (unsettled) {
-        return null;
-      }
-
-      const capturedRows = rows.filter(
-        (row) => row.status === BookingPaymentRecordStatus.CAPTURED && row.capturedAt != null,
-      );
-      const capturedTotalCents = capturedRows.reduce(
-        (sum, row) => sum + (row.capturedAmountCents ?? row.amountCents),
-        0,
-      );
-      if (capturedTotalCents < receipt.totalCents) {
-        this.logger.warn(
-          `Cannot release booking ${bookingId}: captured ${capturedTotalCents} cents for a ${receipt.totalCents} cent receipt`,
-        );
-        return null;
-      }
-
-      const newlyReleased = booking.status === BookingRequestStatus.COMPLETED;
-      if (newlyReleased) {
-        validateTransition(booking.status, BookingRequestStatus.PAYMENT_RELEASED);
-        booking.status = BookingRequestStatus.PAYMENT_RELEASED;
-        booking.paymentReleasedAt = new Date();
-        await bookingRepo.save(booking);
-      } else if (!booking.paymentReleasedAt) {
-        booking.paymentReleasedAt = new Date();
-        await bookingRepo.save(booking);
-      }
-
-      const allFeesSynced =
-        capturedRows.length > 0 &&
-        capturedRows.every((row) => isStripeFeeSynced(row.stripeFeeCents, row.stripeBalanceTransactionId));
-      const totalFeeCents = capturedRows.reduce((sum, row) => sum + (row.stripeFeeCents ?? 0), 0);
-      const ledger = await this.welperPayoutLedgerService.upsertLedgerForReleasedBooking(
-        booking,
-        receipt,
-        { totalFeeCents, allSynced: allFeesSynced },
-        manager,
-      );
-
-      return { booking, newlyReleased, ledger, currency: receipt.currency };
-    });
+    const released = await this.dataSource.transaction(manager => settleCapturedServicePayment(
+      manager,
+      bookingId,
+      (...args) => this.welperPayoutLedgerService.upsertLedgerForReleasedBooking(...args),
+      () => this.promotionsService.transition(manager, bookingId, 'redeemed'),
+    ));
 
     if (released?.newlyReleased) {
       await this.emitBookingPaymentReleased(released.booking);
@@ -1513,42 +1436,79 @@ export class PaymentService {
       requiresAction: boolean;
     };
   }> {
+    const result = await this.dataSource.transaction(async manager => {
+      // Serialize retries across API calls, scheduler runs and app replicas.
+      const booking = await manager.getRepository(BookingRequest).createQueryBuilder('booking')
+        .setLock('pessimistic_write').where('booking.id = :bookingId', { bookingId: params.bookingId }).getOne();
+      if (!booking || ![BookingRequestStatus.COMPLETED, BookingRequestStatus.PAYMENT_RELEASED].includes(booking.status)) {
+        throw new BadRequestException('Service payment cannot be retried in this booking state');
+      }
+      const receipt = await manager.getRepository(BookingServiceReceipt).findOne({ where: { bookingId: booking.id } });
+      if (!receipt || receipt.id !== params.receiptId || booking.customerId !== params.customerId || booking.welperId !== params.welperId) {
+        throw new BadRequestException('Service receipt does not match the booking');
+      }
+      return this.captureConfirmedReceipt({ ...params, receiptTotalCents: receipt.totalCents }, manager, booking);
+    });
+    // Settlement takes the same booking lock, so run it after capture commits.
+    await this.tryCompletePaymentReleasedForBooking(params.bookingId);
+    return result;
+  }
+
+  private async captureConfirmedReceipt(
+    params: Parameters<PaymentService['captureForServiceReceipt']>[0],
+    manager: EntityManager,
+    booking: BookingRequest,
+  ): Promise<Awaited<ReturnType<PaymentService['captureForServiceReceipt']>>> {
     const stripe = this.requireStripe();
     const { bookingId, receiptTotalCents, receiptId, customerId, welperId } = params;
-
-    const hold = await this.findHoldPayment(bookingId);
+    const paymentRepo = manager.getRepository(BookingPayment);
+    const hold = await paymentRepo.findOne({ where: { bookingId, paymentKind: BookingPaymentKind.HOLD }, order: { createdAt: 'DESC' } });
 
     if (receiptTotalCents <= 0) {
       if (hold?.status === BookingPaymentRecordStatus.AUTHORIZED && hold.stripePaymentIntentId) {
         await this.tryCancelPaymentIntent(hold.stripePaymentIntentId);
         hold.status = BookingPaymentRecordStatus.CANCELED;
-        await this.bookingPaymentRepo.save(hold);
+        await paymentRepo.save(hold);
       }
       return { primaryCapturedCents: 0 };
     }
 
-    if (!hold || hold.status !== BookingPaymentRecordStatus.AUTHORIZED) {
+    if (!hold) {
       throw new BadRequestException('No authorized payment hold for this booking');
+    }
+    let holdPi = await stripe.paymentIntents.retrieve(hold.stripePaymentIntentId);
+    if (!['requires_capture', 'succeeded'].includes(holdPi.status)) {
+      throw new BadRequestException('The card authorization cannot be captured. Contact support.');
     }
 
     const authorizedCents = hold.amountCents;
-    const captureFromHoldCents = Math.min(receiptTotalCents, authorizedCents);
-    const deltaCents = receiptTotalCents - captureFromHoldCents;
+    let captureFromHoldCents = Math.min(receiptTotalCents, authorizedCents);
+    if (holdPi.status === 'succeeded') captureFromHoldCents = holdPi.amount_received;
+    let deltaCents = receiptTotalCents - captureFromHoldCents;
+    if (deltaCents < 0) throw new BadRequestException('Captured payment exceeds the saved receipt; contact support.');
+    // A promo can leave a tiny balance above the hold. Preserve the exact total
+    // while making the additional PaymentIntent meet Stripe's CAD minimum.
+    if (holdPi.status === 'requires_capture' && deltaCents > 0 && deltaCents < 50 && booking.promo) {
+      captureFromHoldCents = receiptTotalCents - 50;
+      deltaCents = 50;
+    }
     let preparedDeltaPi: Stripe.PaymentIntent | null = null;
     let deltaRow: BookingPayment | null = null;
+    let awaitingCustomerAction = false;
 
     if (deltaCents > 0) {
-      const user = await this.ensureStripeCustomer(customerId);
-      const defaultPaymentMethodId = user.stripeDefaultPaymentMethodId;
-      if (!defaultPaymentMethodId) {
-        throw new BadRequestException({
-          message:
-            'The receipt total exceeds the authorized hold; the customer must add a default payment method to pay the balance.',
+      deltaRow = await paymentRepo.findOne({ where: { bookingId, paymentKind: BookingPaymentKind.DELTA_RECEIPT }, order: { createdAt: 'DESC' } });
+      if (deltaRow) preparedDeltaPi = await stripe.paymentIntents.retrieve(deltaRow.stripePaymentIntentId);
+      awaitingCustomerAction = deltaRow?.status === BookingPaymentRecordStatus.REQUIRES_ACTION && preparedDeltaPi?.status === 'requires_confirmation';
+      const previousDeltaId = preparedDeltaPi?.status === 'canceled' ? preparedDeltaPi.id : null;
+      if (!preparedDeltaPi || previousDeltaId) {
+        const user = await this.ensureStripeCustomer(customerId);
+        const defaultPaymentMethodId = user.stripeDefaultPaymentMethodId;
+        if (!defaultPaymentMethodId) throw new BadRequestException({
+          message: 'The customer must add a default payment method to pay the receipt balance.',
           code: PAYMENT_METHOD_REQUIRED_CODE,
         });
-      }
-
-      preparedDeltaPi = await stripe.paymentIntents.create(
+        preparedDeltaPi = await stripe.paymentIntents.create(
         {
           amount: deltaCents,
           currency: 'cad',
@@ -1562,10 +1522,13 @@ export class PaymentService {
             welpcoPaymentKind: BookingPaymentKind.DELTA_RECEIPT,
           },
         },
-        { idempotencyKey: BOOKING_PI_RECEIPT_DELTA_KEY(bookingId, receiptId) },
+        { idempotencyKey: previousDeltaId ? `${BOOKING_PI_RECEIPT_DELTA_KEY(bookingId, receiptId)}-retry-${previousDeltaId}` : BOOKING_PI_RECEIPT_DELTA_KEY(bookingId, receiptId) },
       );
+      }
+      if (preparedDeltaPi.amount !== deltaCents) throw new BadRequestException('Additional payment does not match the saved receipt; contact support.');
 
-      deltaRow = this.bookingPaymentRepo.create({
+      deltaRow = paymentRepo.create({
+        ...(deltaRow ? { id: deltaRow.id } : {}),
         bookingId,
         customerId,
         welperId,
@@ -1576,43 +1539,34 @@ export class PaymentService {
         paymentKind: BookingPaymentKind.DELTA_RECEIPT,
         captureEligibleAt: null,
       });
-      deltaRow = await this.bookingPaymentRepo.save(deltaRow);
+      deltaRow = await paymentRepo.save(deltaRow);
     }
 
-    try {
-      await stripe.paymentIntents.capture(hold.stripePaymentIntentId, {
+    if (holdPi.status === 'requires_capture') {
+      holdPi = await stripe.paymentIntents.capture(hold.stripePaymentIntentId, {
         amount_to_capture: captureFromHoldCents,
-      });
-    } catch (err) {
-      if (preparedDeltaPi && deltaRow) {
-        await this.tryCancelPaymentIntent(preparedDeltaPi.id);
-        deltaRow.status = BookingPaymentRecordStatus.CANCELED;
-        await this.bookingPaymentRepo.save(deltaRow);
-      }
-      throw err;
+      }, { idempotencyKey: `receipt-${receiptId}-capture-${hold.stripePaymentIntentId}` });
     }
+    // A timeout must leave the receipt intact; retry retrieves Stripe truth.
+    if (holdPi.status !== 'succeeded') throw new BadRequestException('Service payment capture is not yet confirmed');
 
-    // Re-read the PaymentIntent after capture so DB reflects Stripe truth even
-    // if Stripe adjusted the final amounts/status.
-    const capturedPi = await stripe.paymentIntents.retrieve(hold.stripePaymentIntentId);
-
+    const previouslyCaptured = hold.status === BookingPaymentRecordStatus.CAPTURED;
     hold.status = BookingPaymentRecordStatus.CAPTURED;
-    hold.capturedAt = new Date();
+    hold.capturedAt ??= new Date();
     hold.captureReason = BookingPaymentCaptureReason.SERVICE_RECEIPT;
     hold.capturedAmountCents =
-      typeof capturedPi.amount_received === 'number' && capturedPi.amount_received > 0
-        ? capturedPi.amount_received
+      typeof holdPi.amount_received === 'number' && holdPi.amount_received > 0
+        ? holdPi.amount_received
         : captureFromHoldCents;
     hold.captureEligibleAt = null;
-    await this.bookingPaymentRepo.save(hold);
+    await paymentRepo.save(hold);
 
     // NOTIFICATIONS-001: emit on the in-process capture path (the webhook
     // sync may not run in dev / when Stripe webhooks aren't configured). The
     // dedup window keeps this safe against the webhook also emitting.
-    await this.emitPaymentCaptured(hold);
+    if (!previouslyCaptured) await this.emitPaymentCaptured(hold);
 
     if (deltaCents <= 0) {
-      await this.tryCompletePaymentReleasedForBooking(bookingId);
       return { primaryCapturedCents: captureFromHoldCents };
     }
 
@@ -1620,16 +1574,18 @@ export class PaymentService {
       if (!preparedDeltaPi || !deltaRow) {
         throw new BadRequestException('Additional charge was not initialized');
       }
-      const pi = await stripe.paymentIntents.confirm(preparedDeltaPi.id, {
+      const pi = awaitingCustomerAction || ['succeeded', 'requires_action', 'processing'].includes(preparedDeltaPi.status) || preparedDeltaPi.last_payment_error
+        ? preparedDeltaPi : await stripe.paymentIntents.confirm(preparedDeltaPi.id, {
         off_session: true,
-      } as Stripe.PaymentIntentConfirmParams);
+      } as Stripe.PaymentIntentConfirmParams, { idempotencyKey: `receipt-${receiptId}-confirm-${preparedDeltaPi.id}` });
 
       deltaRow.status = this.mapStripePiStatusToRecord(pi.status);
       deltaRow.capturedAmountCents = pi.status === 'succeeded' ? deltaCents : null;
       deltaRow.capturedAt = pi.status === 'succeeded' ? new Date() : null;
-      await this.bookingPaymentRepo.save(deltaRow);
+      if (pi.status === 'requires_payment_method' && pi.last_payment_error) deltaRow.status = BookingPaymentRecordStatus.FAILED;
+      await paymentRepo.save(deltaRow);
 
-      if (pi.status === 'requires_action') {
+      if (pi.status === 'requires_action' || awaitingCustomerAction) {
         return {
           primaryCapturedCents: captureFromHoldCents,
           deltaPayment: {
@@ -1644,7 +1600,6 @@ export class PaymentService {
         return { primaryCapturedCents: captureFromHoldCents };
       }
       await this.emitPaymentCaptured(deltaRow);
-      await this.tryCompletePaymentReleasedForBooking(bookingId);
       return { primaryCapturedCents: captureFromHoldCents };
     } catch (err: unknown) {
       const e = err as Stripe.errors.StripeError;
@@ -1684,7 +1639,7 @@ export class PaymentService {
           deltaRow.status = this.mapStripePiStatusToRecord(pi.status);
           deltaRow.capturedAmountCents = null;
           deltaRow.capturedAt = null;
-          await this.bookingPaymentRepo.save(deltaRow);
+          await paymentRepo.save(deltaRow);
         }
         return {
           primaryCapturedCents: captureFromHoldCents,
@@ -1699,9 +1654,10 @@ export class PaymentService {
         throw err;
       }
       if (deltaRow) {
-        deltaRow.status = BookingPaymentRecordStatus.FAILED;
-        await this.bookingPaymentRepo.save(deltaRow);
-        await this.emitPaymentFailed(deltaRow, e?.message ?? 'Additional charge failed');
+        // Only a definite card error is failed; transport errors remain retryable.
+        deltaRow.status = e?.type === 'StripeCardError' ? BookingPaymentRecordStatus.FAILED : BookingPaymentRecordStatus.PENDING;
+        await paymentRepo.save(deltaRow);
+        if (e?.type === 'StripeCardError') await this.emitPaymentFailed(deltaRow, e?.message ?? 'Additional charge failed');
       }
       this.logger.warn(
         `Additional receipt charge failed after hold capture for booking ${bookingId}: ${e?.message ?? String(err)}`,
@@ -1767,6 +1723,30 @@ export class PaymentService {
         // window keeps this safe against the webhook follow-up.
         await this.emitPaymentCaptured(outcome.paymentRow);
         await this.tryCompletePaymentReleasedForBooking(outcome.bookingId);
+      }
+    }
+  }
+
+  /** Resume confirmed receipts after a crash, transient error or resolved dispute. */
+  async reconcileCompletedServiceReceipts(limit = 50): Promise<void> {
+    if (!this.stripe) return;
+    const receiptRepo = this.dataSource.getRepository(BookingServiceReceipt);
+    const receipts = await receiptRepo.createQueryBuilder('receipt')
+      .innerJoin(BookingRequest, 'booking', 'booking.id = receipt.booking_id')
+      .where('booking.status = :status', { status: BookingRequestStatus.COMPLETED })
+      .andWhere('receipt.updated_at < :cutoff', { cutoff: new Date(Date.now() - 5 * 60 * 1000) })
+      .orderBy('receipt.updated_at', 'ASC').take(Math.min(Math.max(limit, 1), 100)).getMany();
+    for (const receipt of receipts) {
+      const booking = await this.bookingRepo.findOne({ where: { id: receipt.bookingId } });
+      if (!booking) continue;
+      try {
+        await this.captureForServiceReceipt({ bookingId: booking.id, customerId: booking.customerId,
+          welperId: booking.welperId, receiptId: receipt.id, receiptTotalCents: receipt.totalCents });
+      } catch (err) {
+        this.logger.warn(`Receipt payment reconciliation pending for booking ${booking.id}: ${(err as Error).message}`);
+      } finally {
+        // Rotate pending receipts so permanently failed authorizations don't starve others.
+        await receiptRepo.update({ id: receipt.id }, { updatedAt: new Date() });
       }
     }
   }

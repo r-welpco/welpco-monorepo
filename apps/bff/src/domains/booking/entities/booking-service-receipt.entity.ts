@@ -37,6 +37,12 @@ export class BookingServiceReceipt extends BaseEntity {
   @Column({ name: 'subtotal_cents', type: 'int', default: 0 })
   subtotalCents!: number;
 
+  @Column({ name: 'original_subtotal_cents', type: 'int', nullable: true })
+  originalSubtotalCents!: number | null;
+
+  @Column({ name: 'discount_cents', type: 'int', default: 0 })
+  discountCents!: number;
+
   /** Tax amount (cents). */
   @Column({ name: 'tax_cents', type: 'int', default: 0 })
   taxCents!: number;

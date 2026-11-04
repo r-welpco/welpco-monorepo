@@ -8,7 +8,7 @@ import {
   forwardRef,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, In, QueryRunner, Repository } from 'typeorm';
+import { DataSource, In, IsNull, QueryRunner, Repository } from 'typeorm';
 import { BookingRequest, BookingRequestStatus } from './entities/booking-request.entity';
 import { BookingServiceReceipt } from './entities/booking-service-receipt.entity';
 import { CreateBookingRequestDto } from './dto/create-booking-request.dto';
@@ -60,6 +60,8 @@ import {
   getFrontendBaseUrl,
 } from '../notification/notification-locale.helper';
 import { JobPostingService } from '../job-posting/job-posting.service';
+import { PromotionsService } from '../promotions/promotions.service';
+import { promoPricing } from '../promotions/promo-pricing';
 
 /** Hours before scheduled time when free cancellation is no longer possible */
 const FREE_CANCELLATION_HOURS = 24;
@@ -78,6 +80,7 @@ export class BookingService {
   private readonly logger = new Logger(BookingService.name);
 
   constructor(
+    private readonly promotionsService: PromotionsService,
     @InjectRepository(BookingRequest)
     private readonly bookingRepo: Repository<BookingRequest>,
     @InjectRepository(BookingServiceReceipt)
@@ -309,6 +312,7 @@ export class BookingService {
       durationMinutes: booking.durationMinutes,
       timezoneName: booking.timezoneName,
       hourlyRate: booking.hourlyRate ? Number(booking.hourlyRate) : null,
+      promo: booking.promo ?? null,
       totalPrice: booking.totalPrice ? Number(booking.totalPrice) : null,
       address: booking.address,
       notes: booking.notes,
@@ -439,7 +443,7 @@ export class BookingService {
       throw new BadRequestException('Billing check-out must be after check-in');
     }
     const hours = ms / (1000 * 60 * 60);
-    return Math.round(hours * hourlyRate * 100);
+    return Math.round(hours * Math.round(hourlyRate * 100));
   }
 
   private assertReceiptBillingWindowReasonable(
@@ -525,6 +529,8 @@ export class BookingService {
       billingCheckOutAt: r.billingCheckOutAt.toISOString(),
       hourlyRate: Number(r.hourlyRate),
       subtotalCents: r.subtotalCents ?? Math.max(0, r.totalCents - (r.taxCents ?? 0)),
+      originalSubtotalCents: r.originalSubtotalCents ?? r.subtotalCents,
+      discountCents: r.discountCents ?? 0,
       taxCents: r.taxCents ?? 0,
       taxRateBps: r.taxRateBps ?? 0,
       totalCents: r.totalCents,
@@ -573,7 +579,7 @@ export class BookingService {
       (dto.status === BookingRequestStatus.COMPLETED ||
         dto.status === BookingRequestStatus.PAYMENT_RELEASED)
     ) {
-      dto.welperEarningsCents = computeWelperGrossCentsFromCustomerSubtotal(receipt.subtotalCents);
+      dto.welperEarningsCents = computeWelperGrossCentsFromCustomerSubtotal(receipt.originalSubtotalCents ?? receipt.subtotalCents);
     } else {
       dto.welperEarningsCents = null;
     }
@@ -600,10 +606,10 @@ export class BookingService {
 
     const receipts = await this.serviceReceiptRepo.find({
       where: { bookingId: In(earningEligible.map((d) => d.id)) },
-      select: ['bookingId', 'subtotalCents'],
+      select: ['bookingId', 'subtotalCents', 'originalSubtotalCents'],
     });
     const subtotalByBookingId = new Map(
-      receipts.map((r) => [r.bookingId, r.subtotalCents] as const),
+      receipts.map((r) => [r.bookingId, r.originalSubtotalCents ?? r.subtotalCents] as const),
     );
 
     for (const dto of earningEligible) {
@@ -660,6 +666,9 @@ export class BookingService {
     }
 
     const hasJobLinkage = !!(dto.jobPostingId && dto.jobApplicationId);
+    if (!!dto.promoCode !== !!dto.promoRevision) {
+      throw new BadRequestException({ code: 'PROMO_CHANGED', message: 'Apply the promo code again before booking.' });
+    }
     if ((dto.jobPostingId && !dto.jobApplicationId) || (!dto.jobPostingId && dto.jobApplicationId)) {
       throw new BadRequestException('jobPostingId and jobApplicationId must both be provided');
     }
@@ -689,7 +698,7 @@ export class BookingService {
     let totalPrice: number | null = null;
     if (offering.hourlyRate) {
       hourlyRate = customerHourlyChargeFromWelperRate(Number(offering.hourlyRate));
-      if (dto.durationMinutes) {
+      if (dto.durationMinutes && !dto.promoCode) {
         const pricingPreview: BookingTaxContext = {
           id: 'pricing-preview',
           customerId,
@@ -705,6 +714,16 @@ export class BookingService {
     }
 
     const saved = await this.withTransaction(async (queryRunner) => {
+      const promo = dto.promoCode ? await this.promotionsService.claim(
+        queryRunner.manager, customerId, dto.promoCode, hourlyRate ?? 0, dto.promoRevision, true,
+      ) : null;
+      if (promo && hourlyRate && dto.durationMinutes) {
+        const amounts = promoPricing(Math.round(Math.round(hourlyRate * 100) * dto.durationMinutes / 60), promo.percentage);
+        const tax = await this.bookingTaxService.quoteServiceReceipt(
+          { id: 'pricing-preview', customerId, hourlyRate, address: serviceAddress }, amounts.subtotalCents, 'promo-estimate',
+        );
+        totalPrice = tax.totalCents / 100;
+      }
       const available = await this.availabilityService.isSlotAvailable(
         dto.welperId,
         dto.scheduledDate,
@@ -738,12 +757,14 @@ export class BookingService {
         timezoneOffsetMinutes: dto.timezoneOffsetMinutes ?? null,
         timezoneName: dto.timezoneName ?? null,
         hourlyRate,
+        promo,
         totalPrice,
         address: serviceAddress,
         notes: dto.notes ?? null,
       });
 
       const savedBooking = await bookingRepo.save(request);
+      if (promo) await this.promotionsService.reserve(queryRunner.manager, savedBooking.id, customerId, promo);
 
       if (hasJobLinkage && dto.jobPostingId && dto.jobApplicationId) {
         await this.jobPostingService.linkBookingFromMarketplace(queryRunner.manager, {
@@ -1000,6 +1021,7 @@ export class BookingService {
       }
 
       booking.status = BookingRequestStatus.CANCELLED;
+      if (booking.promo) await this.promotionsService.transition(queryRunner.manager, booking.id, 'released');
       booking.cancelledBy = adminUserId;
       booking.cancelledAt = new Date();
       booking.cancellationSource = 'admin';
@@ -1168,6 +1190,7 @@ export class BookingService {
       validateTransition(booking.status, BookingRequestStatus.DECLINED);
 
       booking.status = BookingRequestStatus.DECLINED;
+      if (booking.promo) await this.promotionsService.transition(queryRunner.manager, booking.id, 'released');
       booking.declinedAt = new Date();
       booking.declineReason = reason ?? null;
 
@@ -1230,6 +1253,7 @@ export class BookingService {
     bookingId: string,
     userId: string,
     accountType: string,
+    preview?: { billingCheckInAt?: string; billingCheckOutAt?: string },
   ): Promise<ServiceReceiptDraftDto> {
     const booking = await this.bookingRepo.findOne({ where: { id: bookingId } });
     if (!booking) {
@@ -1252,11 +1276,20 @@ export class BookingService {
     let suggestedOut: Date;
 
     if (confirmed) {
-      suggestedIn = confirmed.billingCheckInAt;
-      suggestedOut = confirmed.billingCheckOutAt;
+      return {
+        bookingId, hourlyRate: Number(confirmed.hourlyRate),
+        suggestedBillingCheckInAt: confirmed.billingCheckInAt.toISOString(),
+        suggestedBillingCheckOutAt: confirmed.billingCheckOutAt.toISOString(),
+        computedTotalCents: confirmed.totalCents, subtotalCents: confirmed.subtotalCents,
+        originalSubtotalCents: confirmed.originalSubtotalCents ?? confirmed.subtotalCents,
+        discountCents: confirmed.discountCents ?? 0, currency: confirmed.currency,
+        authorizedHoldCents: holdCents, confirmedReceipt: await this.toServiceReceiptDto(confirmed),
+      };
     } else if (isWelper && booking.status === BookingRequestStatus.IN_PROGRESS) {
-      suggestedIn = booking.checkedInAt ?? now;
-      suggestedOut = now;
+      if (!!preview?.billingCheckInAt !== !!preview?.billingCheckOutAt) throw new BadRequestException('Both billing times are required for a preview');
+      suggestedIn = preview?.billingCheckInAt ? new Date(preview.billingCheckInAt) : booking.checkedInAt ?? now;
+      suggestedOut = preview?.billingCheckOutAt ? new Date(preview.billingCheckOutAt) : now;
+      if (preview?.billingCheckInAt) this.assertReceiptBillingWindowReasonable(booking, suggestedIn, suggestedOut);
     } else if (!isWelper && confirmed === null) {
       throw new NotFoundException('Service receipt is not available yet');
     } else {
@@ -1269,7 +1302,8 @@ export class BookingService {
     suggestedIn = snapped.checkIn;
     suggestedOut = snapped.checkOut;
 
-    const subtotalCents = this.computeReceiptSubtotalCents(suggestedIn, suggestedOut, hourly);
+    const pricing = promoPricing(this.computeReceiptSubtotalCents(suggestedIn, suggestedOut, hourly), booking.promo?.percentage);
+    const subtotalCents = pricing.subtotalCents;
     const taxQuote = await this.bookingTaxService.quoteServiceReceipt(
       booking,
       subtotalCents,
@@ -1283,6 +1317,7 @@ export class BookingService {
       suggestedBillingCheckInAt: suggestedIn.toISOString(),
       suggestedBillingCheckOutAt: suggestedOut.toISOString(),
       computedTotalCents,
+      ...pricing,
       currency: 'cad',
       authorizedHoldCents: holdCents,
       confirmedReceipt: confirmed ? await this.toServiceReceiptDto(confirmed) : null,
@@ -1317,6 +1352,9 @@ export class BookingService {
       if (bookingEntity.welperId !== welperId) {
         throw new ForbiddenException('You are not authorized to manage this booking');
       }
+      if (bookingEntity.status === BookingRequestStatus.COMPLETED && !existingReceipt.sentToCustomerAt) {
+        return this.captureAndDeliverServiceReceipt(bookingEntity, existingReceipt);
+      }
       const resDto = this.toResponse(bookingEntity, welperId, 'welper');
       await this.attachPaymentAndReceipt(resDto, bookingId);
       return {
@@ -1327,7 +1365,6 @@ export class BookingService {
 
     let savedReceipt: BookingServiceReceipt;
     let savedBooking: BookingRequest;
-    let totalCents: number;
 
     const bookingForTax = await this.bookingRepo.findOne({ where: { id: bookingId } });
     if (!bookingForTax) {
@@ -1346,14 +1383,14 @@ export class BookingService {
       throw new BadRequestException('This booking has no hourly rate for billing');
     }
     this.assertReceiptBillingWindowReasonable(bookingForTax, billingCheckInAt, billingCheckOutAt);
-    const receiptSubtotalCents = this.computeReceiptSubtotalCents(
+    const receiptOriginalSubtotalCents = this.computeReceiptSubtotalCents(
       billingCheckInAt,
       billingCheckOutAt,
       hourlyForTax,
     );
     const taxQuote = await this.bookingTaxService.quoteServiceReceipt(
       bookingForTax,
-      receiptSubtotalCents,
+      promoPricing(receiptOriginalSubtotalCents, bookingForTax.promo?.percentage).subtotalCents,
       `receipt-${bookingId}`,
     );
 
@@ -1377,6 +1414,8 @@ export class BookingService {
         billingCheckOutAt,
         hourlyRate: String(hourlyNum),
         subtotalCents: taxQuote.subtotalCents,
+        originalSubtotalCents: receiptOriginalSubtotalCents,
+        discountCents: receiptOriginalSubtotalCents - taxQuote.subtotalCents,
         taxCents: taxQuote.taxCents,
         taxRateBps: taxQuote.taxRateBps,
         totalCents: taxQuote.totalCents,
@@ -1400,7 +1439,17 @@ export class BookingService {
     });
     savedReceipt = row.receipt;
     savedBooking = row.booking;
-    totalCents = row.totalCents;
+
+    return this.captureAndDeliverServiceReceipt(savedBooking, savedReceipt);
+  }
+
+  private async captureAndDeliverServiceReceipt(
+    savedBooking: BookingRequest,
+    savedReceipt: BookingServiceReceipt,
+  ): Promise<ConfirmServiceReceiptResponseDto> {
+    const bookingId = savedBooking.id;
+    const welperId = savedBooking.welperId;
+    const totalCents = savedReceipt.totalCents;
 
     let capture: {
       primaryCapturedCents: number;
@@ -1418,23 +1467,9 @@ export class BookingService {
       this.logger.error(
         `Payment capture failed after receipt persisted for booking ${bookingId}: ${(err as Error).message}`,
       );
-      await this.withTransaction(async (queryRunner) => {
-        const bookingRepo = queryRunner.manager.getRepository(BookingRequest);
-        const receiptRepo = queryRunner.manager.getRepository(BookingServiceReceipt);
-        const booking = await bookingRepo
-          .createQueryBuilder('b')
-          .setLock('pessimistic_write')
-          .where('b.id = :id', { id: bookingId })
-          .getOne();
-        if (booking && booking.status === BookingRequestStatus.COMPLETED) {
-          booking.status = BookingRequestStatus.IN_PROGRESS;
-          booking.completedAt = null;
-          booking.checkedOutAt = null;
-          await bookingRepo.save(booking);
-        }
-        await receiptRepo.delete({ bookingId });
-      });
-      await this.notificationService.emitForUser(bookingForTax.customerId, {
+      // Never discard confirmed amounts after an ambiguous Stripe failure.
+      // The same receipt/PaymentIntent is reconciled on the next retry.
+      await this.notificationService.emitForUser(savedBooking.customerId, {
         category: NotificationCategory.PAYMENT,
         paymentEmailType: 'payment_failed',
         paymentEmailVariables: {
@@ -1449,33 +1484,40 @@ export class BookingService {
     }
 
     savedReceipt.sentToCustomerAt = new Date();
-    await this.serviceReceiptRepo.save(savedReceipt);
+    // Claim delivery without overwriting tax/payment fields refreshed during capture.
+    const delivery = await this.serviceReceiptRepo.update(
+      { id: savedReceipt.id, sentToCustomerAt: IsNull() },
+      { sentToCustomerAt: savedReceipt.sentToCustomerAt },
+    );
 
-    this.logger.log(`Booking ${bookingId} completed with service receipt by welper ${welperId}`);
-    const totalDollars = (totalCents / 100).toFixed(2);
-    const [customerName, welperName] = await Promise.all([
-      this.resolvePersonDisplayName('customer', savedBooking.customerId),
-      this.resolvePersonDisplayName('welper', savedBooking.welperId),
-    ]);
-    await this.notifyBookingEvent(
-      savedBooking,
-      savedBooking.customerId,
-      'booking_service_receipt',
-      {
-        totalPrice: totalDollars,
-        welperName,
-      },
-      undefined,
-      'booking_service_receipt',
-    );
-    await this.notifyBookingEvent(
-      savedBooking,
-      savedBooking.welperId,
-      'booking_service_submitted',
-      { totalPrice: totalDollars, customerName },
-      undefined,
-      'booking_service_submitted',
-    );
+    if (delivery.affected) {
+      this.logger.log(`Booking ${bookingId} completed with service receipt by welper ${welperId}`);
+      const totalDollars = (totalCents / 100).toFixed(2);
+      const [customerName, welperName] = await Promise.all([
+        this.resolvePersonDisplayName('customer', savedBooking.customerId),
+        this.resolvePersonDisplayName('welper', savedBooking.welperId),
+      ]);
+      await this.notifyBookingEvent(
+        savedBooking,
+        savedBooking.customerId,
+        'booking_service_receipt',
+        {
+          totalPrice: totalDollars,
+          welperName,
+          ...(savedBooking.promo ? { promoCode: savedBooking.promo.code, promoPercentage: String(savedBooking.promo.percentage), promoDiscountAmount: (savedReceipt.discountCents / 100).toFixed(2) } : {}),
+        },
+        undefined,
+        'booking_service_receipt',
+      );
+      await this.notifyBookingEvent(
+        savedBooking,
+        savedBooking.welperId,
+        'booking_service_submitted',
+        { totalPrice: totalDollars, customerName },
+        undefined,
+        'booking_service_submitted',
+      );
+    }
 
     const resDto = this.toResponse(savedBooking, welperId, 'welper');
     await this.attachPaymentAndReceipt(resDto, bookingId);
@@ -1551,6 +1593,7 @@ export class BookingService {
       booking.cancelledBy = userId;
       booking.cancelledAt = new Date();
       booking.cancellationSource = role;
+      if (booking.promo) await this.promotionsService.transition(queryRunner.manager, booking.id, 'released');
       booking.cancellationFeeCents = 0;
       booking.cancellationReason = reason ?? null;
 

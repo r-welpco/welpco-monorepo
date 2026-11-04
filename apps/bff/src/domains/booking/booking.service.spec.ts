@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { PromotionsService } from '../promotions/promotions.service';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { DataSource, Repository } from 'typeorm';
@@ -50,6 +51,7 @@ describe('BookingService', () => {
   };
 
   const mockNotificationService = {
+    emitForUser: jest.fn().mockResolvedValue(null),
     send: jest.fn().mockResolvedValue(undefined),
     resolveLocaleForUser: jest.fn().mockResolvedValue('en'),
   };
@@ -60,6 +62,7 @@ describe('BookingService', () => {
     save: jest.fn(),
     delete: jest.fn(),
     create: jest.fn(),
+    update: jest.fn().mockResolvedValue({ affected: 1 }),
   };
 
   const mockPaymentService = {
@@ -159,6 +162,7 @@ describe('BookingService', () => {
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    mockServiceReceiptRepo.findOne.mockResolvedValue(null);
     txQueryBuilder.getOne.mockResolvedValue(null);
     txQueryBuilder.getCount.mockResolvedValue(0);
 
@@ -172,6 +176,7 @@ describe('BookingService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         BookingService,
+        { provide: PromotionsService, useValue: { transition: jest.fn(), claim: jest.fn(), reserve: jest.fn() } },
         { provide: getRepositoryToken(BookingRequest), useValue: mockBookingRepo },
         { provide: getRepositoryToken(BookingServiceReceipt), useValue: mockServiceReceiptRepo },
         { provide: DataSource, useValue: mockDataSource },
@@ -212,10 +217,50 @@ describe('BookingService', () => {
 
   afterEach(() => {
     jest.useRealTimers();
+    jest.restoreAllMocks();
   });
 
   it('should be defined', () => {
     expect(service).toBeDefined();
+  });
+
+  describe('persisted service receipt retries', () => {
+    it('keeps the exact receipt after capture failure and retries without recalculating or changing its ID', async () => {
+      const booking = { id: 'receipt-retry', customerId: 'c1', welperId: 'w1', status: BookingRequestStatus.IN_PROGRESS,
+        hourlyRate: 100, promo: { percentage: 10 }, createdAt: new Date(), updatedAt: new Date() } as BookingRequest;
+      let persisted: BookingServiceReceipt | null = null;
+      mockBookingRepo.findOne.mockResolvedValue(booking);
+      mockServiceReceiptRepo.findOne.mockImplementation(async () => persisted);
+      mockServiceReceiptRepo.create.mockImplementation(row => ({ id: 'same-receipt', ...row }));
+      mockServiceReceiptRepo.save.mockImplementation(async row => { persisted = row; return row; });
+      txQueryBuilder.getOne.mockResolvedValue(booking);
+      txBookingRepo.save.mockImplementation(async row => row);
+      mockQueryRunner.manager.getRepository.mockImplementation(entity => entity === BookingServiceReceipt ? mockServiceReceiptRepo : txBookingRepo);
+      jest.spyOn(service as never, 'assertReceiptBillingWindowReasonable' as never).mockReturnValue(undefined as never);
+      jest.spyOn(service as never, 'toResponse' as never).mockReturnValue({ id: booking.id } as never);
+      jest.spyOn(service as never, 'attachPaymentAndReceipt' as never).mockResolvedValue(undefined as never);
+      jest.spyOn(service as never, 'attachDisputeReportWindow' as never).mockResolvedValue(undefined as never);
+      jest.spyOn(service as never, 'toServiceReceiptDto' as never).mockImplementation(async receipt => receipt);
+      jest.spyOn(service as never, 'notifyBookingEvent' as never).mockResolvedValue(undefined as never);
+      mockBookingTaxService.quoteServiceReceipt.mockResolvedValue({ subtotalCents: 9000, taxCents: 1170, totalCents: 10170, taxRateBps: 1300, stripeTaxCalculationId: 'saved-tax' });
+      mockPaymentService.captureForServiceReceipt.mockRejectedValueOnce(new Error('capture timeout'))
+        .mockResolvedValue({ primaryCapturedCents: 10170 });
+      const dto = { billingCheckInAt: '2026-10-13T10:00:00Z', billingCheckOutAt: '2026-10-13T11:00:00Z' };
+      await expect(service.submitServiceReceipt(booking.id, 'w1', dto)).rejects.toThrow('capture timeout');
+      expect(booking.status).toBe(BookingRequestStatus.COMPLETED);
+      expect(mockServiceReceiptRepo.delete).not.toHaveBeenCalled();
+      expect(persisted).toMatchObject({ id: 'same-receipt', originalSubtotalCents: 10000, discountCents: 1000, subtotalCents: 9000, totalCents: 10170 });
+      await service.submitServiceReceipt(booking.id, 'w1', { ...dto, billingCheckOutAt: '2026-10-13T15:00:00Z' });
+      expect(mockBookingTaxService.quoteServiceReceipt).toHaveBeenCalledTimes(1);
+      expect(mockServiceReceiptRepo.create).toHaveBeenCalledTimes(1);
+      expect(mockPaymentService.captureForServiceReceipt).toHaveBeenLastCalledWith(expect.objectContaining({ receiptId: 'same-receipt', receiptTotalCents: 10170 }));
+      await service.submitServiceReceipt(booking.id, 'w1', dto);
+      expect(mockPaymentService.captureForServiceReceipt).toHaveBeenCalledTimes(2);
+      const draft = await service.getServiceReceiptDraft(booking.id, 'c1', 'customer');
+      expect(draft).toMatchObject({ computedTotalCents: 10170, originalSubtotalCents: 10000, discountCents: 1000 });
+      expect(mockBookingTaxService.quoteServiceReceipt).toHaveBeenCalledTimes(1);
+      expect(mockServiceReceiptRepo.update).toHaveBeenCalledWith(expect.objectContaining({ id: 'same-receipt' }), expect.objectContaining({ sentToCustomerAt: expect.any(Date) }));
+    });
   });
 
   describe('create', () => {
@@ -231,6 +276,26 @@ describe('BookingService', () => {
       scheduledEndTime: '11:00',
       durationMinutes: 120,
     };
+
+    it('validates, snapshots, and reserves the promo in the booking transaction', async () => {
+      const promo = { id: 'promo', code: 'SAVE10', percentage: 10, revision: 'revision', usageType: 'once_per_customer' as const };
+      const promotions = (service as unknown as { promotionsService: PromotionsService }).promotionsService;
+      jest.spyOn(promotions, 'claim').mockResolvedValue(promo);
+      mockServiceOfferingService.findById.mockResolvedValue({ id: offeringId, welperId, serviceCategoryId: 'cat-1', active: true, hourlyRate: 50 });
+      mockServiceQuestionsService.findByServiceCategory.mockResolvedValue([]);
+      mockAvailabilityService.isSlotAvailable.mockResolvedValue(true);
+      txBookingRepo.create.mockImplementation(input => ({ ...input, id: 'promo-booking', createdAt: new Date(), updatedAt: new Date() }));
+      txBookingRepo.save.mockImplementation(async booking => booking);
+      mockBookingTaxService.quoteServiceReceipt.mockResolvedValueOnce({ subtotalCents: 11250, taxCents: 1463, totalCents: 12713, taxRateBps: 1300, stripeTaxCalculationId: 'taxcalc_promo' });
+      const result = await service.create(customerId, { ...dto, promoCode: 'SAVE10', promoRevision: 'revision' });
+      expect(result.promo).toEqual(promo);
+      expect(result.hourlyRate).toBe(62.5);
+      expect(result.totalPrice).toBe(127.13);
+      expect(promotions.claim).toHaveBeenCalledWith(mockQueryRunner.manager, customerId, 'SAVE10', 62.5, 'revision', true);
+      expect(promotions.reserve).toHaveBeenCalledWith(mockQueryRunner.manager, 'promo-booking', customerId, promo);
+      expect(mockBookingTaxService.quoteServiceReceipt).toHaveBeenCalledWith(expect.anything(), 11250, 'promo-estimate');
+      expect(mockQueryRunner.commitTransaction).toHaveBeenCalled();
+    });
 
     it('should throw when offering does not belong to welper', async () => {
       mockServiceOfferingService.findById.mockResolvedValue({
@@ -760,6 +825,13 @@ describe('BookingService', () => {
   });
 
   describe('cancel', () => {
+    it('releases a reserved promo in the cancellation transaction', async () => {
+      const booking = { id: 'promo-cancel', customerId: 'c1', welperId: 'w1', status: BookingRequestStatus.PENDING, promo: { code: 'SAVE10' }, createdAt: new Date(), updatedAt: new Date() };
+      txQueryBuilder.getOne.mockResolvedValue(booking);
+      txBookingRepo.save.mockImplementation(async value => value);
+      await service.cancel('promo-cancel', 'c1', 'customer');
+      expect((service as unknown as { promotionsService: PromotionsService }).promotionsService.transition).toHaveBeenCalledWith(mockQueryRunner.manager, 'promo-cancel', 'released');
+    });
     it('should throw NotFound when booking does not exist', async () => {
       txQueryBuilder.getOne.mockResolvedValue(null);
 

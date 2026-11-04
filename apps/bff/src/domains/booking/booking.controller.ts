@@ -33,6 +33,7 @@ import { CreateBookingRequestDto } from './dto/create-booking-request.dto';
 import { BookingListQueryDto } from './dto/booking-list-query.dto';
 import { DeclineBookingDto, CancelBookingDto } from './dto/update-booking-status.dto';
 import { SubmitServiceReceiptDto } from './dto/submit-service-receipt.dto';
+import { ReceiptPreviewQueryDto } from './dto/receipt-preview-query.dto';
 import {
   ConfirmServiceReceiptResponseDto,
   ServiceReceiptDraftDto,
@@ -75,11 +76,13 @@ export class BookingController {
   async getServiceReceiptDraft(
     @CurrentUser() user: AuthUser,
     @Param('id') bookingId: string,
+    @Query() query: ReceiptPreviewQueryDto,
   ): Promise<ServiceReceiptDraftDto> {
     return this.bookingService.getServiceReceiptDraft(
       bookingId,
       user.userId,
       customerWelperRoleForAuthUser(user),
+      query,
     );
   }
 

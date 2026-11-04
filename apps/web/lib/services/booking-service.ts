@@ -27,6 +27,8 @@ export interface ReceiptEvidenceFile {
 }
 
 export interface ServiceReceipt {
+  originalSubtotalCents?: number;
+  discountCents?: number;
   id: string;
   bookingId: string;
   billingCheckInAt: string;
@@ -48,6 +50,9 @@ export interface ServiceReceipt {
 }
 
 export interface ServiceReceiptDraft {
+  originalSubtotalCents?: number;
+  discountCents?: number;
+  subtotalCents?: number;
   bookingId: string;
   hourlyRate: number;
   suggestedBillingCheckInAt: string;
@@ -69,6 +74,7 @@ export interface ConfirmServiceReceiptResponse {
 }
 
 export interface BookingItem {
+  promo?: import("./promo-service").BookingPromo | null;
   id: string;
   customerId: string;
   welperId: string;
@@ -150,6 +156,8 @@ export interface BookingListParams {
 }
 
 export interface CreateBookingParams {
+  promoCode?: string;
+  promoRevision?: string;
   welperId: string;
   offeringId: string;
   serviceQuestionCategoryId?: string;
@@ -263,8 +271,8 @@ export async function checkOutBooking(bookingId: string): Promise<BookingItem> {
 }
 
 /** Draft or confirmed service receipt (welper in progress, or either party after confirm). */
-export async function getServiceReceiptDraft(bookingId: string): Promise<ServiceReceiptDraft> {
-  return apiClient.get<ServiceReceiptDraft>(`/api/bookings/${bookingId}/service-receipt`);
+export async function getServiceReceiptDraft(bookingId: string, params?: { billingCheckInAt: string; billingCheckOutAt: string }): Promise<ServiceReceiptDraft> {
+  return apiClient.get<ServiceReceiptDraft>(`/api/bookings/${bookingId}/service-receipt`, { params });
 }
 
 export interface SubmitServiceReceiptParams {

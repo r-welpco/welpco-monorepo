@@ -50,6 +50,8 @@ import { BookingRequestStatus } from '../../booking/entities/booking-request.ent
 import { UpdateSupportTicketAdminDto } from '../../dispute/dto/update-support-ticket-admin.dto';
 import { JobPostingService } from '../../job-posting/job-posting.service';
 import { AdminJobPostingListQueryDto } from '../../job-posting/dto/job-posting-query.dto';
+import { PromotionsService } from '../../promotions/promotions.service';
+import { CreatePromoDto, UpdatePromoDto } from '../../promotions/promo.dto';
 
 function sanitizeAdminUser(user: UserAccount): Omit<UserAccount, 'passwordHash'> {
   const { passwordHash: _passwordHash, ...safe } = user;
@@ -69,6 +71,7 @@ function parseOptionalBoolean(value?: string): boolean | undefined {
 @Roles(AccountType.ADMIN)
 export class AdminController {
   constructor(
+    private readonly promotionsService: PromotionsService,
     private readonly adminService: AdminService,
     private readonly adminDashboardService: AdminDashboardService,
     private readonly adminWebAnalyticsReportService: AdminWebAnalyticsReportService,
@@ -82,6 +85,23 @@ export class AdminController {
     private readonly payoutBatchService: PayoutBatchService,
     private readonly stripeOperationsService: StripeOperationsService,
   ) {}
+
+  @Get('promo-codes')
+  listPromoCodes() { return this.promotionsService.list(); }
+
+  @Post('promo-codes')
+  async createPromoCode(@CurrentUser() actor: CurrentUserData, @Body() dto: CreatePromoDto) {
+    const promo = await this.promotionsService.create(dto);
+    await this.adminAuditService.record(actor.userId, 'admin.promo.create', { promoId: promo.id, code: promo.code, percentage: promo.percentage, usageType: promo.usageType, active: promo.active, expiresAt: promo.expiresAt });
+    return promo;
+  }
+
+  @Patch('promo-codes/:id')
+  async updatePromoCode(@CurrentUser() actor: CurrentUserData, @Param('id') id: string, @Body() dto: UpdatePromoDto) {
+    const promo = await this.promotionsService.update(id, dto);
+    await this.adminAuditService.record(actor.userId, 'admin.promo.update', { promoId: id, ...dto });
+    return promo;
+  }
 
   @Get('reports/emails')
   @ApiOperation({

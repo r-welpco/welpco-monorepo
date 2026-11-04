@@ -23,6 +23,7 @@ import { WelperProfile } from '../profile-management/entities/welper-profile.ent
 import { NotificationService } from '../notification/notification.service';
 import { NotificationCategory } from '../notification/entities';
 import { Message } from '../communication/entities';
+import { PromoRedemption } from '../promotions/promo.entities';
 
 describe('DisputeService', () => {
   let service: DisputeService;
@@ -56,6 +57,7 @@ describe('DisputeService', () => {
   };
 
   const mockPaymentService = {
+    tryCompletePaymentReleasedForBooking: jest.fn().mockResolvedValue(undefined),
     getTotalCapturedForBooking: jest.fn().mockResolvedValue({ totalCents: 10_000, currency: 'cad' }),
     getRefundDecisionSnapshot: jest.fn().mockResolvedValue({
       capturedTotalCents: 10_000,
@@ -548,6 +550,7 @@ describe('DisputeService', () => {
       };
 
       const resolutionFindOne = jest.fn().mockResolvedValue(opts.existingResolution ?? null);
+      const redemptionUpdate = jest.fn().mockResolvedValue({ affected: 1 });
       const resolutionCreate = jest.fn((partial: Partial<Resolution>) => ({ ...partial }) as Resolution);
       const resolutionSave = jest.fn().mockImplementation((r: Resolution) =>
         Promise.resolve({
@@ -579,9 +582,10 @@ describe('DisputeService', () => {
             save: bookingSave,
           };
         }
+        if (entity === PromoRedemption) return { update: redemptionUpdate };
         return {};
       });
-      return { resolutionSave, disputeSave, bookingSave };
+      return { resolutionSave, disputeSave, bookingSave, redemptionUpdate };
     }
 
     it('resolves with default completed outcome', async () => {
@@ -596,6 +600,25 @@ describe('DisputeService', () => {
       expect(result.disputeId).toBe('dispute-1');
       expect(result.stripeRefund.status).toBe('not_applicable');
       expect(mockQueryRunner.commitTransaction).toHaveBeenCalled();
+      expect(mockPaymentService.tryCompletePaymentReleasedForBooking).toHaveBeenCalledWith('booking-1');
+    });
+
+    it('releases only reserved promos in the same transaction as a cancellation without refund', async () => {
+      const booking = freshDisputedBooking();
+      booking.promo = { id: 'p', code: 'SAVE10', percentage: 10, revision: 'v', usageType: 'once_per_customer' };
+      const { redemptionUpdate } = setupResolutionTxMocks({ dispute: baseDispute, booking });
+      await service.createResolution('dispute-1', adminId, { resolutionType: 'no_action', bookingOutcome: 'cancelled' });
+      expect(redemptionUpdate).toHaveBeenCalledWith({ bookingId: booking.id, state: 'reserved' }, { state: 'released' });
+      expect(redemptionUpdate.mock.invocationCallOrder[0]).toBeLessThan(mockQueryRunner.commitTransaction.mock.invocationCallOrder[0]);
+      expect(mockPaymentService.tryCompletePaymentReleasedForBooking).not.toHaveBeenCalled();
+    });
+
+    it('rechecks payment after the completion resolution commits, not while disputed', async () => {
+      setupResolutionTxMocks({ dispute: baseDispute });
+      await service.createResolution('dispute-1', adminId, { resolutionType: 'no_action', bookingOutcome: 'completed' });
+      expect(mockPaymentService.tryCompletePaymentReleasedForBooking).toHaveBeenCalledWith('booking-1');
+      expect(mockPaymentService.tryCompletePaymentReleasedForBooking.mock.invocationCallOrder[0])
+        .toBeGreaterThan(mockQueryRunner.commitTransaction.mock.invocationCallOrder[0]);
     });
 
     it('records a refund decision and keeps the booking disputed until Stripe confirms it', async () => {

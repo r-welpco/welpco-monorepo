@@ -5,6 +5,9 @@ import { ServiceReceiptDto } from './service-receipt-summary.dto';
 export { ServiceReceiptDto } from './service-receipt-summary.dto';
 
 export class ServiceReceiptDraftDto {
+  @ApiProperty() originalSubtotalCents!: number;
+  @ApiProperty() discountCents!: number;
+  @ApiProperty() subtotalCents!: number;
   @ApiProperty() bookingId!: string;
   @ApiProperty() hourlyRate!: number;
   @ApiProperty() suggestedBillingCheckInAt!: string;

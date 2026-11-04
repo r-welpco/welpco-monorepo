@@ -17,6 +17,7 @@ export class PaymentCaptureScheduler {
       await this.paymentService.processDeferredAuthorizations();
       await this.paymentService.cancelExpiredAuthorizationBookings();
       await this.paymentService.reconcileStalePaymentRows();
+      await this.paymentService.reconcileCompletedServiceReceipts();
       await this.paymentService.retryPendingTaxTransactions();
     } catch (e) {
       this.logger.warn(`payment operations scheduler: ${(e as Error).message}`);

@@ -13,6 +13,11 @@ import { Tag } from "lucide-react";
 import { useState, type ChangeEvent } from "react";
 
 export interface PromoCodeInputProps {
+  code?: string;
+  onCodeChange?: (code: string) => void;
+  onRemove?: () => void;
+  disabled?: boolean;
+  labels?: { title: string; description: string; placeholder: string; inputLabel: string; apply: string; applying: string; remove: string };
   defaultCode?: string;
   loading?: boolean;
   error?: string;
@@ -27,12 +32,18 @@ export interface PromoCodeInputProps {
  */
 export function PromoCodeInput({
   defaultCode = "",
+  code: controlledCode,
+  onCodeChange,
+  onRemove,
+  disabled,
+  labels,
   loading,
   error,
   successMessage,
   onApply,
 }: PromoCodeInputProps) {
-  const [code, setCode] = useState(defaultCode);
+  const [localCode, setCode] = useState(defaultCode);
+  const code = controlledCode ?? localCode;
 
   const handleApply = () => {
     if (!code.trim() || loading) return;
@@ -44,10 +55,10 @@ export function PromoCodeInput({
       <Flex direction="column" gap="3">
         <Box>
           <Heading size="4" mb="1" trim="start">
-            Have a promo code?
+            {labels?.title ?? "Have a promo code?"}
           </Heading>
           <Text size="2" color="gray" highContrast>
-            Apply discounts before checkout.
+            {labels?.description ?? "Apply discounts before checkout."}
           </Text>
         </Box>
 
@@ -73,13 +84,16 @@ export function PromoCodeInput({
             <Flex gap="2" direction={{ initial: "column", xs: "row" }}>
               <Box style={{ flex: 1, minWidth: 0 }}>
                 <TextField.Root
-                  placeholder="PROMO2025"
+                  placeholder={labels?.placeholder ?? "PROMO2025"}
                   value={code}
                   onChange={(event: ChangeEvent<HTMLInputElement>) => {
-                    setCode(event.currentTarget.value.toUpperCase());
+                    const value = event.currentTarget.value.toUpperCase();
+                    setCode(value);
+                    onCodeChange?.(value);
                   }}
-                  disabled={loading}
-                  aria-label="Promo code"
+                  disabled={loading || disabled}
+                  maxLength={32}
+                  aria-label={labels?.inputLabel ?? "Promo code"}
                   size="2"
                 >
                   <TextField.Slot>
@@ -90,14 +104,15 @@ export function PromoCodeInput({
               <Button
                 type="submit"
                 color={SEMANTIC_COLOR.primary}
-                disabled={loading || !code.trim()}
+                disabled={loading || disabled || !code.trim()}
                 size="2"
               >
-                {loading ? "Applying…" : "Apply"}
+                {loading ? (labels?.applying ?? "Applying…") : (labels?.apply ?? "Apply")}
               </Button>
             </Flex>
           </form>
         </Box>
+        {onRemove && <Button type="button" variant="soft" onClick={onRemove} disabled={disabled}>{labels?.remove ?? "Remove"}</Button>}
       </Flex>
     </Card>
   );

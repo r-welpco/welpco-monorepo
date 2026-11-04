@@ -1,5 +1,6 @@
 import { Column, Entity } from 'typeorm';
 import { BaseEntity } from '../../../common/base-entity';
+import type { PromoSnapshot } from '../../promotions/promo-pricing';
 
 export enum BookingRequestStatus {
   PENDING = 'pending',
@@ -15,6 +16,8 @@ export enum BookingRequestStatus {
 
 @Entity('booking_requests')
 export class BookingRequest extends BaseEntity {
+  @Column({ type: 'jsonb', nullable: true })
+  promo!: PromoSnapshot | null;
   @Column({ name: 'customer_id', type: 'uuid' })
   customerId!: string;
 

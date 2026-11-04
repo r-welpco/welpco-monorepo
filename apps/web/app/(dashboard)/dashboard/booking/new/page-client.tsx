@@ -24,7 +24,9 @@ import {
 } from "@welpco/ui/select";
 import { FORM_SPACING, SEMANTIC_COLOR } from "@welpco/ui/tokens";
 import { WeeklyAvailabilityTable } from "@welpco/ui/platform";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { useBookingPromo } from "@/lib/hooks/use-booking-promo";
+import { CustomerPromoCard } from "@/components/features/booking/customer-promo-card";
 import styles from "./booking-wizard.module.css";
 import { usePublicWelperProfile } from "@/lib/hooks/use-service-discovery";
 import { publicWelperDisplayName } from "@/lib/display-name";
@@ -107,6 +109,7 @@ export default function NewBookingPageClient({
   const availabilityLabels = useWelperAvailabilityDisplayLabels();
   const categoryDisplayName = useCategoryDisplayName();
   const locale = useLocale();
+  const tPromo = useTranslations("dashboard.promo");
   const { user } = useAuthStore();
   const { data: handoff, isLoading: handoffLoading } = useBookingHandoff(jobId, applicationId);
   const welperId = welperIdProp ?? handoff?.welperId;
@@ -158,7 +161,7 @@ export default function NewBookingPageClient({
     const id = selectedOfferingId || offeringId;
     if (!id) return null;
     return profile.serviceOfferings.find((o) => o.id === id) ?? null;
-  }, [profile?.serviceOfferings, selectedOfferingId, offeringId]);
+  }, [profile, selectedOfferingId, offeringId]);
 
   useEffect(() => {
     if (offeringId || selectedOfferingId || !profile?.serviceOfferings) return;
@@ -293,6 +296,7 @@ export default function NewBookingPageClient({
     if (durationMinutes > MAX_DURATION_MINUTES) return "long";
     return null;
   }, [durationMinutes]);
+  const promo = useBookingPromo(selectedOffering?.id, durationMinutes ?? undefined);
 
   const oneHourHoldSubtotal = useMemo(() => {
     if (!selectedOffering) return null;
@@ -307,6 +311,7 @@ export default function NewBookingPageClient({
   const canSubmit = useMemo(
     () =>
       !!welperId &&
+      promo.canSubmit &&
       !!selectedOffering &&
       !!serviceCategoryId &&
       !!scheduledDate &&
@@ -319,6 +324,7 @@ export default function NewBookingPageClient({
       questionsReady,
     [
       welperId,
+      promo.canSubmit,
       selectedOfferingId,
       selectedOffering,
       serviceCategoryId,
@@ -356,6 +362,7 @@ export default function NewBookingPageClient({
             scheduledStartTime: startTime,
             scheduledEndTime: endTime,
             durationMinutes: durationMinutes ?? undefined,
+            ...(promo.active ? { promoCode: promo.active.code, promoRevision: promo.active.revision } : {}),
             notes: notes.trim() || undefined,
             timezoneOffsetMinutes: -(new Date().getTimezoneOffset()),
             timezoneName: Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -368,6 +375,11 @@ export default function NewBookingPageClient({
           router.push("/dashboard/bookings");
         }
       } catch (e) {
+        if (e instanceof ApiClientError && e.code?.startsWith("PROMO_")) {
+          promo.reject(e);
+          setSubmitError(tPromo.has(`errors.${e.code}`) ? tPromo(`errors.${e.code}`) : tPromo("errors.PROMO_INVALID"));
+          return;
+        }
         if (e instanceof ApiClientError && e.code === "PAYMENT_METHOD_REQUIRED") {
           bookingGate.openNextGap();
           return;
@@ -388,6 +400,9 @@ export default function NewBookingPageClient({
     await submitBooking();
   }, [
     canSubmit,
+    promo,
+    tPromo,
+    bookingLabels,
     welperId,
     selectedOffering,
     serviceCategoryId,
@@ -517,12 +532,12 @@ export default function NewBookingPageClient({
 
   // Summary panel — rendered inline on desktop (right column) and in the
   // sticky mobile footer. Same content, two placements.
-  const summaryPanel = (
-    <Card size="2" variant="surface" aria-labelledby="booking-summary-heading">
+  const summaryPanel = (placement: "desktop" | "mobile") => (
+    <Card size="2" variant="surface" aria-labelledby={`booking-summary-heading-${placement}`}>
       <Flex direction="column" gap="3">
         <Heading
           as="h2"
-          id="booking-summary-heading"
+          id={`booking-summary-heading-${placement}`}
           size="3"
           trim="start"
         >
@@ -558,13 +573,17 @@ export default function NewBookingPageClient({
                   </Text>
                   <Text size="2" weight="medium">
                     {bookingLabels.summaryEstimatedBeforeTax(
-                      formatCurrency(estimatedJobSubtotal, locale),
+                      formatCurrency(promo.active?.estimated ? promo.active.estimated.originalSubtotalCents / 100 : estimatedJobSubtotal, locale),
                     )}
                   </Text>
                 </Flex>
                 <Text size="1" color="gray" highContrast as="p">
                   {bookingLabels.summaryFinalChargeNote}
                 </Text>
+                {promo.active?.estimated && <>
+                  <Flex justify="between"><Text size="2">{tPromo("discount")}</Text><Text size="2" color="green">−{formatCurrency(promo.active.estimated.discountCents / 100, locale)}</Text></Flex>
+                  <Flex justify="between"><Text size="2">{tPromo("discountedSubtotal")}</Text><Text size="2" weight="bold">{formatCurrency(promo.active.estimated.subtotalCents / 100, locale)}</Text></Flex>
+                </>}
               </>
             ) : null}
           </Flex>
@@ -1055,9 +1074,12 @@ export default function NewBookingPageClient({
 
           {/* Desktop summary column */}
           <Box display={{ initial: "none", md: "block" }} style={{ position: "sticky", top: "var(--space-5)" }}>
-            {summaryPanel}
+            <Flex direction="column" gap="3">{summaryPanel("desktop")}<CustomerPromoCard promo={promo} disabled={!selectedOffering || createBooking.isPending} /></Flex>
           </Box>
         </Grid>
+        <Box display={{ initial: "block", md: "none" }}>
+          <Flex direction="column" gap="3">{summaryPanel("mobile")}<CustomerPromoCard promo={promo} disabled={!selectedOffering || createBooking.isPending} /></Flex>
+        </Box>
 
         {/* Bottom spacer so the sticky mobile footer doesn't cover content
             when scrolled to the bottom. Footer height ≈ 96–112px (total row +

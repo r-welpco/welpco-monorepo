@@ -8,5 +8,6 @@ export const ADMIN_LAUNCH_NAV = [
   { href: "/disputes", label: "Disputes" },
   { href: "/portfolio", label: "Portfolio" },
   { href: "/payouts", label: "Payouts" },
+  { href: "/promo-codes", label: "Promo codes" },
   { href: "/audit-logs", label: "Audit" },
 ] as const;

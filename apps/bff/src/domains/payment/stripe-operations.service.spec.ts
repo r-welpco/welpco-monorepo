@@ -1,6 +1,10 @@
 import { ConfigService } from '@nestjs/config';
 import type Stripe from 'stripe';
 import { StripeOperationsService } from './stripe-operations.service';
+import { BookingRequest } from '../booking/entities/booking-request.entity';
+import { BookingServiceReceipt } from '../booking/entities/booking-service-receipt.entity';
+import { BookingPayment } from './entities/booking-payment.entity';
+import { PromoRedemption } from '../promotions/promo.entities';
 
 describe('StripeOperationsService', () => {
   const bookingPaymentRepo = {
@@ -39,6 +43,7 @@ describe('StripeOperationsService', () => {
   };
   const ledgerRepo = { findOne: jest.fn() };
   const ledgerService = {
+    upsertLedgerForReleasedBooking: jest.fn().mockResolvedValue({ welperNetCents: 5000 }),
     applyRefundDelta: jest.fn(),
     createLedgerForPaymentReleased: jest.fn(),
     restoreAfterDisputeResolved: jest.fn(),
@@ -156,5 +161,48 @@ describe('StripeOperationsService', () => {
     expect(newest.recoveredCents).toBe(300);
     expect(newest.status).toBe('partial');
     expect(recoveryTaskRepo.find).toHaveBeenCalledTimes(1);
+  });
+
+  it('requests recovery of original Welper earnings after a full discounted refund', async () => {
+    disputeRepo.findOne.mockResolvedValue({ id: 'promo-dispute', bookingId: 'promo-booking', status: 'awaiting_refund' });
+    resolutionRepo.findOne.mockResolvedValue({ id: 'promo-resolution', disputeId: 'promo-dispute', refundBaselineCents: 0, refundTargetCents: 5650 });
+    bookingRefundRepo.find.mockResolvedValue([{ amountCents: 5650 }]);
+    bookingPaymentRepo.find.mockResolvedValue([{ refundedAmountCents: 5650 }]);
+    ledgerRepo.findOne.mockResolvedValue({ status: 'transferred', stripeTransferId: 'tr_promo', discountCents: 7500, customerSubtotalCents: 5000, customerTotalCents: 5650, welperGrossCents: 10000, welperRefundCents: 0, welperNetCents: 10000 });
+    recoveryTaskRepo.find.mockResolvedValue([]);
+    recoveryTaskRepo.findOne.mockResolvedValue(null);
+    await service.reconcileRefundWorkflow('promo-booking');
+    expect(recoveryTaskRepo.create).toHaveBeenCalledWith(expect.objectContaining({ requiredReversalCents: 10000, stripeTransferId: 'tr_promo' }));
+    expect(resolutionRepo.save).toHaveBeenCalledWith(expect.objectContaining({ workflowStatus: 'awaiting_recovery' }));
+  });
+
+  it('settles a fully paid promo booking after refund resolution and preserves its original payout date', async () => {
+    const originalRelease = new Date('2026-10-01T12:00:00Z');
+    const booking = { id: 'b1', customerId: 'c1', welperId: 'w1', status: 'disputed',
+      promo: { percentage: 10 }, paymentReleasedAt: originalRelease };
+    const receipt = { totalCents: 2000, currency: 'cad' };
+    const redemptionUpdate = jest.fn().mockResolvedValue({ affected: 0 });
+    const transaction = jest.fn(async fn => fn({ getRepository: entity => {
+      if (entity === PromoRedemption) return { update: redemptionUpdate };
+      const qb = { setLock: jest.fn().mockReturnThis(), where: jest.fn().mockReturnThis(),
+        andWhere: jest.fn().mockReturnThis(),
+        getOne: async () => entity === BookingRequest ? booking : receipt,
+        getMany: async () => [{ status: 'captured', capturedAt: new Date(), capturedAmountCents: 2000 }],
+      };
+      if (![BookingRequest, BookingServiceReceipt, BookingPayment].includes(entity)) throw new Error('Unexpected repository');
+      return { createQueryBuilder: () => qb, save: async row => row };
+    } }));
+    Object.assign(bookingRepo, { manager: { transaction } });
+    bookingRepo.findOne.mockResolvedValue(booking);
+    disputeRepo.findOne.mockResolvedValue({ id: 'd1', bookingId: 'b1', status: 'awaiting_refund' });
+    resolutionRepo.findOne.mockResolvedValue({ id: 'r1', disputeId: 'd1', refundBaselineCents: 0, refundTargetCents: 1000, pendingBookingOutcome: 'completed' });
+    bookingRefundRepo.find.mockResolvedValue([{ amountCents: 1000 }]);
+    ledgerRepo.findOne.mockResolvedValue(null);
+    await service.reconcileRefundWorkflow('b1');
+    expect(booking.status).toBe('payment_released');
+    expect(booking.paymentReleasedAt).toBe(originalRelease);
+    expect(redemptionUpdate).toHaveBeenCalledWith({ bookingId: 'b1', state: 'reserved' }, { state: 'redeemed' });
+    expect(ledgerService.upsertLedgerForReleasedBooking).toHaveBeenCalledTimes(1);
+    expect(transaction).toHaveBeenCalledTimes(1);
   });
 });
