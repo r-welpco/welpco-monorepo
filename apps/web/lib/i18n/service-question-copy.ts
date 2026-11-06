@@ -2,6 +2,7 @@
 
 import { useLocale } from "next-intl";
 import type { ServiceQuestion } from "@/lib/services/booking-service";
+import type { ServiceQuestionCopy } from "@welpco/api-client/services/service-question-copy.types";
 import frServiceQuestionCopy from "@/messages/service-question-copy.fr.json";
 
 /** CMS question copy keyed by exact English strings from BFF (temporary until questionKey + BFF locale). */
@@ -12,15 +13,7 @@ export type ServiceQuestionCopyMaps = {
   optionLabels: Record<string, string>;
 };
 
-export type ServiceQuestionCopy = {
-  translateLabel: (english: string) => string;
-  translatePlaceholder: (english: string | null | undefined) => string | undefined;
-  translateHelpText: (english: string | null | undefined) => string | undefined;
-  translateOptionLabel: (english: string) => string;
-  translateQuestion: (
-    question: ServiceQuestion["question"],
-  ) => ServiceQuestion["question"];
-};
+export type { ServiceQuestionCopy };
 
 const FR_MAPS = frServiceQuestionCopy as ServiceQuestionCopyMaps;
 

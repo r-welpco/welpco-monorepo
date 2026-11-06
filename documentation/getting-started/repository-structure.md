@@ -36,6 +36,7 @@ The BFF contains 13 domain modules under `apps/bff/src/domains/`: `booking`, `co
 
 | Package | Name | Purpose | Entry |
 |---|---|---|---|
+| `packages/api-client` | `@welpco/api-client` | Platform-neutral BFF client (`configureApiClient`, `apiClient`, error classes), API/domain types, and all service functions (`src/services/`). Shared by web and the upcoming mobile app. | `src/index.ts` (consumed as TS source) |
 | `packages/database` | `@welpco/database` | TypeORM connection/config, `database.module.ts`, base entity, migration utilities (`migrations.ts`). Consumed by the BFF. | compiled `dist/index.js` (needs `build`) |
 | `packages/email` | `@welpco/email` | Branded email templates, layout/styles, nodemailer SMTP transport + Resend HTTP client (`src/transport.ts`, `src/resend.ts`); MailHog smoke script (`smoke:mailhog`). | compiled `dist/index.js` (needs `build`) |
 | `packages/eslint-plugin-design` | `@welpco/eslint-plugin-design` | Plain-JS ESLint plugin enforcing the Welpco UI/UX design rules; rules tested with `node --test`. | `src/index.js` |
