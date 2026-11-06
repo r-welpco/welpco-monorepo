@@ -9,7 +9,7 @@ Platform-neutral client for the BFF, shared by `apps/web` and the planned mobile
 | Package name | `@welpco/api-client` |
 | Location | `packages/api-client/` |
 | Entry points | `.` → `src/index.ts` (client, errors, types) · `./types` → `src/types.ts` · `./services/*` → `src/services/*.ts`. Consumed as TS source (Turbopack and Metro compile workspace packages). |
-| Consumers | `apps/web`, through its own `lib/api/client.ts` and `lib/services/*.ts` re-export files. |
+| Consumers | `apps/web`, through its own `lib/api/client.ts` and `lib/services/*.ts` re-export files. `apps/mobile`, configured in `src/lib/api.ts` with SecureStore tokens and single-flight refresh on 401. |
 
 ## Configuration
 
@@ -32,6 +32,7 @@ configureApiClient({
 - `src/client.ts`: `apiClient` (`get/post/put/patch/delete`, `skipAuth`, `params`, 30s timeout), plus `ApiClientError`, `EmailVerificationRequiredError` (403 `EMAIL_VERIFICATION_REQUIRED`), and `EmailAlreadyVerifiedError`.
 - `src/types.ts`: API/domain types (`User`, `WelperProfile`, `SearchServicesResponse`, …). Web's `@/types` re-exports them.
 - `src/services/`: one module per area (booking, payment, communication, notification, signup, profile, portfolio, dispute, job-posting, …).
+- `src/services/auth-session-service.ts`: `loginForTokens`, `refreshTokens` and `getSessionAccount`, for clients that hold the BFF tokens themselves (mobile). Web keeps using NextAuth.
 
 ## Platform-specific code stays in the apps
 

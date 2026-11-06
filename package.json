@@ -9,6 +9,7 @@
     "dev:web": "turbo run dev --filter=@welpco/web",
     "dev:services": "turbo run dev --filter=@welpco/bff",
     "dev:admin": "turbo run dev --filter=@welpco/admin --filter=@welpco/bff --concurrency=2",
+    "dev:mobile": "pnpm --filter @welpco/mobile start",
     "dev:zellij": "./scripts/dev-zellij.sh",
     "dev:docker": "docker-compose up -d",
     "dev:logs": "docker-compose logs -f",
