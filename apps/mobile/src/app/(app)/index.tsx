@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { StyleSheet, View } from "react-native";
 import { getUnreadCount } from "@welpco/api-client/services/notification-service";
+import { Button, Card, Heading, Screen, SPACE, Text } from "@welpco/ui-native";
 import { useAuth } from "@/auth/auth-context";
 import { API_URL, APP_VARIANT } from "@/lib/config";
 
@@ -16,55 +16,46 @@ export default function HomeScreen() {
   useEffect(() => {
     getUnreadCount()
       .then((res) => setUnread(String(res.count)))
-      .catch(() => setUnread("unavailable"));
+      .catch(() => setUnread("Unavailable"));
   }, []);
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <View style={styles.container}>
-        <Text style={styles.title}>Signed in</Text>
+    <Screen>
+      <Heading size="7">Signed in</Heading>
+
+      <Card>
         <Row label="Email" value={account?.email ?? "—"} />
         <Row label="Account type" value={account?.accountType ?? "—"} />
-        <Row label="Email verified" value={account ? String(account.emailVerified) : "—"} />
+        <Row label="Email verified" value={account ? (account.emailVerified ? "Yes" : "No") : "—"} />
         <Row label="Unread notifications" value={unread} />
+      </Card>
 
-        <Pressable style={styles.button} onPress={signOut} accessibilityRole="button">
-          <Text style={styles.buttonText}>Sign out</Text>
-        </Pressable>
+      <Button variant="outline" color="neutral" onPress={signOut}>
+        Sign out
+      </Button>
 
-        <Text style={styles.meta}>
-          {APP_VARIANT} · {API_URL}
-        </Text>
-      </View>
-    </SafeAreaView>
+      <Text size="1" color="muted" align="center" style={styles.meta}>
+        {APP_VARIANT} · {API_URL}
+      </Text>
+    </Screen>
   );
 }
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.row}>
-      <Text style={styles.rowLabel}>{label}</Text>
-      <Text style={styles.rowValue}>{value}</Text>
+      <Text size="2" color="muted">
+        {label}
+      </Text>
+      <Text size="2" weight="medium" style={styles.value}>
+        {value}
+      </Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1 },
-  container: { flex: 1, padding: 24, gap: 14 },
-  title: { fontSize: 28, fontWeight: "700", marginBottom: 8 },
-  row: { flexDirection: "row", justifyContent: "space-between", gap: 12 },
-  rowLabel: { fontSize: 15, opacity: 0.7 },
-  rowValue: { fontSize: 15, fontWeight: "600", flexShrink: 1, textAlign: "right" },
-  button: {
-    minHeight: 48,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: "#c7c7cc",
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 16,
-  },
-  buttonText: { fontSize: 16, fontWeight: "600" },
-  meta: { marginTop: "auto", fontSize: 12, opacity: 0.5, textAlign: "center" },
+  row: { flexDirection: "row", justifyContent: "space-between", gap: SPACE["3"] },
+  value: { flexShrink: 1, textAlign: "right" },
+  meta: { marginTop: "auto" },
 });

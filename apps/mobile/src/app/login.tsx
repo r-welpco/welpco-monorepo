@@ -1,139 +1,131 @@
-import { useState } from "react";
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useRef, useState } from "react";
+import { StyleSheet, View } from "react-native";
 import { ApiClientError } from "@welpco/api-client";
+import {
+  Button,
+  Callout,
+  FORM_SPACING,
+  Heading,
+  Screen,
+  Text,
+  TextField,
+  type TextFieldRef,
+} from "@welpco/ui-native";
 import { useAuth } from "@/auth/auth-context";
 
-/**
- * Phase 0 login: proves the shared client + token storage end to end.
- * Styling is placeholder until `@welpco/ui-native` lands (Phase 0c).
- */
+type FieldErrors = { email?: string; password?: string };
+
+function emailError(email: string): string | undefined {
+  const trimmed = email.trim();
+  if (!trimmed) return "Enter your email";
+  if (!trimmed.includes("@")) return "Email must include an @";
+  return undefined;
+}
+
+/** Bible §16.2: validate on blur and on submit, never per keystroke. */
+function validate(email: string, password: string): FieldErrors {
+  return {
+    email: emailError(email),
+    password: password ? undefined : "Enter your password",
+  };
+}
+
 export default function LoginScreen() {
   const { signIn } = useAuth();
+  const passwordRef = useRef<TextFieldRef>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const canSubmit = email.trim().length > 0 && password.length > 0 && !submitting;
 
   async function handleSubmit() {
-    if (!canSubmit) return;
+    if (submitting) return;
+    const errors = validate(email, password);
+    setFieldErrors(errors);
+    setFormError(null);
+    if (errors.email || errors.password) return;
+
     setSubmitting(true);
-    setError(null);
     try {
       await signIn(email, password);
     } catch (err) {
-      setError(messageFor(err));
+      setFormError(messageFor(err));
     } finally {
       setSubmitting(false);
     }
   }
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <KeyboardAvoidingView
-        style={styles.container}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
-        <Text style={styles.title}>Welcome back</Text>
-        <Text style={styles.subtitle}>Sign in to continue.</Text>
+    <Screen centered>
+      <View style={styles.header}>
+        <Heading size="7">Welcome back</Heading>
+        <Text color="muted">Sign in to continue.</Text>
+      </View>
 
-        {error ? (
-          <Text style={styles.error} accessibilityRole="alert">
-            {error}
-          </Text>
-        ) : null}
+      {formError ? <Callout tone="danger">{formError}</Callout> : null}
 
-        <View style={styles.field}>
-          <Text style={styles.label}>Email</Text>
-          <TextInput
-            style={styles.input}
-            value={email}
-            onChangeText={setEmail}
-            placeholder="you@example.com"
-            autoCapitalize="none"
-            autoComplete="email"
-            keyboardType="email-address"
-            textContentType="username"
-            returnKeyType="next"
-          />
-        </View>
+      <View style={styles.fields}>
+        <TextField
+          label="Email"
+          required
+          value={email}
+          onChangeText={(text) => {
+            setEmail(text);
+            // Editing clears the stale message; re-validation waits for blur/submit.
+            setFieldErrors((prev) => ({ ...prev, email: undefined }));
+          }}
+          onBlur={() => {
+            if (email) setFieldErrors((prev) => ({ ...prev, email: emailError(email) }));
+          }}
+          error={fieldErrors.email}
+          placeholder="you@example.com"
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="email"
+          keyboardType="email-address"
+          textContentType="username"
+          returnKeyType="next"
+          submitBehavior="submit"
+          onSubmitEditing={() => passwordRef.current?.focus()}
+        />
+        <TextField
+          ref={passwordRef}
+          label="Password"
+          required
+          value={password}
+          onChangeText={(text) => {
+            setPassword(text);
+            setFieldErrors((prev) => ({ ...prev, password: undefined }));
+          }}
+          error={fieldErrors.password}
+          secureTextEntry
+          autoComplete="current-password"
+          textContentType="password"
+          returnKeyType="go"
+          onSubmitEditing={handleSubmit}
+        />
+      </View>
 
-        <View style={styles.field}>
-          <Text style={styles.label}>Password</Text>
-          <TextInput
-            style={styles.input}
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry
-            autoComplete="current-password"
-            textContentType="password"
-            returnKeyType="go"
-            onSubmitEditing={handleSubmit}
-          />
-        </View>
-
-        <Pressable
-          style={[styles.button, !canSubmit && styles.buttonDisabled]}
-          onPress={handleSubmit}
-          disabled={!canSubmit}
-          accessibilityRole="button"
-        >
-          {submitting ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <Text style={styles.buttonText}>Sign in</Text>
-          )}
-        </Pressable>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+      {/* Screen's 16pt gap is FORM_SPACING.submitGap between fields and submit. */}
+      <Button onPress={handleSubmit} loading={submitting}>
+        Sign in
+      </Button>
+    </Screen>
   );
 }
 
 function messageFor(err: unknown): string {
   if (err instanceof ApiClientError) {
-    if (err.statusCode === 401) return "Invalid email or password.";
-    if (err.statusCode === 429) return "Too many attempts. Try again later.";
-    if (err.statusCode === 0) return "Can't reach Welpco. Check your connection.";
+    if (err.statusCode === 401) return "That email and password don't match. Try again.";
+    if (err.statusCode === 429) return "Too many attempts. Wait a few minutes, then try again.";
+    if (err.statusCode === 0) return "Can't reach Welpco. Check your connection and try again.";
     return err.message;
   }
-  return "Failed to sign in. Please try again.";
+  return "Sign-in failed. Try again.";
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1 },
-  container: { flex: 1, justifyContent: "center", padding: 24, gap: 16 },
-  title: { fontSize: 28, fontWeight: "700" },
-  subtitle: { fontSize: 16, opacity: 0.7 },
-  error: { color: "#b42318", fontSize: 15 },
-  field: { gap: 6 },
-  label: { fontSize: 14, fontWeight: "600" },
-  input: {
-    minHeight: 48,
-    borderWidth: 1,
-    borderColor: "#c7c7cc",
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    fontSize: 16,
-  },
-  button: {
-    minHeight: 48,
-    borderRadius: 10,
-    backgroundColor: "#1f7a4d",
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 8,
-  },
-  buttonDisabled: { opacity: 0.5 },
-  buttonText: { color: "#fff", fontSize: 16, fontWeight: "600" },
+  header: { gap: FORM_SPACING.titleGap },
+  fields: { gap: FORM_SPACING.fieldGap },
 });
