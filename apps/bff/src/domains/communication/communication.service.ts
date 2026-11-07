@@ -196,7 +196,9 @@ export class CommunicationService {
 
     const [messages, total] = await this.messageRepo.findAndCount({
       where: { chatThreadId: thread.id },
-      order: { createdAt: 'ASC' },
+      // `desc` (mobile): page 1 is the newest messages. Ties broken by id so
+      // offset pages never repeat or skip a message.
+      order: query.order === 'desc' ? { createdAt: 'DESC', id: 'DESC' } : { createdAt: 'ASC', id: 'ASC' },
       skip,
       take: limit,
     });
@@ -320,6 +322,7 @@ export class CommunicationService {
         scheduledDate: booking.scheduledDate,
         scheduledStartTime: booking.scheduledStartTime,
         otherPartyId,
+        myRole: isCustomer ? 'customer' : 'welper',
         lastMessageAt: lastAt?.toISOString() ?? null,
         lastMessagePreview: last ? truncatePreview(last.content, INBOX_PREVIEW_MAX) : null,
         lastMessageSenderId: last?.senderId ?? null,
@@ -405,6 +408,7 @@ export class CommunicationService {
       content,
     });
     const saved = await this.messageRepo.save(message);
+    const savedDto = await this.toMessageDto(saved);
 
     // NOTIFICATIONS-001 + NOTIFICATIONS-002 (Day 16 dispatch 2): notify the
     // OTHER party in the thread. Sender doesn't get pinged for their own
@@ -434,6 +438,11 @@ export class CommunicationService {
           body: preview,
           metadata: { bookingId, messageId: saved.id, threadId: thread.id, actionUrl: link },
           newMessageEmail: { messagesUrl: link },
+          // On the phone the sender's name reads better than "New message".
+          // The display name falls back to an email address; never push that.
+          push: savedDto.senderDisplayName && !savedDto.senderDisplayName.includes('@')
+            ? { title: savedDto.senderDisplayName }
+            : undefined,
         });
       } catch (err) {
         this.logger.warn(
@@ -442,7 +451,7 @@ export class CommunicationService {
       }
     }
 
-    return this.toMessageDto(saved);
+    return savedDto;
   }
 
   private toThreadDto(

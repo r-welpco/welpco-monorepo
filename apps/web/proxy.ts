@@ -213,5 +213,6 @@ export default auth((req) => {
   | Promise<ReturnType<typeof NextResponse.redirect>>;
 
 export const config = {
-  matcher: ["/((?!api|_next/static|_next/image|favicon.ico|serwist).*)"],
+  // `.well-known`: app link association files must be served as-is (no locale or auth redirect).
+  matcher: ["/((?!api|_next/static|_next/image|favicon.ico|serwist|\\.well-known).*)"],
 };

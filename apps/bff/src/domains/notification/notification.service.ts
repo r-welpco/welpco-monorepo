@@ -40,6 +40,10 @@ const MAX_LIMIT = 100;
 
 export const EMAIL_NOTIFICATION_SERVICE = 'EMAIL_NOTIFICATION_SERVICE';
 export const SMS_NOTIFICATION_SERVICE = 'SMS_NOTIFICATION_SERVICE';
+export const PUSH_NOTIFICATION_SERVICE = 'PUSH_NOTIFICATION_SERVICE';
+
+/** Metadata keys forwarded to the app in the push payload (P-D6 link targets). */
+const PUSH_DATA_KEYS = ['bookingId', 'disputeId', 'jobPostingId', 'jobId', 'messageId', 'threadId', 'kind'] as const;
 
 export interface SendNotificationParams {
   userId: string;
@@ -72,6 +76,13 @@ export interface SendNotificationParams {
   /** Plain SMS body. When set (and smsEnabled), sends via Twilio/stub. */
   smsBody?: string;
   metadata?: Record<string, unknown>;
+  /**
+   * Restrict delivery to these channels (default: all, each subject to the
+   * user's preferences). Reminders use in-app + push only.
+   */
+  channels?: NotificationChannel[];
+  /** Push copy when it should differ from the in-app title/body (e.g. the sender's name for chat). */
+  push?: { title?: string; body?: string };
 }
 
 export interface NotificationFilters {
@@ -92,6 +103,7 @@ export interface PreferenceUpdate {
   emailEnabled?: boolean;
   inAppEnabled?: boolean;
   smsEnabled?: boolean;
+  pushEnabled?: boolean;
 }
 
 export interface EmitForUserParams {
@@ -152,6 +164,13 @@ export interface ISmsNotificationService {
   sendNotificationSms(userId: string, body: string): Promise<void>;
 }
 
+export interface IPushNotificationService {
+  sendToUser(
+    userId: string,
+    payload: { title: string; body: string; data: Record<string, string>; threadId?: string },
+  ): Promise<void>;
+}
+
 @Injectable()
 export class NotificationService {
   private readonly logger = new Logger(NotificationService.name);
@@ -169,6 +188,9 @@ export class NotificationService {
     @Optional()
     @Inject(SMS_NOTIFICATION_SERVICE)
     private readonly smsNotificationService?: ISmsNotificationService,
+    @Optional()
+    @Inject(PUSH_NOTIFICATION_SERVICE)
+    private readonly pushNotificationService?: IPushNotificationService,
   ) {}
 
   async resolveLocaleForUser(userId: string): Promise<UserPreferredLocale> {
@@ -275,10 +297,12 @@ export class NotificationService {
       smsBody,
       metadata,
     } = params;
+    const allowed = (channel: NotificationChannel) => !params.channels || params.channels.includes(channel);
 
     const bookingId = metadata?.bookingId as string | undefined;
     const kind = metadata?.kind as string | undefined;
-    if (bookingId && (await this.isDuplicate(userId, category, bookingId, kind))) {
+    const duplicate = Boolean(bookingId && (await this.isDuplicate(userId, category, bookingId, kind)));
+    if (duplicate && category !== NotificationCategory.MESSAGE) {
       this.logger.debug(
         `Skipping duplicate notification userId=${userId} category=${category} bookingId=${bookingId} kind=${kind ?? ''}`,
       );
@@ -286,7 +310,16 @@ export class NotificationService {
     }
 
     const prefs = await this.preferenceRepo.findOne({ where: { userId, category } });
-    const inAppEnabled = prefs?.inAppEnabled ?? true;
+    const pushEnabled = (prefs?.pushEnabled ?? true) && allowed(NotificationChannel.PUSH);
+
+    if (duplicate) {
+      // A burst of chat messages: one in-app row and one email per 5 minutes,
+      // but every message still reaches the phone (P-D3).
+      if (pushEnabled) this.dispatchPush(params, null);
+      return null;
+    }
+
+    const inAppEnabled = (prefs?.inAppEnabled ?? true) && allowed(NotificationChannel.IN_APP);
 
     let notification: Notification | null = null;
     if (inAppEnabled) {
@@ -301,7 +334,7 @@ export class NotificationService {
       notification = await this.notificationRepo.save(notification);
     }
 
-    const emailEnabled = prefs?.emailEnabled ?? true;
+    const emailEnabled = (prefs?.emailEnabled ?? true) && allowed(NotificationChannel.EMAIL);
     if (emailEnabled && this.emailNotificationService) {
       try {
         if (bookingEmailType && bookingEmailVariables && this.emailNotificationService.sendBookingEmailForUser) {
@@ -370,7 +403,7 @@ export class NotificationService {
       }
     }
 
-    const smsEnabled = prefs?.smsEnabled ?? true;
+    const smsEnabled = (prefs?.smsEnabled ?? true) && allowed(NotificationChannel.SMS);
     const resolvedSmsBody = smsBody?.trim();
     if (smsEnabled && resolvedSmsBody && this.smsNotificationService) {
       try {
@@ -382,7 +415,35 @@ export class NotificationService {
       }
     }
 
+    if (pushEnabled) this.dispatchPush(params, notification);
+
     return notification;
+  }
+
+  /**
+   * Fire-and-forget: the push service talks to Expo over HTTPS, and a slow or
+   * failed push must never delay or fail the action that triggered it.
+   */
+  private dispatchPush(params: SendNotificationParams, notification: Notification | null): void {
+    if (!this.pushNotificationService) return;
+    const title = (params.push?.title ?? params.title).trim();
+    const body = (params.push?.body ?? params.body).trim();
+    if (!title && !body) return;
+
+    const metadata = params.metadata ?? {};
+    const data: Record<string, string> = { category: params.category };
+    if (notification?.id) data.notificationId = notification.id;
+    for (const key of PUSH_DATA_KEYS) {
+      const value = metadata[key];
+      if (typeof value === 'string' && value) data[key] = value;
+    }
+    if (typeof metadata.actionUrl === 'string' && metadata.actionUrl) data.url = metadata.actionUrl;
+
+    void this.pushNotificationService
+      .sendToUser(params.userId, { title, body, data, threadId: data.bookingId })
+      .catch((err: Error) => {
+        this.logger.warn(`Failed to send push to user ${params.userId}: ${err.message}`);
+      });
   }
 
   private async isDuplicate(
@@ -473,6 +534,7 @@ export class NotificationService {
           emailEnabled: true,
           inAppEnabled: true,
           smsEnabled: true,
+          pushEnabled: true,
         })),
       );
     }
@@ -489,6 +551,7 @@ export class NotificationService {
       const emailEnabled = u.emailEnabled !== undefined ? u.emailEnabled : (existing?.emailEnabled ?? true);
       const inAppEnabled = u.inAppEnabled !== undefined ? u.inAppEnabled : (existing?.inAppEnabled ?? true);
       const smsEnabled = u.smsEnabled !== undefined ? u.smsEnabled : (existing?.smsEnabled ?? true);
+      const pushEnabled = u.pushEnabled !== undefined ? u.pushEnabled : (existing?.pushEnabled ?? true);
       await this.preferenceRepo.upsert(
         {
           userId,
@@ -496,6 +559,7 @@ export class NotificationService {
           emailEnabled,
           inAppEnabled,
           smsEnabled,
+          pushEnabled,
         },
         { conflictPaths: ['userId', 'category'] },
       );

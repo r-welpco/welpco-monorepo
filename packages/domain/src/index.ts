@@ -2,6 +2,7 @@
  * @welpco/domain — pure business rules shared by web and mobile.
  * No runtime dependencies; types are structural copies of the API shapes.
  */
+export * from "./app-links";
 export * from "./booking-dashboard-stats";
 export * from "./booking-pricing";
 export * from "./booking-status";

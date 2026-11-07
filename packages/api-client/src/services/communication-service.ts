@@ -37,6 +37,8 @@ export interface ChatMessagesResponse {
 export interface ChatMessagesParams {
   page?: number;
   limit?: number;
+  /** `asc` (default): page 1 is the oldest messages. `desc`: page 1 is the newest. */
+  order?: "asc" | "desc";
 }
 
 export interface ChatInboxItem {
@@ -45,6 +47,8 @@ export interface ChatInboxItem {
   scheduledDate: string | null;
   scheduledStartTime: string | null;
   otherPartyId: string;
+  /** The requesting user's side of this booking (an account can be on both sides of different bookings). */
+  myRole?: "customer" | "welper";
   otherPartyFirstName?: string | null;
   otherPartyPhotoUrl?: string | null;
   lastMessageAt: string | null;

@@ -72,15 +72,17 @@ export class NotificationsService {
       emailEnabled: p.emailEnabled,
       inAppEnabled: p.inAppEnabled,
       smsEnabled: p.smsEnabled,
+      pushEnabled: p.pushEnabled,
     }));
   }
 
-  async updatePreferences(userId: string, body: { preferences: Array<{ category: NotificationCategory; emailEnabled?: boolean; inAppEnabled?: boolean; smsEnabled?: boolean }> }) {
+  async updatePreferences(userId: string, body: { preferences: Array<{ category: NotificationCategory; emailEnabled?: boolean; inAppEnabled?: boolean; smsEnabled?: boolean; pushEnabled?: boolean }> }) {
     const updates: PreferenceUpdate[] = body.preferences.map((p) => ({
       category: p.category,
       emailEnabled: p.emailEnabled,
       inAppEnabled: p.inAppEnabled,
       smsEnabled: p.smsEnabled,
+      pushEnabled: p.pushEnabled,
     }));
     const list = await this.notificationService.updatePreferences(userId, updates);
     return list.map((p) => ({
@@ -89,6 +91,7 @@ export class NotificationsService {
       emailEnabled: p.emailEnabled,
       inAppEnabled: p.inAppEnabled,
       smsEnabled: p.smsEnabled,
+      pushEnabled: p.pushEnabled,
     }));
   }
 }

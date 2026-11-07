@@ -39,6 +39,8 @@ export interface NotificationPreferenceItem {
   emailEnabled: boolean;
   inAppEnabled: boolean;
   smsEnabled: boolean;
+  /** Mobile push channel (default on). */
+  pushEnabled?: boolean;
 }
 
 export interface UpdatePreferenceItem {
@@ -46,6 +48,7 @@ export interface UpdatePreferenceItem {
   emailEnabled?: boolean;
   inAppEnabled?: boolean;
   smsEnabled?: boolean;
+  pushEnabled?: boolean;
 }
 
 // ─── API ──────────────────────────────────────────────────────────────────

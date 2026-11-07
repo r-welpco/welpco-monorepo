@@ -5,6 +5,7 @@ import { BookingRequest } from './entities/booking-request.entity';
 import { BookingServiceReceipt } from './entities/booking-service-receipt.entity';
 import { BookingController } from './booking.controller';
 import { BookingService } from './booking.service';
+import { BookingReminderService } from './booking-reminder.service';
 import { ServiceOfferingModule } from '../profile-management/service-offering/service-offering.module';
 import { ServiceQuestionsModule } from '../content-management/service-questions/service-questions.module';
 import { AvailabilityModule } from '../profile-management/availability/availability.module';
@@ -37,7 +38,7 @@ import { PromotionsModule } from '../promotions/promotions.module';
     forwardRef(() => JobPostingModule),
   ],
   controllers: [BookingController],
-  providers: [BookingService, RateLimitGuard],
+  providers: [BookingService, BookingReminderService, RateLimitGuard],
   exports: [BookingService],
 })
 export class BookingModule {}

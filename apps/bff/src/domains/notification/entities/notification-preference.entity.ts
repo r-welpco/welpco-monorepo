@@ -19,4 +19,7 @@ export class NotificationPreference extends BaseEntity {
 
   @Column({ name: 'sms_enabled', type: 'boolean', default: true })
   smsEnabled!: boolean;
+
+  @Column({ name: 'push_enabled', type: 'boolean', default: true })
+  pushEnabled!: boolean;
 }
