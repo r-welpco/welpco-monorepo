@@ -8,9 +8,9 @@ import { routeForSignupState } from "@/auth/signup-flow";
  * sends the user to the right area.
  */
 export default function Index() {
-  const { status, signupCompleted, signupState, account } = useAuth();
+  const { status, signupCompleted, signupState, mode } = useAuth();
   if (status !== "signedIn") return <Redirect href="/login" />;
   if (!signupCompleted) return <Redirect href={signupState ? routeForSignupState(signupState) : "/role"} />;
-  // Customers land on Explore; welper accounts keep the Phase 0 home until Phase 3.
-  return <Redirect href={(account?.accountType ?? "Customer") === "Customer" ? "/explore" : "/home"} />;
+  // Customers (and Welpers in customer mode) land on Explore; Welpers on Today.
+  return <Redirect href={mode === "customer" ? "/explore" : "/today"} />;
 }

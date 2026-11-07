@@ -166,6 +166,49 @@
             "bioMin": "La bio doit contenir au moins {min} caractères",
             "bioMax": "La bio doit contenir au plus {max} caractères"
           }
+        },
+        "welperPayout": {
+          "title": "Configurer vos paiements",
+          "description": "Nous utilisons Stripe pour verser vos gains sur votre compte bancaire. La configuration prend quelques minutes — ayez une pièce d'identité et vos coordonnées bancaires à portée de main.",
+          "successDescription": "Votre compte Stripe est connecté. Passez à l'étape suivante.",
+          "connectTitle": "Se connecter avec Stripe",
+          "connectDescription": "Vérification d'identité et de compte bancaire hébergée par Stripe. Une fois terminé, vous pourrez accepter des réservations payantes.",
+          "connectCta": "Configurer les paiements avec Stripe",
+          "connectInProgress": "Ouverture de Stripe…",
+          "continue": "Continuer",
+          "stripeSetupGuideTitle": "Comment configurer mon compte Stripe?",
+          "stripeSetupGuideIntro": "Lors de la création de votre profil Welper, une étape vous permettra de créer votre compte Stripe. Une fois votre identifiant créé, suivez simplement les instructions ci-dessous :",
+          "stripeSetupStepBusinessType": "Type d'entreprise : sélectionnez « Particulier ou entreprise individuelle ».",
+          "stripeSetupStepPersonalDetails": "Données personnelles : pour le champ « Intitulé de poste », vous pouvez inscrire « Travailleur autonome » ou plus précisément « Promeneur de chiens », « Femme/Homme de ménage », « Cuisinier », etc.",
+          "stripeSetupBusinessDetailsLead": "Informations sur l'entreprise :",
+          "stripeSetupBusinessIndustry": "Secteur d'activité : sélectionnez « Services personnels – Autres services à la personne ».",
+          "stripeSetupBusinessWebsite": "Votre site web : www.welpco.com",
+          "stripeSetupBusinessProduct": "Description du produit/service : fournissez une brève description des services que vous offrez.",
+          "stripeSetupStepBankDetails": "Informations bancaires : entrez les informations de votre compte bancaire personnel afin de recevoir votre paiement hebdomadaire."
+        },
+        "welperAvailability": {
+          "title": "Quand êtes-vous disponible?",
+          "description": "Ajoutez les plages où vous pouvez normalement travailler. Les clients les voient dans la recherche et lors de la réservation. Vous pourrez les modifier à tout moment.",
+          "addSlotLabel": "Ajouter une plage hebdomadaire",
+          "dayPlaceholder": "Jour",
+          "addSlotButton": "Ajouter la plage",
+          "yourWeeklyHours": "Vos heures hebdomadaires",
+          "remove": "Retirer",
+          "days": {
+            "monday": "Lundi",
+            "tuesday": "Mardi",
+            "wednesday": "Mercredi",
+            "thursday": "Jeudi",
+            "friday": "Vendredi",
+            "saturday": "Samedi",
+            "sunday": "Dimanche"
+          },
+          "validation": {
+            "endAfterStart": "L'heure de fin doit être après l'heure de début",
+            "maxSlots": "Maximum de 50 plages",
+            "duplicateSlot": "Cette plage est déjà dans votre liste",
+            "addAtLeastOne": "Ajoutez au moins une plage pour continuer."
+          }
         }
       },
       "categoryNames": {
@@ -1034,6 +1077,61 @@
             "postalInvalid": "Entrez un code postal canadien valide"
           }
         }
+      },
+      "availabilitySchedule": {
+        "regularTitle": "Horaire régulier",
+        "regularDescription": "Définissez quand vous êtes habituellement disponible (p. ex. semaine 9 h–17 h). Cet horaire se répète chaque semaine.",
+        "addSlotsTitle": "Ajouter des créneaux",
+        "addSlotsHint": "Choisissez les jours et heures où vous êtes disponible :",
+        "startTime": "Heure de début",
+        "endTime": "Heure de fin",
+        "addSlotsButton": "Ajouter des créneaux",
+        "currentSlotsTitle": "Créneaux actuels",
+        "to": "à",
+        "removeSlotAria": "Retirer le créneau",
+        "emptyCallout": "Aucun créneau défini. Ajoutez des créneaux pour définir vos disponibilités.",
+        "endAfterStart": "L'heure de fin doit être après l'heure de début.",
+        "statsWithExceptions": "Disponibilités de cette semaine, exceptions incluses.",
+        "statsRegularOnly": "Résumé de votre horaire régulier.",
+        "dayShort": [
+          "Dim",
+          "Lun",
+          "Mar",
+          "Mer",
+          "Jeu",
+          "Ven",
+          "Sam"
+        ]
+      },
+      "availabilityExceptions": {
+        "title": "Exceptions de disponibilité",
+        "description": "Définissez des dates précises comme disponibles ou indisponibles (p. ex. congés, jours fériés ou disponibilité supplémentaire).",
+        "addException": "Ajouter une exception",
+        "dialogTitle": "Ajouter une exception de disponibilité",
+        "dialogDescription": "Définissez une date ou une plage de dates comme disponible ou indisponible.",
+        "startDate": "Date de début",
+        "endDateOptional": "Date de fin (facultatif)",
+        "endDateHint": "Laissez vide pour une seule journée.",
+        "availabilityStatus": "Statut de disponibilité",
+        "available": "Disponible",
+        "unavailable": "Indisponible",
+        "reasonOptional": "Raison (facultatif)",
+        "reasonPlaceholder": "p. ex. Rendez-vous personnel, congé",
+        "charCount": "{count} / {max} caractères",
+        "cancel": "Annuler",
+        "addExceptionConfirm": "Ajouter l'exception",
+        "pickDate": "Choisissez une date.",
+        "endDateInvalid": "La date de fin doit être égale ou postérieure à la date de début.",
+        "reasonTooLong": "La raison doit contenir moins de {max} caractères.",
+        "emptyCallout": "Aucune exception. Ajoutez des dates où votre disponibilité diffère de l'horaire régulier ci-dessus.",
+        "removeAria": "Retirer l'exception de disponibilité",
+        "holidaysTitle": "Jours fériés",
+        "holidaysDescription": "Ajoutez un jour férié comme exception pour que les clients ne réservent pas ces jours.",
+        "loadingHolidays": "Chargement des jours fériés…",
+        "addHolidayUnavailable": "Ajouter comme indisponible"
+      },
+      "availability": {
+        "calendarHint": "Ajoutez au moins un créneau à votre horaire hebdomadaire ci-dessus. Ensuite, vous pourrez marquer des exceptions comme congés ou absences."
       }
     },
     "settings": {
@@ -1073,6 +1171,253 @@
         "addPaymentMethod": "Ajouter un moyen de paiement",
         "preparing": "Préparation…",
         "couldNotStartSetup": "Impossible de démarrer l'ajout de carte"
+      }
+    },
+    "home": {
+      "greeting": "Bon retour, {name}.",
+      "loading": "Chargement du tableau de bord…",
+      "setupIncomplete": "Terminez la configuration ci-dessous pour apparaître dans la recherche.",
+      "recommendedSetupRemaining": "Complétez les étapes recommandées ci-dessous pour la vérification et les paiements.",
+      "pendingJobs": "{count, plural, one {# mandat attend votre réponse.} other {# mandats attendent votre réponse.}}",
+      "activeJobs": "{count, plural, one {Vous avez # mandat actif.} other {Vous avez # mandats actifs.}}",
+      "noJobsDiscoverable": "Aucun mandat actif — vous êtes visible, les clients vous contacteront.",
+      "noJobsNotDiscoverable": "Aucun mandat actif — terminez la configuration pour devenir visible.",
+      "statsSectionTitle": "Vos chiffres",
+      "stats": {
+        "activeJobs": "Mandats actifs",
+        "totalEarnings": "Revenus totaux",
+        "completedJobs": "Mandats terminés",
+        "rating": "Votre note",
+        "reviews": "Avis",
+        "responseTime": "Réponse typique"
+      },
+      "statsResponseMinutes": "~{minutes} min",
+      "statsResponseHours": "~{hours} h",
+      "statsReviewsEmptyHint": "Les avis apparaissent après votre première réservation terminée.",
+      "statsFootnote": "Les totaux utilisent vos {count} réservations les plus récentes — ouvrez Réservations pour la liste complète.",
+      "activityTitle": "Mandat",
+      "quickActions": {
+        "title": "Actions rapides",
+        "viewJobs": "Voir les mandats",
+        "viewJobsDescription": "En attente et actifs.",
+        "setAvailability": "Définir les disponibilités",
+        "setAvailabilityDescription": "Ajustez vos plages horaires.",
+        "openMessages": "Ouvrir les messages",
+        "openMessagesDescription": "Échangez avec vos clients."
+      },
+      "recentActivity": {
+        "title": "Activité récente",
+        "emptyTitle": "Aucune activité pour l'instant",
+        "emptyDescription": "Les mandats et mises à jour s'affichent ici.",
+        "completeProfile": "Compléter votre profil"
+      },
+      "recentNotifications": {
+        "title": "Notifications récentes",
+        "clearAll": "Tout effacer",
+        "emptyTitle": "Aucune nouvelle notification",
+        "emptyDescription": "Vous êtes à jour."
+      },
+      "customer": {
+        "greeting": "Bon retour, {name}.",
+        "loading": "Chargement du tableau de bord…",
+        "setupIncomplete": "Terminez la configuration de votre compte pour commencer à réserver.",
+        "recommendedSetupRemaining": "Ajoutez un moyen de paiement ci-dessous pour commencer à réserver des Welpers.",
+        "upcomingBookings": "{count, plural, one {Vous avez # réservation à venir.} other {Vous avez # réservations à venir.}}",
+        "noUpcomingBookings": "Aucune réservation à venir — trouvez un Welper pour commencer.",
+        "statsSectionTitle": "Vos chiffres",
+        "stats": {
+          "activeBookings": "Réservations actives",
+          "bookingsCompleted": "Réservations terminées",
+          "favoriteWelpers": "Welpers favoris"
+        },
+        "statsFootnote": "Les totaux utilisent vos {count} réservations les plus récentes — ouvrez Réservations pour la liste complète.",
+        "activityTitle": "Réservation",
+        "quickActions": {
+          "title": "Actions rapides",
+          "findWelper": "Trouver un Welper",
+          "findWelperDescription": "Parcourir et réserver.",
+          "viewBookings": "Voir les réservations",
+          "viewBookingsDescription": "À venir et passées.",
+          "openMessages": "Ouvrir les messages",
+          "openMessagesDescription": "Échangez avec vos Welpers."
+        },
+        "recentActivity": {
+          "title": "Activité récente",
+          "emptyTitle": "Aucune activité pour l'instant",
+          "emptyDescription": "Les réservations et mises à jour s'affichent ici.",
+          "findWelper": "Trouver un Welper"
+        }
+      }
+    },
+    "setup": {
+      "loading": "Chargement de votre liste de configuration…",
+      "loadError": "Impossible de charger la liste de configuration. Actualisez la page.",
+      "taskLabels": {
+        "emailVerification": "Vérifier votre courriel",
+        "welperServiceArea": "Zone de service",
+        "welperOffering": "Offres de service",
+        "welperAvailability": "Disponibilités",
+        "welperBackgroundCheck": "Vérification des antécédents",
+        "welperGuardian": "Approbation du tuteur",
+        "welperPayout": "Configuration des paiements",
+        "optionalProfile": "Photo de profil",
+        "customerHomeAddress": "Adresse domicile",
+        "customerPayment": "Mode de paiement"
+      },
+      "customerProgressTitle": "Complétez votre profil pour commencer à réserver",
+      "customerAllComplete": "Votre profil est complet — vous pouvez réserver un Welper.",
+      "title": "Terminez votre configuration",
+      "description": "Complétez les étapes requises pour commencer à recevoir des réservations. La vérification des antécédents et Stripe sont recommandées ensuite.",
+      "progress": "{done} sur {total} étapes requises terminées",
+      "progressAria": "Progression de la configuration {percent} pour cent",
+      "compactProgress": "Configuration — {done} sur {total} étapes",
+      "compactOptionalProgress": "Recommandé — {total, plural, one {# étape restante} other {# étapes restantes}}",
+      "continueSetup": "Continuer la configuration",
+      "continueRecommended": "Terminer les étapes recommandées",
+      "requiredCompleteLive": "Vous pouvez recevoir des réservations. Terminez les étapes recommandées ci-dessous pour être vérifié et recevoir vos paiements.",
+      "requiredCompleteLiveMinor": "Vous pouvez recevoir des réservations. Terminez les étapes recommandées ci-dessous pour recevoir vos paiements.",
+      "optional": "facultatif",
+      "recommendedBadge": "Recommandé",
+      "statusDone": "Terminé",
+      "statusTodo": "À faire",
+      "statusLinkSent": "Lien envoyé",
+      "statusGuardianPending": "En attente de l'approbation du tuteur",
+      "optionalHints": {
+        "welperBackgroundCheck": "Ajoute un badge vérifié à votre profil pour une meilleure visibilité et la confiance des clients.",
+        "welperPayout": "Requis pour accepter des réservations et recevoir vos paiements une fois les mandats terminés.",
+        "welperGuardian": "Votre parent ou tuteur légal doit approuver votre compte avant que vous apparaissiez dans la recherche."
+      },
+      "open": "Ouvrir",
+      "verifyEmail": "Entrer le code",
+      "resendVerification": "Renvoyer le courriel",
+      "resendSending": "Envoi…",
+      "resendSent": "Envoyé. Vérifiez votre boîte dans une minute ou deux.",
+      "alreadyVerified": "Votre courriel est déjà vérifié.",
+      "resendFailed": "Impossible de renvoyer le courriel. Réessayez dans un instant.",
+      "turnstileRequiredHint": "Complétez la vérification ci-dessous, puis appuyez sur Renvoyer le courriel.",
+      "addCard": "Ajouter une carte",
+      "readGuide": "Consulter le guide",
+      "allCompleteDiscoverable": "Configuration terminée — vous êtes visible dans la recherche.",
+      "customerSections": {
+        "account": {
+          "title": "Votre compte — vérifier le courriel et ajouter votre adresse",
+          "complete": "Votre compte est configuré. Prochaine étape : ajoutez un mode de paiement — il est requis avant votre première réservation (vous n'êtes débité qu'une fois le service terminé).",
+          "compactProgress": "Compte — {done} sur {total} étapes"
+        },
+        "bookingPayment": {
+          "title": "Mode de paiement — requis pour réserver",
+          "subtitle": "Ajoutez une carte pour l'autorisation trois jours avant une réservation acceptée.",
+          "complete": "Mode de paiement enregistré — vous pouvez réserver."
+        },
+        "beyondA": {
+          "compactProgress": "Ajoutez un mode de paiement pour commencer à réserver"
+        }
+      },
+      "welperSections": {
+        "progress": "{done} sur {total} étapes terminées",
+        "goLive": {
+          "title": "Mise en ligne — apparaître dans la recherche et recevoir des mandats",
+          "complete": "Vous êtes en ligne — les clients peuvent vous trouver et vous envoyer des demandes. Consultez l'onglet Marketplace pour découvrir de nouvelles opportunités.",
+          "sharePrompt": "Récupérez votre carte de partage et parlez-en autour de vous.",
+          "shareCta": "Ouvrir le hub de partage",
+          "compactProgress": "Mise en ligne — {done} sur {total} étapes"
+        },
+        "payout": {
+          "title": "Paiement hebdomadaire — connecter Stripe",
+          "subtitle": "Requis pour accepter des réservations et recevoir vos paiements une fois les mandats terminés.",
+          "complete": "Stripe est connecté — vous êtes prêt à recevoir vos paiements."
+        },
+        "trust": {
+          "title": "Badge de confiance — vérification des antécédents (recommandé)",
+          "subtitle": "Ajoute un badge vérifié à votre profil pour une meilleure visibilité et la confiance des clients.",
+          "complete": "Vérification terminée — badge vérifié sur votre profil."
+        },
+        "beyondA": {
+          "compactProgress": "Étapes recommandées restantes — paiement ou vérification des antécédents"
+        }
+      },
+      "header": {
+        "title": "Terminer la configuration",
+        "subtitle": "{done} sur {total} étapes — complétez le reste pour réserver",
+        "subtitleOptional": "{count, plural, one {# étape recommandée restante} other {# étapes recommandées restantes}}",
+        "aria": "Liste de configuration, {count, plural, one {# étape restante} other {# étapes restantes}}"
+      },
+      "headerBanner": {
+        "customer": "Complétez votre profil pour commencer à réserver des Welpers.",
+        "welper": "Terminez les étapes requises avant de pouvoir recevoir des réservations.",
+        "progress": "{done} sur {total} étapes requises terminées",
+        "continue": "Continuer la configuration",
+        "viewChecklist": "Consulter la liste"
+      },
+      "backgroundCheck": {
+        "pageTitle": "Vérification des antécédents",
+        "pageSubtitle": "Obtenez le badge vérifié avec une vérification des antécédents. Vous pouvez recevoir des réservations avant l'approbation.",
+        "adminReviewPending": "Paiement reçu. Cette étape reste ouverte jusqu'à l'approbation par un administrateur. Vous pouvez terminer Certn en attendant.",
+        "adminApproved": "Votre vérification des antécédents est approuvée."
+      },
+      "payout": {
+        "pageTitle": "Configuration des paiements",
+        "pageSubtitle": "Connectez Stripe pour recevoir vos paiements.",
+        "connectedSuccess": "Votre compte Stripe est connecté. Vous pouvez recevoir vos paiements."
+      },
+      "guardian": {
+        "pageSubtitle": "Ajoutez votre parent ou tuteur légal pour qu'il approuve votre compte Welper.",
+        "notRequired": "L'approbation du tuteur n'est pas requise pour votre compte.",
+        "formTitle": "Coordonnées du tuteur",
+        "fullName": "Nom complet",
+        "fullNamePlaceholder": "Nom complet du parent ou tuteur",
+        "email": "Courriel",
+        "emailPlaceholder": "tuteur@exemple.com",
+        "phone": "Téléphone",
+        "phonePlaceholder": "+1 416 555 1234",
+        "relationship": "Lien de parenté",
+        "relationshipParent": "Parent",
+        "relationshipLegalGuardian": "Tuteur légal",
+        "submit": "Envoyer la demande d'approbation",
+        "submitting": "Envoi…",
+        "resend": "Renvoyer le courriel",
+        "resending": "Envoi…",
+        "resendSent": "Courriel envoyé. Demandez à votre tuteur de vérifier sa boîte de réception.",
+        "statusApprovedTitle": "Tuteur approuvé",
+        "statusApprovedDescription": "Votre tuteur a approuvé votre compte. Vous pourrez apparaître dans la recherche une fois le reste de la configuration terminé.",
+        "statusPendingTitle": "En attente de l'approbation du tuteur",
+        "statusPendingDescription": "Nous avons envoyé un courriel à {email}. Il doit ouvrir le lien et approuver avant que votre profil soit visible.",
+        "statusExpiredTitle": "Lien d'approbation expiré",
+        "statusExpiredDescription": "Mettez à jour les informations ci-dessous ou renvoyez le courriel pour obtenir un nouveau lien.",
+        "statusDeclinedTitle": "Approbation du tuteur refusée",
+        "statusDeclinedDescription": "{guardianName} a refusé la demande d'approbation. Vous pouvez modifier les informations ci-dessous et envoyer une nouvelle demande.",
+        "summaryGuardian": "Tuteur",
+        "summaryRelationship": "Lien de parenté",
+        "summaryEmail": "Courriel",
+        "summaryPhone": "Téléphone"
+      }
+    },
+    "customerPreview": {
+      "close": "Fermer la fenêtre",
+      "unknownName": "Membre",
+      "statsHeading": "Sur WELPCO",
+      "loadFailed": "Impossible de charger les détails du client. Réessayez plus tard.",
+      "noReviews": "Aucun avis de Welpers pour l'instant",
+      "ratingLine": "{rating} · {count, plural, one {# avis} other {# avis}}",
+      "completedBookings": "Réservations terminées",
+      "jobPosts": "Offres publiées sur la plateforme",
+      "memberSince": "Membre depuis",
+      "profileComplete": "Profil complet",
+      "profileIncomplete": "Profil incomplet",
+      "viewCustomerAria": "Voir le profil du client"
+    },
+    "nav": {
+      "roleSwitch": {
+        "menuLabel": "Changer de rôle",
+        "toCustomer": "Passer en mode réservation",
+        "toWelper": "Repasser en mode Welper",
+        "confirmToCustomerTitle": "Passer en mode réservation ?",
+        "confirmToCustomerBody": "Vous pourrez chercher et réserver des services comme client. Votre profil Welper reste en ligne et vous pouvez revenir à tout moment.",
+        "confirmToWelperTitle": "Repasser en mode Welper ?",
+        "confirmToWelperBody": "Vous retrouverez votre tableau de bord Welper — mandats, réservations et paiements.",
+        "confirm": "Changer",
+        "cancel": "Annuler",
+        "switching": "Changement…"
       }
     }
   }

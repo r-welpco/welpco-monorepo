@@ -1,0 +1,29 @@
+import { NativeTabs } from "expo-router/native-tabs";
+import { useTheme } from "@welpco/ui-native";
+import { useTranslations } from "@/i18n";
+
+/** The Welper's destinations in the platform tab bar (Phase 3, W-D1). */
+export default function WelperTabsLayout() {
+  const t = useTranslations("mobile.welperShell.tabs");
+  const { colors } = useTheme();
+  return (
+    <NativeTabs tintColor={colors.roles.primary[11]}>
+      <NativeTabs.Trigger name="today">
+        <NativeTabs.Trigger.Icon sf={{ default: "sun.max", selected: "sun.max.fill" }} md="today" />
+        <NativeTabs.Trigger.Label>{t("today")}</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="requests">
+        <NativeTabs.Trigger.Icon sf={{ default: "tray", selected: "tray.fill" }} md="inbox" />
+        <NativeTabs.Trigger.Label>{t("requests")}</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="jobs">
+        <NativeTabs.Trigger.Icon sf={{ default: "briefcase", selected: "briefcase.fill" }} md="work" />
+        <NativeTabs.Trigger.Label>{t("jobs")}</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="welper-account">
+        <NativeTabs.Trigger.Icon sf={{ default: "person.crop.circle", selected: "person.crop.circle.fill" }} md="account_circle" />
+        <NativeTabs.Trigger.Label>{t("account")}</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+    </NativeTabs>
+  );
+}

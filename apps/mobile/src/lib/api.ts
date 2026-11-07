@@ -5,6 +5,7 @@
 import { ApiClientError, configureApiClient } from "@welpco/api-client";
 import { refreshTokens } from "@welpco/api-client/services/auth-session-service";
 import { clearTokens, loadTokens, saveTokens } from "@/auth/token-store";
+import { loadActingMode } from "@/auth/acting-role";
 import { API_URL } from "./config";
 
 type Listener = () => void;
@@ -41,10 +42,11 @@ let refreshInFlight: Promise<void> | null = null;
 configureApiClient({
   baseUrl: API_URL,
   async getAuthContext() {
-    const tokens = await loadTokens();
-    // Acting role (X-Welpco-Role) arrives with the role switcher; until then
-    // the BFF uses the account's own role.
-    return { token: tokens?.accessToken ?? null, actingRole: null };
+    const [tokens, mode] = await Promise.all([loadTokens(), loadActingMode()]);
+    // A Welper account in customer mode sends X-Welpco-Role: customer
+    // (downgrade only; the BFF ignores it for other accounts). Otherwise the
+    // BFF uses the account's own role.
+    return { token: tokens?.accessToken ?? null, actingRole: mode === "customer" ? "customer" : null };
   },
   onUnauthorized() {
     refreshInFlight ??= refreshSession().finally(() => {

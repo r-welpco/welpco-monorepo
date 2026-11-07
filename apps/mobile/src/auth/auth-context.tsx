@@ -11,6 +11,7 @@ import { useLocale } from "@/i18n";
 import { onSessionExpired } from "@/lib/api";
 import { onStaleSession, queryClient } from "@/lib/query-client";
 import { clearTokens, loadTokens, saveTokens } from "./token-store";
+import { loadActingMode, resetActingMode, setActingMode, useActingMode, type ActingMode } from "./acting-role";
 
 type AuthStatus = "loading" | "signedOut" | "signedIn";
 
@@ -47,6 +48,15 @@ interface AuthState {
    * or after verifying the email elsewhere.
    */
   refreshSession: () => Promise<void>;
+  /**
+   * Which side of the app is showing: always "customer" for customer
+   * accounts; a Welper account's stored mode otherwise (Phase 3, W-D2).
+   */
+  mode: ActingMode;
+  /** True for Welper accounts, which can switch modes. */
+  canSwitchMode: boolean;
+  /** Switch a Welper account's mode; clears cached data so screens refetch in the new role. */
+  switchMode: (next: ActingMode) => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -62,6 +72,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const reset = useCallback(() => {
     // Drop every cached query so the next account never sees this one's data.
     queryClient.clear();
+    void resetActingMode();
     setAccount(null);
     setSignupState(null);
     setAfterSignup(null);
@@ -81,6 +92,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     (async () => {
+      await loadActingMode();
       if (!(await loadTokens())) {
         if (!cancelled) setStatus("signedOut");
         return;
@@ -168,6 +180,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     reset();
   }, [reset]);
 
+  const storedMode = useActingMode();
+  const canSwitchMode = account?.accountType === "Welper";
+  const mode: ActingMode = canSwitchMode ? storedMode : "customer";
+
+  const switchMode = useCallback(async (next: ActingMode) => {
+    await setActingMode(next);
+    queryClient.clear();
+  }, []);
+
   const signupCompleted =
     status === "signedIn" && (account?.signupCompleted ?? signupState?.signupCompleted ?? true);
 
@@ -185,6 +206,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       clearAfterSignup: () => setAfterSignup(null),
       markEmailVerified,
       refreshSession,
+      mode,
+      canSwitchMode,
+      switchMode,
       signOut,
     }),
     [
@@ -199,6 +223,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       completeSignup,
       markEmailVerified,
       refreshSession,
+      mode,
+      canSwitchMode,
+      switchMode,
       signOut,
     ],
   );

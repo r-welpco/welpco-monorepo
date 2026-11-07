@@ -50,6 +50,16 @@ export const SHARED_NAMESPACES = [
   "dashboard.disputes",
   "dashboard.profile.customer.form",
   "dashboard.settings",
+  // Phase 3: welper core (docs/mobile-phase-3-plan.md).
+  "dashboard.home",
+  "dashboard.setup",
+  "dashboard.customerPreview",
+  "dashboard.nav.roleSwitch",
+  "dashboard.profile.availabilitySchedule",
+  "dashboard.profile.availabilityExceptions",
+  "dashboard.profile.availability",
+  "auth.register.steps.welperPayout",
+  "auth.register.steps.welperAvailability",
 ];
 
 /** Whole files copied as-is (service-question French copy keyed by English label). */

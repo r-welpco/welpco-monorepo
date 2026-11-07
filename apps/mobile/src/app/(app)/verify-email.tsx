@@ -35,7 +35,7 @@ export default function VerifyEmailScreen() {
 
   function leave() {
     if (router.canGoBack()) router.back();
-    else router.replace("/home");
+    else router.replace("/");
   }
 
   async function verify(value: string) {

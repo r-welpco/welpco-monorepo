@@ -21,6 +21,14 @@ import accountEn from "./messages/mobile/features/account.en.json";
 import accountFr from "./messages/mobile/features/account.fr.json";
 import disputeEn from "./messages/mobile/features/dispute.en.json";
 import disputeFr from "./messages/mobile/features/dispute.fr.json";
+import welperShellEn from "./messages/mobile/features/welper-shell.en.json";
+import welperShellFr from "./messages/mobile/features/welper-shell.fr.json";
+import jobsEn from "./messages/mobile/features/jobs.en.json";
+import jobsFr from "./messages/mobile/features/jobs.fr.json";
+import availabilityEn from "./messages/mobile/features/availability.en.json";
+import availabilityFr from "./messages/mobile/features/availability.fr.json";
+import payoutEn from "./messages/mobile/features/payout.en.json";
+import payoutFr from "./messages/mobile/features/payout.fr.json";
 
 export { useLocale, useTranslations } from "use-intl";
 
@@ -36,8 +44,8 @@ export type AppLocale = "en" | "fr";
  * `mobile.<feature>`, so features can be edited independently.
  */
 const FEATURES = {
-  en: { shell: shellEn, explore: exploreEn, welper: welperEn, booking: bookingEn, bookings: bookingsEn, payments: paymentsEn, account: accountEn, dispute: disputeEn },
-  fr: { shell: shellFr, explore: exploreFr, welper: welperFr, booking: bookingFr, bookings: bookingsFr, payments: paymentsFr, account: accountFr, dispute: disputeFr },
+  en: { shell: shellEn, explore: exploreEn, welper: welperEn, booking: bookingEn, bookings: bookingsEn, payments: paymentsEn, account: accountEn, dispute: disputeEn, welperShell: welperShellEn, jobs: jobsEn, availability: availabilityEn, payout: payoutEn },
+  fr: { shell: shellFr, explore: exploreFr, welper: welperFr, booking: bookingFr, bookings: bookingsFr, payments: paymentsFr, account: accountFr, dispute: disputeFr, welperShell: welperShellFr, jobs: jobsFr, availability: availabilityFr, payout: payoutFr },
 } as const;
 
 export const MESSAGES = {
