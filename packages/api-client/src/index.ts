@@ -14,3 +14,4 @@ export {
 export type { ActingRole, AuthContext, ApiClientConfig, RequestConfig } from "./client";
 export type * from "./types";
 export * from "./human-verification";
+export * from "./error-codes";

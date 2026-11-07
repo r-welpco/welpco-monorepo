@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
+import { useRouter } from "expo-router";
 import { getUnreadCount } from "@welpco/api-client/services/notification-service";
-import { Button, Card, Heading, Screen, SPACE, Text } from "@welpco/ui-native";
+import { Button, Callout, Card, Heading, Screen, SPACE, Text } from "@welpco/ui-native";
 import { useAuth } from "@/auth/auth-context";
+import { useTranslations } from "@/i18n";
 import { API_URL, APP_VARIANT } from "@/lib/config";
 
 /**
@@ -10,8 +12,17 @@ import { API_URL, APP_VARIANT } from "@/lib/config";
  * call through a shared service to prove the token + refresh wiring.
  */
 export default function HomeScreen() {
-  const { account, signOut } = useAuth();
+  const { account, signOut, afterSignup, clearAfterSignup } = useAuth();
+  const t = useTranslations("mobile.verify");
+  const router = useRouter();
   const [unread, setUnread] = useState<string>("…");
+
+  // Right after finishing signup, go straight to the verification code (D3).
+  useEffect(() => {
+    if (afterSignup !== "verify-email") return;
+    clearAfterSignup();
+    router.push("/verify-email");
+  }, [afterSignup, clearAfterSignup, router]);
 
   useEffect(() => {
     getUnreadCount()
@@ -22,6 +33,17 @@ export default function HomeScreen() {
   return (
     <Screen>
       <Heading size="7">Signed in</Heading>
+
+      {account && !account.emailVerified ? (
+        <View style={styles.banner}>
+          <Callout tone="warning" title={t("bannerTitle")}>
+            {t("bannerBody", { email: account.email })}
+          </Callout>
+          <Button variant="soft" color="warning" onPress={() => router.push("/verify-email")}>
+            {t("bannerAction")}
+          </Button>
+        </View>
+      ) : null}
 
       <Card>
         <Row label="Email" value={account?.email ?? "—"} />
@@ -58,4 +80,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", justifyContent: "space-between", gap: SPACE["3"] },
   value: { flexShrink: 1, textAlign: "right" },
   meta: { marginTop: "auto" },
+  banner: { gap: SPACE["2"] },
 });

@@ -5,46 +5,84 @@ import {
   loginForTokens,
   type SessionAccount,
 } from "@welpco/api-client/services/auth-session-service";
+import { beginSignup as beginSignupRequest, getSignupState } from "@welpco/api-client/services/signup-service";
+import type { SignupStateDto } from "@welpco/types";
+import { useLocale } from "@/i18n";
 import { onSessionExpired } from "@/lib/api";
 import { clearTokens, loadTokens, saveTokens } from "./token-store";
 
 type AuthStatus = "loading" | "signedOut" | "signedIn";
 
+/** Where to go once the signed-in app opens after finishing signup. */
+type AfterSignup = "verify-email" | null;
+
 interface AuthState {
   status: AuthStatus;
   /** Null while signed out, or when signed in but the account couldn't load (offline). */
   account: SessionAccount | null;
+  /** Wizard state while signup is unfinished; null once finished or signed out. */
+  signupState: SignupStateDto | null;
+  /** Signed in and signup finished: the main app is available. */
+  signupCompleted: boolean;
+  afterSignup: AfterSignup;
   signIn: (email: string, password: string) => Promise<void>;
+  /** `POST /signup/begin`; stores the returned tokens. */
+  beginSignup: (input: { email: string; password: string; turnstileToken?: string }) => Promise<SignupStateDto>;
+  /**
+   * Stores the state a step returned. select-role revokes the previous tokens
+   * (authVersion bump) and returns new ones, which must be swapped in.
+   */
+  applySignupState: (
+    state: SignupStateDto,
+    tokens?: { accessToken?: string; refreshToken?: string },
+  ) => Promise<void>;
+  /** Call after `finishSignup()` succeeds: reloads the account, which opens the main app. */
+  completeSignup: () => Promise<void>;
+  clearAfterSignup: () => void;
+  markEmailVerified: () => void;
   signOut: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const locale = useLocale();
   const [status, setStatus] = useState<AuthStatus>("loading");
   const [account, setAccount] = useState<SessionAccount | null>(null);
+  const [signupState, setSignupState] = useState<SignupStateDto | null>(null);
+  const [afterSignup, setAfterSignup] = useState<AfterSignup>(null);
 
-  // Restore the session on launch. The first authenticated request also
-  // exercises refresh if the stored access token has expired.
+  const reset = useCallback(() => {
+    setAccount(null);
+    setSignupState(null);
+    setAfterSignup(null);
+    setStatus("signedOut");
+  }, []);
+
+  /** Loads the account and, if signup is unfinished, its wizard state. */
+  const loadSession = useCallback(async (known?: SessionAccount) => {
+    const me = known ?? (await getSessionAccount());
+    setAccount(me);
+    setSignupState(me.signupCompleted ? null : await getSignupState());
+    setStatus("signedIn");
+  }, []);
+
+  // Restore the session on launch. The first request also exercises refresh
+  // if the stored access token has expired.
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const tokens = await loadTokens();
-      if (!tokens) {
+      if (!(await loadTokens())) {
         if (!cancelled) setStatus("signedOut");
         return;
       }
       try {
-        const me = await getSessionAccount();
-        if (!cancelled) {
-          setAccount(me);
-          setStatus("signedIn");
-        }
+        if (!cancelled) await loadSession();
       } catch (error) {
         if (cancelled) return;
         if (error instanceof ApiClientError && error.statusCode === 401) {
           await clearTokens();
-          setStatus("signedOut");
+          reset();
         } else {
           // Offline / BFF unreachable: keep the session, load the account later.
           setStatus("signedIn");
@@ -54,36 +92,90 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [loadSession, reset]);
 
-  useEffect(
-    () =>
-      onSessionExpired(() => {
-        setAccount(null);
-        setStatus("signedOut");
-      }),
-    [],
+  useEffect(() => onSessionExpired(reset), [reset]);
+
+  const signIn = useCallback(
+    async (email: string, password: string) => {
+      const response = await loginForTokens({ email: email.trim(), password, preferredLocale: locale });
+      await saveTokens({ accessToken: response.accessToken, refreshToken: response.refreshToken });
+      await loadSession(response.user);
+    },
+    [loadSession, locale],
   );
 
-  const signIn = useCallback(async (email: string, password: string) => {
-    const response = await loginForTokens({ email: email.trim(), password });
-    await saveTokens({
-      accessToken: response.accessToken,
-      refreshToken: response.refreshToken,
-    });
-    setAccount(response.user);
-    setStatus("signedIn");
+  const beginSignup = useCallback<AuthState["beginSignup"]>(
+    async ({ email, password, turnstileToken }) => {
+      const response = await beginSignupRequest({
+        email: email.trim(),
+        password,
+        preferredLocale: locale,
+        ...(turnstileToken ? { turnstileToken } : {}),
+      });
+      await saveTokens({ accessToken: response.accessToken, refreshToken: response.refreshToken });
+      setSignupState(response.signupState);
+      setAccount(await getSessionAccount());
+      setStatus("signedIn");
+      return response.signupState;
+    },
+    [locale],
+  );
+
+  const applySignupState = useCallback<AuthState["applySignupState"]>(async (state, tokens) => {
+    if (tokens?.accessToken && tokens.refreshToken) {
+      await saveTokens({ accessToken: tokens.accessToken, refreshToken: tokens.refreshToken });
+    }
+    setSignupState(state);
+  }, []);
+
+  const completeSignup = useCallback(async () => {
+    const me = await getSessionAccount();
+    setAfterSignup(me.emailVerified ? null : "verify-email");
+    setSignupState(null);
+    setAccount(me);
+  }, []);
+
+  const markEmailVerified = useCallback(() => {
+    setAccount((prev) => (prev ? { ...prev, emailVerified: true } : prev));
   }, []);
 
   const signOut = useCallback(async () => {
     await clearTokens();
-    setAccount(null);
-    setStatus("signedOut");
-  }, []);
+    reset();
+  }, [reset]);
 
-  const value = useMemo(
-    () => ({ status, account, signIn, signOut }),
-    [status, account, signIn, signOut],
+  const signupCompleted =
+    status === "signedIn" && (account?.signupCompleted ?? signupState?.signupCompleted ?? true);
+
+  const value = useMemo<AuthState>(
+    () => ({
+      status,
+      account,
+      signupState,
+      signupCompleted,
+      afterSignup,
+      signIn,
+      beginSignup,
+      applySignupState,
+      completeSignup,
+      clearAfterSignup: () => setAfterSignup(null),
+      markEmailVerified,
+      signOut,
+    }),
+    [
+      status,
+      account,
+      signupState,
+      signupCompleted,
+      afterSignup,
+      signIn,
+      beginSignup,
+      applySignupState,
+      completeSignup,
+      markEmailVerified,
+      signOut,
+    ],
   );
 
   return <AuthContext value={value}>{children}</AuthContext>;

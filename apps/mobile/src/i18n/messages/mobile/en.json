@@ -1,0 +1,39 @@
+{
+  "mobile": {
+    "password": {
+      "show": "Show",
+      "hide": "Hide",
+      "required": "Enter your password"
+    },
+    "humanCheck": {
+      "title": "Quick security check",
+      "cancel": "Cancel",
+      "checking": "Checking that you're not a bot…",
+      "failed": "The security check didn't load. Check your connection and try again.",
+      "retry": "Try again",
+      "cancelled": "Complete the security check to continue."
+    },
+    "errors": {
+      "offline": "Can't reach Welpco. Check your connection and try again.",
+      "tooManyAttempts": "Too many attempts. Wait a few minutes, then try again.",
+      "roleLocked": "Your role is set once you've added your details. To use the other role, create a new account with a different email."
+    },
+    "signup": {
+      "finishContinue": "Continue",
+      "pickerDone": "Done",
+      "countryPickerTitle": "Country",
+      "dobPlaceholder": "Select your date of birth"
+    },
+    "verify": {
+      "later": "I'll do this later",
+      "resent": "We sent a new code. It can take a minute to arrive.",
+      "verified": "Your email is verified.",
+      "bannerTitle": "Verify your email",
+      "bannerBody": "Enter the 6-digit code we sent to {email}. Some actions, like booking, need a verified email.",
+      "bannerAction": "Enter code"
+    },
+    "forgotPassword": {
+      "openInBrowser": "Open the link in the email to set a new password, then come back and sign in."
+    }
+  }
+}

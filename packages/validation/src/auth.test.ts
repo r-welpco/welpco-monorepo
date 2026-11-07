@@ -8,6 +8,7 @@ import {
   createStrongPasswordSchema,
   createVerificationCodeSchema,
   createWelperBioSchema,
+  fromE164,
   phoneDialCode,
   scorePassword,
   STRONG_PASSWORD_REGEX,
@@ -15,7 +16,7 @@ import {
   toIdentityStepPayload,
   type IdentityMessages,
 } from "./auth";
-import { fillTemplate } from "./format";
+import { fieldErrors, fillTemplate } from "./format";
 
 const identityMessages: IdentityMessages = {
   firstNameRequired: "firstNameRequired",
@@ -263,5 +264,34 @@ describe("scorePassword", () => {
     expect(scorePassword("abcdefghijkl")).toBe(2);
     expect(scorePassword("Abcdefghijkl")).toBe(3);
     expect(scorePassword("Abcdefghij1!")).toBe(4);
+  });
+});
+
+describe("fromE164", () => {
+  it("round-trips supported numbers for pre-filling the form", () => {
+    const parts = fromE164("+14165550123");
+    expect(parts).toEqual({ country: "CA", national: "(416) 555-0123" });
+    expect(toE164(parts!.national, parts!.country)).toBe("+14165550123");
+  });
+
+  it("returns null for empty, invalid or unsupported numbers", () => {
+    expect(fromE164(null)).toBeNull();
+    expect(fromE164("nope")).toBeNull();
+    expect(fromE164("+81312345678")).toBeNull(); // Japan isn't in the picker
+  });
+});
+
+describe("fieldErrors", () => {
+  it("keeps the first message per field", () => {
+    const schema = createCredentialsSchema({
+      emailInvalid: "emailInvalid",
+      passwordMinLength: "passwordMinLength",
+      passwordMaxLength: "passwordMaxLength",
+    });
+    const result = schema.safeParse({ email: "x", password: "" });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(fieldErrors(result.error)).toEqual({ email: "emailInvalid", password: "passwordMinLength" });
+    }
   });
 });

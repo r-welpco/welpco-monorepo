@@ -1,0 +1,39 @@
+{
+  "mobile": {
+    "password": {
+      "show": "Afficher",
+      "hide": "Masquer",
+      "required": "Entrez votre mot de passe"
+    },
+    "humanCheck": {
+      "title": "Vérification de sécurité",
+      "cancel": "Annuler",
+      "checking": "Vérification que vous n’êtes pas un robot…",
+      "failed": "La vérification de sécurité n’a pas pu se charger. Vérifiez votre connexion et réessayez.",
+      "retry": "Réessayer",
+      "cancelled": "Terminez la vérification de sécurité pour continuer."
+    },
+    "errors": {
+      "offline": "Impossible de joindre Welpco. Vérifiez votre connexion et réessayez.",
+      "tooManyAttempts": "Trop de tentatives. Attendez quelques minutes, puis réessayez.",
+      "roleLocked": "Votre rôle est fixé une fois vos renseignements ajoutés. Pour utiliser l’autre rôle, créez un nouveau compte avec une autre adresse courriel."
+    },
+    "signup": {
+      "finishContinue": "Continuer",
+      "pickerDone": "Terminé",
+      "countryPickerTitle": "Pays",
+      "dobPlaceholder": "Sélectionnez votre date de naissance"
+    },
+    "verify": {
+      "later": "Je le ferai plus tard",
+      "resent": "Nous avons envoyé un nouveau code. Il peut prendre une minute à arriver.",
+      "verified": "Votre adresse courriel est vérifiée.",
+      "bannerTitle": "Vérifiez votre adresse courriel",
+      "bannerBody": "Entrez le code à 6 chiffres envoyé à {email}. Certaines actions, comme réserver, exigent une adresse courriel vérifiée.",
+      "bannerAction": "Entrer le code"
+    },
+    "forgotPassword": {
+      "openInBrowser": "Ouvrez le lien dans le courriel pour choisir un nouveau mot de passe, puis revenez vous connecter."
+    }
+  }
+}

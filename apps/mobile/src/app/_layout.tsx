@@ -2,31 +2,51 @@
 import "@/lib/sentry";
 import "@/lib/api";
 
+import { useState } from "react";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider, useTheme } from "@welpco/ui-native";
 import { AuthProvider, useAuth } from "@/auth/auth-context";
+import { HumanCheckProvider } from "@/human-check/human-check";
+import { deviceLocale, I18nProvider } from "@/i18n";
 import { useWelpcoFonts } from "@/lib/fonts";
+import { queryClient } from "@/lib/query-client";
 
 export default function RootLayout() {
   const fontsReady = useWelpcoFonts();
+  // Device language at launch; an in-app language switch can come later.
+  const [locale] = useState(deviceLocale);
 
   return (
     <SafeAreaProvider>
       <ThemeProvider>
-        <AuthProvider>
-          <StatusBar style="auto" />
-          {fontsReady ? <RootNavigator /> : <Loading />}
-        </AuthProvider>
+        <I18nProvider locale={locale}>
+          <QueryClientProvider client={queryClient}>
+            <AuthProvider>
+              <HumanCheckProvider>
+                <StatusBar style="auto" />
+                {fontsReady ? <RootNavigator /> : <Loading />}
+              </HumanCheckProvider>
+            </AuthProvider>
+          </QueryClientProvider>
+        </I18nProvider>
       </ThemeProvider>
     </SafeAreaProvider>
   );
 }
 
+/**
+ * Three mutually exclusive areas (docs/mobile-phase-1-plan.md, D7):
+ * signed out → login / sign-up / forgot-password; signed in with signup
+ * unfinished → (signup); otherwise (app). The signed-out screens sit at the
+ * root (not in a group) so Expo Router can fall back to `login` when `/`
+ * is protected.
+ */
 function RootNavigator() {
-  const { status } = useAuth();
+  const { status, signupCompleted } = useAuth();
   const { colors } = useTheme();
 
   if (status === "loading") return <Loading />;
@@ -36,11 +56,18 @@ function RootNavigator() {
     <Stack
       screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}
     >
-      <Stack.Protected guard={signedIn}>
+      {/* Entry point: redirects to the right area (see app/index.tsx). */}
+      <Stack.Screen name="index" />
+      <Stack.Protected guard={signedIn && signupCompleted}>
         <Stack.Screen name="(app)" />
+      </Stack.Protected>
+      <Stack.Protected guard={signedIn && !signupCompleted}>
+        <Stack.Screen name="(signup)" />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="login" />
+        <Stack.Screen name="sign-up" />
+        <Stack.Screen name="forgot-password" />
       </Stack.Protected>
     </Stack>
   );

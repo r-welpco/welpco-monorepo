@@ -64,6 +64,20 @@ export function scorePassword(password: string): PasswordStrengthScore {
   return Math.min(score, 4) as PasswordStrengthScore;
 }
 
+/**
+ * Splits a stored E.164 number back into picker country + national number
+ * (to pre-fill the form). Unsupported or unparsable numbers return null.
+ */
+export function fromE164(
+  phone: string | null | undefined,
+): { country: SupportedPhoneCountry; national: string } | null {
+  if (!phone) return null;
+  const parsed = parsePhoneNumberFromString(phone);
+  const country = parsed?.country as SupportedPhoneCountry | undefined;
+  if (!parsed || !country || !SUPPORTED_PHONE_COUNTRIES.includes(country)) return null;
+  return { country, national: parsed.formatNational() };
+}
+
 /** E.164 number when valid for the country, otherwise null. */
 export function toE164(national: string, country: SupportedPhoneCountry): string | null {
   const parsed = parsePhoneNumberFromString(national.trim(), country as CountryCode);

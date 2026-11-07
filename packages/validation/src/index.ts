@@ -3,4 +3,4 @@
  * Rules mirror the BFF DTOs; each app supplies translated messages.
  */
 export * from "./auth";
-export { fillTemplate } from "./format";
+export { fieldErrors, fillTemplate } from "./format";

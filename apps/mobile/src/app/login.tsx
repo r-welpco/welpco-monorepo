@@ -1,56 +1,60 @@
 import { useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
+import { useRouter } from "expo-router";
 import { ApiClientError } from "@welpco/api-client";
 import {
   Button,
   Callout,
   FORM_SPACING,
   Heading,
+  PasswordField,
   Screen,
   Text,
   TextField,
+  TextLink,
   type TextFieldRef,
 } from "@welpco/ui-native";
+import { createLoginSchema, fieldErrors } from "@welpco/validation";
 import { useAuth } from "@/auth/auth-context";
+import { useTranslations } from "@/i18n";
+import { useErrorMessage } from "@/lib/errors";
 
-type FieldErrors = { email?: string; password?: string };
-
-function emailError(email: string): string | undefined {
-  const trimmed = email.trim();
-  if (!trimmed) return "Enter your email";
-  if (!trimmed.includes("@")) return "Email must include an @";
-  return undefined;
-}
-
-/** Bible §16.2: validate on blur and on submit, never per keystroke. */
-function validate(email: string, password: string): FieldErrors {
-  return {
-    email: emailError(email),
-    password: password ? undefined : "Enter your password",
-  };
-}
+type Field = "email" | "password";
 
 export default function LoginScreen() {
+  const t = useTranslations("auth.login");
+  const tm = useTranslations("mobile");
+  const tc = useTranslations("auth.common");
+  const router = useRouter();
   const { signIn } = useAuth();
+  const errorMessage = useErrorMessage();
   const passwordRef = useRef<TextFieldRef>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  const schema = createLoginSchema({
+    emailInvalid: t("validation.emailInvalid"),
+    passwordRequired: tm("password.required"),
+  });
+
   async function handleSubmit() {
     if (submitting) return;
-    const errors = validate(email, password);
-    setFieldErrors(errors);
+    const parsed = schema.safeParse({ email, password });
     setFormError(null);
-    if (errors.email || errors.password) return;
-
+    if (!parsed.success) {
+      setErrors(fieldErrors<Field>(parsed.error));
+      return;
+    }
+    setErrors({});
     setSubmitting(true);
     try {
-      await signIn(email, password);
+      await signIn(parsed.data.email, parsed.data.password);
     } catch (err) {
-      setFormError(messageFor(err));
+      const invalid = err instanceof ApiClientError && err.statusCode === 401;
+      setFormError(invalid ? t("errors.invalidCredentials") : errorMessage(err, t("errors.signInFailed")));
     } finally {
       setSubmitting(false);
     }
@@ -59,27 +63,23 @@ export default function LoginScreen() {
   return (
     <Screen centered>
       <View style={styles.header}>
-        <Heading size="7">Welcome back</Heading>
-        <Text color="muted">Sign in to continue.</Text>
+        <Heading size="7">{t("title")}</Heading>
+        <Text color="muted">{t("subtitle")}</Text>
       </View>
 
       {formError ? <Callout tone="danger">{formError}</Callout> : null}
 
       <View style={styles.fields}>
         <TextField
-          label="Email"
+          label={t("email")}
           required
           value={email}
           onChangeText={(text) => {
             setEmail(text);
-            // Editing clears the stale message; re-validation waits for blur/submit.
-            setFieldErrors((prev) => ({ ...prev, email: undefined }));
+            setErrors((prev) => ({ ...prev, email: undefined }));
           }}
-          onBlur={() => {
-            if (email) setFieldErrors((prev) => ({ ...prev, email: emailError(email) }));
-          }}
-          error={fieldErrors.email}
-          placeholder="you@example.com"
+          error={errors.email}
+          placeholder={tc("emailPlaceholder")}
           autoCapitalize="none"
           autoCorrect={false}
           autoComplete="email"
@@ -89,40 +89,38 @@ export default function LoginScreen() {
           submitBehavior="submit"
           onSubmitEditing={() => passwordRef.current?.focus()}
         />
-        <TextField
+        <PasswordField
           ref={passwordRef}
-          label="Password"
+          label={t("password")}
           required
           value={password}
           onChangeText={(text) => {
             setPassword(text);
-            setFieldErrors((prev) => ({ ...prev, password: undefined }));
+            setErrors((prev) => ({ ...prev, password: undefined }));
           }}
-          error={fieldErrors.password}
-          secureTextEntry
+          error={errors.password}
+          showLabel={tm("password.show")}
+          hideLabel={tm("password.hide")}
           autoComplete="current-password"
           textContentType="password"
           returnKeyType="go"
           onSubmitEditing={handleSubmit}
         />
+        <Text size="2" align="right">
+          <TextLink onPress={() => router.push("/forgot-password")}>{t("forgotPassword")}</TextLink>
+        </Text>
       </View>
 
-      {/* Screen's 16pt gap is FORM_SPACING.submitGap between fields and submit. */}
       <Button onPress={handleSubmit} loading={submitting}>
-        Sign in
+        {t("signIn")}
       </Button>
+
+      <Text size="2" align="center" color="muted">
+        {`${t("newToWelpco")} `}
+        <TextLink onPress={() => router.push("/sign-up")}>{t("createAccount")}</TextLink>
+      </Text>
     </Screen>
   );
-}
-
-function messageFor(err: unknown): string {
-  if (err instanceof ApiClientError) {
-    if (err.statusCode === 401) return "That email and password don't match. Try again.";
-    if (err.statusCode === 429) return "Too many attempts. Wait a few minutes, then try again.";
-    if (err.statusCode === 0) return "Can't reach Welpco. Check your connection and try again.";
-    return err.message;
-  }
-  return "Sign-in failed. Try again.";
 }
 
 const styles = StyleSheet.create({

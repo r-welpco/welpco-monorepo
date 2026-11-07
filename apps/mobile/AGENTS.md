@@ -45,3 +45,12 @@ Docs: https://docs.expo.dev/eas/index.md
 - All BFF calls go through `@welpco/api-client` (configured in `src/lib/api.ts`). Don't call `fetch` against the BFF directly; add or reuse a service in `packages/api-client/src/services/`.
 - Tokens live only in `src/auth/token-store.ts` (SecureStore). Never log them or put them in state that gets persisted elsewhere.
 - Roadmap and scope: `docs/mobile-app-plan.md` at the repo root.
+
+## Testing auth locally
+
+Signup, resend-verification and forgot-password need a Turnstile token (docs/mobile-phase-1-plan.md, D1). The app gets it from the web page `/embed/turnstile` in a WebView, so run the web app too:
+
+- **Web:** start it with Cloudflare's always-pass test site key, e.g. the `web-turnstile-test` config in `.claude/launch.json` (`NEXT_PUBLIC_TURNSTILE_SITE_KEY=1x00000000000000000000AA`). `next.config.ts` allows this machine's LAN IPs as dev origins, so simulators and phones can load it.
+- **BFF:** run it with the matching test secret, `TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA`, and against the local database. `apps/bff/.env.local` may point at a hosted database, so override `DB_HOST=localhost DB_PORT=5432 DB_USERNAME=welpco DB_PASSWORD=welpco_dev DB_DATABASE=welpco_dev DB_SSL=false`.
+- **Email:** `docker compose up -d mailpit`; codes and reset links appear at http://localhost:8025.
+- `pnpm test` runs Jest (`jest-expo`); `/dev/kit` is a development-only component gallery.

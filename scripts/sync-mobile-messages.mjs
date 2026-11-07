@@ -31,6 +31,7 @@ export const SHARED_NAMESPACES = [
   "auth.register.steps.welperBio",
   "auth.forgotPassword",
   "auth.verification",
+  "validation.publicContentPolicy",
 ];
 
 function getPath(obj, path) {

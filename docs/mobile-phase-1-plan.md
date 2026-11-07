@@ -1,6 +1,6 @@
 # Mobile Phase 1: Authentication
 
-Status: Approved 2026-11-06 (D1 and D5 confirmed). Not implemented yet.
+Status: Approved 2026-11-06 (D1 and D5 confirmed). Phases 1a–1c implemented on `feat/mobile-phase-1`; the BFF security fixes (S1–S3) are still open.
 
 Builds on Phase 0 (`feat/mobile-phase-0`): `@welpco/api-client`, `apps/mobile`, `@welpco/ui-native`. Parent plan: [mobile-app-plan.md](mobile-app-plan.md).
 

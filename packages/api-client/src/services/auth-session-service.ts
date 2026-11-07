@@ -64,3 +64,39 @@ export async function refreshTokens(refreshToken: string): Promise<RefreshRespon
     { skipAuth: true },
   );
 }
+
+/**
+ * The calls below keep the raw `ApiClientError` (status, `code`, body) so the
+ * caller can tell rate limits, expired codes and offline apart. The older
+ * `user-service` wrappers turn errors into plain messages for the web forms.
+ */
+
+/** `POST /api/auth/verify-email` — 6-digit code from the verification email. No auth. */
+export async function verifyEmailCode(email: string, code: string): Promise<void> {
+  await apiClient.post("/api/auth/verify-email", { email, token: code }, { skipAuth: true });
+}
+
+/** `POST /api/auth/resend-verification-email` — authenticated; needs a `resend_verification` Turnstile token. */
+export async function resendVerificationEmail(human: { turnstileToken?: string }): Promise<void> {
+  await apiClient.post(
+    "/api/auth/resend-verification-email",
+    human.turnstileToken ? { turnstileToken: human.turnstileToken } : {},
+  );
+}
+
+/** `POST /api/auth/reset-password` — emails a reset link; needs a `password_reset` Turnstile token. */
+export async function requestPasswordResetEmail(input: {
+  email: string;
+  preferredLocale?: "en" | "fr";
+  turnstileToken?: string;
+}): Promise<void> {
+  await apiClient.post(
+    "/api/auth/reset-password",
+    {
+      email: input.email,
+      ...(input.preferredLocale ? { preferredLocale: input.preferredLocale } : {}),
+      ...(input.turnstileToken ? { turnstileToken: input.turnstileToken } : {}),
+    },
+    { skipAuth: true },
+  );
+}
