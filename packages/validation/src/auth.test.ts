@@ -8,6 +8,8 @@ import {
   createStrongPasswordSchema,
   createVerificationCodeSchema,
   createWelperBioSchema,
+  phoneDialCode,
+  scorePassword,
   STRONG_PASSWORD_REGEX,
   toE164,
   toIdentityStepPayload,
@@ -242,5 +244,24 @@ describe("fillTemplate", () => {
   it("replaces known placeholders and leaves unknown ones", () => {
     expect(fillTemplate("{count} more to go ({min} min)", { count: 3, min: 20 })).toBe("3 more to go (20 min)");
     expect(fillTemplate("Hi {name}", {})).toBe("Hi {name}");
+  });
+});
+
+describe("phoneDialCode", () => {
+  it("returns the calling code for each supported country", () => {
+    expect(phoneDialCode("CA")).toBe("+1");
+    expect(phoneDialCode("GB")).toBe("+44");
+    expect(phoneDialCode("MX")).toBe("+52");
+  });
+});
+
+describe("scorePassword", () => {
+  it("matches the web meter heuristic", () => {
+    expect(scorePassword("")).toBe(0);
+    expect(scorePassword("short")).toBe(0);
+    expect(scorePassword("abcdefgh")).toBe(1);
+    expect(scorePassword("abcdefghijkl")).toBe(2);
+    expect(scorePassword("Abcdefghijkl")).toBe(3);
+    expect(scorePassword("Abcdefghij1!")).toBe(4);
   });
 });

@@ -1,8 +1,8 @@
-import { useState, type ComponentRef, type Ref } from "react";
+import { useState, type ComponentRef, type ReactNode, type Ref } from "react";
 import { StyleSheet, TextInput, View, type TextInputProps } from "react-native";
 import { useTheme } from "../theme/theme-provider";
-import { FONT_FAMILY, FORM_SPACING, RADIUS, SPACE, TEXT_SIZE } from "../theme/tokens";
-import { Text } from "./text";
+import { FONT_FAMILY, RADIUS, SPACE, TEXT_SIZE } from "../theme/tokens";
+import { FieldShell, useFieldBorder } from "./field-shell";
 
 /** Instance type for `ref` (e.g. to move focus to the next field). */
 export type TextFieldRef = ComponentRef<typeof TextInput>;
@@ -16,10 +16,14 @@ export interface TextFieldProps extends TextInputProps {
   error?: string | null;
   /** One size per form: "2" (40pt) or "3" (48pt, default on mobile). */
   size?: "2" | "3";
+  /** Control rendered inside the field, after the text (e.g. a show/hide toggle). */
+  trailing?: ReactNode;
+  /** Right-aligned note on the helper row. */
+  aside?: string;
   ref?: Ref<TextFieldRef>;
 }
 
-const HEIGHT = { "2": 40, "3": 48 } as const;
+export const FIELD_HEIGHT = { "2": 40, "3": 48 } as const;
 
 export function TextField({
   ref,
@@ -28,6 +32,8 @@ export function TextField({
   helper,
   error,
   size = "3",
+  trailing,
+  aside,
   onFocus,
   onBlur,
   style,
@@ -35,84 +41,58 @@ export function TextField({
 }: TextFieldProps) {
   const { colors } = useTheme();
   const [focused, setFocused] = useState(false);
-  const danger = colors.roles.danger;
-  const primary = colors.roles.primary;
-
-  const borderColor = error ? danger[8] : focused ? primary[8] : colors.borderStrong;
+  const border = useFieldBorder(focused, error);
 
   return (
-    <View style={styles.field}>
-      <Text size="2" weight="medium" style={styles.label}>
-        {label}
-        {required ? (
-          <Text
-            size="2"
-            weight="medium"
-            color="danger"
-            accessibilityElementsHidden
-            importantForAccessibility="no"
-          >
-            {" *"}
-          </Text>
-        ) : null}
-      </Text>
-      <TextInput
-        ref={ref}
-        {...rest}
-        accessibilityLabel={rest.accessibilityLabel ?? (required ? `${label}, required` : label)}
-        accessibilityHint={error ?? helper ?? rest.accessibilityHint}
-        placeholderTextColor={colors.roles.neutral[10]}
-        onFocus={(e) => {
-          setFocused(true);
-          onFocus?.(e);
-        }}
-        onBlur={(e) => {
-          setFocused(false);
-          onBlur?.(e);
-        }}
+    <FieldShell label={label} required={required} helper={helper} error={error} aside={aside}>
+      <View
         style={[
-          styles.input,
-          {
-            // Font size only: a lineHeight on single-line TextInput clips text on iOS.
-            fontSize: TEXT_SIZE["3"].fontSize,
-            minHeight: HEIGHT[size],
-            fontFamily: FONT_FAMILY.regular,
-            color: colors.text,
-            backgroundColor: colors.surface,
-            borderColor,
-            // Focus/error ring: 2px total, the only place 2px is allowed (bible §12.2).
-            outlineColor: borderColor,
-            outlineWidth: focused || error ? 1 : 0,
-          },
-          style,
+          styles.box,
+          { minHeight: FIELD_HEIGHT[size], backgroundColor: colors.surface },
+          border,
         ]}
-      />
-      {error ? (
-        <Text
-          size="2"
-          color="danger"
-          accessibilityRole="alert"
-          accessibilityLiveRegion="polite"
-          style={styles.helper}
-        >
-          {error}
-        </Text>
-      ) : helper ? (
-        <Text size="2" color="muted" style={styles.helper}>
-          {helper}
-        </Text>
-      ) : null}
-    </View>
+      >
+        <TextInput
+          ref={ref}
+          {...rest}
+          accessibilityLabel={rest.accessibilityLabel ?? (required ? `${label}, required` : label)}
+          accessibilityHint={error ?? helper ?? rest.accessibilityHint}
+          placeholderTextColor={colors.roles.neutral[10]}
+          onFocus={(e) => {
+            setFocused(true);
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setFocused(false);
+            onBlur?.(e);
+          }}
+          style={[
+            styles.input,
+            {
+              // Font size only: a lineHeight on single-line TextInput clips text on iOS.
+              fontSize: TEXT_SIZE["3"].fontSize,
+              minHeight: FIELD_HEIGHT[size] - 2,
+              fontFamily: FONT_FAMILY.regular,
+              color: colors.text,
+            },
+            style,
+          ]}
+        />
+        {trailing}
+      </View>
+    </FieldShell>
   );
 }
 
 const styles = StyleSheet.create({
-  field: { gap: 0 },
-  label: { marginBottom: FORM_SPACING.labelGap },
-  input: {
+  box: {
+    flexDirection: "row",
+    alignItems: "center",
     borderWidth: 1,
     borderRadius: RADIUS.medium,
+  },
+  input: {
+    flex: 1,
     paddingHorizontal: SPACE["3"],
   },
-  helper: { marginTop: FORM_SPACING.helperGap },
 });

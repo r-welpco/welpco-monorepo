@@ -4,9 +4,11 @@
   "main": "expo-router/entry",
   "dependencies": {
     "@expo-google-fonts/geist": "^0.4.2",
+    "@react-native-community/datetimepicker": "9.2.1",
     "@sentry/react-native": "~8.28.0",
     "@welpco/api-client": "workspace:*",
     "@welpco/ui-native": "workspace:*",
+    "@welpco/validation": "workspace:*",
     "expo": "~58.0.23",
     "expo-constants": "~58.0.15",
     "expo-font": "~58.0.11",

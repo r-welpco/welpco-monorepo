@@ -1,4 +1,8 @@
-import { parsePhoneNumberFromString, type CountryCode } from "libphonenumber-js";
+import {
+  getCountryCallingCode,
+  parsePhoneNumberFromString,
+  type CountryCode,
+} from "libphonenumber-js";
 import { z } from "zod";
 import { fillTemplate } from "./format";
 
@@ -37,6 +41,27 @@ export function ageOnUtc(dateOfBirth: string, now: Date = new Date()): number | 
   const monthDiff = now.getUTCMonth() - dob.getUTCMonth();
   if (monthDiff < 0 || (monthDiff === 0 && now.getUTCDate() < dob.getUTCDate())) age -= 1;
   return age;
+}
+
+/** "+1", "+44", … for the country picker. */
+export function phoneDialCode(country: SupportedPhoneCountry): string {
+  return `+${getCountryCallingCode(country as CountryCode)}`;
+}
+
+export type PasswordStrengthScore = 0 | 1 | 2 | 3 | 4;
+
+/**
+ * Same heuristic as the web sign-up meter: +1 for ≥8 chars, +1 for ≥12,
+ * +1 for mixed case, +1 for digit and symbol. 0 = empty.
+ */
+export function scorePassword(password: string): PasswordStrengthScore {
+  if (!password) return 0;
+  let score = 0;
+  if (password.length >= 8) score += 1;
+  if (password.length >= 12) score += 1;
+  if (/[A-Z]/.test(password) && /[a-z]/.test(password)) score += 1;
+  if (/\d/.test(password) && /[^A-Za-z0-9]/.test(password)) score += 1;
+  return Math.min(score, 4) as PasswordStrengthScore;
 }
 
 /** E.164 number when valid for the country, otherwise null. */
