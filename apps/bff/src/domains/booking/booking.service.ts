@@ -566,6 +566,26 @@ export class BookingService {
     }
   }
 
+  /**
+   * Welper identity and offering label for customer-facing booking screens
+   * (also set for welper callers; harmless). Constant query count for any
+   * number of bookings: one welper-profile query, two offering/category
+   * queries.
+   */
+  private async attachWelperAndOfferingDisplay(dtos: BookingResponseDto[]): Promise<void> {
+    if (dtos.length === 0) return;
+    const [welperDisplayById, offeringLabelById] = await Promise.all([
+      this.welperProfileService.findDisplayInfoByWelperIds(dtos.map((d) => d.welperId)),
+      this.serviceOfferingService.findCategoryLabelsByIds(dtos.map((d) => d.serviceOfferingId)),
+    ]);
+    for (const dto of dtos) {
+      const welper = welperDisplayById.get(dto.welperId);
+      dto.welperDisplayName = welper?.displayName ?? null;
+      dto.welperPhotoUrl = welper?.photoUrl ?? null;
+      dto.offeringLabel = offeringLabelById.get(dto.serviceOfferingId) ?? null;
+    }
+  }
+
   private async attachPaymentAndReceipt(dto: BookingResponseDto, bookingId: string): Promise<void> {
     const pay = await this.paymentService.getBookingPaymentSummary(bookingId);
     if (pay) {
@@ -831,6 +851,7 @@ export class BookingService {
     const role = accountType.toLowerCase() === 'welper' ? 'welper' as const : 'customer' as const;
     const dto = this.toResponse(booking, userId, role);
     await this.attachCustomerDisplayInfo(dto);
+    await this.attachWelperAndOfferingDisplay([dto]);
     await this.attachPaymentAndReceipt(dto, bookingId);
     await this.attachDisputeReportWindow(dto, booking);
     if (role === 'customer' && dto.paymentPhase === 'requires_action') {
@@ -911,6 +932,7 @@ export class BookingService {
     const userRole = role as 'customer' | 'welper';
     const dtos = data.map((b) => this.toResponse(b, userId, userRole));
     await this.attachCustomerDisplayInfoForList(dtos, userRole);
+    await this.attachWelperAndOfferingDisplay(dtos);
     if (userRole === 'welper') {
       await this.attachWelperEarningsForList(dtos);
     }

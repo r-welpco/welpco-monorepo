@@ -134,6 +134,12 @@ export interface BookingItem {
   serviceReceipt?: ServiceReceipt | null;
   customerFirstName?: string | null;
   customerPhotoUrl?: string | null;
+  /** Welper public name ("Jane D."); set on list and detail. Null without a profile. */
+  welperDisplayName?: string | null;
+  /** Welper profile photo URL; set on list and detail. */
+  welperPhotoUrl?: string | null;
+  /** English offering label ("Care · Babysitter" or "Care"); set on list and detail. */
+  offeringLabel?: string | null;
   /** Last moment to file a problem report after completion; null while in progress. */
   disputeReportDeadlineAt?: string | null;
 }

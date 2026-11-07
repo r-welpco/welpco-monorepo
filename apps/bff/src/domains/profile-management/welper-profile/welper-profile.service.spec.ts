@@ -18,6 +18,7 @@ describe('WelperProfileService', () => {
   let eventPublisher: EventPublisherService;
 
   const mockWelperProfileRepository = {
+    find: jest.fn(),
     findOne: jest.fn(),
     create: jest.fn(),
     save: jest.fn(),
@@ -279,6 +280,28 @@ describe('WelperProfileService', () => {
       await expect(service.markOnboardingComplete(welperId, userId)).rejects.toThrow(
         'You can only mark your own onboarding as complete',
       );
+    });
+  });
+
+  describe('findDisplayInfoByWelperIds', () => {
+    it('returns an empty map without querying when no ids are given', async () => {
+      const result = await service.findDisplayInfoByWelperIds([]);
+
+      expect(result.size).toBe(0);
+      expect(mockWelperProfileRepository.find).not.toHaveBeenCalled();
+    });
+
+    it('loads profiles in one query and formats first name + last initial', async () => {
+      mockWelperProfileRepository.find.mockResolvedValue([
+        { welperId: 'w1', firstName: 'Jane', lastName: 'doe', profilePhotoUrl: 'https://cdn/jane.jpg' },
+        { welperId: 'w2', firstName: null, lastName: null, profilePhotoUrl: null },
+      ]);
+
+      const result = await service.findDisplayInfoByWelperIds(['w1', 'w2', 'w1']);
+
+      expect(mockWelperProfileRepository.find).toHaveBeenCalledTimes(1);
+      expect(result.get('w1')).toEqual({ displayName: 'Jane D.', photoUrl: 'https://cdn/jane.jpg' });
+      expect(result.get('w2')).toEqual({ displayName: 'Welper', photoUrl: null });
     });
   });
 });

@@ -4,12 +4,14 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { ServiceOffering } from '../entities/service-offering.entity';
 import { WelperProfile } from '../entities/welper-profile.entity';
 import { CreateServiceOfferingDto } from './dto/create-service-offering.dto';
 import { UpdateServiceOfferingDto } from './dto/update-service-offering.dto';
 import { EventPublisherService } from '../events/event-publisher.service';
+import { ServiceCategory } from '../../content-management/entities/service-category.entity';
+import { buildOfferingLabel, type OfferingLabelCategory } from './offering-label.util';
 
 @Injectable()
 export class ServiceOfferingService {
@@ -58,6 +60,49 @@ export class ServiceOfferingService {
     }
 
     return offering;
+  }
+
+  /**
+   * Batch-resolve booking display labels keyed by offering id (see
+   * {@link buildOfferingLabel}). Two queries regardless of input size: the
+   * offerings (inactive included, since bookings outlive offerings), then
+   * their categories with parents. Offerings that no longer exist or whose
+   * category is unknown are absent from the map.
+   */
+  async findCategoryLabelsByIds(offeringIds: string[]): Promise<Map<string, string>> {
+    const uniqueIds = [...new Set(offeringIds.filter(Boolean))];
+    if (uniqueIds.length === 0) return new Map();
+
+    const offerings = await this.serviceOfferingRepository.find({
+      where: { id: In(uniqueIds) },
+      select: ['id', 'serviceCategoryId', 'subcategoryIds'],
+    });
+    if (offerings.length === 0) return new Map();
+
+    const categoryIds = new Set<string>();
+    for (const offering of offerings) {
+      categoryIds.add(offering.serviceCategoryId);
+      if (Array.isArray(offering.subcategoryIds) && offering.subcategoryIds.length === 1) {
+        categoryIds.add(offering.subcategoryIds[0]);
+      }
+    }
+
+    const categories = await this.serviceOfferingRepository.manager
+      .getRepository(ServiceCategory)
+      .find({
+        where: { id: In([...categoryIds]) },
+        relations: { parent: true },
+      });
+    const categoriesById = new Map<string, OfferingLabelCategory>(
+      categories.map((c) => [c.id, { name: c.name, parentName: c.parent?.name ?? null }]),
+    );
+
+    const labels = new Map<string, string>();
+    for (const offering of offerings) {
+      const label = buildOfferingLabel(offering, categoriesById);
+      if (label) labels.set(offering.id, label);
+    }
+    return labels;
   }
 
   async create(
