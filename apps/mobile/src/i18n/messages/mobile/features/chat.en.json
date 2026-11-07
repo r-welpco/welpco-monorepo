@@ -1,0 +1,48 @@
+{
+  "tab": "Messages",
+  "inbox": {
+    "title": "Messages",
+    "subtitleCustomer": "Talk with your Welpers about your bookings.",
+    "subtitleWelper": "Talk with customers about their jobs.",
+    "loading": "Loading conversations",
+    "loadError": "Couldn't load your messages.",
+    "retry": "Try again",
+    "emptyTitle": "No conversations yet",
+    "emptyCustomer": "Once you book a Welper, you can message them here.",
+    "emptyWelper": "Once a customer books you, you can message them here.",
+    "fallbackWelper": "Your Welper",
+    "fallbackCustomer": "Your customer",
+    "noMessagesYet": "No messages yet",
+    "youPrefix": "You: {preview}",
+    "unread": "Unread",
+    "rowLabel": "{name}, {when}. {preview}",
+    "rowLabelUnread": "Unread. {name}, {when}. {preview}",
+    "offline": "You're offline. Showing your last messages."
+  },
+  "thread": {
+    "back": "Back",
+    "titleFallback": "Conversation",
+    "openBooking": "Open the booking",
+    "loading": "Loading messages",
+    "loadingOlder": "Loading earlier messages",
+    "loadError": "Couldn't load this conversation.",
+    "retry": "Try again",
+    "emptyTitle": "Start the conversation",
+    "emptyHint": "Messages stay with this booking. Keep payments in Welpco so you're covered.",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "placeholder": "Message",
+    "composerLabel": "Message to {name}",
+    "send": "Send",
+    "sending": "Sending",
+    "failed": "Not sent. Tap to try again.",
+    "tooLong": "{count, plural, one {# character over the limit} other {# characters over the limit}}",
+    "closed": "Messaging is closed for this booking.",
+    "messageLabel": "{sender}, {time}: {content}",
+    "you": "You"
+  },
+  "button": {
+    "message": "Message {name}",
+    "messageFallback": "Send a message"
+  }
+}

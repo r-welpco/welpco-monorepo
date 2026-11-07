@@ -1,0 +1,48 @@
+{
+  "tab": "Messages",
+  "inbox": {
+    "title": "Messages",
+    "subtitleCustomer": "Échangez avec vos Welpers au sujet de vos réservations.",
+    "subtitleWelper": "Échangez avec vos clients au sujet de leurs services.",
+    "loading": "Chargement des conversations",
+    "loadError": "Impossible de charger vos messages.",
+    "retry": "Réessayer",
+    "emptyTitle": "Aucune conversation pour l'instant",
+    "emptyCustomer": "Dès que vous réservez un Welper, vous pouvez lui écrire ici.",
+    "emptyWelper": "Dès qu'un client vous réserve, vous pouvez lui écrire ici.",
+    "fallbackWelper": "Votre Welper",
+    "fallbackCustomer": "Votre client",
+    "noMessagesYet": "Aucun message pour l'instant",
+    "youPrefix": "Vous : {preview}",
+    "unread": "Non lu",
+    "rowLabel": "{name}, {when}. {preview}",
+    "rowLabelUnread": "Non lu. {name}, {when}. {preview}",
+    "offline": "Vous êtes hors ligne. Voici vos derniers messages."
+  },
+  "thread": {
+    "back": "Retour",
+    "titleFallback": "Conversation",
+    "openBooking": "Ouvrir la réservation",
+    "loading": "Chargement des messages",
+    "loadingOlder": "Chargement des messages précédents",
+    "loadError": "Impossible de charger cette conversation.",
+    "retry": "Réessayer",
+    "emptyTitle": "Lancez la conversation",
+    "emptyHint": "Les messages restent liés à cette réservation. Payez par Welpco pour être protégé.",
+    "today": "Aujourd'hui",
+    "yesterday": "Hier",
+    "placeholder": "Message",
+    "composerLabel": "Message à {name}",
+    "send": "Envoyer",
+    "sending": "Envoi en cours",
+    "failed": "Non envoyé. Touchez pour réessayer.",
+    "tooLong": "{count, plural, one {# caractère de trop} other {# caractères de trop}}",
+    "closed": "La messagerie est fermée pour cette réservation.",
+    "messageLabel": "{sender}, {time} : {content}",
+    "you": "Vous"
+  },
+  "button": {
+    "message": "Écrire à {name}",
+    "messageFallback": "Envoyer un message"
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "accountRow": "Notifications",
+  "settings": {
+    "title": "Notifications",
+    "back": "Back",
+    "intro": "Choose what Welpco tells you about, and how.",
+    "permission": {
+      "offTitle": "Notifications are off",
+      "offMessage": "Turn them on to hear about bookings and messages right away.",
+      "turnOn": "Turn on",
+      "deniedMessage": "Notifications for Welpco are turned off in your phone's settings.",
+      "openSettings": "Open Settings"
+    },
+    "pushHeader": "On this phone",
+    "pushFooter": "Account and security messages are always sent by email.",
+    "smsHeader": "Text messages",
+    "smsFooter": "Sent to the phone number on your profile. Your carrier's rates may apply.",
+    "category": {
+      "booking": "Bookings",
+      "message": "Messages",
+      "payment": "Payments",
+      "review": "Reviews",
+      "dispute": "Problems with a booking",
+      "job": "Job posts"
+    },
+    "categoryHint": {
+      "booking": "Requests, changes and reminders",
+      "message": "New messages about a booking",
+      "payment": "Charges, refunds and payouts",
+      "review": "New reviews",
+      "dispute": "Reports and decisions",
+      "job": "Posts and applications"
+    },
+    "loading": "Loading your settings",
+    "loadError": "Couldn't load your notification settings.",
+    "retry": "Try again",
+    "saveFailed": "Couldn't save that change. Try again."
+  },
+  "prompt": {
+    "customerTitle": "Know when {name} answers",
+    "customerTitleFallback": "Know when your Welper answers",
+    "customerMessage": "Get a notification when your booking is accepted and when you get a message.",
+    "welperTitle": "Hear about new requests right away",
+    "welperMessage": "Customers are waiting on your answer. Get a notification for each new request and message.",
+    "turnOn": "Turn on notifications",
+    "notNow": "Not now",
+    "enabledToast": "Notifications are on",
+    "blockedToast": "Notifications are off for Welpco. You can turn them on in Settings."
+  }
+}

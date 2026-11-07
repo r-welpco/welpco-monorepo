@@ -35,6 +35,37 @@ const sentryPlugin: ExpoConfig["plugins"] =
       ]
     : [];
 
+/**
+ * Universal links / app links (docs/mobile-phase-4-plan.md, P-D7): the web
+ * host the app claims, from EXPO_PUBLIC_WEB_URL when it's https. The web app
+ * serves the matching association files. Only dev and store builds can claim
+ * a domain; Expo Go ignores this.
+ */
+function appLinkHost(): string | null {
+  try {
+    const url = new URL(process.env.EXPO_PUBLIC_WEB_URL ?? "");
+    return url.protocol === "https:" ? url.host : null;
+  } catch {
+    return null;
+  }
+}
+const LINK_HOST = appLinkHost();
+
+/** Android can't match query strings, so payouts and settings links stay iOS-only. */
+const ANDROID_LINK_PREFIXES = [
+  "/dashboard/bookings",
+  "/fr/dashboard/bookings",
+  "/dashboard/messages",
+  "/fr/dashboard/messages",
+  "/verification",
+  "/fr/verification",
+  "/w/",
+  "/welper/",
+];
+
+/** Push tokens need the EAS project id (set once the EAS project exists). */
+const EAS_PROJECT_ID = process.env.EAS_PROJECT_ID;
+
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: variant.name,
@@ -52,6 +83,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       // Lets iOS show the localized permission strings from `locales`.
       CFBundleAllowMixedLocalizations: true,
     },
+    ...(LINK_HOST ? { associatedDomains: [`applinks:${LINK_HOST}`] } : {}),
   },
   android: {
     package: variant.id,
@@ -62,6 +94,18 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       monochromeImage: "./assets/android-icon-monochrome.png",
     },
     predictiveBackGestureEnabled: false,
+    ...(LINK_HOST
+      ? {
+          intentFilters: [
+            {
+              action: "VIEW",
+              autoVerify: true,
+              data: ANDROID_LINK_PREFIXES.map((pathPrefix) => ({ scheme: "https", host: LINK_HOST, pathPrefix })),
+              category: ["BROWSABLE", "DEFAULT"],
+            },
+          ],
+        }
+      : {}),
   },
   // iOS permission prompts in the device language (EN/FR). Android uses the
   // plugin defaults below.
@@ -80,9 +124,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       "expo-image-picker",
       {
         photosPermission:
-          "Welpco uses your photos so you can attach pictures when you report a problem with a booking.",
+          "Welpco uses your photos so you can attach pictures when you report a problem with a booking or finish a job.",
         cameraPermission:
-          "Welpco uses the camera so you can attach photos when you report a problem with a booking.",
+          "Welpco uses the camera so you can attach photos when you report a problem with a booking or finish a job.",
         microphonePermission: false,
       },
     ],
@@ -93,6 +137,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
           "Welpco uses your location to find Welpers who serve your area. It isn't shared with Welpers.",
       },
     ],
+    // Push (docs/mobile-phase-4-plan.md, P-D1).
+    ["expo-notifications", { color: "#46a758" }],
     ...(sentryPlugin ?? []),
   ],
   experiments: {
@@ -100,5 +146,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   extra: {
     appVariant: VARIANT,
+    ...(EAS_PROJECT_ID ? { eas: { projectId: EAS_PROJECT_ID } } : {}),
   },
 });

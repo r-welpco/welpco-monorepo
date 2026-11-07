@@ -17,6 +17,7 @@ import { useBookingFlow } from "@/features/booking/booking-flow";
 import { useCategoryDisplayName } from "@/features/booking/copy";
 import { formatBookingDate, formatTimeRange, useDateLocale } from "@/features/booking/format";
 import { useTranslations } from "@/i18n";
+import { PushPrompt } from "@/features/notifications/push-prompt";
 
 /** Request sent: what was requested, what happens next, and where to follow it. */
 export default function BookingSuccess() {
@@ -70,6 +71,8 @@ export default function BookingSuccess() {
           </Text>
         ) : null}
       </View>
+
+      <PushPrompt variant="customer" name={welperName} />
 
       <Card style={styles.next}>
         <Heading size="4">{t("nextTitle")}</Heading>

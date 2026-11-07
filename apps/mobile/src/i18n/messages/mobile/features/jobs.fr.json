@@ -244,6 +244,10 @@
       "checkOutTooLate": "La fin ne peut pas être après {time} (2 heures après la fin prévue).",
       "checkOutTooLateGeneric": "La fin ne peut pas être plus de 2 heures après la fin prévue.",
       "checkOutFuture": "La fin ne peut pas être après {time} (dans 1 heure)."
-    }
+    },
+    "photosTitle": "Photos (facultatif)",
+    "photosDescription": "Montrez le travail terminé, jusqu'à {max} photos. Le client les voit avec le reçu. Nous retirons la position et les détails de l'appareil avant l'envoi.",
+    "waitingForUploads": "Envoi des photos en cours…",
+    "fixFailedUploads": "Réessayez ou retirez les photos qui n'ont pas été envoyées."
   }
 }

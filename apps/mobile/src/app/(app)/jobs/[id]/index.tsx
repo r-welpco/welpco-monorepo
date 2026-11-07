@@ -34,6 +34,8 @@ import { buildTimeline, type TimelineKey } from "@/features/bookings/timeline";
 import { TimelineList } from "@/features/bookings/timeline-list";
 import { CancelJobSheet } from "@/features/jobs/cancel-job-sheet";
 import { checkInOpensAt } from "@/features/jobs/check-in";
+import { canMessageBookingParticipant } from "@welpco/domain";
+import { MessageRow } from "@/features/chat/message-row";
 import { CustomerCard } from "@/features/jobs/customer-card";
 import { DeclineSheet } from "@/features/jobs/decline-sheet";
 import { classifyCheckInError } from "@/features/jobs/errors";
@@ -258,6 +260,11 @@ export default function JobDetailScreen() {
       </Callout>
 
       <CustomerCard booking={booking} format={format} />
+      {canMessageBookingParticipant(booking) ? (
+        <ListSection>
+          <MessageRow booking={booking} name={booking.customerFirstName?.trim() || null} />
+        </ListSection>
+      ) : null}
 
       <ListSection
         header={t("scheduleHeader")}

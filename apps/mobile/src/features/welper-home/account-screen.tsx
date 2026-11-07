@@ -37,6 +37,7 @@ import { useOpenWebPath } from "./in-app-browser";
 export function WelperAccountScreen() {
   const t = useTranslations("mobile.welperShell.account");
   const tAccount = useTranslations("mobile.account");
+  const tNotifications = useTranslations("mobile.notifications");
   const tPayout = useTranslations("mobile.payout.state");
   const locale = useLocale();
   const router = useRouter();
@@ -172,6 +173,11 @@ export function WelperAccountScreen() {
         footer={tAccount("languageFooter")}
         separatorInset={LIST_ICON_INSET}
       >
+        <ListItem
+          icon="notifications-outline"
+          title={tNotifications("accountRow")}
+          onPress={() => router.push("/account/notifications" as Href)}
+        />
         <ListItem
           icon="language-outline"
           title={tAccount("language")}

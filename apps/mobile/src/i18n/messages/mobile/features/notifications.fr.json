@@ -1,0 +1,50 @@
+{
+  "accountRow": "Notifications",
+  "settings": {
+    "title": "Notifications",
+    "back": "Retour",
+    "intro": "Choisissez ce dont Welpco vous informe, et comment.",
+    "permission": {
+      "offTitle": "Les notifications sont désactivées",
+      "offMessage": "Activez-les pour être informé tout de suite de vos réservations et messages.",
+      "turnOn": "Activer",
+      "deniedMessage": "Les notifications de Welpco sont désactivées dans les réglages de votre téléphone.",
+      "openSettings": "Ouvrir les réglages"
+    },
+    "pushHeader": "Sur ce téléphone",
+    "pushFooter": "Les messages liés au compte et à la sécurité sont toujours envoyés par courriel.",
+    "smsHeader": "Textos",
+    "smsFooter": "Envoyés au numéro de téléphone de votre profil. Des frais de votre fournisseur peuvent s'appliquer.",
+    "category": {
+      "booking": "Réservations",
+      "message": "Messages",
+      "payment": "Paiements",
+      "review": "Avis",
+      "dispute": "Problèmes avec une réservation",
+      "job": "Offres de service"
+    },
+    "categoryHint": {
+      "booking": "Demandes, changements et rappels",
+      "message": "Nouveaux messages au sujet d'une réservation",
+      "payment": "Paiements, remboursements et versements",
+      "review": "Nouveaux avis",
+      "dispute": "Signalements et décisions",
+      "job": "Offres et candidatures"
+    },
+    "loading": "Chargement de vos réglages",
+    "loadError": "Impossible de charger vos réglages de notification.",
+    "retry": "Réessayer",
+    "saveFailed": "Impossible d'enregistrer ce changement. Réessayez."
+  },
+  "prompt": {
+    "customerTitle": "Sachez quand {name} vous répond",
+    "customerTitleFallback": "Sachez quand votre Welper vous répond",
+    "customerMessage": "Recevez une notification quand votre réservation est acceptée et quand vous recevez un message.",
+    "welperTitle": "Soyez informé des nouvelles demandes",
+    "welperMessage": "Des clients attendent votre réponse. Recevez une notification pour chaque nouvelle demande et chaque message.",
+    "turnOn": "Activer les notifications",
+    "notNow": "Plus tard",
+    "enabledToast": "Les notifications sont activées",
+    "blockedToast": "Les notifications de Welpco sont désactivées. Vous pouvez les activer dans les réglages."
+  }
+}

@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import * as Haptics from "expo-haptics";
+import { uploadReceiptEvidence } from "@welpco/api-client/services/receipt-evidence-upload-service";
+import type { NativeUpload } from "@welpco/api-client/services/upload-service";
 import { parseDateOnly } from "@welpco/domain";
 import {
   BottomBar,
@@ -46,6 +48,9 @@ import {
 } from "@/features/jobs/finish-form";
 import { useJobFormat } from "@/features/jobs/use-job-format";
 import { useDebouncedValue, useNow } from "@/features/jobs/use-now";
+import { EvidencePhotos } from "@/features/dispute/evidence-photos";
+import { evidencePayload, hasFailedUploads, hasPendingUploads, MAX_EVIDENCE } from "@/features/dispute/evidence-queue";
+import { useEvidence } from "@/features/dispute/use-evidence";
 import { useTranslations } from "@/i18n";
 import { useAccountGuardHandler, useErrorMessage } from "@/lib/errors";
 
@@ -95,6 +100,13 @@ export default function FinishJobScreen() {
 
   const suggestion = useReceiptDraft(bookingId, null, !!booking && !submitted);
   const submit = useSubmitReceipt(bookingId);
+  const uploadEvidence = useCallback(
+    (file: NativeUpload) => uploadReceiptEvidence(bookingId, file),
+    [bookingId],
+  );
+  const evidence = useEvidence(uploadEvidence);
+  const photosBusy = hasPendingUploads(evidence.items);
+  const photosFailed = hasFailedUploads(evidence.items);
 
   const validation = useMemo(
     () => (booking ? validateFinishForm(form, booking, now) : null),
@@ -244,7 +256,8 @@ export default function FinishJobScreen() {
     });
     if (!ok) return;
     try {
-      const result = await submit.mutateAsync(payload);
+      const evidenceKeys = evidencePayload(evidence.items).map((file) => file.key);
+      const result = await submit.mutateAsync(evidenceKeys.length ? { ...payload, evidenceKeys } : payload);
       setSubmitted(true);
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       if (result.deltaPayment?.requiresAction) {
@@ -272,11 +285,21 @@ export default function FinishJobScreen() {
     <Screen
       header={header}
       footer={
-        <BottomBar summary={billing && !validation.error ? t("billedSummary", { duration: format.duration(billing.minutes) }) : undefined}>
+        <BottomBar
+          summary={
+            photosBusy
+              ? t("waitingForUploads")
+              : photosFailed
+                ? t("fixFailedUploads")
+                : billing && !validation.error
+                  ? t("billedSummary", { duration: format.duration(billing.minutes) })
+                  : undefined
+          }
+        >
           <Button
             onPress={handleSubmit}
             loading={submit.isPending}
-            disabled={!payload || amount === null || submitted || !!shownError}
+            disabled={!payload || amount === null || submitted || !!shownError || photosBusy || photosFailed}
           >
             {amount ? t("submitWithTotal", { amount }) : t("submit")}
           </Button>
@@ -374,6 +397,15 @@ export default function FinishJobScreen() {
           {t("overHold", { amount: format.moneyCents(extraCents) })}
         </Callout>
       ) : null}
+
+      <EvidencePhotos
+        title={t("photosTitle")}
+        description={t("photosDescription", { max: MAX_EVIDENCE })}
+        items={evidence.items}
+        onAdd={evidence.add}
+        onRemove={evidence.remove}
+        onRetry={evidence.retry}
+      />
 
       <TextArea
         label={tWeb("receiptNotes")}

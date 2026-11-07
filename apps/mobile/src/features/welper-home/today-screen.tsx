@@ -30,6 +30,7 @@ import { useBookingFormat } from "@/features/bookings/use-booking-format";
 import { dateLocale, useLocale, useTranslations } from "@/i18n";
 import { useNow, useRefetchOnFocus } from "./hooks";
 import { JobCard, JobCardSkeleton, whenLabel } from "./job-card";
+import { PushPrompt } from "@/features/notifications/push-prompt";
 import { useWelperSetup, WelperSetupCard } from "./setup-card";
 import { dayPeriod, pickTodayCards } from "./today";
 
@@ -202,6 +203,8 @@ export function TodayScreen() {
       {jobs.data && jobs.data.pendingCount > 0 ? <RequestsCard count={jobs.data.pendingCount} /> : null}
 
       {!goLive ? <WelperSetupCard part="goLive" onReturn={refetchChecklist} /> : null}
+
+      <PushPrompt variant="welper" />
 
       {jobs.isPending ? (
         <View style={styles.section} accessibilityLabel={t("loading")} accessibilityState={{ busy: true }}>

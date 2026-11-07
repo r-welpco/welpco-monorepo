@@ -10,10 +10,11 @@ import type { SignupStateDto } from "@welpco/types";
 import { useLocale } from "@/i18n";
 import { onSessionExpired } from "@/lib/api";
 import { onStaleSession, queryClient } from "@/lib/query-client";
+import { unregisterDeviceForPush } from "@/push/push";
 import { clearTokens, loadTokens, saveTokens } from "./token-store";
 import { loadActingMode, resetActingMode, setActingMode, useActingMode, type ActingMode } from "./acting-role";
 
-type AuthStatus = "loading" | "signedOut" | "signedIn";
+export type AuthStatus = "loading" | "signedOut" | "signedIn";
 
 /** Where to go once the signed-in app opens after finishing signup. */
 type AfterSignup = "verify-email" | null;
@@ -176,6 +177,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => onStaleSession(() => void refreshSession()), [refreshSession]);
 
   const signOut = useCallback(async () => {
+    // While the session is still valid, so the BFF knows whose phone this was.
+    await unregisterDeviceForPush();
     await clearTokens();
     reset();
   }, [reset]);
@@ -185,8 +188,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const mode: ActingMode = canSwitchMode ? storedMode : "customer";
 
   const switchMode = useCallback(async (next: ActingMode) => {
-    await setActingMode(next);
+    // Drop the other side's data before the new mode is visible: a screen
+    // that mounts as soon as the mode flips (e.g. a link opened in the other
+    // mode) must fetch into the live cache, not one that's about to be cleared.
+    await queryClient.cancelQueries();
     queryClient.clear();
+    await setActingMode(next);
   }, []);
 
   const signupCompleted =

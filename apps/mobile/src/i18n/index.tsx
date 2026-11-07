@@ -29,6 +29,12 @@ import availabilityEn from "./messages/mobile/features/availability.en.json";
 import availabilityFr from "./messages/mobile/features/availability.fr.json";
 import payoutEn from "./messages/mobile/features/payout.en.json";
 import payoutFr from "./messages/mobile/features/payout.fr.json";
+import chatEn from "./messages/mobile/features/chat.en.json";
+import chatFr from "./messages/mobile/features/chat.fr.json";
+import notificationsEn from "./messages/mobile/features/notifications.en.json";
+import notificationsFr from "./messages/mobile/features/notifications.fr.json";
+import linksEn from "./messages/mobile/features/links.en.json";
+import linksFr from "./messages/mobile/features/links.fr.json";
 
 export { useLocale, useTranslations } from "use-intl";
 
@@ -44,8 +50,8 @@ export type AppLocale = "en" | "fr";
  * `mobile.<feature>`, so features can be edited independently.
  */
 const FEATURES = {
-  en: { shell: shellEn, explore: exploreEn, welper: welperEn, booking: bookingEn, bookings: bookingsEn, payments: paymentsEn, account: accountEn, dispute: disputeEn, welperShell: welperShellEn, jobs: jobsEn, availability: availabilityEn, payout: payoutEn },
-  fr: { shell: shellFr, explore: exploreFr, welper: welperFr, booking: bookingFr, bookings: bookingsFr, payments: paymentsFr, account: accountFr, dispute: disputeFr, welperShell: welperShellFr, jobs: jobsFr, availability: availabilityFr, payout: payoutFr },
+  en: { shell: shellEn, explore: exploreEn, welper: welperEn, booking: bookingEn, bookings: bookingsEn, payments: paymentsEn, account: accountEn, dispute: disputeEn, welperShell: welperShellEn, jobs: jobsEn, availability: availabilityEn, payout: payoutEn, chat: chatEn, notifications: notificationsEn, links: linksEn },
+  fr: { shell: shellFr, explore: exploreFr, welper: welperFr, booking: bookingFr, bookings: bookingsFr, payments: paymentsFr, account: accountFr, dispute: disputeFr, welperShell: welperShellFr, jobs: jobsFr, availability: availabilityFr, payout: payoutFr, chat: chatFr, notifications: notificationsFr, links: linksFr },
 } as const;
 
 export const MESSAGES = {

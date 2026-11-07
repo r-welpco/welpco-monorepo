@@ -1,5 +1,5 @@
 import { Linking, StyleSheet, View } from "react-native";
-import { useRouter } from "expo-router";
+import { useRouter, type Href } from "expo-router";
 import Constants from "expo-constants";
 import {
   Avatar,
@@ -24,6 +24,7 @@ import { usePaymentMethods } from "@/payments/use-payments";
 /** Account tab: who you are, what's on file for bookings, and app settings. */
 export default function AccountScreen() {
   const t = useTranslations("mobile.account");
+  const tNotifications = useTranslations("mobile.notifications");
   const locale = useLocale();
   const router = useRouter();
   const { account, signOut } = useAuth();
@@ -118,6 +119,11 @@ export default function AccountScreen() {
       ) : null}
 
       <ListSection header={t("preferencesHeader")} footer={t("languageFooter")} separatorInset={LIST_ICON_INSET}>
+        <ListItem
+          icon="notifications-outline"
+          title={tNotifications("accountRow")}
+          onPress={() => router.push("/account/notifications" as Href)}
+        />
         <ListItem
           icon="language-outline"
           title={t("language")}

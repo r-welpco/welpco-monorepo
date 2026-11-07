@@ -1,0 +1,7 @@
+{
+  "opening": "Opening",
+  "switching": "Switching to {mode, select, welper {Welper} other {customer}} mode",
+  "notFoundTitle": "This link can't be opened",
+  "notFoundMessage": "It may belong to another account, or it's no longer available.",
+  "goHome": "Go to home"
+}

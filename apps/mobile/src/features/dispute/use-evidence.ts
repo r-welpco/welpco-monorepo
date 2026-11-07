@@ -3,6 +3,7 @@ import { ActionSheetIOS, Alert, Linking, Platform } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import { uploadDisputeEvidence } from "@welpco/api-client/services/dispute-evidence-upload-service";
+import type { NativeUpload } from "@welpco/api-client/services/upload-service";
 import { useToast } from "@welpco/ui-native";
 import { useTranslations } from "@/i18n";
 import { useErrorMessage } from "@/lib/errors";
@@ -54,11 +55,14 @@ interface Source {
   height?: number;
 }
 
+export type EvidenceUploader = (file: NativeUpload) => Promise<{ key: string }>;
+
 /**
- * Evidence photos for a report: pick (camera or library), re-encode, upload
- * right away, retry or remove. Submit waits until nothing is in flight.
+ * Evidence photos for a report (or a service receipt): pick (camera or
+ * library), re-encode, upload right away, retry or remove. Submit waits
+ * until nothing is in flight. `upload` defaults to dispute evidence.
  */
-export function useEvidence() {
+export function useEvidence(upload: EvidenceUploader = uploadDisputeEvidence) {
   const t = useTranslations("mobile.dispute.photos");
   const toast = useToast();
   const errorMessage = useErrorMessage();
@@ -87,13 +91,13 @@ export function useEvidence() {
           safeDispatch({ type: "processed", id: source.id, uri });
         }
         const n = Number(source.id.split("-").at(-1)) || 1;
-        const { key } = await uploadDisputeEvidence({ uri, name: `evidence-${n}.jpg`, type: "image/jpeg" });
+        const { key } = await upload({ uri, name: `evidence-${n}.jpg`, type: "image/jpeg" });
         safeDispatch({ type: "uploaded", id: source.id, key });
       } catch (error) {
         safeDispatch({ type: "failed", id: source.id, error: errorMessage(error, t("failed")) });
       }
     },
-    [errorMessage, safeDispatch, t],
+    [errorMessage, safeDispatch, t, upload],
   );
 
   const addAssets = useCallback(

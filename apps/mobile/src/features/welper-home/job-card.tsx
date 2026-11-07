@@ -67,7 +67,11 @@ export function JobCard({ booking, variant, now }: { booking: BookingItem; varia
     if (checkIn?.kind === "open") {
       status = { text: t("checkIn.open"), icon: "checkmark-circle", color: "success" };
     } else if (checkIn?.kind === "opensAt") {
-      const time = new Intl.DateTimeFormat(format.intlLocale, { hour: "numeric", minute: "2-digit" }).format(checkIn.at);
+      // In the job's zone, like the rest of the job's times.
+      const time = format.instant(new Date(checkIn.at).toISOString(), booking.timezoneName, {
+        hour: "numeric",
+        minute: "2-digit",
+      });
       status = { text: t("checkIn.opensAt", { time }), icon: "time-outline", color: "muted" };
     } else if (start !== null && countdown(start, now).kind === "overdue") {
       status = { text: t("countdown.overdue"), icon: "alert-circle-outline", color: "warning" };

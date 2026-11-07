@@ -1,5 +1,5 @@
 {
-  "NSCameraUsageDescription": "Welpco utilise l'appareil photo pour que vous puissiez joindre des photos lorsque vous signalez un problème avec une réservation.",
-  "NSPhotoLibraryUsageDescription": "Welpco utilise vos photos pour que vous puissiez joindre des images lorsque vous signalez un problème avec une réservation.",
+  "NSCameraUsageDescription": "Welpco utilise l'appareil photo pour que vous puissiez joindre des photos lorsque vous signalez un problème avec une réservation ou terminez un service.",
+  "NSPhotoLibraryUsageDescription": "Welpco utilise vos photos pour que vous puissiez joindre des images lorsque vous signalez un problème avec une réservation ou terminez un service.",
   "NSLocationWhenInUseUsageDescription": "Welpco utilise votre position pour trouver des Welpers qui desservent votre secteur. Elle n'est pas partagée avec les Welpers."
 }

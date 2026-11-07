@@ -3,6 +3,7 @@
 import "@/lib/intl-polyfills";
 import "@/lib/sentry";
 import "@/lib/api";
+import { installForegroundHandler } from "@/push/foreground";
 
 import { useState } from "react";
 import { Stack } from "expo-router";
@@ -16,6 +17,9 @@ import { HumanCheckProvider } from "@/human-check/human-check";
 import { deviceLocale, I18nProvider } from "@/i18n";
 import { useWelpcoFonts } from "@/lib/fonts";
 import { queryClient } from "@/lib/query-client";
+import { useLaunchLink } from "@/links/use-launch-link";
+
+installForegroundHandler();
 
 export default function RootLayout() {
   const fontsReady = useWelpcoFonts();
@@ -52,6 +56,7 @@ export default function RootLayout() {
 function RootNavigator() {
   const { status, signupCompleted } = useAuth();
   const { colors } = useTheme();
+  useLaunchLink(status);
 
   if (status === "loading") return <Loading />;
 
@@ -62,6 +67,8 @@ function RootNavigator() {
     >
       {/* Entry point: redirects to the right area (see app/index.tsx). */}
       <Stack.Screen name="index" />
+      {/* Links and tapped notifications; handles sign-in itself (see app/open.tsx). */}
+      <Stack.Screen name="open" options={{ animation: "none" }} />
       <Stack.Protected guard={signedIn && signupCompleted}>
         <Stack.Screen name="(app)" />
       </Stack.Protected>

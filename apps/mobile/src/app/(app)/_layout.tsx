@@ -2,6 +2,7 @@ import { Stack } from "expo-router";
 import { useTheme } from "@welpco/ui-native";
 import { useAuth } from "@/auth/auth-context";
 import { PaymentsProvider } from "@/payments/stripe";
+import { PushProvider } from "@/push/push-provider";
 
 /**
  * Signed-in app (docs/mobile-phase-2-plan.md D11, docs/mobile-phase-3-plan.md W-D1).
@@ -18,6 +19,7 @@ export default function AppLayout() {
 
   return (
     <PaymentsProvider>
+      <PushProvider>
       <Stack
         screenOptions={{
           headerShown: false,
@@ -37,7 +39,10 @@ export default function AppLayout() {
         </Stack.Protected>
         <Stack.Screen name="account" />
         <Stack.Screen name="verify-email" />
+        {/* The conversation for a booking, in either mode. */}
+        <Stack.Screen name="chat/[bookingId]" />
       </Stack>
+      </PushProvider>
     </PaymentsProvider>
   );
 }

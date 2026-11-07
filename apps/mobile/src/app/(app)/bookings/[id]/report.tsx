@@ -36,6 +36,7 @@ import {
 } from "@/features/dispute/dispute-form";
 import { MAX_EVIDENCE } from "@/features/dispute/evidence-queue";
 import { canFileNewDispute } from "@/features/dispute/status";
+import { EvidencePhotos } from "@/features/dispute/evidence-photos";
 import { useEvidence } from "@/features/dispute/use-evidence";
 import { useTranslations } from "@/i18n";
 import { useAccountGuardHandler, useErrorMessage } from "@/lib/errors";
@@ -224,38 +225,14 @@ export default function ReportProblemScreen() {
         lines={6}
       />
 
-      <View style={styles.group}>
-        <Text weight="medium" accessibilityRole="header">
-          {tPhotos("title")}
-        </Text>
-        <Text size="2" color="muted">
-          {tPhotos("description", { max: MAX_EVIDENCE })}
-        </Text>
-        <View style={styles.photos}>
-          {evidence.items.map((item, index) => (
-            <PhotoTile
-              key={item.id}
-              uri={item.uri}
-              status={item.status === "error" ? "error" : item.status === "uploaded" ? "idle" : "uploading"}
-              accessibilityLabel={
-                item.status === "uploaded" || item.status === "error"
-                  ? tPhotos("photoLabel", { index: index + 1, count })
-                  : tPhotos("uploadingLabel", { index: index + 1, count })
-              }
-              onRemove={() => evidence.remove(item.id)}
-              removeLabel={tPhotos("remove", { index: index + 1 })}
-              onRetry={() => evidence.retry(item.id)}
-              retryLabel={item.status === "error" ? tPhotos("retry") : undefined}
-            />
-          ))}
-          {count < MAX_EVIDENCE ? (
-            <PhotoAddTile
-              label={count === 0 ? tPhotos("add") : tPhotos("addCount", { count, max: MAX_EVIDENCE })}
-              onPress={evidence.add}
-            />
-          ) : null}
-        </View>
-      </View>
+      <EvidencePhotos
+        title={tPhotos("title")}
+        description={tPhotos("description", { max: MAX_EVIDENCE })}
+        items={evidence.items}
+        onAdd={evidence.add}
+        onRemove={evidence.remove}
+        onRetry={evidence.retry}
+      />
     </Screen>
   );
 }

@@ -244,6 +244,10 @@
       "checkOutTooLate": "The finish can't be after {time} (2 hours past the scheduled end).",
       "checkOutTooLateGeneric": "The finish can't be more than 2 hours past the scheduled end.",
       "checkOutFuture": "The finish can't be later than {time} (1 hour from now)."
-    }
+    },
+    "photosTitle": "Photos (optional)",
+    "photosDescription": "Show the finished work, up to {max} photos. The customer sees them with the receipt. We remove location and camera details before uploading.",
+    "waitingForUploads": "Waiting for photos to finish uploading…",
+    "fixFailedUploads": "Retry or remove the photos that didn't upload."
   }
 }

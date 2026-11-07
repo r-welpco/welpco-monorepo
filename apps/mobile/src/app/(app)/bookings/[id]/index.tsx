@@ -42,6 +42,7 @@ import { useApprovePayment } from "@/features/bookings/use-approve-payment";
 import { useBookingFormat } from "@/features/bookings/use-booking-format";
 import { useHoldLineCopy, useStatusCopy } from "@/features/bookings/use-status-copy";
 import { canFileNewDispute, disputeStatusTone, isDisputeActive } from "@/features/dispute/status";
+import { MessageRow } from "@/features/chat/message-row";
 import { useTranslations } from "@/i18n";
 
 const CALLOUT_TONE: Record<string, CalloutTone> = {
@@ -203,6 +204,7 @@ export default function BookingDetailScreen() {
           onPress={openWelper}
           accessibilityHint={t("viewProfile")}
         />
+        <MessageRow booking={booking} name={name} />
       </ListSection>
 
       <ListSection
