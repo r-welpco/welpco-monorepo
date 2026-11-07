@@ -77,3 +77,16 @@ export async function getPublicWelperProfile(
     { skipAuth: true }
   );
 }
+
+/**
+ * Public Welper profile resolved from a share handle (`/w/:handle` links).
+ * Public endpoint (no auth); 404 when the handle is unknown or not public.
+ */
+export async function getPublicWelperProfileByHandle(
+  handle: string
+): Promise<PublicWelperProfile> {
+  return apiClient.get<PublicWelperProfile>(
+    `${SEARCH_BASE}/welpers/by-handle/${encodeURIComponent(handle)}`,
+    { skipAuth: true }
+  );
+}

@@ -16,6 +16,10 @@ export const API_ERROR_CODES = {
   emailVerificationRequired: "EMAIL_VERIFICATION_REQUIRED",
   /** 400 — public text (bio, offerings…) with contact details or negotiation; body has `violations`, `fields`. */
   marketplacePolicyViolation: "MARKETPLACE_DESCRIPTION_POLICY_VIOLATION",
+  /** 400 — booking create without a default card. */
+  paymentMethodRequired: "PAYMENT_METHOD_REQUIRED",
+  /** 400 — promo code changed between preview and booking; re-validate. */
+  promoChanged: "PROMO_CHANGED",
   /** Client-side: no access token stored. */
   noToken: "NO_TOKEN",
 } as const;
@@ -65,4 +69,17 @@ export function marketplacePolicyViolations(error: unknown): MarketplaceViolatio
   return [...new Set(raw)].filter(
     (v): v is MarketplaceViolation => v === "email" || v === "phone" || v === "negotiation",
   );
+}
+
+/**
+ * The BFF's human-readable `message` (validation errors arrive as a string
+ * array; the first entry is returned). Null for network errors or when the
+ * body has no message.
+ */
+export function apiErrorMessage(error: unknown): string | null {
+  if (!(error instanceof ApiClientError)) return null;
+  const message = bodyRecord(error)?.message;
+  if (typeof message === "string" && message.trim()) return message;
+  if (Array.isArray(message) && typeof message[0] === "string") return message[0];
+  return null;
 }

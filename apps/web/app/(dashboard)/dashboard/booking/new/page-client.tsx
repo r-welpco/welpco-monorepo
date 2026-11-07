@@ -56,8 +56,9 @@ import {
 import {
   computeOneHourHoldSubtotal,
   computeSubtotalFromMinutes,
+  MAX_BOOKING_DURATION_MINUTES,
   MIN_BOOKING_DURATION_MINUTES,
-} from "@/lib/booking/booking-pricing";
+} from "@welpco/domain";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────
 
@@ -279,8 +280,6 @@ export default function NewBookingPageClient({
   ]);
 
   // Booking duration is bounded by the BFF DTO at [60, 720] minutes (1h–12h).
-  const MAX_DURATION_MINUTES = 720;
-
   const durationMinutes = useMemo(() => {
     if (!startTime || !endTime) return null;
     const startMin = parseTimeToMinutes(startTime);
@@ -293,7 +292,7 @@ export default function NewBookingPageClient({
   const durationOutOfBounds = useMemo(() => {
     if (durationMinutes === null) return null;
     if (durationMinutes < MIN_BOOKING_DURATION_MINUTES) return "short";
-    if (durationMinutes > MAX_DURATION_MINUTES) return "long";
+    if (durationMinutes > MAX_BOOKING_DURATION_MINUTES) return "long";
     return null;
   }, [durationMinutes]);
   const promo = useBookingPromo(selectedOffering?.id, durationMinutes ?? undefined);
@@ -319,7 +318,7 @@ export default function NewBookingPageClient({
       !!endTime &&
       durationMinutes !== null &&
       durationMinutes >= MIN_BOOKING_DURATION_MINUTES &&
-      durationMinutes <= MAX_DURATION_MINUTES &&
+      durationMinutes <= MAX_BOOKING_DURATION_MINUTES &&
       requiredQuestionsAnswered &&
       questionsReady,
     [
