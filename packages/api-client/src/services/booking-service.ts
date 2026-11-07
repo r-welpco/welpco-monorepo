@@ -285,6 +285,8 @@ export interface SubmitServiceReceiptParams {
   billingCheckInAt: string;
   billingCheckOutAt: string;
   notes?: string;
+  /** Photo keys from `uploadReceiptEvidence` (max 5). */
+  evidenceKeys?: string[];
 }
 
 /** Welper confirms receipt and triggers customer charge. */

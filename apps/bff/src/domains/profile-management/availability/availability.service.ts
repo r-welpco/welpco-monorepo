@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Injectable,
   NotFoundException,
   ForbiddenException,
@@ -13,6 +14,7 @@ import { UpdateAvailabilityDto } from './dto/update-availability.dto';
 import { CreateAvailabilityExceptionDto } from './dto/create-availability-exception.dto';
 import { EventPublisherService } from '../events/event-publisher.service';
 import { DayOfWeek } from '../entities/day-of-week.enum';
+import { toUtcDateOnly } from '../../../common/date-only.util';
 import {
   WEEKLY_AVAILABILITY_DAY_ORDER,
   type WeeklyAvailabilityDayScheduleDto,
@@ -335,10 +337,18 @@ export class AvailabilityService {
     if (!calendar) {
       throw new NotFoundException('Availability calendar not found or access denied');
     }
+    const date = toUtcDateOnly(dto.date);
+    const endDate = dto.endDate ? toUtcDateOnly(dto.endDate) : null;
+    if (!date || (dto.endDate && !endDate)) {
+      throw new BadRequestException('Dates must be YYYY-MM-DD');
+    }
+    if (endDate && endDate < date) {
+      throw new BadRequestException('The end date must be on or after the start date');
+    }
     const exception = this.exceptionRepository.create({
       calendarId: dto.calendarId,
-      date: new Date(dto.date),
-      endDate: dto.endDate ? new Date(dto.endDate) : null,
+      date,
+      endDate,
       available: dto.available,
       reason: dto.reason ?? null,
     });

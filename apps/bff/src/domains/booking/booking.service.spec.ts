@@ -818,11 +818,12 @@ describe('BookingService', () => {
       expect(mockPaymentService.prepareAuthorizationForAcceptance).not.toHaveBeenCalled();
     });
 
-    it('accepts when the persisted payout flag marks Stripe onboarding complete', async () => {
+    it('trusts the stored payout choice when there is no Connect account to ask', async () => {
       mockWelperProfileService.findByWelperId.mockResolvedValue({
         firstName: 'Test',
         lastName: 'Welper',
         payoutMethodChoice: PayoutMethodChoice.STRIPE,
+        stripeConnectAccountId: null,
       });
       const booking = makePendingBooking();
       txQueryBuilder.getOne.mockResolvedValue(booking);
@@ -832,7 +833,6 @@ describe('BookingService', () => {
 
       expect(result.status).toBe(BookingRequestStatus.ACCEPTED);
       expect(mockPaymentService.prepareAuthorizationForAcceptance).toHaveBeenCalledWith('b1');
-      // Persisted flag short-circuits; no live Stripe lookup needed.
       expect(mockStripeConnectService.isOnboardingComplete).not.toHaveBeenCalled();
     });
 
@@ -841,6 +841,7 @@ describe('BookingService', () => {
         firstName: 'Test',
         lastName: 'Welper',
         payoutMethodChoice: null,
+        stripeConnectAccountId: 'acct_1',
       });
       mockStripeConnectService.isOnboardingComplete.mockResolvedValue(true);
       const booking = makePendingBooking();
@@ -851,6 +852,38 @@ describe('BookingService', () => {
 
       expect(result.status).toBe(BookingRequestStatus.ACCEPTED);
       expect(mockStripeConnectService.isOnboardingComplete).toHaveBeenCalledWith('w1');
+    });
+
+    it('rejects when Stripe says the account is no longer ready, even with the stored choice (B11)', async () => {
+      mockWelperProfileService.findByWelperId.mockResolvedValue({
+        firstName: 'Test',
+        lastName: 'Welper',
+        payoutMethodChoice: PayoutMethodChoice.STRIPE,
+        stripeConnectAccountId: 'acct_1',
+      });
+      mockStripeConnectService.isOnboardingComplete.mockResolvedValue(false);
+
+      await expect(service.accept('b1', 'w1', 'welper')).rejects.toMatchObject({
+        response: { code: 'PAYOUT_ACCOUNT_REQUIRED' },
+      });
+      expect(mockDataSource.transaction).not.toHaveBeenCalled();
+    });
+
+    it('falls back to the stored choice when Stripe cannot be reached', async () => {
+      mockWelperProfileService.findByWelperId.mockResolvedValue({
+        firstName: 'Test',
+        lastName: 'Welper',
+        payoutMethodChoice: PayoutMethodChoice.STRIPE,
+        stripeConnectAccountId: 'acct_1',
+      });
+      mockStripeConnectService.isOnboardingComplete.mockRejectedValue(new Error('Stripe down'));
+      const booking = makePendingBooking();
+      txQueryBuilder.getOne.mockResolvedValue(booking);
+      txBookingRepo.save.mockImplementation(async (b: unknown) => b);
+
+      const result = await service.accept('b1', 'w1', 'welper');
+
+      expect(result.status).toBe(BookingRequestStatus.ACCEPTED);
     });
   });
 

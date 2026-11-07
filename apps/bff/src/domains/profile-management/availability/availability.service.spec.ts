@@ -425,6 +425,35 @@ describe('AvailabilityService', () => {
       expect(mockExceptionRepository.save).toHaveBeenCalled();
     });
 
+    it('stores the calendar day the welper picked, whatever the server time zone', async () => {
+      mockAvailabilityRepository.findOne.mockResolvedValue({ id: 'calendar-1', welperId: 'welper-1' });
+      mockExceptionRepository.create.mockImplementation((value: unknown) => value);
+      mockExceptionRepository.save.mockImplementation(async (value: unknown) => value);
+
+      await service.createException('welper-1', {
+        calendarId: 'calendar-1',
+        date: '2026-03-15',
+        endDate: '2026-03-17T00:00:00-04:00',
+        available: false,
+      });
+
+      const created = mockExceptionRepository.create.mock.calls.at(-1)[0];
+      expect(created.date.toISOString()).toBe('2026-03-15T00:00:00.000Z');
+      expect(created.endDate.toISOString()).toBe('2026-03-17T00:00:00.000Z');
+    });
+
+    it('rejects an end date before the start date', async () => {
+      mockAvailabilityRepository.findOne.mockResolvedValue({ id: 'calendar-1', welperId: 'welper-1' });
+      await expect(
+        service.createException('welper-1', {
+          calendarId: 'calendar-1',
+          date: '2026-03-15',
+          endDate: '2026-03-14',
+          available: false,
+        }),
+      ).rejects.toThrow('The end date must be on or after the start date');
+    });
+
     it('should throw NotFoundException when calendar not found', async () => {
       mockAvailabilityRepository.findOne.mockResolvedValue(null);
 

@@ -33,6 +33,10 @@ import { CreateBookingRequestDto } from './dto/create-booking-request.dto';
 import { BookingListQueryDto } from './dto/booking-list-query.dto';
 import { DeclineBookingDto, CancelBookingDto } from './dto/update-booking-status.dto';
 import { SubmitServiceReceiptDto } from './dto/submit-service-receipt.dto';
+import {
+  ReceiptEvidencePresignRequestDto,
+  ReceiptEvidencePresignResponseDto,
+} from './dto/receipt-evidence-presign.dto';
 import { ReceiptPreviewQueryDto } from './dto/receipt-preview-query.dto';
 import {
   ConfirmServiceReceiptResponseDto,
@@ -84,6 +88,21 @@ export class BookingController {
       customerWelperRoleForAuthUser(user),
       query,
     );
+  }
+
+  @Post(':id/service-receipt/evidence/presign')
+  @UseGuards(RolesGuard, EmailVerifiedGuard)
+  @Roles('welper')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Presigned upload URL for a service receipt photo' })
+  @ApiParam({ name: 'id', description: 'Booking ID' })
+  @ApiResponse({ status: 200, type: ReceiptEvidencePresignResponseDto })
+  async presignReceiptEvidence(
+    @CurrentUser() user: AuthUser,
+    @Param('id') bookingId: string,
+    @Body() dto: ReceiptEvidencePresignRequestDto,
+  ): Promise<ReceiptEvidencePresignResponseDto> {
+    return this.bookingService.presignReceiptEvidenceUpload(bookingId, user.userId, dto);
   }
 
   @Post(':id/service-receipt')

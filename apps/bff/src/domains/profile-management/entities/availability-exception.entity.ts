@@ -21,10 +21,11 @@ export class AvailabilityException extends BaseEntity {
   @JoinColumn({ name: 'calendar_id' })
   calendar!: AvailabilityCalendar;
 
-  @Column({ type: 'date' })
+  // `utc`: write the UTC calendar day (see toUtcDateOnly); hydrated as "YYYY-MM-DD".
+  @Column({ type: 'date', utc: true })
   date!: Date;
 
-  @Column({ name: 'end_date', type: 'date', nullable: true })
+  @Column({ name: 'end_date', type: 'date', nullable: true, utc: true })
   endDate!: Date | null;
 
   @Column({ type: 'boolean' })
