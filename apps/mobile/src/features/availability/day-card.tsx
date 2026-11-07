@@ -1,5 +1,5 @@
 import { memo, type Dispatch } from "react";
-import { StyleSheet, Switch, View } from "react-native";
+import { Pressable, StyleSheet, Switch, View } from "react-native";
 import * as Haptics from "expo-haptics";
 import { Button, Card, Icon, IconButton, SPACE, Text, TimeField, useTheme } from "@welpco/ui-native";
 import { useTranslations } from "@/i18n";
@@ -32,7 +32,15 @@ export const DayCard = memo(function DayCard({ day, name, draft, errors, intlLoc
 
   return (
     <Card style={styles.card}>
-      <View style={styles.header}>
+      {/* The whole header toggles the day: a larger target than the switch alone. */}
+      <Pressable
+        style={styles.header}
+        onPress={() => toggle(!open)}
+        accessibilityRole="switch"
+        accessibilityState={{ checked: open }}
+        accessibilityLabel={name}
+        accessibilityHint={t("dayToggle")}
+      >
         <View style={styles.flex}>
           <Text weight="medium" accessibilityRole="header">
             {name}
@@ -46,12 +54,12 @@ export const DayCard = memo(function DayCard({ day, name, draft, errors, intlLoc
         <Switch
           value={open}
           onValueChange={toggle}
-          accessibilityLabel={name}
-          accessibilityHint={t("dayToggle")}
+          importantForAccessibility="no-hide-descendants"
+          accessibilityElementsHidden
           trackColor={{ true: colors.roles.primary[9], false: colors.roles.neutral[6] }}
           ios_backgroundColor={colors.roles.neutral[6]}
         />
-      </View>
+      </Pressable>
 
       {draft.slots.map((slot) => {
         const error = errors[slot.key];

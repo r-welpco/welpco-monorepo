@@ -18,7 +18,8 @@ export default function WelperTabsLayout() {
       <NativeTabs.Trigger name="requests">
         <NativeTabs.Trigger.Icon sf={{ default: "tray", selected: "tray.fill" }} md="inbox" />
         <NativeTabs.Trigger.Label>{t("requests")}</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Badge hidden={pending === 0}>{pending > 99 ? "99+" : String(pending)}</NativeTabs.Trigger.Badge>
+        {/* `hidden` isn't honoured on iOS, so render the badge only when there's something to count. */}
+        {pending > 0 ? <NativeTabs.Trigger.Badge>{pending > 99 ? "99+" : String(pending)}</NativeTabs.Trigger.Badge> : null}
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="jobs">
         <NativeTabs.Trigger.Icon sf={{ default: "briefcase", selected: "briefcase.fill" }} md="work" />

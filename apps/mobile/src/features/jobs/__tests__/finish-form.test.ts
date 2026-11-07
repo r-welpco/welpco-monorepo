@@ -4,6 +4,7 @@ import {
   buildReceiptPayload,
   extraOverHoldCents,
   formFromSuggestion,
+  initialFinishForm,
   previewParams,
   RECEIPT_NOTES_MAX,
   validateFinishForm,
@@ -78,6 +79,20 @@ describe("prefill and editing", () => {
     expect(withStart(form("14:00", "16:00"), "15:30", ZONE)).toEqual(form("15:30", "16:30"));
     expect(withStart(form("14:00", "16:00"), "14:30", ZONE)).toEqual(form("14:30", "16:00"));
     expect(withStart(form(null, null), "14:00", ZONE)).toEqual(form("14:00", "15:00"));
+  });
+});
+
+describe("initial form", () => {
+  it("uses the suggestion when it's billable", () => {
+    const suggestion = { suggestedBillingCheckInAt: "2026-11-12T19:00:00Z", suggestedBillingCheckOutAt: "2026-11-12T22:00:00Z" };
+    expect(initialFinishForm(suggestion, booking, NOW)).toEqual(form("14:00", "17:00"));
+  });
+
+  it("falls back to the scheduled times when the Welper checked in long after the scheduled end", () => {
+    // Checked in 23:30 Toronto, finishing at 00:30: past scheduled end + 2 h.
+    const late = { suggestedBillingCheckInAt: "2026-11-13T04:30:00Z", suggestedBillingCheckOutAt: "2026-11-13T05:30:00Z" };
+    const lateNow = Date.parse("2026-11-13T05:30:00Z");
+    expect(initialFinishForm(late, booking, lateNow)).toEqual(form("14:00", "17:00"));
   });
 });
 

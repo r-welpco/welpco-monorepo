@@ -95,6 +95,30 @@ export function billingWindow(form: FinishForm, timeZone: string | null | undefi
   return { checkInMs, checkOutMs, minutes: Math.round((checkOutMs - checkInMs) / MINUTE), overnight };
 }
 
+/**
+ * Prefill for the Finish job sheet: the BFF's suggestion (check-in → now),
+ * unless that window breaks the billing rules (e.g. the Welper checked in
+ * late, or is finishing long after the scheduled end), in which case start
+ * from the scheduled times, which are always billable once they've passed.
+ */
+export function initialFinishForm(
+  suggestion: { suggestedBillingCheckInAt: string; suggestedBillingCheckOutAt: string },
+  booking: ScheduleBooking,
+  now: number = Date.now(),
+): FinishForm {
+  const suggested = formFromSuggestion(suggestion, booking.timezoneName);
+  if (!validateFinishForm(suggested, booking, now).error) return suggested;
+  if (booking.scheduledDate && booking.scheduledStartTime && booking.scheduledEndTime) {
+    const scheduled: FinishForm = {
+      date: booking.scheduledDate.slice(0, 10),
+      start: booking.scheduledStartTime.slice(0, 5),
+      end: booking.scheduledEndTime.slice(0, 5),
+    };
+    if (!validateFinishForm(scheduled, booking, now).error) return scheduled;
+  }
+  return suggested;
+}
+
 /** Prefill from the draft's suggestion, snapped to the 15-minute grid with the 1-hour minimum. */
 export function formFromSuggestion(
   suggestion: { suggestedBillingCheckInAt: string; suggestedBillingCheckOutAt: string },

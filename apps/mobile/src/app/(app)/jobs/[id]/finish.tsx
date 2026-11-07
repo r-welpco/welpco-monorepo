@@ -36,7 +36,7 @@ import {
   buildReceiptPayload,
   EMPTY_FINISH_FORM,
   extraOverHoldCents,
-  formFromSuggestion,
+  initialFinishForm,
   previewParams,
   RECEIPT_NOTES_MAX,
   validateFinishForm,
@@ -107,7 +107,7 @@ export default function FinishJobScreen() {
   // Prefill once from the BFF's suggestion (check-in → now), snapped to 15 minutes.
   useEffect(() => {
     if (seeded || !booking || !suggestion.data || suggestion.data.confirmedReceipt) return;
-    const initial = formFromSuggestion(suggestion.data, zone);
+    const initial = initialFinishForm(suggestion.data, booking);
     setForm(initial);
     setSeeded(true);
     // The suggestion already priced this window: seed the preview so the total shows at once.
