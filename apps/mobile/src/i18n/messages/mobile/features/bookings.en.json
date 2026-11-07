@@ -150,7 +150,7 @@
     },
     "paymentReleased": {
       "title": "All done",
-      "body": "Payment has gone to {name}. Your receipt stays here."
+      "body": "{name} has been paid. Your receipt stays here."
     },
     "cancelledDeadline": {
       "title": "Booking cancelled",

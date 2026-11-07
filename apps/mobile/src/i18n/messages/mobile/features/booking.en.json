@@ -118,7 +118,7 @@
   },
   "success": {
     "title": "Request sent",
-    "message": "We've sent your request to {name}.",
+    "message": "{name} has your request.",
     "summary": "{service} · {date} · {time}",
     "nextTitle": "What happens next",
     "nextReview": "{name} reviews your request and accepts or declines it.",

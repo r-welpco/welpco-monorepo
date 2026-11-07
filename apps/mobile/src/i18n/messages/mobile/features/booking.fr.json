@@ -50,7 +50,7 @@
     "useSlotHint": "Remplit l’heure de début et de fin",
     "noHours": "Aucune disponibilité indiquée le {weekday}. Les demandes hors des heures indiquées sont souvent refusées.",
     "byRequest": "{name} travaille sur demande, sans horaire fixe. Cette personne vous dira si le moment lui convient.",
-    "pickDate": "Choisissez une date pour voir les disponibilités de {name}.",
+    "pickDate": "Choisissez une date : les disponibilités de {name} s'afficheront ici",
     "outsideTitle": "En dehors des heures indiquées par {name}",
     "outsideMessage": "Vous pouvez quand même envoyer la demande, mais elle risque d’être refusée. Choisissez si possible un moment dans ses disponibilités.",
     "slotErrorTitle": "Ce moment n’est pas disponible",
@@ -118,7 +118,7 @@
   },
   "success": {
     "title": "Demande envoyée",
-    "message": "Votre demande a été envoyée à {name}.",
+    "message": "{name} a reçu votre demande.",
     "summary": "{service} · {date} · {time}",
     "nextTitle": "Et ensuite?",
     "nextReview": "{name} examine votre demande, puis l’accepte ou la refuse.",

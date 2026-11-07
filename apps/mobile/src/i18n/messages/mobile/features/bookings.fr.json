@@ -150,7 +150,7 @@
     },
     "paymentReleased": {
       "title": "C'est terminé",
-      "body": "Le paiement a été versé à {name}. Votre reçu reste disponible ici."
+      "body": "{name} a été payé. Votre reçu reste disponible ici."
     },
     "cancelledDeadline": {
       "title": "Réservation annulée",
