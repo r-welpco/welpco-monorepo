@@ -23,6 +23,8 @@
     "lint": "eslint . --max-warnings=9999",
     "lint:root": "eslint . --max-warnings=9999",
     "type-check": "turbo run type-check",
+    "i18n:sync-mobile": "node scripts/sync-mobile-messages.mjs",
+    "check:mobile-messages": "node scripts/sync-mobile-messages.mjs --check",
     "clean": "turbo run clean && rm -rf node_modules",
     "prepare": "husky && node scripts/install-husky-hook.mjs",
     "check:design-lint": "node scripts/check-design-lint.mjs",
@@ -43,6 +45,9 @@
   "lint-staged": {
     "**/*.{ts,tsx}": [
       "eslint --fix"
+    ],
+    "{apps/web/messages,apps/mobile/src/i18n/messages/web}/*.json": [
+      "node scripts/sync-mobile-messages.mjs --check"
     ]
   },
   "engines": {

@@ -1,0 +1,14 @@
+/*
+ * Turnstile embed frame — bible §15.5 escape hatch. This page renders inside
+ * the mobile app's WebView sheet with no Radix layout around it, so it centres
+ * the widget itself and stays transparent so the sheet's background shows.
+ */
+
+.frame {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  background: transparent;
+}

@@ -123,6 +123,8 @@ export default auth((req) => {
   const isOnOnboarding = path.startsWith("/onboarding-welcome");
   const isPublicRoute =
     isMarketingRoute(pathname) ||
+    // Pages embedded by the mobile app (e.g. /embed/turnstile); never auth-gated.
+    path.startsWith("/embed/") ||
     path.startsWith("/api/auth") ||
     path.startsWith("/_next") ||
     path.startsWith("/favicon.ico");
