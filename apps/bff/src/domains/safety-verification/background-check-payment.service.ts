@@ -16,6 +16,7 @@ import {
 } from './entities/background-check-order.entity';
 import { BackgroundCheckPricingService } from './background-check-pricing.service';
 import { BackgroundCheckService } from './background-check.service';
+import { appendQuery } from '../../common/url-with-query.util';
 import {
   E2E_BG_CHECK_SESSION_PREFIX,
   signupE2eBypassAllowed,
@@ -87,15 +88,18 @@ export class BackgroundCheckPaymentService {
 
     const baseUrl = this.config.get<string>('FRONTEND_URL') || 'http://localhost:8081';
     const stepPath = this.backgroundCheckStepPath(locale);
-    const successUrl = `${baseUrl}${stepPath}?payment=success&session_id={CHECKOUT_SESSION_ID}`;
-    const cancelUrl = `${baseUrl}${stepPath}?payment=cancelled`;
+    const successUrl = appendQuery(`${baseUrl}${stepPath}`, {
+      payment: 'success',
+      session_id: '{CHECKOUT_SESSION_ID}',
+    });
+    const cancelUrl = appendQuery(`${baseUrl}${stepPath}`, { payment: 'cancelled' });
 
     if (signupE2eBypassAllowed(options.e2eBypass === true)) {
       const sessionId = `${E2E_BG_CHECK_SESSION_PREFIX}${order.id}`;
       order.stripeCheckoutSessionId = sessionId;
       await this.orderRepo.save(order);
       return {
-        url: `${baseUrl}${stepPath}?payment=success&session_id=${sessionId}`,
+        url: appendQuery(`${baseUrl}${stepPath}`, { payment: 'success', session_id: sessionId }),
         sessionId,
       };
     }
