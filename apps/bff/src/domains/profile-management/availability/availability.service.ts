@@ -207,6 +207,12 @@ export class AvailabilityService {
    * Check if the welper is available for the given date and time window.
    * Returns true if at least one availability slot covers [startTime, endTime] on that date
    * and no exception blocks it.
+   *
+   * Ad-hoc-only welpers (profile `availabilityAdHocOnly === true` with no `available: true`
+   * calendar rows at all) have no weekly hours to match, so the weekly-slot requirement is
+   * skipped for them (Phase 3 W1). Blackout exceptions still apply, and the caller still runs
+   * its conflict check against the welper's other bookings. Welpers with weekly rows are
+   * unaffected, even if they are also flagged ad-hoc.
    */
   async isSlotAvailable(
     welperId: string,
@@ -248,7 +254,9 @@ export class AvailabilityService {
         break;
       }
     }
-    if (!slotMatches) return false;
+    if (!slotMatches && !(await this.isAdHocOnlyWithoutWeeklyHours(welperId, calendars))) {
+      return false;
+    }
 
     const exceptions = await this.findExceptionsByWelperId(welperId);
     const dateObjOnly = new Date(dateOnly + 'T00:00:00Z');
@@ -264,6 +272,28 @@ export class AvailabilityService {
       }
     }
     return true;
+  }
+
+  /**
+   * True when the welper takes ad-hoc requests only and has no weekly hours: profile flag set
+   * and zero `available: true` calendar rows on any day. Only consulted after the weekly-slot
+   * match failed, so welpers with matching hours never pay for the extra queries.
+   */
+  private async isAdHocOnlyWithoutWeeklyHours(
+    welperId: string,
+    sameDayAvailableRows: AvailabilityCalendar[],
+  ): Promise<boolean> {
+    // Rows on the requested weekday mean the welper keeps weekly hours: today's behaviour.
+    if (sameDayAvailableRows.length > 0) return false;
+    const profile = await this.welperProfileRepository.findOne({
+      where: { welperId },
+      select: ['welperId', 'availabilityAdHocOnly'],
+    });
+    if (profile?.availabilityAdHocOnly !== true) return false;
+    const availableRows = await this.availabilityRepository.count({
+      where: { welperId, available: true },
+    });
+    return availableRows === 0;
   }
 
   /** Get all exceptions for a welper, optionally filtered by calendarId */

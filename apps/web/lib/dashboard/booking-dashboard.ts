@@ -3,6 +3,16 @@ import type { Locale } from "date-fns";
 import type { BookingItem } from "@/lib/services/booking-service";
 import { formatStatusLabel } from "@/lib/constants/booking";
 
+// Counts and stat tiles moved to @welpco/domain (shared with mobile); re-exported
+// so web import paths stay stable.
+export {
+  countUpcomingBookings,
+  countPendingForWelper,
+  computeCustomerStatsFromBookings,
+  computeWelperStatsFromBookings,
+  type DashboardStatItem,
+} from "@welpco/domain";
+
 export type DashboardActivityItem = {
   id: string;
   type: "booking";
@@ -12,33 +22,6 @@ export type DashboardActivityItem = {
   href: string;
   user?: { name: string; image?: string };
 };
-
-const ACTIVE_STATUSES = new Set<BookingItem["status"]>(["pending", "accepted", "in_progress"]);
-const COMPLETED_STATUSES = new Set<BookingItem["status"]>(["completed", "payment_released"]);
-
-/**
- * Bookings that have a future scheduled date and aren't cancelled/declined.
- * Drives the "You have N upcoming bookings" subtitle.
- */
-export function countUpcomingBookings(bookings: BookingItem[]): number {
-  const now = Date.now();
-  return bookings.filter((b) => {
-    if (!b.scheduledDate) return false;
-    if (b.status === "cancelled" || b.status === "declined") return false;
-    const scheduled = b.scheduledDate.length === 10
-      ? new Date(`${b.scheduledDate}T23:59:59`).getTime()
-      : new Date(b.scheduledDate).getTime();
-    return Number.isFinite(scheduled) && scheduled >= now;
-  }).length;
-}
-
-/**
- * Welper-side: bookings the welper hasn't accepted yet. These need their action.
- * Surfaced in the "Needs your attention" zone.
- */
-export function countPendingForWelper(bookings: BookingItem[]): number {
-  return bookings.filter((b) => b.status === "pending").length;
-}
 
 function formatBookingDate(dateStr: string | null, dateLocale?: Locale): string {
   if (!dateStr) return "";
@@ -82,59 +65,4 @@ export function buildDashboardActivities(
       href: `/dashboard/bookings/${b.id}`,
     };
   });
-}
-
-export type DashboardStatItem = {
-  title: string;
-  value: string | number;
-  change?: string;
-  trend?: "up" | "down";
-};
-
-export function computeCustomerStatsFromBookings(
-  bookings: BookingItem[],
-  favoriteWelperCount: number,
-  labels: {
-    activeBookings: string;
-    bookingsCompleted: string;
-    favoriteWelpers: string;
-  },
-): DashboardStatItem[] {
-  const active = bookings.filter((b) => ACTIVE_STATUSES.has(b.status)).length;
-  const completed = bookings.filter((b) => COMPLETED_STATUSES.has(b.status));
-  const servicesUsed = completed.length;
-
-  return [
-    { title: labels.activeBookings, value: active },
-    { title: labels.bookingsCompleted, value: servicesUsed },
-    { title: labels.favoriteWelpers, value: favoriteWelperCount },
-  ];
-}
-
-export function computeWelperStatsFromBookings(
-  bookings: BookingItem[],
-  labels: {
-    activeJobs: string;
-    totalEarnings: string;
-    completedJobs: string;
-  },
-): DashboardStatItem[] {
-  const active = bookings.filter((b) => ACTIVE_STATUSES.has(b.status)).length;
-  const completed = bookings.filter((b) => COMPLETED_STATUSES.has(b.status));
-  const completedCount = completed.length;
-  const earningsCents = completed.reduce(
-    (sum, b) => sum + (typeof b.welperEarningsCents === "number" ? b.welperEarningsCents : 0),
-    0,
-  );
-  const earningsLabel =
-    earningsCents > 0 ? `$${(earningsCents / 100).toFixed(2)}` : "$0.00";
-
-  // Rating tile intentionally omitted: BFF doesn't surface a welper-aggregate
-  // rating yet, and a placeholder em-dash reads as "we have nothing for you"
-  // (bible §22.6 — no fake/empty social proof). Reintroduce when BFF exposes it.
-  return [
-    { title: labels.activeJobs, value: active },
-    { title: labels.totalEarnings, value: earningsLabel },
-    { title: labels.completedJobs, value: completedCount },
-  ];
 }

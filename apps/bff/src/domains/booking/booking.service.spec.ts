@@ -413,6 +413,34 @@ describe('BookingService', () => {
       );
     });
 
+    it('still rejects a conflicting request when the slot check passes (ad-hoc-only welper, W1)', async () => {
+      // AvailabilityService skips the weekly-slot rule for ad-hoc-only welpers; the conflict
+      // check against their pending/accepted/in_progress bookings must still run.
+      mockServiceOfferingService.findById.mockResolvedValue({
+        id: offeringId,
+        welperId,
+        serviceCategoryId: 'cat-1',
+        active: true,
+        hourlyRate: 25,
+      });
+      mockServiceQuestionsService.findByServiceCategory.mockResolvedValue([]);
+      mockAvailabilityService.isSlotAvailable.mockResolvedValue(true);
+      txQueryBuilder.getCount.mockResolvedValue(1);
+
+      await expect(service.create(customerId, dto)).rejects.toThrow(
+        'The welper has a scheduling conflict for the requested time slot',
+      );
+      expect(txQueryBuilder.andWhere).toHaveBeenCalledWith('b.status IN (:...activeStatuses)', {
+        activeStatuses: [
+          BookingRequestStatus.PENDING,
+          BookingRequestStatus.ACCEPTED,
+          BookingRequestStatus.IN_PROGRESS,
+        ],
+      });
+      expect(txBookingRepo.create).not.toHaveBeenCalled();
+      expect(mockQueryRunner.rollbackTransaction).toHaveBeenCalled();
+    });
+
     it('should throw when customer profile has no service address', async () => {
       mockCustomerProfileService.findByCustomerId.mockResolvedValueOnce({
         firstName: 'Test',
