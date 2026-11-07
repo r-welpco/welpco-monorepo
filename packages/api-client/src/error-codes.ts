@@ -2,7 +2,7 @@ import { ApiClientError } from "./client";
 
 /** Structured `code` values the BFF returns on auth and signup endpoints. */
 export const API_ERROR_CODES = {
-  /** 409 — signup/begin for an email that already has a completed account. */
+  /** 409 — signup/begin for an email that already has an account it can't resume (completed, or wrong password / locked / inactive). */
   accountExists: "ACCOUNT_EXISTS",
   /** 409 — select-role after the identity step is done. */
   roleLocked: "ROLE_LOCKED",

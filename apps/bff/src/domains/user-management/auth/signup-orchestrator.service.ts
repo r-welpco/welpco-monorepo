@@ -32,6 +32,7 @@ import { NotificationPreference } from '../../notification/entities/notification
 import { EmailNotificationService } from '../../notification/email-notification.service';
 import { ProfileCreationService } from '../../profile-management/profile-creation/profile-creation.service';
 import { EmailVerificationService } from './email-verification.service';
+import { AccountLockoutService } from './account-lockout.service';
 import { VerificationStatus } from '../entities/verification-status.entity';
 import { ReferralService } from '../referral/referral.service';
 import { BeginSignupDto } from '../../../modules/auth/dto/begin-signup.dto';
@@ -360,6 +361,7 @@ export class SignupOrchestratorService {
     private readonly emailNotificationService: EmailNotificationService,
     @Inject(GEOCODE_SERVICE)
     private readonly geocodeService: IGeocodeService,
+    private readonly accountLockoutService: AccountLockoutService,
   ) {}
 
   // ---------------------------------------------------------------------
@@ -488,10 +490,10 @@ export class SignupOrchestratorService {
 
   /**
    * Begin signup. Idempotent: a re-submit for an email with `signupCompleted:
-   * false` returns the existing account state (the wizard reads
-   * `GET /auth/signup/state` and resumes). A re-submit for an email with
-   * `signupCompleted: true` throws `ConflictException` with code
-   * `ACCOUNT_EXISTS`.
+   * false` AND the same password returns the existing account state (the
+   * wizard reads `GET /auth/signup/state` and resumes). Any other re-submit
+   * (completed signup, wrong password, locked out, suspended/deactivated)
+   * throws `ConflictException` with code `ACCOUNT_EXISTS`.
    *
    * The verification email is sent fire-and-forget within the same
    * transaction (Wave 2 enumeration-safe pattern).
@@ -508,13 +510,11 @@ export class SignupOrchestratorService {
 
     const existing = await this.userRepo.findOne({ where: { email } });
     if (existing) {
-      if (existing.signupCompleted) {
-        throw new ConflictException({
-          code: 'ACCOUNT_EXISTS',
-          message:
-            'An account with this email already exists. Sign in instead.',
-        });
-      }
+      // Resuming an in-progress signup mints tokens, so it must prove
+      // ownership with the password chosen at the original `begin`. Every
+      // refusal reuses the completed-account 409 so the caller can't tell
+      // "completed", "wrong password", "locked" or "inactive" apart.
+      await this.assertCanResumeSignup(existing, email, dto.password);
       if (applyPreferredLocaleIfProvided(existing, dto.preferredLocale)) {
         await this.userRepo.save(existing);
       }
@@ -586,6 +586,47 @@ export class SignupOrchestratorService {
     } finally {
       await queryRunner.release();
     }
+  }
+
+  private accountExistsError(): ConflictException {
+    return new ConflictException({
+      code: 'ACCOUNT_EXISTS',
+      message: 'An account with this email already exists. Sign in instead.',
+    });
+  }
+
+  /**
+   * Gate for the idempotent-resume branch of `beginSignup`. Throws the same
+   * `ACCOUNT_EXISTS` 409 unless the account is an unfinished, non-disabled
+   * signup and `password` matches its stored hash. Wrong passwords count
+   * toward the shared login lockout so this endpoint can't be used to guess
+   * passwords around it.
+   */
+  private async assertCanResumeSignup(
+    existing: UserAccount,
+    email: string,
+    password: string,
+  ): Promise<void> {
+    if (
+      existing.signupCompleted ||
+      existing.accountType === AccountType.GUARDIAN ||
+      existing.status === AccountStatus.SUSPENDED ||
+      existing.status === AccountStatus.DEACTIVATED
+    ) {
+      throw this.accountExistsError();
+    }
+    if (await this.accountLockoutService.isLocked(email)) {
+      throw this.accountExistsError();
+    }
+    const passwordMatches = await bcrypt.compare(
+      password,
+      existing.passwordHash,
+    );
+    if (!passwordMatches) {
+      await this.accountLockoutService.recordFailedAttempt(email);
+      throw this.accountExistsError();
+    }
+    await this.accountLockoutService.clearFailedAttempts(email);
   }
 
   /**

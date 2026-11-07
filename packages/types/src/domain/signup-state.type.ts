@@ -241,9 +241,11 @@ export interface EmailVerificationRequiredErrorBody {
 }
 
 /**
- * Error body for `POST /auth/signup/begin` when the email already has a
- * completed account. The wizard should redirect to /login rather than
- * keeping the user in the signup flow.
+ * Error body for `POST /auth/signup/begin` when the email already has an
+ * account that this request can't resume: a completed signup, or an
+ * unfinished one where the password doesn't match (or the account is locked
+ * out / suspended / deactivated). The BFF doesn't say which. The wizard
+ * should redirect to /login rather than keeping the user in the signup flow.
  */
 export interface AccountExistsErrorBody {
   code: 'ACCOUNT_EXISTS';

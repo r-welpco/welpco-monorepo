@@ -31,7 +31,9 @@ import {
 } from '../../profile-management/entities';
 import { NotificationPreference } from '../../notification/entities/notification-preference.entity';
 import { ProfileCreationService } from '../../profile-management/profile-creation/profile-creation.service';
+import * as bcrypt from 'bcrypt';
 import { EmailVerificationService } from './email-verification.service';
+import { AccountLockoutService } from './account-lockout.service';
 import { ReferralService } from '../referral/referral.service';
 import { BackgroundCheckService } from '../../safety-verification/background-check.service';
 import { GuardianConsentService } from '../../safety-verification/guardian-consent.service';
@@ -67,6 +69,11 @@ describe('SignupOrchestratorService', () => {
     isMinorWelper: jest.Mock;
   };
   let dataSource: { transaction: jest.Mock };
+  let accountLockoutService: {
+    isLocked: jest.Mock;
+    recordFailedAttempt: jest.Mock;
+    clearFailedAttempts: jest.Mock;
+  };
 
   const mockUser = (overrides: Partial<UserAccount> = {}): UserAccount =>
     ({
@@ -134,6 +141,11 @@ describe('SignupOrchestratorService', () => {
     }) as WelperProfile;
 
   beforeEach(async () => {
+    accountLockoutService = {
+      isLocked: jest.fn().mockResolvedValue(false),
+      recordFailedAttempt: jest.fn().mockResolvedValue(1),
+      clearFailedAttempts: jest.fn().mockResolvedValue(undefined),
+    };
     guardianConsentService = {
       hasApprovedConsent: jest.fn().mockResolvedValue(false),
       getStatus: jest.fn().mockResolvedValue({
@@ -268,6 +280,7 @@ describe('SignupOrchestratorService', () => {
             }),
           },
         },
+        { provide: AccountLockoutService, useValue: accountLockoutService },
       ],
     }).compile();
 
@@ -315,10 +328,28 @@ describe('SignupOrchestratorService', () => {
   // -----------------------------------------------------------------
 
   describe('beginSignup', () => {
-    it('returns the existing account state when an in-progress signup exists for the email', async () => {
+    // bcrypt is mocked globally (src/test/jest.setup.ts): compare() resolves
+    // true unless a test overrides it.
+    const ORIGINAL_PASSWORD = 'OriginalPass1!';
+    const originalHash = 'stored-hash';
+    const bcryptCompare = bcrypt.compare as unknown as jest.Mock;
+
+    const expectAccountExists = async (promise: Promise<unknown>) => {
+      let caught: any;
+      try {
+        await promise;
+      } catch (e) {
+        caught = e;
+      }
+      expect(caught).toBeInstanceOf(ConflictException);
+      expect(caught.getResponse()).toMatchObject({ code: 'ACCOUNT_EXISTS' });
+    };
+
+    it('resumes an in-progress signup when the password matches', async () => {
       const existing = mockUser({
         id: 'user-existing',
         email: 'jordan@example.com',
+        passwordHash: originalHash,
         signupCompleted: false,
       });
       userRepo.findOne.mockResolvedValueOnce(existing); // email lookup
@@ -326,14 +357,75 @@ describe('SignupOrchestratorService', () => {
       userRepo.findOne.mockResolvedValue(existing);
 
       const result = await service.beginSignup({
-        email: 'jordan@example.com',
-        password: 'irrelevant-here-1!',
+        email: 'Jordan@Example.com',
+        password: ORIGINAL_PASSWORD,
       });
 
       expect(result.isNew).toBe(false);
       expect(result.user.id).toBe('user-existing');
       expect(result.signupState.userId).toBe('user-existing');
+      expect(bcryptCompare).toHaveBeenCalledWith(ORIGINAL_PASSWORD, originalHash);
+      expect(accountLockoutService.clearFailedAttempts).toHaveBeenCalledWith(
+        'jordan@example.com',
+      );
     });
+
+    it('rejects a resume with the wrong password as ACCOUNT_EXISTS and records a failed attempt', async () => {
+      bcryptCompare.mockResolvedValueOnce(false);
+      userRepo.findOne.mockResolvedValueOnce(
+        mockUser({
+          email: 'jordan@example.com',
+          passwordHash: originalHash,
+          signupCompleted: false,
+        }),
+      );
+
+      await expectAccountExists(
+        service.beginSignup({
+          email: 'jordan@example.com',
+          password: 'AttackerPass1!',
+        }),
+      );
+      expect(accountLockoutService.recordFailedAttempt).toHaveBeenCalledWith(
+        'jordan@example.com',
+      );
+      expect(accountLockoutService.clearFailedAttempts).not.toHaveBeenCalled();
+      expect(userRepo.save).not.toHaveBeenCalled();
+    });
+
+    it('rejects a resume while the email is locked out, even with the right password', async () => {
+      accountLockoutService.isLocked.mockResolvedValueOnce(true);
+      userRepo.findOne.mockResolvedValueOnce(
+        mockUser({ passwordHash: originalHash, signupCompleted: false }),
+      );
+
+      await expectAccountExists(
+        service.beginSignup({
+          email: 'jordan@example.com',
+          password: ORIGINAL_PASSWORD,
+        }),
+      );
+    });
+
+    it.each([AccountStatus.DEACTIVATED, AccountStatus.SUSPENDED])(
+      'rejects a resume for a %s in-progress account, even with the right password',
+      async (status) => {
+        userRepo.findOne.mockResolvedValueOnce(
+          mockUser({
+            passwordHash: originalHash,
+            signupCompleted: false,
+            status,
+          }),
+        );
+
+        await expectAccountExists(
+          service.beginSignup({
+            email: 'jordan@example.com',
+            password: ORIGINAL_PASSWORD,
+          }),
+        );
+      },
+    );
 
     it('throws ACCOUNT_EXISTS when email maps to a completed signup', async () => {
       userRepo.findOne.mockResolvedValueOnce(

@@ -27,6 +27,10 @@ import {
 import { AuthService as DomainAuthService } from '../../domains/user-management/auth/auth.service';
 import type { UserAccount } from '../../domains/user-management/entities/user-account.entity';
 import { UsersService } from '../../domains/user-management/users/users.service';
+import {
+  UserResponseDto,
+  toUserResponse,
+} from '../../domains/user-management/users/dto/user-response.dto';
 
 @Injectable()
 export class AuthService {
@@ -190,7 +194,11 @@ export class AuthService {
   submitOptionalProfileStep(userId: string, dto: OptionalProfileStepDto) {
     return this.signupOrchestrator.submitOptionalProfileStep(userId, dto);
   }
-  finishSignup(userId: string) {
-    return this.signupOrchestrator.finishSignup(userId);
+  async finishSignup(
+    userId: string,
+  ): Promise<{ user: UserResponseDto; signupState: SignupState }> {
+    const { user, signupState } =
+      await this.signupOrchestrator.finishSignup(userId);
+    return { user: toUserResponse(user), signupState };
   }
 }

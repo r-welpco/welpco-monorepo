@@ -247,14 +247,15 @@ export class AuthController {
   // Match the existing register limits (5/hour/IP) — this endpoint creates
   // accounts the same way `/auth/register` does. The orchestrator's
   // idempotent-resume contract means a legitimate user mashing the button
-  // gets the same in-progress state, not five accounts.
+  // (same email + password) gets the same in-progress state, not five
+  // accounts; a different password gets 409 ACCOUNT_EXISTS.
   @RateLimit({ ttl: 3600, limit: 5, keyGenerator: (req) => `signup-begin:${req.ip}` })
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
     summary:
       'Step 1 of the signup wizard: create a partial account, send verification email, and return tokens + state.',
     description:
-      'Idempotent: re-submitting for an in-progress email returns the same account state. Re-submitting for a completed account returns 409 with code ACCOUNT_EXISTS.',
+      'Idempotent: re-submitting for an in-progress email with the same password returns the same account state. Any other re-submit (completed account, wrong password, locked or inactive account) returns 409 with code ACCOUNT_EXISTS.',
   })
   @ApiBody({ type: BeginSignupDto })
   @ApiResponse({ status: 201, description: 'Signup started' })

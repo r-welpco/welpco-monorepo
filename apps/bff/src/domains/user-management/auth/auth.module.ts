@@ -1,4 +1,4 @@
-import { DynamicModule, Module, forwardRef } from '@nestjs/common';
+import { Module, forwardRef } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import { ConfigModule, ConfigService } from '@nestjs/config';
@@ -9,7 +9,6 @@ import {
   RolesGuard,
   createJwtModuleOptions,
 } from '../../../common/auth';
-import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { RateLimitGuard } from './guards/rate-limit.guard';
 import {
@@ -68,7 +67,9 @@ import { PaymentModule } from '../../payment/payment.module';
     GeocodeModule,
     PaymentModule,
   ],
-  controllers: [AuthController],
+  // No controllers: the public auth API is `modules/auth` (BFF). Mounting a
+  // controller here would re-expose duplicate `/auth/*` routes without the
+  // BFF's Turnstile / rate-limit guards.
   providers: [
     AuthService,
     { provide: 'DomainAuthService', useExisting: AuthService },
@@ -90,13 +91,4 @@ import { PaymentModule } from '../../payment/payment.module';
     SignupOrchestratorService,
   ],
 })
-export class AuthModule {
-  /** When used from BFF, set registerController: false to avoid duplicate auth routes. */
-  static forRoot(options?: { registerController?: boolean }): DynamicModule {
-    const registerController = options?.registerController !== false;
-    return {
-      module: AuthModule,
-      controllers: registerController ? [AuthController] : [],
-    };
-  }
-}
+export class AuthModule {}
