@@ -48,6 +48,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ios: {
     bundleIdentifier: variant.id,
     supportsTablet: false,
+    infoPlist: {
+      // Lets iOS show the localized permission strings from `locales`.
+      CFBundleAllowMixedLocalizations: true,
+    },
   },
   android: {
     package: variant.id,
@@ -59,7 +63,38 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     },
     predictiveBackGestureEnabled: false,
   },
-  plugins: ["expo-router", "expo-secure-store", ...(sentryPlugin ?? [])],
+  // iOS permission prompts in the device language (EN/FR). Android uses the
+  // plugin defaults below.
+  locales: {
+    en: "./locales/en.json",
+    fr: "./locales/fr.json",
+  },
+  plugins: [
+    "expo-router",
+    "expo-secure-store",
+    "expo-image",
+    // Card entry and bank authentication (docs/mobile-phase-2-plan.md, D1).
+    // Apple Pay / Google Pay stay off until a merchant ID exists.
+    ["@stripe/stripe-react-native", { enableGooglePay: false }],
+    [
+      "expo-image-picker",
+      {
+        photosPermission:
+          "Welpco uses your photos so you can attach pictures when you report a problem with a booking.",
+        cameraPermission:
+          "Welpco uses the camera so you can attach photos when you report a problem with a booking.",
+        microphonePermission: false,
+      },
+    ],
+    [
+      "expo-location",
+      {
+        locationWhenInUsePermission:
+          "Welpco uses your location to find Welpers who serve your area. It isn't shared with Welpers.",
+      },
+    ],
+    ...(sentryPlugin ?? []),
+  ],
   experiments: {
     typedRoutes: true,
   },

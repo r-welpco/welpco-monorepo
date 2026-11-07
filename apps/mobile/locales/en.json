@@ -1,0 +1,5 @@
+{
+  "NSCameraUsageDescription": "Welpco uses the camera so you can attach photos when you report a problem with a booking.",
+  "NSPhotoLibraryUsageDescription": "Welpco uses your photos so you can attach pictures when you report a problem with a booking.",
+  "NSLocationWhenInUseUsageDescription": "Welpco uses your location to find Welpers who serve your area. It isn't shared with Welpers."
+}

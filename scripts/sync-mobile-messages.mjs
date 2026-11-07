@@ -32,7 +32,28 @@ export const SHARED_NAMESPACES = [
   "auth.forgotPassword",
   "auth.verification",
   "validation.publicContentPolicy",
+  // Phase 2: customer core (docs/mobile-phase-2-plan.md, D10).
+  "auth.register.categoryNames",
+  "publicSearch",
+  "publicWelperProfile",
+  "dashboard.search",
+  "dashboard.welperAvailabilityDisplay",
+  "dashboard.bookingNew",
+  "dashboard.questionField",
+  "dashboard.promo",
+  "dashboard.bookingReadiness",
+  "dashboard.addPaymentMethod",
+  "dashboard.emailVerification",
+  "dashboard.bookings",
+  "dashboard.bookingsDetail",
+  "dashboard.paymentReceipt",
+  "dashboard.disputes",
+  "dashboard.profile.customer.form",
+  "dashboard.settings",
 ];
+
+/** Whole files copied as-is (service-question French copy keyed by English label). */
+export const SHARED_FILES = ["service-question-copy.fr.json"];
 
 function getPath(obj, path) {
   return path.split(".").reduce((node, key) => (node == null ? undefined : node[key]), obj);
@@ -105,6 +126,22 @@ for (const locale of LOCALES) {
     mkdirSync(TARGET_DIR, { recursive: true });
     writeFileSync(file, expected);
     console.log(`Wrote ${relative(ROOT, file)}`);
+  }
+}
+
+for (const name of SHARED_FILES) {
+  const source = join(SOURCE_DIR, name);
+  const target = join(TARGET_DIR, name);
+  const expected = readFileSync(source, "utf8");
+  const current = existsSync(target) ? readFileSync(target, "utf8") : null;
+  if (current === expected) continue;
+  if (check) {
+    console.error(`${relative(ROOT, target)} is out of date with apps/web/messages.`);
+    stale += 1;
+  } else {
+    mkdirSync(TARGET_DIR, { recursive: true });
+    writeFileSync(target, expected);
+    console.log(`Wrote ${relative(ROOT, target)}`);
   }
 }
 

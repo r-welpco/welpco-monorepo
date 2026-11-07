@@ -9,6 +9,7 @@ import { beginSignup as beginSignupRequest, getSignupState } from "@welpco/api-c
 import type { SignupStateDto } from "@welpco/types";
 import { useLocale } from "@/i18n";
 import { onSessionExpired } from "@/lib/api";
+import { onStaleSession, queryClient } from "@/lib/query-client";
 import { clearTokens, loadTokens, saveTokens } from "./token-store";
 
 type AuthStatus = "loading" | "signedOut" | "signedIn";
@@ -40,6 +41,12 @@ interface AuthState {
   completeSignup: () => Promise<void>;
   clearAfterSignup: () => void;
   markEmailVerified: () => void;
+  /**
+   * Re-reads the account (and wizard state if signup is unfinished). Used when
+   * the BFF says the session's view is stale, e.g. 403 SIGNUP_COMPLETION_REQUIRED
+   * or after verifying the email elsewhere.
+   */
+  refreshSession: () => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -53,6 +60,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [afterSignup, setAfterSignup] = useState<AfterSignup>(null);
 
   const reset = useCallback(() => {
+    // Drop every cached query so the next account never sees this one's data.
+    queryClient.clear();
     setAccount(null);
     setSignupState(null);
     setAfterSignup(null);
@@ -140,6 +149,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setAccount((prev) => (prev ? { ...prev, emailVerified: true } : prev));
   }, []);
 
+  const refreshSession = useCallback(async () => {
+    try {
+      await loadSession();
+    } catch (error) {
+      if (error instanceof ApiClientError && error.statusCode === 401) {
+        await clearTokens();
+        reset();
+      }
+      // Offline: keep what we have.
+    }
+  }, [loadSession, reset]);
+
+  useEffect(() => onStaleSession(() => void refreshSession()), [refreshSession]);
+
   const signOut = useCallback(async () => {
     await clearTokens();
     reset();
@@ -161,6 +184,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       completeSignup,
       clearAfterSignup: () => setAfterSignup(null),
       markEmailVerified,
+      refreshSession,
       signOut,
     }),
     [
@@ -174,6 +198,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       applySignupState,
       completeSignup,
       markEmailVerified,
+      refreshSession,
       signOut,
     ],
   );

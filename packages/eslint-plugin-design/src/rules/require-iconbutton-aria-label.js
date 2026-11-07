@@ -4,8 +4,9 @@
  * require-iconbutton-aria-label
  *
  * Every `<IconButton>` must carry an accessible name so screen-reader users
- * can perceive the action (bible §13.3). Accept either `aria-label` or
- * `aria-labelledby`.
+ * can perceive the action (bible §13.3). Accept `aria-label` or
+ * `aria-labelledby` (web), or `accessibilityLabel` (React Native,
+ * `@welpco/ui-native`).
  */
 
 const BIBLE_REF = "ui-ux-bible.md §13.3";
@@ -50,7 +51,11 @@ module.exports = {
           }
           if (attr.type !== "JSXAttribute" || !attr.name) continue;
           const attrName = attr.name.name;
-          if (attrName === "aria-label" || attrName === "aria-labelledby") {
+          if (
+            attrName === "aria-label" ||
+            attrName === "aria-labelledby" ||
+            attrName === "accessibilityLabel"
+          ) {
             hasLabel = true;
             break;
           }

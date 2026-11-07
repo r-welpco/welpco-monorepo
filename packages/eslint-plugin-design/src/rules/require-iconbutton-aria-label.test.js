@@ -12,6 +12,7 @@ ruleTester.run("require-iconbutton-aria-label", rule, {
     { code: "const x = <Button>Save</Button>;" }, // Not an IconButton.
     { code: 'const x = <IconButton {...props}><Icon /></IconButton>;' }, // Spread is conservative.
     { code: 'const x = <IconButton aria-label={labels.close} />;' },
+    { code: 'const x = <IconButton icon="close" accessibilityLabel="Close" />;' }, // React Native.
     { code: "const x = <div><span>hello</span></div>;" },
   ],
   invalid: [

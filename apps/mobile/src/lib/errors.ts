@@ -1,5 +1,10 @@
 import { useCallback } from "react";
+import { Alert } from "react-native";
+import { useRouter } from "expo-router";
 import {
+  API_ERROR_CODES,
+  apiErrorCode,
+  EmailVerificationRequiredError,
   isNetworkError,
   isRateLimited,
   marketplacePolicyViolations,
@@ -47,5 +52,32 @@ export function useBioPolicyMessage() {
       return t("contexts.bio", { violations: list });
     },
     [locale, t],
+  );
+}
+
+/**
+ * Handles the account-state errors any product action can hit, so screens
+ * don't each reimplement them. Returns true when the error was handled.
+ *
+ * - 403 EMAIL_VERIFICATION_REQUIRED: offer the code screen (Phase 1, D3).
+ * - 403 SIGNUP_COMPLETION_REQUIRED: the query cache already refreshes the
+ *   session (src/lib/query-client.ts), which re-routes to the wizard.
+ */
+export function useAccountGuardHandler() {
+  const t = useTranslations("mobile.shell");
+  const router = useRouter();
+  return useCallback(
+    (error: unknown): boolean => {
+      const code = apiErrorCode(error);
+      if (error instanceof EmailVerificationRequiredError || code === API_ERROR_CODES.emailVerificationRequired) {
+        Alert.alert(t("verifyGate.title"), t("verifyGate.message"), [
+          { text: t("common.cancel"), style: "cancel" },
+          { text: t("verifyGate.action"), onPress: () => router.push("/verify-email") },
+        ]);
+        return true;
+      }
+      return code === API_ERROR_CODES.signupCompletionRequired;
+    },
+    [router, t],
   );
 }

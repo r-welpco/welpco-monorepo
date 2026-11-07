@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 import { getUnreadCount } from "@welpco/api-client/services/notification-service";
 import { Button, Callout, Card, Heading, Screen, SPACE, Text } from "@welpco/ui-native";
 import { useAuth } from "@/auth/auth-context";
+import { useAfterSignupRedirect } from "@/auth/use-after-signup";
 import { useTranslations } from "@/i18n";
 import { API_URL, APP_VARIANT } from "@/lib/config";
 
@@ -12,17 +13,12 @@ import { API_URL, APP_VARIANT } from "@/lib/config";
  * call through a shared service to prove the token + refresh wiring.
  */
 export default function HomeScreen() {
-  const { account, signOut, afterSignup, clearAfterSignup } = useAuth();
+  const { account, signOut } = useAuth();
   const t = useTranslations("mobile.verify");
   const router = useRouter();
   const [unread, setUnread] = useState<string>("…");
 
-  // Right after finishing signup, go straight to the verification code (D3).
-  useEffect(() => {
-    if (afterSignup !== "verify-email") return;
-    clearAfterSignup();
-    router.push("/verify-email");
-  }, [afterSignup, clearAfterSignup, router]);
+  useAfterSignupRedirect();
 
   useEffect(() => {
     getUnreadCount()

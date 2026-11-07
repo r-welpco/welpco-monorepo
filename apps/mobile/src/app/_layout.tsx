@@ -8,7 +8,7 @@ import { StatusBar } from "expo-status-bar";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { ThemeProvider, useTheme } from "@welpco/ui-native";
+import { ThemeProvider, ToastProvider, useTheme } from "@welpco/ui-native";
 import { AuthProvider, useAuth } from "@/auth/auth-context";
 import { HumanCheckProvider } from "@/human-check/human-check";
 import { deviceLocale, I18nProvider } from "@/i18n";
@@ -27,8 +27,10 @@ export default function RootLayout() {
           <QueryClientProvider client={queryClient}>
             <AuthProvider>
               <HumanCheckProvider>
-                <StatusBar style="auto" />
-                {fontsReady ? <RootNavigator /> : <Loading />}
+                <ToastProvider>
+                  <StatusBar style="auto" />
+                  {fontsReady ? <RootNavigator /> : <Loading />}
+                </ToastProvider>
               </HumanCheckProvider>
             </AuthProvider>
           </QueryClientProvider>

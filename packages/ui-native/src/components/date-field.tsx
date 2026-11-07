@@ -1,15 +1,14 @@
 import { useMemo, useState } from "react";
-import { Platform, Pressable, StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import DateTimePicker, {
   DateTimePickerAndroid,
   type DateTimePickerEvent,
 } from "@react-native-community/datetimepicker";
 import { useTheme } from "../theme/theme-provider";
-import { PAGE_GUTTER, RADIUS, SPACE } from "../theme/tokens";
-import { FieldShell, useFieldBorder } from "./field-shell";
+import { PAGE_GUTTER } from "../theme/tokens";
+import { FieldShell } from "./field-shell";
+import { PickerTrigger } from "./picker-trigger";
 import { Sheet } from "./sheet";
-import { Text } from "./text";
-import { FIELD_HEIGHT } from "./text-field";
 
 export interface DateFieldProps {
   label: string;
@@ -57,10 +56,9 @@ export function DateField({
   error,
   onBlur,
 }: DateFieldProps) {
-  const { colors, scheme } = useTheme();
+  const { scheme } = useTheme();
   const [iosOpen, setIosOpen] = useState(false);
   const [draft, setDraft] = useState<Date | null>(null);
-  const border = useFieldBorder(iosOpen, error);
 
   const pickerStart = value ? fromIso(value) : (initialPickerDate ?? maximumDate ?? new Date());
   const display = useMemo(
@@ -95,22 +93,17 @@ export function DateField({
 
   return (
     <FieldShell label={label} required={required} helper={helper} error={error}>
-      <Pressable
+      <PickerTrigger
+        label={label}
+        required={required}
+        display={display}
+        placeholder={placeholder}
+        icon="calendar-outline"
+        open={iosOpen}
+        error={error}
+        helper={helper}
         onPress={open}
-        accessibilityRole="button"
-        accessibilityLabel={`${label}${required ? ", required" : ""}: ${display ?? placeholder}`}
-        accessibilityHint={error ?? helper}
-        style={[
-          styles.box,
-          { minHeight: FIELD_HEIGHT["3"], backgroundColor: colors.surface },
-          border,
-        ]}
-      >
-        {/* Placeholder uses the same step as TextInput placeholders. */}
-        <Text style={display ? undefined : { color: colors.roles.neutral[10] }}>
-          {display ?? placeholder}
-        </Text>
-      </Pressable>
+      />
 
       {Platform.OS === "ios" ? (
         <Sheet visible={iosOpen} onClose={() => closeIos(true)} title={label} closeLabel={doneLabel}>
@@ -133,11 +126,5 @@ export function DateField({
 }
 
 const styles = StyleSheet.create({
-  box: {
-    borderWidth: 1,
-    borderRadius: RADIUS.medium,
-    paddingHorizontal: SPACE["3"],
-    justifyContent: "center",
-  },
   sheetBody: { padding: PAGE_GUTTER, alignItems: "center" },
 });
