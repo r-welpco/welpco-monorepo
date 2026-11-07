@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { useNavigation, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { buildAnswerDisplayRows } from "@welpco/api-client/services/service-questions-utils";
 import { formatCad, formatOfferingCategoryLabel } from "@welpco/domain";
@@ -33,7 +33,6 @@ export default function ReviewStep() {
   const locale = useLocale();
   const dateLocale = useDateLocale();
   const router = useRouter();
-  const navigation = useNavigation();
   const formatDuration = useFormatDuration();
   const displayName = useCategoryDisplayName();
   const copy = useServiceQuestionCopy();
@@ -101,8 +100,10 @@ export default function ReviewStep() {
       const booking = await create.mutateAsync(payload);
       dispatch({ type: "submitted" });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-      // The success screen replaces the steps, so Back can't return to a sent draft.
-      navigation.reset({ index: 0, routes: [{ name: "success" as never, params: { bookingId: booking.id } as never }] });
+      // The success screen replaces the steps, so Back can't return to a sent
+      // draft: pop the flow's stack to its first step, then swap that for success.
+      router.dismissAll();
+      router.replace({ pathname: "/book/success", params: { bookingId: booking.id } });
     } catch (error) {
       if (handleGuard(error)) return;
       const failure = classifyCreateBookingError(error);
@@ -181,7 +182,7 @@ export default function ReviewStep() {
             {t("edit")}
           </Button>
         </View>
-        <Stat layout="inline" label={t("service")} value={typeLabel ? `${serviceLabel} · ${typeLabel}` : serviceLabel} />
+        <Stat layout="inline" label={t("service")} value={typeLabel && !serviceLabel.split(" · ").includes(typeLabel) ? `${serviceLabel} · ${typeLabel}` : serviceLabel} />
         {answerRows.map((row) => (
           <Stat key={row.key} layout="inline" label={row.label} value={row.displayValue} />
         ))}

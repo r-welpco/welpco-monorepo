@@ -27,6 +27,21 @@ const questions = [
 ] as ServiceQuestion[];
 
 describe("answer rows", () => {
+  it("skips the hidden schedule-duplicate questions (date needed / time)", () => {
+    const withSchedule = [
+      ...questions,
+      { id: "sq3", serviceCategoryId: "cat", questionId: "q-date", displayOrder: 3, isRequired: true, question: { id: "q-date", type: "DATE", label: "Date needed", displayOrder: 3 } },
+      { id: "sq4", serviceCategoryId: "cat", questionId: "q-time", displayOrder: 4, isRequired: true, question: { id: "q-time", type: "TIME", label: "Time", displayOrder: 4 } },
+    ] as ServiceQuestion[];
+    const rows = buildAnswerRows(
+      { "q-size": "small", "q-date": "2026-11-09", "q-time": "09:00" },
+      withSchedule,
+      createQuestionCopy("en"),
+      "Detail",
+    );
+    expect(rows.map((r) => r.key)).toEqual(["q-size"]);
+  });
+
   it("labels answers from the questions, in display order", () => {
     const rows = buildAnswerRows({ "q-pets": true, "q-size": "small" }, questions, createQuestionCopy("en"), "Detail");
     expect(rows).toEqual([

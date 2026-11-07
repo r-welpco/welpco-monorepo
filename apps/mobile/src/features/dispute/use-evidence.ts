@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef } from "react";
-import { Alert, Linking } from "react-native";
+import { ActionSheetIOS, Alert, Linking, Platform } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import { uploadDisputeEvidence } from "@welpco/api-client/services/dispute-evidence-upload-service";
@@ -14,6 +14,9 @@ import {
   remainingSlots,
   type EvidenceItem,
 } from "./evidence-queue";
+
+/** Time for the source chooser to finish dismissing before presenting the picker. */
+const PICKER_PRESENT_DELAY_MS = 400;
 
 /**
  * Re-encodes a photo to JPEG (long edge ≤ 2048 px, quality 0.8). Writing a
@@ -152,9 +155,26 @@ export function useEvidence() {
       toast.show({ message: t("limitReached", { max: MAX_EVIDENCE }), tone: "info" });
       return;
     }
+    // iOS can't present the camera/picker while the chooser is still animating
+    // away (over a modal it silently does nothing), so wait for it to close.
+    const afterDismiss = (fn: () => Promise<void>) => setTimeout(() => void fn(), PICKER_PRESENT_DELAY_MS);
+    if (Platform.OS === "ios") {
+      ActionSheetIOS.showActionSheetWithOptions(
+        {
+          title: t("sourceTitle"),
+          options: [t("takePhoto"), t("chooseLibrary"), t("cancel")],
+          cancelButtonIndex: 2,
+        },
+        (index) => {
+          if (index === 0) afterDismiss(takePhoto);
+          if (index === 1) afterDismiss(chooseFromLibrary);
+        },
+      );
+      return;
+    }
     Alert.alert(t("sourceTitle"), undefined, [
-      { text: t("takePhoto"), onPress: () => void takePhoto() },
-      { text: t("chooseLibrary"), onPress: () => void chooseFromLibrary() },
+      { text: t("takePhoto"), onPress: () => afterDismiss(takePhoto) },
+      { text: t("chooseLibrary"), onPress: () => afterDismiss(chooseFromLibrary) },
       { text: t("cancel"), style: "cancel" },
     ]);
   }, [chooseFromLibrary, items, t, takePhoto, toast]);

@@ -5,7 +5,10 @@
  */
 import type { BookingItem, ServiceQuestion } from "@welpco/api-client/services/booking-service";
 import type { ServiceQuestionCopy } from "@welpco/api-client/services/service-question-copy.types";
-import { formatAnswerDisplayValue } from "@welpco/api-client/services/service-questions-utils";
+import {
+  formatAnswerDisplayValue,
+  isGlobalScheduleDuplicateQuestion,
+} from "@welpco/api-client/services/service-questions-utils";
 import frCopy from "@/i18n/messages/web/service-question-copy.fr.json";
 
 interface CopyMaps {
@@ -65,6 +68,12 @@ export function buildAnswerRows(
 
   return Object.entries(answers)
     .filter(([, value]) => value !== null && value !== undefined && String(value).trim() !== "")
+    // The booking's own date and time are shown in "When"; skip the hidden
+    // schedule-duplicate questions the BFF stores alongside the answers.
+    .filter(([key]) => {
+      const sq = byKey.get(key);
+      return !(sq && isGlobalScheduleDuplicateQuestion(sq.question));
+    })
     .sort(([a], [b]) => order(a) - order(b))
     .map(([key, value]) => {
       const sq = byKey.get(key);
