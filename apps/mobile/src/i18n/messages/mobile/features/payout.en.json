@@ -1,1 +1,49 @@
-{}
+{
+  "title": "Payouts",
+  "back": "Back",
+  "why": "Welpco pays you through Stripe. You need a connected payout account to accept bookings and get paid for completed jobs.",
+  "state": {
+    "notConnected": {
+      "label": "Not connected",
+      "title": "Connect your payout account",
+      "message": "It takes a few minutes. Have a piece of ID and your banking details handy."
+    },
+    "actionNeeded": {
+      "label": "Action needed",
+      "title": "Finish your Stripe setup",
+      "message": "Stripe needs a few more details before you can accept bookings and get paid."
+    },
+    "inReview": {
+      "label": "In review",
+      "title": "Stripe is checking your details",
+      "message": "This usually takes a few minutes. If Stripe needs anything else, you'll see it when you open your account."
+    },
+    "connected": {
+      "label": "Connected",
+      "title": "You're set up to get paid",
+      "message": "Earnings from completed jobs are sent to your bank account every week."
+    }
+  },
+  "cta": {
+    "setUp": "Set up payouts",
+    "continue": "Continue setup",
+    "review": "Open Stripe",
+    "manage": "Manage payout account"
+  },
+  "working": "Waiting for Stripe…",
+  "browserNote": "Stripe opens in a secure browser. Close it when you're done to come back here.",
+  "details": {
+    "title": "Account status",
+    "charges": "Accept payments",
+    "payouts": "Receive payouts",
+    "submitted": "Details submitted",
+    "ready": "Ready",
+    "notYet": "Not yet"
+  },
+  "guideTitle": "Tips for the Stripe form",
+  "connectedToast": "Payouts connected",
+  "updatedToast": "Payout status updated",
+  "linkFailed": "We couldn't open Stripe. Please try again.",
+  "loadError": "We couldn't load your payout status.",
+  "retry": "Try again"
+}

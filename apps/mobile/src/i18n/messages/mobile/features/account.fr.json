@@ -34,5 +34,9 @@
   "lastNameRequired": "Entrez votre nom.",
   "nameTooLong": "Utilisez {max} caractères ou moins.",
   "profileSaved": "Profil mis à jour",
-  "saveFailed": "Impossible d'enregistrer vos modifications. Veuillez réessayer."
+  "saveFailed": "Impossible d'enregistrer vos modifications. Veuillez réessayer.",
+  "welperModeHeader": "Votre travail de Welper",
+  "switchToWelper": "Passer en mode Welper",
+  "switchToWelperSubtitle": "Retour à vos mandats, demandes et paiements",
+  "switchFailed": "Impossible de changer de mode. Veuillez réessayer."
 }

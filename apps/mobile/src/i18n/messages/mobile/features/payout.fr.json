@@ -1,1 +1,49 @@
-{}
+{
+  "title": "Paiements",
+  "back": "Retour",
+  "why": "Welpco vous paie par l'entremise de Stripe. Un compte de paiement connecté est nécessaire pour accepter des réservations et être payé pour vos mandats terminés.",
+  "state": {
+    "notConnected": {
+      "label": "Non connecté",
+      "title": "Connectez votre compte de paiement",
+      "message": "Cela prend quelques minutes. Ayez une pièce d'identité et vos coordonnées bancaires à portée de main."
+    },
+    "actionNeeded": {
+      "label": "Action requise",
+      "title": "Terminez votre configuration Stripe",
+      "message": "Stripe a besoin de quelques renseignements de plus avant que vous puissiez accepter des réservations et être payé."
+    },
+    "inReview": {
+      "label": "En vérification",
+      "title": "Stripe vérifie vos renseignements",
+      "message": "Cela prend habituellement quelques minutes. Si Stripe a besoin d'autre chose, vous le verrez en ouvrant votre compte."
+    },
+    "connected": {
+      "label": "Connecté",
+      "title": "Vous êtes prêt à être payé",
+      "message": "Les gains de vos mandats terminés sont versés dans votre compte bancaire chaque semaine."
+    }
+  },
+  "cta": {
+    "setUp": "Configurer les paiements",
+    "continue": "Poursuivre la configuration",
+    "review": "Ouvrir Stripe",
+    "manage": "Gérer le compte de paiement"
+  },
+  "working": "En attente de Stripe…",
+  "browserNote": "Stripe s'ouvre dans un navigateur sécurisé. Fermez-le une fois terminé pour revenir ici.",
+  "details": {
+    "title": "État du compte",
+    "charges": "Accepter des paiements",
+    "payouts": "Recevoir des versements",
+    "submitted": "Renseignements soumis",
+    "ready": "Prêt",
+    "notYet": "Pas encore"
+  },
+  "guideTitle": "Conseils pour le formulaire Stripe",
+  "connectedToast": "Paiements connectés",
+  "updatedToast": "État des paiements mis à jour",
+  "linkFailed": "Impossible d'ouvrir Stripe. Veuillez réessayer.",
+  "loadError": "Impossible de charger l'état de vos paiements.",
+  "retry": "Réessayer"
+}

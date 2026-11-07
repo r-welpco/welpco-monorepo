@@ -24,11 +24,11 @@ export const paymentKeys = {
 
 /** Saved cards. Only meaningful for customers. */
 export function usePaymentMethods() {
-  const { account } = useAuth();
+  const { mode } = useAuth();
   return useQuery({
     queryKey: paymentKeys.methods,
     queryFn: listPaymentMethods,
-    enabled: account?.accountType === "Customer",
+    enabled: mode === "customer",
   });
 }
 

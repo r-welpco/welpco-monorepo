@@ -56,8 +56,8 @@ export function invalidateBooking(queryClient: QueryClient, bookingId: string) {
 }
 
 function useIsCustomer() {
-  const { account } = useAuth();
-  return (account?.accountType ?? "Customer") === "Customer";
+  const { mode } = useAuth();
+  return mode === "customer";
 }
 
 /** The customer's bookings, newest first, 20 per page. */

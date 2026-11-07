@@ -1,10 +1,3 @@
-import { Heading, Screen } from "@welpco/ui-native";
+import { TodayScreen } from "@/features/welper-home/today-screen";
 
-/** Placeholder until the Phase 3 screen lands. */
-export default function Placeholder() {
-  return (
-    <Screen>
-      <Heading>today</Heading>
-    </Screen>
-  );
-}
+export default TodayScreen;

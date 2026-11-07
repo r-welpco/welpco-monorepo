@@ -16,6 +16,7 @@ import {
 } from "@welpco/ui-native";
 import { useAuth } from "@/auth/auth-context";
 import { hasCompleteAddress, useCustomerProfile } from "@/data/profile";
+import { useRoleSwitch } from "@/features/role-switch/use-role-switch";
 import { useLocale, useTranslations } from "@/i18n";
 import { APP_VARIANT, WEB_URL } from "@/lib/config";
 import { usePaymentMethods } from "@/payments/use-payments";
@@ -26,6 +27,7 @@ export default function AccountScreen() {
   const locale = useLocale();
   const router = useRouter();
   const { account, signOut } = useAuth();
+  const roleSwitch = useRoleSwitch(t("switchFailed"));
   const profile = useCustomerProfile();
   const cards = usePaymentMethods();
 
@@ -102,6 +104,18 @@ export default function AccountScreen() {
           onPress={() => router.push("/account/payment-methods")}
         />
       </ListSection>
+
+      {roleSwitch.canSwitchMode ? (
+        <ListSection header={t("welperModeHeader")} separatorInset={LIST_ICON_INSET}>
+          <ListItem
+            icon="briefcase-outline"
+            title={t("switchToWelper")}
+            subtitle={t("switchToWelperSubtitle")}
+            onPress={() => void roleSwitch.switchTo("welper")}
+            disabled={roleSwitch.switching}
+          />
+        </ListSection>
+      ) : null}
 
       <ListSection header={t("preferencesHeader")} footer={t("languageFooter")} separatorInset={LIST_ICON_INSET}>
         <ListItem

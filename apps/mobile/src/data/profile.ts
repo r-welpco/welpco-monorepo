@@ -6,8 +6,9 @@ import { useAuth } from "@/auth/auth-context";
 import { queryKeys } from "./keys";
 
 function useIsCustomer() {
-  const { account } = useAuth();
-  return account?.accountType === "Customer";
+  // Customer accounts, and Welper accounts acting as customers (Phase 3, W-D2).
+  const { status, mode } = useAuth();
+  return status === "signedIn" && mode === "customer";
 }
 
 /** The signed-in customer's profile (`GET /api/profiles/me`): name, home address, card flag. */

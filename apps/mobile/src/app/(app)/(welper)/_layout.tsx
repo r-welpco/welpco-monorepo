@@ -1,11 +1,14 @@
 import { NativeTabs } from "expo-router/native-tabs";
 import { useTheme } from "@welpco/ui-native";
+import { usePendingRequests } from "@/data/jobs";
 import { useTranslations } from "@/i18n";
 
 /** The Welper's destinations in the platform tab bar (Phase 3, W-D1). */
 export default function WelperTabsLayout() {
   const t = useTranslations("mobile.welperShell.tabs");
   const { colors } = useTheme();
+  // New requests badge the tab; polled so it updates while the Welper is elsewhere.
+  const pending = usePendingRequests({ poll: true }).data?.total ?? 0;
   return (
     <NativeTabs tintColor={colors.roles.primary[11]}>
       <NativeTabs.Trigger name="today">
@@ -15,6 +18,7 @@ export default function WelperTabsLayout() {
       <NativeTabs.Trigger name="requests">
         <NativeTabs.Trigger.Icon sf={{ default: "tray", selected: "tray.fill" }} md="inbox" />
         <NativeTabs.Trigger.Label>{t("requests")}</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Badge hidden={pending === 0}>{pending > 99 ? "99+" : String(pending)}</NativeTabs.Trigger.Badge>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="jobs">
         <NativeTabs.Trigger.Icon sf={{ default: "briefcase", selected: "briefcase.fill" }} md="work" />

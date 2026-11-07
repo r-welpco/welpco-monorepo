@@ -1,0 +1,174 @@
+import { Pressable, StyleSheet, View } from "react-native";
+import { useRouter } from "expo-router";
+import type { BookingItem } from "@welpco/api-client/services/booking-service";
+import { todayLocalIso } from "@welpco/domain";
+import { Avatar, Badge, Card, Icon, Skeleton, SkeletonText, SPACE, Text, useTheme } from "@welpco/ui-native";
+import { bookingStartMs, formatBookingDate, formatTimeRange } from "@/features/bookings/schedule";
+import { useBookingFormat } from "@/features/bookings/use-booking-format";
+import { useTranslations } from "@/i18n";
+import { checkInState, countdown, type Countdown } from "./today";
+
+type T = ReturnType<typeof useTranslations<"mobile.welperShell.today">>;
+
+/** "Today · 2:00 – 4:00 p.m.", "Tomorrow · …" or "Sat, Nov 8 · …". */
+export function whenLabel(booking: BookingItem, intlLocale: string, t: T, now: number): string | null {
+  const today = todayLocalIso(new Date(now));
+  const tomorrow = todayLocalIso(new Date(now + 86_400_000));
+  const day =
+    booking.scheduledDate === today
+      ? t("today")
+      : booking.scheduledDate === tomorrow
+        ? t("tomorrow")
+        : formatBookingDate(booking.scheduledDate, intlLocale);
+  const time = formatTimeRange(booking.scheduledStartTime, booking.scheduledEndTime, intlLocale);
+  return [day, time].filter(Boolean).join(" · ") || null;
+}
+
+function countdownLabel(value: Countdown, t: T): string {
+  switch (value.kind) {
+    case "overdue":
+      return t("countdown.overdue");
+    case "minutes":
+      return t("countdown.minutes", { minutes: value.minutes });
+    case "hours":
+      return value.minutes > 0
+        ? t("countdown.hoursMinutes", { hours: value.hours, minutes: value.minutes })
+        : t("countdown.hours", { hours: value.hours });
+    case "days":
+      return t("countdown.days", { days: value.days });
+  }
+}
+
+function addressLine(address: BookingItem["address"]): string | null {
+  if (!address) return null;
+  return [address.streetAddress, address.city].filter((part) => part?.trim()).join(", ") || null;
+}
+
+/**
+ * A job on Today: "now" for the one under way, "next" for the next accepted
+ * one (with countdown and check-in window). Opens the job detail.
+ */
+export function JobCard({ booking, variant, now }: { booking: BookingItem; variant: "now" | "next"; now: number }) {
+  const t = useTranslations("mobile.welperShell.today");
+  const router = useRouter();
+  const { colors } = useTheme();
+  const format = useBookingFormat();
+  const name = booking.customerFirstName?.trim() || t("customerFallback");
+  const service = format.serviceName(booking);
+  const when = whenLabel(booking, format.intlLocale, t, now);
+  const address = addressLine(booking.address);
+  const start = bookingStartMs(booking);
+
+  let status: { text: string; icon: "time-outline" | "checkmark-circle" | "alert-circle-outline"; color: "muted" | "success" | "warning" } | null = null;
+  if (variant === "now") {
+    status = { text: t("now.hint"), icon: "time-outline", color: "muted" };
+  } else {
+    const checkIn = checkInState(booking, now);
+    if (checkIn?.kind === "open") {
+      status = { text: t("checkIn.open"), icon: "checkmark-circle", color: "success" };
+    } else if (checkIn?.kind === "opensAt") {
+      const time = new Intl.DateTimeFormat(format.intlLocale, { hour: "numeric", minute: "2-digit" }).format(checkIn.at);
+      status = { text: t("checkIn.opensAt", { time }), icon: "time-outline", color: "muted" };
+    } else if (start !== null && countdown(start, now).kind === "overdue") {
+      status = { text: t("countdown.overdue"), icon: "alert-circle-outline", color: "warning" };
+    }
+  }
+  const countdownText = variant === "next" && start !== null && start > now ? countdownLabel(countdown(start, now), t) : null;
+
+  return (
+    <Pressable
+      onPress={() => router.push({ pathname: "/jobs/[id]", params: { id: booking.id } })}
+      accessibilityRole="button"
+      accessibilityLabel={[variant === "now" ? t("now.badge") : null, name, service, when, countdownText, status?.text]
+        .filter(Boolean)
+        .join(", ")}
+      accessibilityHint={t("openJobHint")}
+    >
+      {({ pressed }) => (
+        <Card
+          size="3"
+          style={[
+            variant === "now" ? { borderColor: colors.roles.info[7], backgroundColor: colors.roles.info[2] } : null,
+            pressed ? { backgroundColor: colors.roles.neutral[3] } : null,
+          ]}
+        >
+          {countdownText ? (
+            <Text size="2" weight="medium" color="primary" style={styles.countdown}>
+              {countdownText}
+            </Text>
+          ) : null}
+          <View style={styles.row}>
+            <Avatar name={name} uri={booking.customerPhotoUrl} size="4" decorative />
+            <View style={styles.body}>
+              <Text weight="medium" numberOfLines={1}>
+                {name}
+              </Text>
+              <Text size="2" color="muted" numberOfLines={1}>
+                {service}
+              </Text>
+            </View>
+            {variant === "now" ? (
+              <Badge size="1" tone="info">
+                {t("now.badge")}
+              </Badge>
+            ) : null}
+          </View>
+          <View style={[styles.details, { borderTopColor: colors.border }]}>
+            {when ? (
+              <View style={styles.line}>
+                <Icon name="calendar-outline" size={16} color="muted" />
+                <Text size="2" style={styles.flex}>
+                  {when}
+                </Text>
+              </View>
+            ) : null}
+            {address ? (
+              <View style={styles.line}>
+                <Icon name="location-outline" size={16} color="muted" />
+                <Text size="2" style={styles.flex} numberOfLines={2}>
+                  {address}
+                </Text>
+              </View>
+            ) : null}
+            {status ? (
+              <View style={styles.line}>
+                <Icon name={status.icon} size={16} color={status.color} />
+                <Text size="2" color={status.color === "muted" ? "muted" : status.color} style={styles.flex}>
+                  {status.text}
+                </Text>
+                <Icon name="chevron-forward" size={18} color={colors.roles.neutral[8]} />
+              </View>
+            ) : null}
+          </View>
+        </Card>
+      )}
+    </Pressable>
+  );
+}
+
+export function JobCardSkeleton() {
+  return (
+    <Card size="3">
+      <View style={styles.row}>
+        <Skeleton width={40} height={40} radius="full" />
+        <View style={styles.body}>
+          <SkeletonText lines={2} lastLineWidth="50%" />
+        </View>
+      </View>
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  countdown: { marginBottom: SPACE["3"] },
+  row: { flexDirection: "row", alignItems: "center", gap: SPACE["3"] },
+  body: { flex: 1, gap: 2 },
+  flex: { flex: 1 },
+  details: {
+    gap: SPACE["2"],
+    marginTop: SPACE["3"],
+    paddingTop: SPACE["3"],
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  line: { flexDirection: "row", alignItems: "center", gap: SPACE["2"] },
+});

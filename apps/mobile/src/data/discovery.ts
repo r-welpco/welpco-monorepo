@@ -84,12 +84,12 @@ export function useWelperReviews(welperId: string | undefined, limit = 5) {
 
 /** The customer's next booking (in progress, or the earliest one still ahead), or null. */
 export function useNextUpcomingBooking() {
-  const { account } = useAuth();
+  const { mode } = useAuth();
   return useQuery({
     queryKey: queryKeys.bookings(NEXT_BOOKING_PARAMS),
     queryFn: () => getBookings(NEXT_BOOKING_PARAMS),
     select: (response) => pickNextUpcomingBooking(response.data),
-    enabled: account?.accountType === "Customer",
+    enabled: mode === "customer",
   });
 }
 

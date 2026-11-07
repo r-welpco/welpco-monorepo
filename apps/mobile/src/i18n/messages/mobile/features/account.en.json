@@ -34,5 +34,9 @@
   "lastNameRequired": "Enter your last name.",
   "nameTooLong": "Use {max} characters or fewer.",
   "profileSaved": "Profile updated",
-  "saveFailed": "We couldn't save your changes. Please try again."
+  "saveFailed": "We couldn't save your changes. Please try again.",
+  "welperModeHeader": "Your Welper work",
+  "switchToWelper": "Switch to Welper mode",
+  "switchToWelperSubtitle": "Back to your jobs, requests and payouts",
+  "switchFailed": "We couldn't switch modes. Please try again."
 }

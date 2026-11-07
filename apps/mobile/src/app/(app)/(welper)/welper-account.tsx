@@ -1,10 +1,3 @@
-import { Heading, Screen } from "@welpco/ui-native";
+import { WelperAccountScreen } from "@/features/welper-home/account-screen";
 
-/** Placeholder until the Phase 3 screen lands. */
-export default function Placeholder() {
-  return (
-    <Screen>
-      <Heading>welper-account</Heading>
-    </Screen>
-  );
-}
+export default WelperAccountScreen;
