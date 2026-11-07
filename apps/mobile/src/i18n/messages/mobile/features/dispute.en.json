@@ -1,1 +1,63 @@
-{}
+{
+  "title": "Report a problem",
+  "close": "Close",
+  "intro": "Tell us what went wrong with {service}. Our team reviews every report within 48 hours.",
+  "categoryLabel": "What kind of problem?",
+  "categoryRequired": "Choose the kind of problem.",
+  "categories": {
+    "no_show": {
+      "title": "Welper didn't show up",
+      "description": "They never arrived, or arrived far too late to do the job."
+    },
+    "quality": {
+      "title": "Quality of the work",
+      "description": "The job wasn't done as agreed, or not done well."
+    },
+    "overcharge": {
+      "title": "Payment or pricing",
+      "description": "The billed time or amount looks wrong."
+    },
+    "safety": {
+      "title": "Safety concern",
+      "description": "Something made you or your family feel unsafe."
+    },
+    "other": {
+      "title": "Something else",
+      "description": "Anything that doesn't fit the options above."
+    }
+  },
+  "subjectHelper": "A short summary, like “Left before finishing the kitchen”.",
+  "descriptionHelper": "What happened, when, and how it affected you.",
+  "charactersLeft": "{count} characters left",
+  "photos": {
+    "title": "Photos (optional)",
+    "description": "Add up to {max} photos. We remove location and camera details before uploading.",
+    "add": "Add photo",
+    "addCount": "Add photo ({count}/{max})",
+    "sourceTitle": "Add a photo",
+    "takePhoto": "Take photo",
+    "chooseLibrary": "Choose from library",
+    "cancel": "Cancel",
+    "photoLabel": "Photo {index} of {count}",
+    "uploadingLabel": "Photo {index} of {count}, uploading",
+    "remove": "Remove photo {index}",
+    "retry": "Tap to retry",
+    "failed": "Upload failed",
+    "cameraDeniedTitle": "Camera access is off",
+    "cameraDeniedMessage": "Allow camera access in Settings to take a photo, or choose one from your library.",
+    "openSettings": "Open Settings",
+    "pickFailed": "We couldn't add that photo. Try another one.",
+    "limitReached": "You've added the maximum of {max} photos."
+  },
+  "waitingForUploads": "Waiting for photos to finish uploading…",
+  "fixFailedUploads": "Retry or remove the photos that didn't upload.",
+  "submit": "Send report",
+  "sent": "Report sent. We'll get back to you within 48 hours.",
+  "failed": "We couldn't send your report. Try again in a moment.",
+  "notAllowed": "Problem reports are open while the service is in progress and for a short time after it's completed.",
+  "alreadyReported": "You've already reported a problem with this booking.",
+  "discardTitle": "Discard this report?",
+  "discardMessage": "What you've written and the photos you added will be lost.",
+  "discard": "Discard",
+  "keepEditing": "Keep editing"
+}

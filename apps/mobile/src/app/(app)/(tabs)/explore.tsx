@@ -1,10 +1,3 @@
-import { Heading, Screen } from "@welpco/ui-native";
+import { ExploreScreen } from "@/features/explore/explore-screen";
 
-/** Placeholder until the feature lands. */
-export default function Placeholder() {
-  return (
-    <Screen>
-      <Heading>explore</Heading>
-    </Screen>
-  );
-}
+export default ExploreScreen;

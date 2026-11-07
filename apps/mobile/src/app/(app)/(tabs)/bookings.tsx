@@ -1,10 +1,196 @@
-import { Heading, Screen } from "@welpco/ui-native";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from "react-native";
+import { useRouter } from "expo-router";
+import { onlineManager } from "@tanstack/react-query";
+import type { BookingItem } from "@welpco/api-client/services/booking-service";
+import {
+  Banner,
+  Callout,
+  EmptyState,
+  Heading,
+  Screen,
+  SegmentedControl,
+  SPACE,
+  Text,
+  useTheme,
+} from "@welpco/ui-native";
+import { useBookingsInfinite } from "@/data/bookings";
+import { BookingRow, BookingRowSkeleton } from "@/features/bookings/booking-row";
+import { groupBookings, shouldLoadMoreForSegment, type BookingSegment } from "@/features/bookings/grouping";
+import { needsHoldApproval } from "@/features/bookings/status";
+import { useBookingFormat } from "@/features/bookings/use-booking-format";
+import { useTranslations } from "@/i18n";
 
-/** Placeholder until the feature lands. */
-export default function Placeholder() {
+function subscribeOnline(listener: () => void) {
+  return onlineManager.subscribe(listener);
+}
+
+/** Bookings tab: Upcoming / Past, with anything that needs the customer pinned on top (D11). */
+export default function BookingsTab() {
+  const t = useTranslations("mobile.bookings.list");
+  const tShell = useTranslations("mobile.shell.common");
+  const router = useRouter();
+  const { colors } = useTheme();
+  const format = useBookingFormat();
+  const [segment, setSegment] = useState<BookingSegment>("upcoming");
+  const [pulling, setPulling] = useState(false);
+  const online = useSyncExternalStore(subscribeOnline, () => onlineManager.isOnline());
+
+  const query = useBookingsInfinite();
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = query;
+  const all = useMemo(() => query.data?.pages.flatMap((page) => page.data) ?? [], [query.data]);
+  const groups = useMemo(() => groupBookings(all), [all]);
+  const visible = segment === "upcoming" ? groups.upcoming : groups.past;
+
+  // Pages come newest-created first, so a segment can look short while
+  // older pages still hold its bookings: keep loading a screenful.
+  useEffect(() => {
+    if (query.isSuccess && !isFetchingNextPage && shouldLoadMoreForSegment(visible.length, !!hasNextPage)) {
+      void fetchNextPage();
+    }
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage, query.isSuccess, visible.length]);
+
+  const open = useCallback(
+    (booking: Pick<BookingItem, "id">) => router.push({ pathname: "/bookings/[id]", params: { id: booking.id } }),
+    [router],
+  );
+
+  const onRefresh = useCallback(async () => {
+    setPulling(true);
+    try {
+      await query.refetch();
+    } finally {
+      setPulling(false);
+    }
+  }, [query]);
+
+  const findWelper = useCallback(() => router.navigate("/explore"), [router]);
+
+  const header = (
+    <View style={styles.header}>
+      <Heading size="7" accessibilityRole="header">
+        {t("title")}
+      </Heading>
+      <SegmentedControl<BookingSegment>
+        accessibilityLabel={t("segmentsLabel")}
+        value={segment}
+        onChange={setSegment}
+        segments={[
+          { value: "upcoming", label: t("upcoming") },
+          { value: "past", label: t("past") },
+        ]}
+      />
+    </View>
+  );
+
+  const listHeader =
+    !online || groups.actionNeeded.length > 0 ? (
+      <View style={styles.pinned}>
+        {!online ? <Callout tone="info">{tShell("offline")}</Callout> : null}
+        {groups.actionNeeded.length > 0 ? (
+          <Text size="2" weight="medium" color="muted" accessibilityRole="header">
+            {t("actionNeededHeader")}
+          </Text>
+        ) : null}
+        {groups.actionNeeded.map((booking) => (
+          <Banner
+            key={booking.id}
+            tone="warning"
+            icon="card-outline"
+            title={needsHoldApproval(booking) ? t("actionHold") : t("actionExtra")}
+            message={t("actionMessage", { service: format.serviceName(booking), date: format.date(booking) })}
+            onPress={() => open(booking)}
+          />
+        ))}
+      </View>
+    ) : undefined;
+
+  let body: ReactNode;
+  if (query.isPending) {
+    body = (
+      <View style={styles.list} accessibilityLabel={t("loadingMore")} accessibilityState={{ busy: true }}>
+        {[0, 1, 2, 3].map((i) => (
+          <BookingRowSkeleton key={i} />
+        ))}
+      </View>
+    );
+  } else if (query.isError && all.length === 0) {
+    body = (
+      <EmptyState
+        icon="cloud-offline-outline"
+        color="danger"
+        title={t("loadError")}
+        message={tShell("loadError")}
+        actionLabel={tShell("retry")}
+        onAction={() => void query.refetch()}
+      />
+    );
+  } else {
+    body = (
+      <FlatList
+        data={visible}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => <BookingRow booking={item} format={format} onPress={open} />}
+        ListHeaderComponent={listHeader}
+        ItemSeparatorComponent={Separator}
+        contentContainerStyle={styles.listContent}
+        onEndReached={() => {
+          if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
+        }}
+        onEndReachedThreshold={0.5}
+        refreshControl={
+          <RefreshControl refreshing={pulling} onRefresh={onRefresh} tintColor={colors.roles.primary[9]} />
+        }
+        ListEmptyComponent={
+          isFetchingNextPage || hasNextPage ? undefined : segment === "upcoming" ? (
+            <EmptyState
+              icon="calendar-outline"
+              title={t("emptyUpcomingTitle")}
+              message={t("emptyUpcomingMessage")}
+              actionLabel={t("findWelper")}
+              onAction={findWelper}
+            />
+          ) : (
+            <EmptyState
+              icon="time-outline"
+              title={t("emptyPastTitle")}
+              message={t("emptyPastMessage")}
+              actionLabel={t("findWelper")}
+              onAction={findWelper}
+            />
+          )
+        }
+        ListFooterComponent={
+          isFetchingNextPage ? (
+            <ActivityIndicator
+              style={styles.footer}
+              color={colors.roles.primary[9]}
+              accessibilityLabel={t("loadingMore")}
+            />
+          ) : undefined
+        }
+        showsVerticalScrollIndicator={false}
+      />
+    );
+  }
+
   return (
-    <Screen>
-      <Heading>bookings</Heading>
+    <Screen scroll={false} header={header} contentStyle={styles.content}>
+      {body}
     </Screen>
   );
 }
+
+function Separator() {
+  return <View style={styles.separator} />;
+}
+
+const styles = StyleSheet.create({
+  header: { gap: SPACE["3"], paddingTop: SPACE["2"] },
+  content: { paddingVertical: 0 },
+  pinned: { gap: SPACE["3"], marginBottom: SPACE["4"] },
+  list: { gap: SPACE["3"], paddingTop: SPACE["3"] },
+  listContent: { flexGrow: 1, paddingTop: SPACE["3"], paddingBottom: SPACE["6"] },
+  separator: { height: SPACE["3"] },
+  footer: { paddingVertical: SPACE["4"] },
+});

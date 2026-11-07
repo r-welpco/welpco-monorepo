@@ -1,0 +1,246 @@
+import { useMemo, useState } from "react";
+import { StyleSheet, View } from "react-native";
+import { useNavigation, useRouter } from "expo-router";
+import * as Haptics from "expo-haptics";
+import { buildAnswerDisplayRows } from "@welpco/api-client/services/service-questions-utils";
+import { formatCad, formatOfferingCategoryLabel } from "@welpco/domain";
+import { Banner, BottomBar, Button, Card, Divider, Heading, SPACE, Stat, Text, TextArea } from "@welpco/ui-native";
+import { useCreateBooking } from "@/data/booking-create";
+import { hasCompleteAddress, useCustomerProfile } from "@/data/profile";
+import { formatAddressLine } from "@/features/booking/address-form";
+import { useBookingFlow } from "@/features/booking/booking-flow";
+import { BookingStepScreen } from "@/features/booking/components/booking-step-screen";
+import { PriceSummaryCard } from "@/features/booking/components/price-summary-card";
+import { PromoField } from "@/features/booking/components/promo-field";
+import { ReadinessSection } from "@/features/booking/components/readiness-section";
+import { WelperMiniHeader } from "@/features/booking/components/welper-mini-header";
+import { useCategoryDisplayName, useFormatDuration, useServiceQuestionCopy } from "@/features/booking/copy";
+import { NOTES_MAX_LENGTH } from "@/features/booking/draft";
+import { formatBookingDate, formatTimeRange, useDateLocale } from "@/features/booking/format";
+import { buildCreateBookingPayload } from "@/features/booking/payload";
+import { classifyCreateBookingError } from "@/features/booking/submit-errors";
+import { cardBrandName, defaultCard } from "@/features/payments/card-format";
+import { useAddCard } from "@/features/payments/use-add-card";
+import { useLocale, useTranslations } from "@/i18n";
+import { useAccountGuardHandler, useErrorMessage } from "@/lib/errors";
+import { usePaymentMethods } from "@/payments/use-payments";
+
+/** Step 3 — Review: summary, price, promo, notes, readiness gate, request. */
+export default function ReviewStep() {
+  const t = useTranslations("mobile.booking.review");
+  const tn = useTranslations("dashboard.bookingNew");
+  const tpay = useTranslations("mobile.payments");
+  const locale = useLocale();
+  const dateLocale = useDateLocale();
+  const router = useRouter();
+  const navigation = useNavigation();
+  const formatDuration = useFormatDuration();
+  const displayName = useCategoryDisplayName();
+  const copy = useServiceQuestionCopy();
+  const handleGuard = useAccountGuardHandler();
+  const errorMessage = useErrorMessage();
+  const { draft, dispatch, welper, welperName, offering, categoryOptions, questionsQuery, durationMinutes, price, promo } =
+    useBookingFlow();
+
+  const profile = useCustomerProfile();
+  const cards = usePaymentMethods();
+  const { addCard, adding } = useAddCard();
+  const create = useCreateBooking();
+
+  const [submitError, setSubmitError] = useState<{ title: string; message?: string } | null>(null);
+  const [addressError, setAddressError] = useState<string | null>(null);
+  const [cardError, setCardError] = useState<string | null>(null);
+  const [promoTried, setPromoTried] = useState(false);
+
+  const address = profile.data?.address;
+  const addressLine = hasCompleteAddress(address) ? formatAddressLine(address) : null;
+  const card = defaultCard(cards.data);
+  const cardLine = card
+    ? t("cardValue", { brand: cardBrandName(card.brand, tpay("brandFallback")), last4: card.last4 ?? "" })
+    : null;
+  const needsDefaultCard = !card && (cards.data?.length ?? 0) > 0;
+  const readinessLoading = profile.isLoading || cards.isLoading;
+
+  const questions = questionsQuery.data ?? [];
+  const payload = buildCreateBookingPayload(draft, questions, promo.active ?? null);
+  const ready = !!addressLine && !!card && payload !== null;
+
+  const serviceLabel = offering ? formatOfferingCategoryLabel(offering, displayName) : "";
+  const typeName = categoryOptions.find((c) => c.id === draft.categoryId)?.name;
+  const typeLabel = typeName && (offering?.subcategories?.length ?? 0) > 0 ? displayName(typeName) : null;
+  const answerRows = useMemo(
+    () => buildAnswerDisplayRows(questions, draft.answers, { copy }),
+    [copy, draft.answers, questions],
+  );
+
+  async function onCard() {
+    setCardError(null);
+    if (card || needsDefaultCard) {
+      router.push("/account/payment-methods");
+      return;
+    }
+    const result = await addCard();
+    if (result.status === "failed") setCardError(result.message);
+  }
+
+  function onAddress() {
+    setAddressError(null);
+    router.push("/account/address");
+  }
+
+  async function onSubmit() {
+    if (promo.unapplied) {
+      setPromoTried(true);
+      return;
+    }
+    if (!ready || !payload || !promo.canSubmit || create.isPending) return;
+    setSubmitError(null);
+    setAddressError(null);
+    setCardError(null);
+    try {
+      const booking = await create.mutateAsync(payload);
+      dispatch({ type: "submitted" });
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      // The success screen replaces the steps, so Back can't return to a sent draft.
+      navigation.reset({ index: 0, routes: [{ name: "success" as never, params: { bookingId: booking.id } as never }] });
+    } catch (error) {
+      if (handleGuard(error)) return;
+      const failure = classifyCreateBookingError(error);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+      switch (failure.kind) {
+        case "accountGuard":
+          return;
+        case "paymentMethod": {
+          setCardError(t("errors.paymentRequired"));
+          const refreshed = await cards.refetch();
+          if (!defaultCard(refreshed.data) && !(refreshed.data?.length ?? 0)) {
+            const result = await addCard();
+            if (result.status === "failed") setCardError(result.message);
+          }
+          return;
+        }
+        case "promo":
+          promo.reject(error);
+          return;
+        case "address":
+          setAddressError(t("errors.address"));
+          void profile.refetch();
+          return;
+        case "slot": {
+          const message =
+            failure.reason === "unavailable"
+              ? t("errors.slotUnavailable", { name: welperName })
+              : failure.reason === "conflict"
+                ? t("errors.slotConflict", { name: welperName })
+                : (failure.message ?? t("errors.failed"));
+          dispatch({ type: "slotRejected", message });
+          router.back();
+          return;
+        }
+        case "offline":
+        case "rateLimited":
+          setSubmitError({ title: errorMessage(error, t("errors.failed")) });
+          return;
+        case "other":
+          setSubmitError({ title: t("errors.failed"), message: failure.message ?? undefined });
+          return;
+      }
+    }
+  }
+
+  const totalSummary =
+    price?.total != null && price.durationMinutes != null
+      ? t("totalSummary", { amount: formatCad(price.total, locale), duration: formatDuration(price.durationMinutes) })
+      : undefined;
+
+  return (
+    <BookingStepScreen
+      step={3}
+      title={t("title")}
+      subtitle={welperName ? t("subtitle", { name: welperName }) : undefined}
+      footer={
+        <BottomBar summary={ready || readinessLoading ? totalSummary : t("readinessHint")}>
+          <Button
+            onPress={onSubmit}
+            loading={create.isPending}
+            disabled={!ready || promo.pending || readinessLoading}
+            accessibilityHint={!ready ? t("readinessHint") : undefined}
+          >
+            {t("submit")}
+          </Button>
+        </BottomBar>
+      }
+    >
+      {submitError ? <Banner tone="danger" title={submitError.title} message={submitError.message} /> : null}
+
+      <Card style={styles.card}>
+        <WelperMiniHeader name={welperName} photoUrl={welper?.profilePhotoUrl} verified={welper?.verified} detail={serviceLabel} bare />
+        <View style={styles.sectionHead}>
+          <Heading size="4">{t("summaryTitle")}</Heading>
+          <Button variant="ghost" size="2" onPress={() => router.dismiss(2)} accessibilityLabel={t("editService")}>
+            {t("edit")}
+          </Button>
+        </View>
+        <Stat layout="inline" label={t("service")} value={typeLabel ? `${serviceLabel} · ${typeLabel}` : serviceLabel} />
+        {answerRows.map((row) => (
+          <Stat key={row.key} layout="inline" label={row.label} value={row.displayValue} />
+        ))}
+        <Divider />
+        <View style={styles.sectionHead}>
+          <Text weight="medium">{formatBookingDate(draft.date, dateLocale)}</Text>
+          <Button variant="ghost" size="2" onPress={() => router.back()} accessibilityLabel={t("editWhen")}>
+            {t("edit")}
+          </Button>
+        </View>
+        {draft.startTime && draft.endTime ? (
+          <Stat layout="inline" label={t("time")} value={formatTimeRange(draft.startTime, draft.endTime, dateLocale)} />
+        ) : null}
+        {durationMinutes !== null ? (
+          <Stat layout="inline" label={t("duration")} value={formatDuration(durationMinutes)} />
+        ) : null}
+      </Card>
+
+      {price ? <PriceSummaryCard price={price} /> : null}
+
+      <PromoField promo={promo} disabled={create.isPending} unappliedError={promoTried} />
+
+      <TextArea
+        label={t("notesLabel", { name: welperName })}
+        helper={t("notesHelper")}
+        value={draft.notes}
+        onChangeText={(notes) => dispatch({ type: "setNotes", notes })}
+        placeholder={tn("notesPlaceholder")}
+        maxLength={NOTES_MAX_LENGTH}
+        counter={t("notesCounter", { count: draft.notes.length, max: NOTES_MAX_LENGTH })}
+        lines={4}
+      />
+
+      <ReadinessSection
+        loading={readinessLoading}
+        addressLine={addressLine}
+        cardLine={cardLine}
+        needsDefaultCard={needsDefaultCard}
+        addingCard={adding}
+        addressError={addressError}
+        cardError={cardError}
+        onAddress={onAddress}
+        onCard={() => void onCard()}
+      />
+
+      <View style={styles.policy}>
+        <Text size="2" weight="medium" color="muted">
+          {t("policyTitle")}
+        </Text>
+        <Text size="1" color="muted">
+          {tn("beforeConfirmPolicy")}
+        </Text>
+      </View>
+    </BookingStepScreen>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { gap: SPACE["3"] },
+  sectionHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: SPACE["2"] },
+  policy: { gap: SPACE["1"], paddingBottom: SPACE["2"] },
+});

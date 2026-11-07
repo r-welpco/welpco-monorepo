@@ -1,0 +1,99 @@
+import { ApiClientError } from "@welpco/api-client";
+import {
+  buildSearchParams,
+  countActiveFilters,
+  DEFAULT_FILTERS,
+  isPostalCodeError,
+  nextSearchPage,
+  parseSearchRouteParams,
+  priceBounds,
+  SEARCH_PAGE_SIZE,
+} from "../search-params";
+import type { SearchLocation } from "../location-store";
+
+const postal: SearchLocation = { source: "postal", postalCode: "H2X 1Y4" };
+const device: SearchLocation = { source: "device", latitude: 45.5, longitude: -73.6, postalCode: "H2X 1Y4" };
+
+describe("buildSearchParams", () => {
+  it("needs a search centre", () => {
+    expect(buildSearchParams({ location: null, filters: DEFAULT_FILTERS })).toBeNull();
+  });
+
+  it("searches by postal code with the CA country hint", () => {
+    expect(buildSearchParams({ location: postal, filters: DEFAULT_FILTERS })).toEqual({
+      postalCode: "H2X 1Y4",
+      countryCode: "CA",
+      sort: "relevance",
+      limit: SEARCH_PAGE_SIZE,
+    });
+  });
+
+  it("searches by coordinates only for a device location (the postal code is just a label)", () => {
+    const params = buildSearchParams({ location: device, filters: DEFAULT_FILTERS });
+    expect(params).toMatchObject({ latitude: 45.5, longitude: -73.6 });
+    expect(params).not.toHaveProperty("postalCode");
+  });
+
+  it("maps keyword, category and filters, dropping empty values", () => {
+    const params = buildSearchParams({
+      location: postal,
+      q: "  dog walk ",
+      categoryId: "cat-1",
+      filters: { price: "30to50", minRating: 4.5, verifiedOnly: true, sort: "price" },
+    });
+    expect(params).toEqual({
+      postalCode: "H2X 1Y4",
+      countryCode: "CA",
+      q: "dog walk",
+      categoryId: "cat-1",
+      minPrice: 30,
+      maxPrice: 50,
+      minRating: 4.5,
+      verifiedOnly: true,
+      sort: "price",
+      limit: 12,
+    });
+    expect(buildSearchParams({ location: postal, q: "   ", categoryId: "", filters: DEFAULT_FILTERS })).not.toHaveProperty("q");
+  });
+
+  it("uses open-ended price bounds", () => {
+    expect(priceBounds("any")).toEqual({ min: undefined, max: undefined });
+    expect(priceBounds("under30")).toEqual({ min: undefined, max: 30 });
+    expect(priceBounds("80plus")).toEqual({ min: 80, max: undefined });
+  });
+});
+
+describe("countActiveFilters", () => {
+  it("counts price, rating and verified, not sort", () => {
+    expect(countActiveFilters(DEFAULT_FILTERS)).toBe(0);
+    expect(countActiveFilters({ ...DEFAULT_FILTERS, sort: "distance" })).toBe(0);
+    expect(countActiveFilters({ price: "under30", minRating: 4, verifiedOnly: true, sort: "price" })).toBe(3);
+    expect(countActiveFilters({ ...DEFAULT_FILTERS, minRating: 5 })).toBe(1);
+  });
+});
+
+describe("nextSearchPage", () => {
+  it("advances until every result is loaded", () => {
+    expect(nextSearchPage({ items: new Array(12).fill({}), total: 30, page: 1, limit: 12 })).toBe(2);
+    expect(nextSearchPage({ items: new Array(6).fill({}), total: 30, page: 3, limit: 12 })).toBeUndefined();
+    expect(nextSearchPage({ items: [], total: 30, page: 2, limit: 12 })).toBeUndefined();
+  });
+});
+
+describe("parseSearchRouteParams", () => {
+  it("reads q and categoryId, first value wins", () => {
+    expect(parseSearchRouteParams({ q: " plumber ", categoryId: ["a", "b"] })).toEqual({ q: "plumber", categoryId: "a" });
+    expect(parseSearchRouteParams({})).toEqual({ q: "", categoryId: null });
+    expect(parseSearchRouteParams({ categoryId: "  " })).toEqual({ q: "", categoryId: null });
+  });
+});
+
+describe("isPostalCodeError", () => {
+  it("treats 400 and 503 GEOCODING_API_DISABLED as postal-code errors when searching by postal code", () => {
+    expect(isPostalCodeError(new ApiClientError("bad", 400), postal)).toBe(true);
+    expect(isPostalCodeError(new ApiClientError("off", 503, "GEOCODING_API_DISABLED"), postal)).toBe(true);
+    expect(isPostalCodeError(new ApiClientError("down", 503), postal)).toBe(false);
+    expect(isPostalCodeError(new ApiClientError("bad", 400), device)).toBe(false);
+    expect(isPostalCodeError(new Error("x"), postal)).toBe(false);
+  });
+});

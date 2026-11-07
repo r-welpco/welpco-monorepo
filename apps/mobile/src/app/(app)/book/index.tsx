@@ -1,0 +1,248 @@
+import { useEffect, useMemo, useState } from "react";
+import { StyleSheet, View } from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import * as Haptics from "expo-haptics";
+import { formatCad, formatOfferingCategoryLabel } from "@welpco/domain";
+import {
+  Banner,
+  BottomBar,
+  Button,
+  Card,
+  EmptyState,
+  FORM_SPACING,
+  Heading,
+  Screen,
+  Select,
+  Skeleton,
+  SPACE,
+  Text,
+} from "@welpco/ui-native";
+import { useBookingFlow } from "@/features/booking/booking-flow";
+import { BookingStepScreen } from "@/features/booking/components/booking-step-screen";
+import { QuestionField } from "@/features/booking/components/question-field";
+import { WelperMiniHeader } from "@/features/booking/components/welper-mini-header";
+import { useCategoryDisplayName, useServiceQuestionCopy } from "@/features/booking/copy";
+import {
+  hasServiceStepErrors,
+  validateServiceStep,
+  visibleQuestions,
+  type AnswerIssue,
+} from "@/features/booking/service-step";
+import { useLocale, useTranslations } from "@/i18n";
+
+function firstParam(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value[0] : value || undefined;
+}
+
+/** Step 1 — Service: offering, service type and the service's questions. */
+export default function ServiceStep() {
+  const t = useTranslations("mobile.booking.service");
+  const tf = useTranslations("mobile.booking.flow");
+  const tn = useTranslations("dashboard.bookingNew");
+  const locale = useLocale();
+  const router = useRouter();
+  const params = useLocalSearchParams<{ welperId?: string; offeringId?: string }>();
+  const welperId = firstParam(params.welperId);
+  const offeringParam = firstParam(params.offeringId);
+  const { draft, dispatch, welperQuery, welper, welperName, offering, categoryOptions, questionsQuery, close } =
+    useBookingFlow();
+  const displayName = useCategoryDisplayName();
+  const copy = useServiceQuestionCopy();
+  const [showErrors, setShowErrors] = useState(false);
+
+  useEffect(() => {
+    if (welperId) dispatch({ type: "start", welperId, offeringId: offeringParam ?? null });
+  }, [dispatch, offeringParam, welperId]);
+
+  const offeringOptions = useMemo(
+    () =>
+      (welper?.serviceOfferings ?? []).map((o) => ({
+        value: o.id,
+        label: formatOfferingCategoryLabel(o, displayName),
+        description: tf("ratePerHour", { rate: formatCad(o.hourlyRate, locale) }),
+      })),
+    [displayName, locale, tf, welper?.serviceOfferings],
+  );
+  const typeOptions = useMemo(
+    () => categoryOptions.map((c) => ({ value: c.id, label: displayName(c.name) })),
+    [categoryOptions, displayName],
+  );
+
+  const questions = visibleQuestions(questionsQuery.data, draft.answers);
+  const errors = validateServiceStep({
+    offeringId: draft.offeringId,
+    categoryId: draft.categoryId,
+    questions: questionsQuery.data ?? [],
+    answers: draft.answers,
+  });
+
+  const issueText = (sqId: string, issue: AnswerIssue | undefined) => {
+    if (!showErrors || !issue) return null;
+    const rules = questions.find((q) => q.question.id === sqId)?.question.validationRules;
+    if (issue === "min") return t("errors.min", { min: rules?.min ?? 0 });
+    if (issue === "max") return t("errors.max", { max: rules?.max ?? 0 });
+    return t(`errors.${issue}`);
+  };
+
+  const offeringLabel = offering ? formatOfferingCategoryLabel(offering, displayName) : null;
+  const questionsBlocked = !!draft.categoryId && (questionsQuery.isPending || questionsQuery.isError);
+
+  function onContinue() {
+    if (questionsBlocked) return;
+    if (hasServiceStepErrors(errors)) {
+      setShowErrors(true);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+      return;
+    }
+    setShowErrors(false);
+    router.push("/book/when");
+  }
+
+  if (!welperId) {
+    return (
+      <Screen centered>
+        <EmptyState icon="person-outline" title={tf("noWelper")} actionLabel={tf("close")} onAction={close} />
+      </Screen>
+    );
+  }
+
+  const loading = welperQuery.isPending || draft.welperId !== welperId;
+
+  return (
+    <BookingStepScreen
+      step={1}
+      title={t("title")}
+      subtitle={welperName ? t("subtitle", { name: welperName }) : undefined}
+      footer={
+        <BottomBar
+          summary={
+            offering && offeringLabel
+              ? t("summary", { service: offeringLabel, rate: formatCad(offering.hourlyRate, locale) })
+              : undefined
+          }
+        >
+          <Button onPress={onContinue} disabled={loading || !welper} loading={!!draft.categoryId && questionsQuery.isPending}>
+            {tf("continue")}
+          </Button>
+        </BottomBar>
+      }
+    >
+      {welperQuery.isError && !welper ? (
+        <Banner
+          tone="danger"
+          title={tf("welperLoadFailed")}
+          actionLabel={tf("retry")}
+          onAction={() => void welperQuery.refetch()}
+        />
+      ) : (
+        <WelperMiniHeader
+          loading={loading}
+          name={welperName}
+          photoUrl={welper?.profilePhotoUrl}
+          verified={welper?.verified}
+          detail={offeringLabel ?? undefined}
+        />
+      )}
+
+      {loading ? (
+        <View style={styles.fields}>
+          <Skeleton height={48} />
+          <Skeleton height={48} />
+        </View>
+      ) : welper && offeringOptions.length === 0 ? (
+        <EmptyState icon="briefcase-outline" title={t("noOfferings")} compact />
+      ) : welper ? (
+        <View style={styles.fields}>
+          <Select
+            label={t("offeringLabel")}
+            required
+            value={draft.offeringId}
+            onChange={(offeringId) => dispatch({ type: "selectOffering", offeringId })}
+            options={offeringOptions}
+            placeholder={t("offeringPlaceholder")}
+            closeLabel={tf("close")}
+            error={showErrors && errors.offering ? t("errors.offeringRequired") : null}
+          />
+
+          {offering && (offering.subcategories?.length ?? 0) > 1 ? (
+            <Select
+              label={t("serviceTypeLabel")}
+              required
+              value={draft.categoryId}
+              onChange={(categoryId) => dispatch({ type: "selectCategory", categoryId })}
+              options={typeOptions}
+              placeholder={t("serviceTypePlaceholder")}
+              closeLabel={tf("close")}
+              error={showErrors && errors.category ? t("errors.serviceTypeRequired") : null}
+            />
+          ) : offering && (offering.subcategories?.length ?? 0) === 1 ? (
+            <View accessible accessibilityLabel={`${t("serviceTypeLabel")}, ${typeOptions[0]?.label ?? ""}`}>
+              <Text size="2" weight="medium" style={styles.label}>
+                {t("serviceTypeLabel")}
+              </Text>
+              <Card>
+                <Text>{typeOptions[0]?.label}</Text>
+              </Card>
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+
+      {offering && (offering.subcategories?.length ?? 0) > 1 && !draft.categoryId ? (
+        <Text color="muted">{t("chooseServiceType")}</Text>
+      ) : null}
+
+      {draft.categoryId ? (
+        <View style={styles.section}>
+          <View style={styles.sectionTitle}>
+            <Heading size="5">{t("detailsTitle")}</Heading>
+            {welperName ? (
+              <Text size="2" color="muted">
+                {t("detailsHelp", { name: welperName })}
+              </Text>
+            ) : null}
+          </View>
+
+          {questionsQuery.isPending ? (
+            <View style={styles.fields}>
+              <Skeleton height={48} />
+              <Skeleton height={48} />
+              <Skeleton height={48} />
+            </View>
+          ) : questionsQuery.isError ? (
+            <Banner
+              tone="danger"
+              title={tn("questionsLoadFailed")}
+              actionLabel={tf("retry")}
+              onAction={() => void questionsQuery.refetch()}
+            />
+          ) : questions.length === 0 ? (
+            <Text color="muted">{t("noQuestions")}</Text>
+          ) : (
+            <View style={styles.fields}>
+              {showErrors && hasServiceStepErrors(errors) ? (
+                <Banner tone="danger" title={t("fixErrors")} />
+              ) : null}
+              {questions.map((sq) => (
+                <QuestionField
+                  key={sq.id}
+                  sq={{ ...sq, question: copy.translateQuestion(sq.question) }}
+                  value={draft.answers[sq.question.id]}
+                  onChange={(value) => dispatch({ type: "setAnswer", questionId: sq.question.id, value })}
+                  error={issueText(sq.question.id, errors.answers[sq.question.id])}
+                />
+              ))}
+            </View>
+          )}
+        </View>
+      ) : null}
+    </BookingStepScreen>
+  );
+}
+
+const styles = StyleSheet.create({
+  fields: { gap: FORM_SPACING.fieldGap + SPACE["1"] },
+  section: { gap: SPACE["4"], marginTop: SPACE["2"] },
+  sectionTitle: { gap: SPACE["1"] },
+  label: { marginBottom: FORM_SPACING.labelGap },
+});

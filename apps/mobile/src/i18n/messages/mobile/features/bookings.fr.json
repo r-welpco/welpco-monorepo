@@ -1,1 +1,266 @@
-{}
+{
+  "list": {
+    "title": "Réservations",
+    "segmentsLabel": "Afficher les réservations",
+    "upcoming": "À venir",
+    "past": "Passées",
+    "actionNeededHeader": "Requiert votre attention",
+    "actionHold": "Approuvez le blocage sur votre carte",
+    "actionExtra": "Approuvez le montant supplémentaire",
+    "actionMessage": "{service} · {date}",
+    "emptyUpcomingTitle": "Aucune réservation à venir",
+    "emptyUpcomingMessage": "Quand vous réservez un Welper, la réservation apparaît ici pour que vous puissiez la suivre.",
+    "emptyPastTitle": "Aucune réservation passée",
+    "emptyPastMessage": "Les réservations terminées et annulées apparaissent ici, avec leurs reçus.",
+    "findWelper": "Trouver un Welper",
+    "loadError": "Impossible de charger vos réservations.",
+    "loadingMore": "Chargement des réservations",
+    "rowHint": "Ouvre la réservation"
+  },
+  "serviceFallback": "Service Welpco",
+  "welperFallback": "Votre Welper",
+  "scheduleTbd": "Date à confirmer",
+  "duration": {
+    "minutes": "{minutes} min",
+    "hours": "{hours} h",
+    "hoursMinutes": "{hours} h {minutes} min"
+  },
+  "detail": {
+    "back": "Réservations",
+    "notFoundTitle": "Réservation introuvable",
+    "notFoundMessage": "Cette réservation n'existe pas ou ne vous appartient pas. Retournez à vos réservations.",
+    "backToBookings": "Retour aux réservations",
+    "loadError": "Impossible de charger cette réservation.",
+    "welperRole": "Votre Welper",
+    "viewProfile": "Ouvre son profil",
+    "scheduleHeader": "Quand",
+    "date": "Date",
+    "time": "Heure",
+    "duration": "Durée",
+    "timeZoneFooter": "Les heures sont celles du lieu du service ({zone}).",
+    "addressHeader": "Où",
+    "answersHeader": "Vos réponses",
+    "notesHeader": "Notes pour votre Welper",
+    "priceHeader": "Prix",
+    "hourlyRate": "Tarif horaire",
+    "ratePerHour": "{rate}/h",
+    "estimatedTotal": "Total estimé",
+    "estimatedFooter": "Taxes incluses. Le montant final dépend du temps facturé par votre Welper sur le reçu.",
+    "promo": "Code promo",
+    "promoValue": "{code} · {percentage} % de rabais",
+    "historyHeader": "Historique",
+    "timeline": {
+      "created": "Demandée",
+      "accepted": "Acceptée",
+      "checkedIn": "Arrivée enregistrée",
+      "checkedOut": "Départ enregistré",
+      "receiptSent": "Reçu envoyé",
+      "completed": "Terminée",
+      "cancelled": "Annulée",
+      "declined": "Refusée"
+    },
+    "receiptHeader": "Reçu",
+    "receiptRow": "Reçu du service",
+    "receiptTotal": "Total : {amount}",
+    "reviewHeader": "Votre avis",
+    "editReview": "Modifier",
+    "leaveReview": "Laisser un avis",
+    "leaveReviewHint": "Dites aux autres comment ça s'est passé avec {name}",
+    "ratingLabel": "Note de {rating} sur 5",
+    "problemHeader": "Signalement",
+    "reportProblem": "Signaler un problème",
+    "reportProblemHint": "Un souci? Dites-le-nous pendant la période de signalement.",
+    "reportedOn": "Signalé le {date}",
+    "reportFooter": "Notre équipe examine chaque signalement dans les 48 heures et pourrait vous contacter pour plus de détails.",
+    "manageHeader": "Gérer",
+    "cancelBooking": "Annuler la réservation",
+    "bookAgain": "Réserver {name} de nouveau",
+    "findAnother": "Trouver un autre Welper",
+    "cancelReason": "Raison de l'annulation",
+    "declineReason": "Raison donnée par votre Welper",
+    "approveHold": "Approuver le blocage",
+    "approveExtra": "Approuver le supplément",
+    "holdApproved": "Blocage approuvé. Tout est prêt.",
+    "holdAlreadyApproved": "Le blocage sur votre carte est déjà en place.",
+    "extraApproved": "Supplément approuvé. Merci!",
+    "approveFailed": "Impossible d'approuver le paiement. Réessayez ou mettez votre carte à jour dans Compte.",
+    "stripeNotConfigured": "Les paiements par carte ne sont pas encore configurés dans cette version."
+  },
+  "nextStep": {
+    "pending": {
+      "title": "En attente de l'acceptation de {name}",
+      "body": "Vous recevrez une notification dès sa réponse. Aucun blocage n'est placé sur votre carte d'ici là."
+    },
+    "holdPlacing": {
+      "title": "Acceptée par {name}",
+      "body": "Nous plaçons un blocage d'une heure sur votre carte. Ce n'est pas un paiement, et ça ne prend qu'un instant."
+    },
+    "holdScheduled": {
+      "title": "Acceptée par {name}",
+      "body": "Nous placerons un blocage d'une heure sur votre carte quelques jours avant le service. Vous ne payez qu'une fois le service terminé."
+    },
+    "holdNeedsAction": {
+      "title": "Approuvez le blocage sur votre carte",
+      "body": "Votre banque vous demande de confirmer le blocage d'une heure. Approuvez-le maintenant pour garder votre réservation."
+    },
+    "holdFailed": {
+      "title": "Le blocage sur votre carte a échoué",
+      "body": "Réessayez avec votre carte enregistrée ou mettez votre carte à jour dans Compte."
+    },
+    "holdCanceled": {
+      "title": "Approuvez de nouveau le blocage",
+      "body": "Le blocage précédent a été annulé. Approuvez-le de nouveau avec votre carte enregistrée pour garder votre réservation."
+    },
+    "holdExpired": {
+      "title": "Approuvez de nouveau le blocage",
+      "body": "Le blocage précédent a expiré. Approuvez-le de nouveau avec votre carte enregistrée ou mettez votre carte à jour dans Compte."
+    },
+    "holdPending": {
+      "title": "Approuvez le blocage sur votre carte",
+      "body": "Approuvez un blocage d'une heure sur votre carte enregistrée pour garder cette réservation. Ce n'est pas un paiement avant la fin du service."
+    },
+    "holdDeadline": "Approuvez-le avant le {date}, sinon la réservation sera annulée sans frais.",
+    "confirmed": {
+      "title": "Tout est prêt",
+      "body": "{name} enregistrera son arrivée sur place. Le blocage d'une heure sur votre carte n'est pas un paiement."
+    },
+    "inProgress": {
+      "title": "{name} est au travail",
+      "body": "Vous recevrez un reçu dès que son départ sera enregistré."
+    },
+    "inProgressSince": {
+      "title": "{name} est au travail",
+      "body": "Arrivée enregistrée à {time}. Vous recevrez un reçu dès que son départ sera enregistré."
+    },
+    "extraCharge": {
+      "title": "Approuvez le montant supplémentaire",
+      "body": "Le total du service dépasse le blocage initial. Approuvez le solde avec votre carte enregistrée."
+    },
+    "completedAwaitingCapture": {
+      "title": "Service terminé",
+      "body": "Vérifiez votre reçu. Votre carte sera débitée après le {date}; en cas de problème, signalez-le avant."
+    },
+    "completedAwaitingCaptureNoDate": {
+      "title": "Service terminé",
+      "body": "Vérifiez votre reçu. En cas de problème, signalez-le rapidement."
+    },
+    "completed": {
+      "title": "Service terminé",
+      "body": "Votre reçu est prêt. Merci d'avoir réservé avec Welpco."
+    },
+    "paymentReleased": {
+      "title": "C'est terminé",
+      "body": "Le paiement a été versé à {name}. Votre reçu reste disponible ici."
+    },
+    "cancelledDeadline": {
+      "title": "Réservation annulée",
+      "body": "Le blocage n'a pas été approuvé avant l'échéance, la réservation a donc été annulée. Aucuns frais n'ont été facturés."
+    },
+    "cancelledWithFee": {
+      "title": "Réservation annulée",
+      "body": "Elle a été annulée moins de 24 heures avant le début; des frais d'annulation de {amount} ont donc été facturés."
+    },
+    "cancelledByWelper": {
+      "title": "{name} a annulé cette réservation",
+      "body": "Le blocage sur votre carte a été libéré. Vous pouvez réserver un autre Welper."
+    },
+    "cancelled": {
+      "title": "Réservation annulée",
+      "body": "Aucuns frais d'annulation n'ont été facturés."
+    },
+    "declined": {
+      "title": "{name} ne peut pas accepter cette réservation",
+      "body": "Aucun montant ne vous a été facturé. Trouvez un autre Welper disponible."
+    },
+    "disputed": {
+      "title": "Nous examinons la situation",
+      "body": "Merci de nous avoir prévenus. Notre équipe examine chaque signalement dans les 48 heures et vous tiendra au courant."
+    },
+    "noShow": {
+      "title": "Marquée comme absence",
+      "body": "Si ça ne semble pas juste, écrivez à support@welpco.com."
+    }
+  },
+  "hold": {
+    "scheduled": "Un blocage d'une heure sera placé sur votre carte le {date}.",
+    "scheduledNoDate": "Un blocage d'une heure sera placé sur votre carte quelques jours avant le service.",
+    "placing": "Blocage d'une heure en cours sur votre carte…",
+    "needsApproval": "Le blocage d'une heure sur votre carte doit être approuvé.",
+    "authorized": "Un blocage d'une heure est en place sur votre carte. Ce n'est pas un paiement.",
+    "authorizedUntil": "Un blocage d'une heure est en place sur votre carte. Le montant final sera débité après le {date}.",
+    "extraCharge": "Un montant supérieur au blocage doit être approuvé."
+  },
+  "cancel": {
+    "sheetTitle": "Annuler la réservation",
+    "close": "Garder la réservation",
+    "freeTitle": "Annulation gratuite",
+    "freeMessage": "Il reste plus de 24 heures avant le début. Le blocage sur votre carte est libéré, sans frais.",
+    "lateTitle": "Des frais d'annulation pourraient s'appliquer",
+    "lateMessage": "Le service commence dans moins de 24 heures : le blocage d'une heure sur votre carte pourrait être facturé comme frais d'annulation.",
+    "reasonLabel": "Raison (facultatif)",
+    "reasonHelper": "Ça aide votre Welper et garde les choses équitables.",
+    "confirmTitle": "Annuler cette réservation?",
+    "confirmMessage": "{name} sera avisé. Cette action est irréversible.",
+    "confirmMessageLate": "{name} sera avisé, et le blocage d'une heure sur votre carte pourrait être facturé comme frais d'annulation. Cette action est irréversible.",
+    "confirm": "Annuler la réservation",
+    "keep": "Garder la réservation",
+    "success": "Réservation annulée.",
+    "failed": "Impossible d'annuler cette réservation. Réessayez dans un instant."
+  },
+  "receipt": {
+    "title": "Reçu",
+    "billedHeader": "Temps facturé",
+    "checkIn": "Arrivée",
+    "checkOut": "Départ",
+    "billedDuration": "Durée facturée",
+    "hourlyRate": "Tarif horaire",
+    "summaryHeader": "Paiement",
+    "originalSubtotal": "Sous-total avant rabais",
+    "discount": "Rabais promo",
+    "discountWithCode": "Rabais promo ({code})",
+    "subtotal": "Sous-total",
+    "tax": "Taxes ({rate})",
+    "total": "Total",
+    "captured": "Débité sur votre carte enregistrée.",
+    "authorizedUntil": "Bloqué sur votre carte; débité après le {date}.",
+    "authorized": "Bloqué sur votre carte; débité à la fin de la période de signalement.",
+    "extraNeeded": "Une partie de ce total doit être approuvée dans la réservation.",
+    "photosHeader": "Photos de votre Welper",
+    "photoLabel": "Photo {index} sur {count}",
+    "notesHeader": "Notes de votre Welper",
+    "wrongAmount": "Si le montant ou les heures semblent inexacts, signalez un problème à partir de la réservation.",
+    "secure": "Paiement traité de façon sécurisée par Stripe.",
+    "unavailableTitle": "Pas encore de reçu",
+    "unavailableMessage": "Votre Welper envoie le reçu quand son départ est enregistré. Il apparaîtra ici."
+  },
+  "photoViewer": {
+    "close": "Fermer la photo",
+    "position": "{index} sur {count}"
+  },
+  "review": {
+    "titleNew": "Laisser un avis",
+    "titleEdit": "Modifier votre avis",
+    "close": "Fermer",
+    "question": "Comment s'est passé votre service avec {name}?",
+    "subtitle": "Votre avis aide d'autres familles à trouver d'excellents Welpers.",
+    "ratingQuestion": "Votre note",
+    "ratingWords": {
+      "1": "Décevant",
+      "2": "Passable",
+      "3": "Bien",
+      "4": "Très bien",
+      "5": "Excellent"
+    },
+    "starLabel": "{count, plural, one {# étoile} other {# étoiles}}",
+    "tapToRate": "Touchez une étoile pour noter",
+    "commentLabel": "Commentaire (facultatif)",
+    "commentPlaceholder": "Qu'est-ce qui s'est bien passé? Quelque chose à améliorer?",
+    "charactersLeft": "{count} caractères restants",
+    "submitNew": "Publier l'avis",
+    "submitEdit": "Enregistrer",
+    "saved": "Merci! Votre avis est publié.",
+    "updated": "Votre avis est mis à jour.",
+    "failed": "Impossible d'enregistrer votre avis. Réessayez dans un instant.",
+    "notAllowed": "Les avis sont possibles une fois le service terminé."
+  }
+}

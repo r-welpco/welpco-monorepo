@@ -1,4 +1,6 @@
-// Side-effect imports first: crash reporting, then the shared API client wiring.
+// Side-effect imports first: Intl polyfills (before any formatting), crash
+// reporting, then the shared API client wiring.
+import "@/lib/intl-polyfills";
 import "@/lib/sentry";
 import "@/lib/api";
 

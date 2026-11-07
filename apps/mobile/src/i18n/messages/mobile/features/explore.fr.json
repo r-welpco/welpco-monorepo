@@ -1,1 +1,109 @@
-{}
+{
+  "searchPlaceholder": "De quoi avez-vous besoin?",
+  "searchHint": "Ouvre la recherche",
+  "greeting": {
+    "morning": "Bonjour, {name}",
+    "afternoon": "Bon après-midi, {name}",
+    "evening": "Bonsoir, {name}"
+  },
+  "greetingNoName": {
+    "morning": "Bonjour",
+    "afternoon": "Bon après-midi",
+    "evening": "Bonsoir"
+  },
+  "categoriesTitle": "Parcourir par catégorie",
+  "categoriesErrorTitle": "Les catégories n'ont pas chargé",
+  "categoriesErrorMessage": "Vérifiez votre connexion et réessayez. Vous pouvez quand même chercher par mot-clé.",
+  "retry": "Réessayer",
+  "nextBooking": {
+    "title": "Votre prochaine réservation",
+    "seeAll": "Toutes les réservations",
+    "today": "Aujourd'hui",
+    "tomorrow": "Demain",
+    "welperFallback": "Votre Welper",
+    "openHint": "Ouvre les détails de la réservation"
+  },
+  "setup": {
+    "title": "Terminez votre configuration",
+    "subtitle": "Quelques étapes pour réserver en un geste.",
+    "progress": "{done} sur {total} complétées",
+    "done": "Terminé",
+    "tasks": {
+      "emailVerification": {
+        "title": "Vérifiez votre courriel",
+        "subtitle": "Requis pour réserver et payer"
+      },
+      "optionalProfile": {
+        "title": "Ajoutez votre adresse",
+        "subtitle": "Là où votre Welper se présentera"
+      },
+      "customerPayment": {
+        "title": "Ajoutez un mode de paiement",
+        "subtitle": "Vous payez seulement une fois le travail fait"
+      }
+    }
+  },
+  "location": {
+    "notSet": "Indiquez votre secteur pour voir les Welpers à proximité",
+    "near": "Près de {place}",
+    "nearYou": "Près de votre position actuelle",
+    "nearYouShort": "Près de vous",
+    "change": "Modifier",
+    "set": "Choisir un secteur",
+    "changeHint": "Entrez un code postal ou utilisez votre position",
+    "sheetTitle": "Secteur de recherche",
+    "sheetIntro": "Nous afficherons les Welpers qui desservent ce secteur.",
+    "postalLabel": "Code postal",
+    "postalPlaceholder": "H2X 1Y4",
+    "postalSubmit": "Chercher dans ce secteur",
+    "postalInvalid": "Entrez un code postal canadien, comme H2X 1Y4.",
+    "postalRequired": "Entrez votre code postal.",
+    "or": "ou",
+    "useMyLocation": "Utiliser ma position",
+    "useMyLocationHint": "Demande une seule fois l'autorisation d'utiliser votre position",
+    "enterPostal": "Entrer un code postal",
+    "privacyNote": "Votre position sert uniquement à trouver des Welpers près de chez vous. Elle ne leur est pas communiquée.",
+    "deniedTitle": "L'accès à la position est désactivé",
+    "deniedMessage": "Autorisez la position pour Welpco dans Réglages, ou entrez plutôt un code postal.",
+    "openSettings": "Ouvrir Réglages",
+    "unavailableTitle": "Impossible de trouver votre position",
+    "unavailableMessage": "Vérifiez que le service de localisation est activé, ou entrez un code postal."
+  },
+  "filters": {
+    "priceTitle": "Tarif horaire",
+    "apply": "Voir les résultats",
+    "price": {
+      "any": "Tous les prix",
+      "under": "Moins de {max}",
+      "between": "{min} à {max}",
+      "over": "{min} et plus"
+    }
+  },
+  "result": {
+    "welperFallback": "Welper",
+    "perHour": "{price}/h",
+    "from": "dès",
+    "everyDay": "Tous les jours",
+    "availableOn": "disponible {days}",
+    "openHint": "Ouvre son profil",
+    "reviewCount": "{count, plural, one {# avis} other {# avis}}",
+    "new": "Nouveau sur Welpco"
+  },
+  "search": {
+    "loading": "Chargement des Welpers",
+    "placeholder": "Services ou mots-clés",
+    "clear": "Effacer la recherche",
+    "refineLabel": "Secteur et filtres",
+    "filtersActive": "{count, plural, one {Filtres, # actif} other {Filtres, # actifs}}",
+    "allCategories": "Tout",
+    "noLocationTitle": "Où avez-vous besoin d'aide?",
+    "noLocationMessage": "Ajoutez votre code postal ou utilisez votre position pour voir les Welpers qui desservent votre secteur.",
+    "postalErrorTitle": "Secteur introuvable",
+    "errorMessage": "Vérifiez votre connexion et réessayez.",
+    "emptyMessage": "Aucun Welper ne dessert encore ce secteur. Essayez un code postal voisin.",
+    "emptyNarrowedMessage": "Essayez un autre mot-clé ou une autre catégorie, ou assouplissez vos filtres.",
+    "clearAll": "Effacer la recherche et les filtres",
+    "moreError": "Les résultats suivants n'ont pas chargé.",
+    "endOfList": "Ce sont tous les résultats de cette recherche."
+  }
+}

@@ -1,1 +1,34 @@
-{}
+{
+  "welperFallback": "Welper",
+  "loading": "Loading profile",
+  "notFoundTitle": "This profile isn't available",
+  "about": "About",
+  "readMore": "Read more",
+  "readLess": "Show less",
+  "from": "From",
+  "perHour": "{price}/h",
+  "chooseServiceHint": "Scrolls to the services",
+  "bookService": "Book {service}",
+  "reviewCount": "{count, plural, one {# review} other {# reviews}}",
+  "serves": "Serves {area}",
+  "stats": {
+    "jobs": "Jobs done",
+    "response": "Responds in",
+    "experience": "Experience",
+    "minutes": "~{minutes} min",
+    "hours": "~{hours} h",
+    "years": "{years, plural, one {# yr} other {# yrs}}"
+  },
+  "hours": {
+    "title": "Weekly hours",
+    "today": "Today",
+    "unavailable": "Unavailable",
+    "adHocMessage": "No fixed hours. Pick the time you need when you book, and they'll confirm."
+  },
+  "photos": {
+    "counter": "{current} of {total}"
+  },
+  "reviews": {
+    "stars": "{rating, plural, one {# star out of 5} other {# stars out of 5}}"
+  }
+}

@@ -1,0 +1,391 @@
+import { useEffect, useRef, useState } from "react";
+import { Animated, Platform, StyleSheet, View, type ScrollViewInstance } from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { ApiClientError, type PublicWelperProfile } from "@welpco/api-client";
+import { formatCad, publicWelperDisplayName } from "@welpco/domain";
+import {
+  Avatar,
+  Badge,
+  BottomBar,
+  Button,
+  Card,
+  Divider,
+  EmptyState,
+  Heading,
+  Icon,
+  IconButton,
+  PAGE_GUTTER,
+  RatingStars,
+  SPACE,
+  Screen,
+  SectionHeader,
+  Skeleton,
+  SkeletonText,
+  Stat,
+  Text,
+  useTheme,
+} from "@welpco/ui-native";
+import { pingWelperProfileView, usePublicWelper } from "@/data/discovery";
+import { useLocale, useTranslations } from "@/i18n";
+import { useErrorMessage } from "@/lib/errors";
+import { lowestRate } from "./format";
+import { OfferingCard } from "./offering-card";
+import { PhotoGallery } from "./photo-gallery";
+import { ReviewsSection } from "./reviews-section";
+import { WeeklyHours } from "./weekly-hours";
+
+const TOP_BAR = 52;
+/** Bios longer than this start collapsed with a "Read more" toggle. */
+const BIO_COLLAPSE_CHARS = 280;
+
+function firstParam(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+/** Back button over the content; the name and a hairline fade in once the hero scrolls away. */
+function TopBar({ title, scrollY, onBack }: { title: string; scrollY: Animated.Value; onBack: () => void }) {
+  const { colors } = useTheme();
+  const tc = useTranslations("mobile.shell.common");
+  const reveal = scrollY.interpolate({ inputRange: [110, 160], outputRange: [0, 1], extrapolate: "clamp" });
+  return (
+    <View style={styles.topBar} pointerEvents="box-none">
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          StyleSheet.absoluteFill,
+          { backgroundColor: colors.background, borderBottomColor: colors.border, opacity: reveal },
+          styles.topBarFill,
+        ]}
+      />
+      <IconButton
+        icon={Platform.OS === "ios" ? "chevron-back" : "arrow-back"}
+        accessibilityLabel={tc("back")}
+        onPress={onBack}
+      />
+      <Animated.View style={[styles.flex, { opacity: reveal }]} pointerEvents="none">
+        <Text weight="bold" numberOfLines={1} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          {title}
+        </Text>
+      </Animated.View>
+      <View style={styles.topBarSpacer} />
+    </View>
+  );
+}
+
+function ProfileSkeleton() {
+  const t = useTranslations("mobile.welper");
+  return (
+    <View style={styles.skeleton} accessible accessibilityLabel={t("loading")} accessibilityState={{ busy: true }}>
+      <View style={styles.hero}>
+        <Skeleton width={96} height={96} radius="full" />
+        <Skeleton width="50%" height={24} radius="small" />
+        <Skeleton width="35%" height={14} radius="small" />
+      </View>
+      <Skeleton height={84} radius="large" />
+      <SkeletonText lines={4} />
+      <Skeleton height={140} radius="large" />
+    </View>
+  );
+}
+
+function Bio({ text }: { text: string }) {
+  const t = useTranslations("mobile.welper");
+  const long = text.length > BIO_COLLAPSE_CHARS;
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <View style={styles.bio}>
+      <Text numberOfLines={long && !expanded ? 5 : undefined}>{text}</Text>
+      {long ? (
+        <Button variant="ghost" size="2" style={styles.readMore} onPress={() => setExpanded((v) => !v)}>
+          {expanded ? t("readLess") : t("readMore")}
+        </Button>
+      ) : null}
+    </View>
+  );
+}
+
+function TrustStats({ profile }: { profile: PublicWelperProfile }) {
+  const t = useTranslations("mobile.welper.stats");
+  const stats: Array<{ label: string; value: string }> = [
+    { label: t("jobs"), value: String(profile.completedBookingsCount ?? 0) },
+  ];
+  const minutes = profile.responseTimeMinutes;
+  if (typeof minutes === "number") {
+    stats.push({
+      label: t("response"),
+      value: minutes < 60 ? t("minutes", { minutes }) : t("hours", { hours: Math.max(1, Math.round(minutes / 60)) }),
+    });
+  }
+  const years = Math.max(0, ...profile.serviceOfferings.map((o) => o.experienceYears ?? 0));
+  if (years > 0) stats.push({ label: t("experience"), value: t("years", { years }) });
+
+  return (
+    <Card style={styles.stats}>
+      {stats.map((stat, i) => (
+        <View key={stat.label} style={styles.statCell}>
+          {i > 0 ? <Divider vertical /> : null}
+          <Stat label={stat.label} value={stat.value} style={styles.stat} />
+        </View>
+      ))}
+    </Card>
+  );
+}
+
+function Profile({ profile }: { profile: PublicWelperProfile }) {
+  const t = useTranslations("mobile.welper");
+  const tp = useTranslations("publicWelperProfile");
+  const locale = useLocale();
+  const router = useRouter();
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const [scrollY] = useState(() => new Animated.Value(0));
+  const offeringsY = useRef(0);
+
+  const name = publicWelperDisplayName(profile, t("welperFallback"));
+  const offerings = profile.serviceOfferings ?? [];
+  const single = offerings.length === 1 ? offerings[0] : null;
+  const from = lowestRate(offerings);
+  const rated = (profile.averageRating ?? 0) > 0 && profile.reviewCount > 0;
+  const area = profile.serviceAreaInfo
+    ? [profile.serviceAreaInfo.city, profile.serviceAreaInfo.province].filter(Boolean).join(", ")
+    : "";
+  const ratingLabel = rated
+    ? tp("ratedAria", {
+        rating: (profile.averageRating ?? 0).toFixed(2),
+        count: profile.reviewCount,
+        reviewLabel: profile.reviewCount === 1 ? tp("review") : tp("reviews"),
+      })
+    : tp("noReviewsYet");
+
+  const book = (offeringId: string) =>
+    router.push({ pathname: "/book", params: { welperId: profile.welperId, offeringId } });
+  const back = () => (router.canGoBack() ? router.back() : router.replace("/explore"));
+
+  const footer =
+    offerings.length > 0 ? (
+      <BottomBar>
+        <View style={styles.bar}>
+          <View style={styles.flex}>
+            {from !== null ? (
+              <>
+                <Text size="1" color="muted">
+                  {t("from")}
+                </Text>
+                <Text size="4" weight="bold" style={styles.tabular}>
+                  {t("perHour", { price: formatCad(from, locale) })}
+                </Text>
+              </>
+            ) : null}
+          </View>
+          <Button
+            style={styles.barButton}
+            onPress={() =>
+              single
+                ? book(single.id)
+                : scrollRef.current?.scrollTo({ y: Math.max(0, offeringsY.current - TOP_BAR), animated: true })
+            }
+            accessibilityHint={single ? undefined : t("chooseServiceHint")}
+          >
+            {single ? tp("book") : tp("chooseService")}
+          </Button>
+        </View>
+      </BottomBar>
+    ) : undefined;
+
+  return (
+    <Screen scroll={false} contentStyle={styles.frame} footer={footer}>
+      <Animated.ScrollView
+        ref={scrollRef}
+        contentContainerStyle={styles.scroll}
+        scrollEventThrottle={16}
+        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true })}
+      >
+        <View style={styles.hero}>
+          <Avatar name={name} uri={profile.profilePhotoUrl} size="6" decorative />
+          <View style={styles.heroText}>
+            <Heading size="6" align="center">
+              {name}
+            </Heading>
+            {profile.verified === true ? (
+              <Badge tone="success" icon="shield-checkmark" style={styles.center}>
+                {tp("verifiedBadgePassed")}
+              </Badge>
+            ) : null}
+            {rated ? (
+              <RatingStars
+                value={profile.averageRating ?? 0}
+                locale={locale}
+                countLabel={t("reviewCount", { count: profile.reviewCount })}
+                accessibilityLabel={ratingLabel}
+                style={styles.center}
+              />
+            ) : (
+              <Text size="2" color="muted" align="center">
+                {tp("noReviewsYet")}
+              </Text>
+            )}
+            {area ? (
+              <View style={[styles.area, styles.center]} accessible accessibilityLabel={t("serves", { area })}>
+                <Icon name="location-outline" size={14} color="muted" />
+                <Text size="2" color="muted">
+                  {t("serves", { area })}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+        </View>
+
+        <TrustStats profile={profile} />
+
+        {profile.bio?.trim() ? (
+          <View style={styles.section}>
+            <SectionHeader title={t("about")} />
+            <Bio text={profile.bio.trim()} />
+          </View>
+        ) : null}
+
+        <View
+          style={styles.section}
+          onLayout={(e) => {
+            offeringsY.current = e.nativeEvent.layout.y;
+          }}
+        >
+          <SectionHeader title={tp("services")} />
+          {offerings.length > 0 ? (
+            offerings.map((offering) => (
+              <OfferingCard key={offering.id} offering={offering} onBook={book} primary={!!single} />
+            ))
+          ) : (
+            <EmptyState
+              compact
+              icon="briefcase-outline"
+              color="neutral"
+              title={tp("noServicesTitle")}
+              message={tp("noServicesBody", { name })}
+            />
+          )}
+        </View>
+
+        <View style={styles.section}>
+          <SectionHeader title={t("hours.title")} />
+          <WeeklyHours availability={profile.weeklyAvailability} />
+        </View>
+
+        {(profile.portfolioPhotos ?? []).some((p) => p.url) ? (
+          <View style={styles.section}>
+            <SectionHeader title={tp("workPhotos")} />
+            <PhotoGallery photos={profile.portfolioPhotos} />
+          </View>
+        ) : null}
+
+        <ReviewsSection welperId={profile.welperId} />
+      </Animated.ScrollView>
+      <TopBar title={name} scrollY={scrollY} onBack={back} />
+    </Screen>
+  );
+}
+
+/**
+ * Public welper profile (docs/mobile-phase-2-plan.md, 2b), pushed from
+ * search. Route param: `id` (welper id). "Book" opens `/book` with
+ * `welperId` and `offeringId`.
+ */
+export function WelperProfileScreen() {
+  const t = useTranslations("mobile.welper");
+  const tp = useTranslations("publicWelperProfile");
+  const tc = useTranslations("mobile.shell.common");
+  const router = useRouter();
+  const errorMessage = useErrorMessage();
+  const params = useLocalSearchParams<{ id?: string }>();
+  const welperId = firstParam(params.id);
+  const query = usePublicWelper(welperId);
+  const pinged = useRef<string | null>(null);
+
+  // Count one view per profile opened (fire-and-forget).
+  useEffect(() => {
+    if (!welperId || pinged.current === welperId) return;
+    pinged.current = welperId;
+    pingWelperProfileView(welperId);
+  }, [welperId]);
+
+  const back = () => (router.canGoBack() ? router.back() : router.replace("/explore"));
+
+  if (query.data) return <Profile profile={query.data} />;
+
+  const notFound = !welperId || (query.error instanceof ApiClientError && query.error.statusCode === 404);
+  return (
+    <Screen
+      scroll={!query.isPending}
+      header={
+        <IconButton
+          icon={Platform.OS === "ios" ? "chevron-back" : "arrow-back"}
+          accessibilityLabel={tc("back")}
+          onPress={back}
+          style={styles.headerBack}
+        />
+      }
+    >
+      {notFound ? (
+        <EmptyState
+          icon="person-outline"
+          color="neutral"
+          title={t("notFoundTitle")}
+          message={tp("loadErrorFallback")}
+          actionLabel={tp("backToSearch")}
+          onAction={back}
+        />
+      ) : query.isError ? (
+        <EmptyState
+          icon="cloud-offline-outline"
+          color="neutral"
+          title={tp("loadError")}
+          message={errorMessage(query.error, tp("loadErrorHint"))}
+          actionLabel={tc("retry")}
+          onAction={() => void query.refetch()}
+          secondaryActionLabel={tc("back")}
+          onSecondaryAction={back}
+        />
+      ) : (
+        <ProfileSkeleton />
+      )}
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  frame: { paddingHorizontal: 0, paddingVertical: 0, gap: 0 },
+  scroll: {
+    paddingTop: TOP_BAR,
+    paddingHorizontal: PAGE_GUTTER,
+    paddingBottom: SPACE["8"],
+    gap: SPACE["6"],
+  },
+  topBar: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: TOP_BAR,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: SPACE["2"],
+    paddingHorizontal: SPACE["2"],
+  },
+  topBarFill: { borderBottomWidth: StyleSheet.hairlineWidth },
+  topBarSpacer: { width: 44 },
+  headerBack: { marginLeft: -SPACE["2"], alignSelf: "flex-start" },
+  hero: { alignItems: "center", gap: SPACE["3"] },
+  heroText: { alignItems: "stretch", gap: SPACE["2"] },
+  center: { alignSelf: "center" },
+  area: { flexDirection: "row", alignItems: "center", gap: SPACE["1"] },
+  stats: { flexDirection: "row", paddingHorizontal: 0, paddingVertical: SPACE["3"], gap: 0 },
+  statCell: { flex: 1, flexDirection: "row" },
+  stat: { flex: 1, alignItems: "center", paddingHorizontal: SPACE["2"] },
+  section: { gap: SPACE["3"] },
+  bio: { gap: SPACE["1"] },
+  readMore: { alignSelf: "flex-start", marginLeft: -SPACE["3"] },
+  skeleton: { gap: SPACE["5"], paddingTop: SPACE["2"] },
+  bar: { flexDirection: "row", alignItems: "center", gap: SPACE["4"] },
+  barButton: { minWidth: 160 },
+  tabular: { fontVariant: ["tabular-nums"] },
+});
