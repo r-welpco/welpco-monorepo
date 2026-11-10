@@ -8,7 +8,7 @@ import {
 
 test.describe('Password Reset Flow', () => {
   test('should request password reset link with email only', async ({ page }) => {
-    const email = generateTestEmail('reset');
+    const email = process.env.TEST_USER_EMAIL || 'e2e-customer@welpco.com';
 
     await page.goto('/forgot-password');
     await waitForFormReady(page);
@@ -38,6 +38,29 @@ test.describe('Password Reset Flow', () => {
         success || (await successText.isVisible({ timeout: 3000 }).catch(() => false)),
       ).toBe(true);
     }
+  });
+
+  test('should show the same confirmation for an email with no account', async ({ page }) => {
+    // The form must not reveal whether an address is registered.
+    const email = generateTestEmail();
+
+    await page.goto('/forgot-password');
+    await waitForFormReady(page);
+
+    await page.locator('#recovery-email').fill(email);
+
+    const responsePromise = page.waitForResponse(
+      (response) =>
+        response.url().includes('/api/auth/reset-password') &&
+        response.request().method() === 'POST',
+      { timeout: 15000 },
+    );
+
+    await page.getByRole('button', { name: /send reset link/i }).click();
+
+    expect((await responsePromise).status()).toBe(200);
+    await expect(page.getByText(/if an account exists for/i)).toBeVisible();
+    await expect(page.getByText(/no account found/i)).toHaveCount(0);
   });
 
   test('should show error for invalid email format on forgot password', async ({ page }) => {

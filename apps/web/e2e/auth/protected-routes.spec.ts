@@ -9,7 +9,7 @@ import {
 } from '../helpers/test-helpers';
 
 // Align with error-handling: browser hits NextAuth callback
-const AUTH_CALLBACK_PATTERN = '**/api/auth/callback/credentials';
+const AUTH_CALLBACK_PATTERN = /\/api\/auth\/callback\/credentials/;
 
 test.describe('Protected Routes', () => {
   test.beforeEach(async ({ page }) => {
@@ -22,8 +22,8 @@ test.describe('Protected Routes', () => {
     await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
     await expect(page).toHaveURL(/\/login/);
     const url = new URL(page.url());
-    expect(url.searchParams.has('callbackUrl')).toBe(true);
-    expect(url.searchParams.get('callbackUrl')).toContain('/dashboard');
+    // The return path travels as `next` (see proxy.ts), not NextAuth's callbackUrl.
+    expect(url.searchParams.get('next')).toContain('/dashboard');
   });
 
   test('should allow access to dashboard after login', async ({ page }) => {

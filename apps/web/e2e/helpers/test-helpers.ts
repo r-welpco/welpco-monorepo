@@ -293,13 +293,23 @@ export async function getErrorMessage(page: Page): Promise<string | null> {
     // Continue to other methods
   }
   
-  // Try to find error text using getByText with regex (broader search)
+  // Try to find error text using getByText with regex (broader search).
+  // Skips the app header and status regions: the dashboard's setup banner
+  // ("1 of 2 required steps done") is not an error.
   try {
-    const errorText = page.getByText(/error|invalid|failed|required|incorrect|wrong|already exists|duplicate|taken|match|confirm|same|strength|characters|format/i).first();
-    if (await errorText.isVisible({ timeout: 1000 }).catch(() => false)) {
-      const text = await errorText.textContent();
-      if (text && text.trim() && text.length > 3) {
-        return text.trim();
+    const candidates = page.getByText(/error|invalid|failed|required|incorrect|wrong|already exists|duplicate|taken|match|confirm|same|strength|characters|format/i);
+    const candidateCount = Math.min(await candidates.count(), 10);
+    for (let i = 0; i < candidateCount; i++) {
+      const candidate = candidates.nth(i);
+      const inChrome = await candidate
+        .evaluate((el) => !!el.closest('header, [role="banner"], [role="status"]'))
+        .catch(() => true);
+      if (inChrome) continue;
+      if (await candidate.isVisible({ timeout: 500 }).catch(() => false)) {
+        const text = await candidate.textContent();
+        if (text && text.trim() && text.length > 3) {
+          return text.trim();
+        }
       }
     }
   } catch {
@@ -455,7 +465,7 @@ export async function selectBackground(
   backgroundId: string
 ): Promise<void> {
   // Wait for background options to load
-  await page.getByText('Background Color').waitFor({ state: 'visible', timeout: 5000 });
+  await page.getByRole('group', { name: 'Background' }).waitFor({ state: 'visible', timeout: 5000 });
 
   const backgroundNames: Record<string, string> = {
     'default': 'Default Green',

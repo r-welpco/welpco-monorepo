@@ -18,7 +18,7 @@ test.describe('Dashboard Page', () => {
   test('should show welcome message with user name', async ({ page }) => {
     await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
 
-    const welcomeText = page.locator('text=/welcome back/i');
+    const welcomeText = page.getByRole('heading', { name: /welcome back/i });
     await expect(welcomeText).toBeVisible({ timeout: 8000 });
     const heading = page.locator('h1');
     await expect(heading).toHaveText(/.+/);

@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
+import { withPayloadTrustingJwt } from './helpers/e2e-jwt.helper';
 import { AuthService as DomainAuthServiceClass } from '../src/domains/user-management/auth/auth.service';
 import { UsersService as DomainUsersService } from '../src/domains/user-management/users/users.service';
 import { createE2EDomainMocks } from './helpers/e2e-domain-mocks.helper';
@@ -13,9 +14,11 @@ describe('BFF Users (e2e)', () => {
   const mocks = createE2EDomainMocks();
 
   beforeAll(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    })
+    const moduleFixture: TestingModule = await withPayloadTrustingJwt(
+      Test.createTestingModule({
+        imports: [AppModule],
+      }),
+    )
       .overrideProvider(DomainAuthServiceClass)
       .useValue(mocks.domainAuthService)
       .overrideProvider(DomainUsersService)

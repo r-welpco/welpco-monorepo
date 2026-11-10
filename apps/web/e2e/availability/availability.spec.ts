@@ -59,7 +59,8 @@ test.describe('Availability (welper)', () => {
     await expect(page.getByText('Current time slots')).toBeVisible({
       timeout: 8000,
     });
-    await expect(page.getByText('Monday').first()).toBeVisible({
+    // Days are abbreviated in the slot list; the slot's own fields name the day.
+    await expect(page.getByRole('textbox', { name: 'Mon start time' }).first()).toBeVisible({
       timeout: 5000,
     });
   });

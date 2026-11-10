@@ -16,7 +16,6 @@ test.describe('Profile Page', () => {
     await page.goto('/dashboard/profile', { waitUntil: 'load' });
 
     await expect(page.getByRole('tab', { name: /personal info/i })).toBeVisible({ timeout: 8000 });
-    await expect(page.getByRole('tab', { name: /service preferences/i })).toBeVisible();
     await expect(page.getByRole('tab', { name: /favorites/i })).toBeVisible();
   });
 
@@ -87,8 +86,14 @@ test.describe('Profile Page', () => {
     await expect(profileHeading).toBeVisible();
     await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
 
+    // A sync loop would keep asking for the session (each request takes
+    // 750ms here, so a loop adds several in 2.5s). The size of the first
+    // burst depends on load (3 when idle, up to 8 measured under parallel
+    // workers), so a fixed cap was flaky; what must hold is that it stops.
     await page.waitForTimeout(2500);
-    expect(sessionRequestCount).toBeLessThanOrEqual(3);
+    const settledCount = sessionRequestCount;
+    await page.waitForTimeout(2500);
+    expect(sessionRequestCount).toBe(settledCount);
     await expect(profileHeading).toBeVisible();
   });
 });

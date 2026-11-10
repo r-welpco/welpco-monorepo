@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
+import { withPayloadTrustingJwt } from './helpers/e2e-jwt.helper';
 import { AuthService as DomainAuthServiceClass } from '../src/domains/user-management/auth/auth.service';
 import { SignupOrchestratorService } from '../src/domains/user-management/auth/signup-orchestrator.service';
 import { CustomerProfileService } from '../src/domains/profile-management/customer-profile/customer-profile.service';
@@ -70,9 +71,11 @@ describe('BFF Signup wizard (e2e)', () => {
       }),
     };
 
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    })
+    const moduleFixture: TestingModule = await withPayloadTrustingJwt(
+      Test.createTestingModule({
+        imports: [AppModule],
+      }),
+    )
       .overrideProvider(DomainAuthServiceClass)
       .useValue(widenedDomainAuth)
       .overrideProvider('DomainAuthService')
@@ -349,7 +352,7 @@ describe('BFF Signup wizard (e2e)', () => {
       await request(app.getHttpServer())
         .post('/api/auth/signup/step/welper-payout')
         .set('Authorization', `Bearer ${token}`)
-        .send({ skip: true })
+        .send({ stripeOnboardingCompleted: true })
         .expect(200);
 
       orchestratorMock.submitOptionalProfileStep.mockResolvedValueOnce(

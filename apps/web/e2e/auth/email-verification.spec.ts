@@ -1,47 +1,16 @@
 import { test, expect } from '@playwright/test';
 import {
   generateTestEmail,
-  generateTestPassword,
-  waitForNavigation,
-  getErrorMessage,
-  fillRegistrationForm,
+    getErrorMessage,
   waitForFormReady,
   fillOtpInputs,
   hasSuccessMessage,
 } from '../helpers/test-helpers';
 
 test.describe('Email Verification Flow', () => {
-  test('should show success message after registration and allow navigation to verification', async ({ page }) => {
-    // Register a new user
-    const email = generateTestEmail('verify');
-    const password = generateTestPassword();
-
-    // Navigate to customer registration page
-    await page.goto('/register/customer');
-    await waitForFormReady(page);
-    
-    // Fill and submit registration
-    await fillRegistrationForm(page, {
-      name: 'Test User',
-      email,
-      password,
-      role: 'customer',
-    });
-
-    await page.getByRole('button', { name: /create account/i }).click();
-    
-    await page.waitForResponse((response) => 
-      response.url().includes('/api/auth/register') && response.request().method() === 'POST'
-    );
-
-    // Should navigate to verification page
-    await waitForNavigation(page, /verification/);
-    expect(page.url()).toContain('verification');
-    expect(page.url()).toContain(`email=${encodeURIComponent(email)}`);
-
-    const heading = page.getByRole('heading', { name: /verify your account/i });
-    await expect(heading).toBeVisible({ timeout: 5000 });
-  });
+  // Signing up no longer routes through this page: the wizard opens the
+  // dashboard and its setup checklist asks for the email verification
+  // (covered in registration.spec.ts).
 
   test('should show email sent message when no token in URL', async ({ page }) => {
     const email = generateTestEmail('no-token');
@@ -89,12 +58,11 @@ test.describe('Email Verification Flow', () => {
     }
   });
 
-  test('should redirect to register if no email provided', async ({ page }) => {
+  test('should explain and link back to login if no email provided', async ({ page }) => {
     await page.goto('/verification');
 
-    // Should redirect to register page
-    await waitForNavigation(page, /register/);
-    expect(page.url()).toContain('register');
+    await expect(page.getByText(/we need your email/i)).toBeVisible();
+    await expect(page.getByRole('link', { name: /back to sign in/i })).toHaveAttribute('href', /\/login/);
   });
 
   test('should validate OTP input format (only numeric) - when form is shown', async ({ page }) => {

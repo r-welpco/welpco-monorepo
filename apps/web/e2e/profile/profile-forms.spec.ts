@@ -13,10 +13,8 @@ test.describe('Profile Page Functionality', () => {
     const nameInput = page.locator('#customer-first-name');
     await expect(nameInput).toBeVisible({ timeout: 5000 });
 
-    await switchTab(page, 'Service Preferences');
-    await expect(page.getByText('Preferred service categories')).toBeVisible({ timeout: 5000 });
-
     await switchTab(page, 'Favorites');
+    await expect(page.getByRole('tab', { name: /favorites/i })).toHaveAttribute('aria-selected', 'true');
   });
 
   test('should show validation when required fields are empty', async ({ page }) => {

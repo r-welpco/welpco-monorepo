@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import {
   getBaseURL,
   loginAndNavigateToDashboard,
@@ -25,6 +25,25 @@ import {
  * This is a contract test — it locks the post-Day-16 wire shape so the
  * BFF + FE stay in lockstep. CI-required; agent shell does not run it.
  */
+/**
+ * Opens the first booking in the customer's list. Skips the test when there
+ * is none: `pnpm seed:users` creates the e2e accounts but no bookings, so
+ * these tests only run against a database that has one for the e2e customer.
+ */
+async function openFirstBooking(page: Page) {
+  await page.goto(getBaseURL() + '/dashboard/bookings', {
+    waitUntil: 'load',
+    timeout: 15000,
+  });
+  const viewDetails = page.getByRole('button', { name: /view details/i }).first();
+  const hasBooking = await viewDetails
+    .waitFor({ state: 'visible', timeout: 8000 })
+    .then(() => true)
+    .catch(() => false);
+  test.skip(!hasBooking, 'The e2e customer has no booking to dispute (the seed creates accounts only).');
+  await viewDetails.click();
+}
+
 test.describe('Dispute create flow', () => {
   test.beforeEach(async ({ page }) => {
     await loginAndNavigateToDashboard(page);
@@ -36,15 +55,7 @@ test.describe('Dispute create flow', () => {
     // Step 1 — find a disputable booking. We assume the seeded customer has
     // at least one in-progress / completed booking (matches Day 9-15
     // fixtures).
-    await page.goto(getBaseURL() + '/dashboard/bookings', {
-      waitUntil: 'load',
-      timeout: 15000,
-    });
-    const firstBookingLink = page
-      .getByRole('link')
-      .filter({ hasText: /booking/i })
-      .first();
-    await firstBookingLink.click();
+    await openFirstBooking(page);
 
     await expect(
       page.getByRole('button', { name: /report a problem/i }),
@@ -134,11 +145,7 @@ test.describe('Dispute create flow', () => {
   test('Customer can submit without evidence (empty array allowed)', async ({
     page,
   }) => {
-    await page.goto(getBaseURL() + '/dashboard/bookings', {
-      waitUntil: 'load',
-      timeout: 15000,
-    });
-    await page.getByRole('link').filter({ hasText: /booking/i }).first().click();
+    await openFirstBooking(page);
 
     await page.getByRole('button', { name: /report a problem/i }).click();
     await page.getByLabel(/subject/i).fill('Welper arrived 90 minutes late');

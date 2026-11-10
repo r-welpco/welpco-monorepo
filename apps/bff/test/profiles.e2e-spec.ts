@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
+import { withPayloadTrustingJwt } from './helpers/e2e-jwt.helper';
 import { AuthService as DomainAuthServiceClass } from '../src/domains/user-management/auth/auth.service';
 import { CustomerProfileService } from '../src/domains/profile-management/customer-profile/customer-profile.service';
 import { WelperProfileService } from '../src/domains/profile-management/welper-profile/welper-profile.service';
@@ -16,9 +17,11 @@ describe('BFF Profiles (e2e)', () => {
   const mocks = createE2EDomainMocks();
 
   beforeAll(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    })
+    const moduleFixture: TestingModule = await withPayloadTrustingJwt(
+      Test.createTestingModule({
+        imports: [AppModule],
+      }),
+    )
       .overrideProvider(DomainAuthServiceClass)
       .useValue(mocks.domainAuthService)
       .overrideProvider(CustomerProfileService)
@@ -60,12 +63,16 @@ describe('BFF Profiles (e2e)', () => {
         email: 'customer@example.com',
         accountType: 'Customer',
       });
-      mocks.domainUsersService.findById.mockResolvedValueOnce({
+      // Read twice: once for the role, once for the default card.
+      const customerUser = {
         id: 'customer-1',
         email: 'customer@example.com',
         accountType: 'Customer',
         stripeDefaultPaymentMethodId: 'pm_test123',
-      });
+      };
+      mocks.domainUsersService.findById
+        .mockResolvedValueOnce(customerUser)
+        .mockResolvedValueOnce(customerUser);
       mocks.customerProfileService.findByCustomerId.mockResolvedValueOnce({
         customerId: 'customer-1',
         firstName: 'John',
@@ -91,12 +98,16 @@ describe('BFF Profiles (e2e)', () => {
         email: 'customer2@example.com',
         accountType: 'Customer',
       });
-      mocks.domainUsersService.findById.mockResolvedValueOnce({
+      // Read twice: once for the role, once for the default card.
+      const customerUser = {
         id: 'customer-2',
         email: 'customer2@example.com',
         accountType: 'Customer',
         stripeDefaultPaymentMethodId: null,
-      });
+      };
+      mocks.domainUsersService.findById
+        .mockResolvedValueOnce(customerUser)
+        .mockResolvedValueOnce(customerUser);
       mocks.customerProfileService.findByCustomerId.mockResolvedValueOnce({
         customerId: 'customer-2',
         firstName: 'Jane',
