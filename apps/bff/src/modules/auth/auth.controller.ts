@@ -161,8 +161,11 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Request password reset' })
   @ApiBody({ type: RequestResetPasswordDto })
-  @ApiResponse({ status: 200, description: 'Password reset email sent' })
-  @ApiResponse({ status: 404, description: 'No account found for this email address' })
+  @ApiResponse({
+    status: 200,
+    description:
+      'Request accepted. A reset email is sent only if the address belongs to an account; the response is the same either way.',
+  })
   @ApiResponse({ status: 429, description: 'Too many requests' })
   async requestResetPassword(@Body() requestResetPasswordDto: RequestResetPasswordDto) {
     await this.humanVerification.assertVerified({
@@ -198,6 +201,7 @@ export class AuthController {
   @ApiOperation({ summary: 'Change password' })
   @ApiBody({ type: ChangePasswordDto })
   @ApiResponse({ status: 200, description: 'Password changed successfully' })
+  @ApiResponse({ status: 400, description: 'Current password is incorrect' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async changePassword(
     @CurrentUser() user: CurrentUserData,

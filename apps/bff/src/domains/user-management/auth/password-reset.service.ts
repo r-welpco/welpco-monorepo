@@ -1,11 +1,4 @@
-import {
-  Injectable,
-  Logger,
-  BadRequestException,
-  HttpException,
-  HttpStatus,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, Logger, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { randomUUID } from 'crypto';
@@ -34,10 +27,13 @@ export class PasswordResetService {
   ) {}
 
   /**
-   * Operational password reset request.
+   * Password reset request.
    *
-   * We intentionally surface unknown email and rate-limit errors so the user
-   * can fix the problem immediately from the reset form.
+   * Returns the same way whether or not the email belongs to an account, so
+   * the endpoint can't be used to find out who is registered. An unknown
+   * email, an account over its hourly limit and a failed send all return
+   * normally and are only logged. Request volume is capped by the rate limit
+   * on the route, which counts every email, registered or not.
    */
   async requestPasswordReset(
     email: string,
@@ -49,7 +45,7 @@ export class PasswordResetService {
     });
 
     if (!user) {
-      throw new NotFoundException('No account found for this email address');
+      return;
     }
 
     const localeFromRequest = normalizePreferredLocale(options?.preferredLocale);
@@ -61,10 +57,10 @@ export class PasswordResetService {
     const rateLimitKey = `password-reset:rate-limit:${normalizedEmail}`;
     const requestCount = await this.cacheService.get<number>(rateLimitKey) || 0;
     if (requestCount >= this.MAX_REQUESTS_PER_HOUR) {
-      throw new HttpException(
-        'Too many password reset requests. Please try again later.',
-        HttpStatus.TOO_MANY_REQUESTS,
+      this.logger.warn(
+        `Password reset limit reached for user ${user.id}; no email sent`,
       );
+      return;
     }
 
     // Generate reset token + persist
@@ -73,7 +69,15 @@ export class PasswordResetService {
     await this.cacheService.set(tokenKey, user.id, this.TOKEN_EXPIRATION_SECONDS);
     await this.cacheService.increment(rateLimitKey, 3600); // 1 hour TTL
 
-    await this.dispatchResetEmail(user, token);
+    // Not awaited: sending takes far longer than the lookup above, so waiting
+    // for it would make the response slower for real accounts and give them
+    // away. A failed send is logged, never returned, for the same reason.
+    void this.dispatchResetEmail(user, token).catch((error: unknown) => {
+      this.logger.error(
+        `Password reset email failed for user ${user.id}: ${(error as Error).message}`,
+        (error as Error).stack,
+      );
+    });
   }
 
   private async dispatchResetEmail(user: UserAccount, token: string): Promise<void> {

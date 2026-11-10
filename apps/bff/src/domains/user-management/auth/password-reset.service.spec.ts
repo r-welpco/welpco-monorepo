@@ -1,11 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import {
-  BadRequestException,
-  HttpException,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 import { PasswordResetService } from './password-reset.service';
 import { UserAccount } from '../entities/user-account.entity';
 import { CacheService } from '../cache/cache.service';
@@ -70,7 +66,10 @@ describe('PasswordResetService', () => {
   });
 
   describe('requestPasswordReset', () => {
-    it('should generate reset token and await email/event dispatch for known email', async () => {
+    /** Lets the un-awaited email dispatch run to completion. */
+    const flushBackgroundWork = () => new Promise((resolve) => setImmediate(resolve));
+
+    it('generates a reset token and sends the email for a known email', async () => {
       userRepository.findOne.mockResolvedValue(mockUser);
       cacheService.get.mockResolvedValue(0);
       cacheService.set.mockResolvedValue();
@@ -79,6 +78,7 @@ describe('PasswordResetService', () => {
       eventPublisher.publishPasswordResetRequested.mockResolvedValue();
 
       await service.requestPasswordReset('  Test@Example.com  ');
+      await flushBackgroundWork();
 
       expect(userRepository.findOne).toHaveBeenCalledWith({
         where: { email: 'test@example.com' },
@@ -93,29 +93,57 @@ describe('PasswordResetService', () => {
       expect(eventPublisher.publishPasswordResetRequested).toHaveBeenCalled();
     });
 
-    it('should throw NotFoundException for unknown email', async () => {
+    // The three cases below must look exactly like success to the caller:
+    // any difference tells them whether the email has an account.
+    it('resolves without sending anything for an unknown email', async () => {
       userRepository.findOne.mockResolvedValue(null);
 
       await expect(
         service.requestPasswordReset('nonexistent@example.com'),
-      ).rejects.toThrow(NotFoundException);
+      ).resolves.toBeUndefined();
+      await flushBackgroundWork();
 
       expect(cacheService.set).not.toHaveBeenCalled();
       expect(emailService.sendPasswordResetEmail).not.toHaveBeenCalled();
       expect(eventPublisher.publishPasswordResetRequested).not.toHaveBeenCalled();
     });
 
-    it('should throw HttpException (429) after 5 reset requests per hour', async () => {
+    it('resolves without sending anything after 5 requests in an hour', async () => {
       userRepository.findOne.mockResolvedValue(mockUser);
       cacheService.get.mockResolvedValue(5);
 
       await expect(
         service.requestPasswordReset('test@example.com'),
-      ).rejects.toThrow(HttpException);
+      ).resolves.toBeUndefined();
+      await flushBackgroundWork();
 
       expect(cacheService.set).not.toHaveBeenCalled();
       expect(emailService.sendPasswordResetEmail).not.toHaveBeenCalled();
       expect(eventPublisher.publishPasswordResetRequested).not.toHaveBeenCalled();
+    });
+
+    it('resolves when the email provider fails', async () => {
+      userRepository.findOne.mockResolvedValue(mockUser);
+      cacheService.get.mockResolvedValue(0);
+      emailService.sendPasswordResetEmail.mockRejectedValue(new Error('provider down'));
+
+      await expect(
+        service.requestPasswordReset('test@example.com'),
+      ).resolves.toBeUndefined();
+      await flushBackgroundWork();
+
+      expect(emailService.sendPasswordResetEmail).toHaveBeenCalled();
+    });
+
+    it('does not wait for the email to be sent', async () => {
+      userRepository.findOne.mockResolvedValue(mockUser);
+      cacheService.get.mockResolvedValue(0);
+      // Never settles: the request must still return.
+      emailService.sendPasswordResetEmail.mockReturnValue(new Promise<void>(() => {}));
+
+      await expect(
+        service.requestPasswordReset('test@example.com'),
+      ).resolves.toBeUndefined();
     });
   });
 

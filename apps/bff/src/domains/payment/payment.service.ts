@@ -1735,7 +1735,9 @@ export class PaymentService {
       .innerJoin(BookingRequest, 'booking', 'booking.id = receipt.booking_id')
       .where('booking.status = :status', { status: BookingRequestStatus.COMPLETED })
       .andWhere('receipt.updated_at < :cutoff', { cutoff: new Date(Date.now() - 5 * 60 * 1000) })
-      .orderBy('receipt.updated_at', 'ASC').take(Math.min(Math.max(limit, 1), 100)).getMany();
+      // Property name (`updatedAt`), not column name: with a join plus `take`
+      // TypeORM resolves ORDER BY through entity metadata and throws otherwise.
+      .orderBy('receipt.updatedAt', 'ASC').take(Math.min(Math.max(limit, 1), 100)).getMany();
     for (const receipt of receipts) {
       const booking = await this.bookingRepo.findOne({ where: { id: receipt.bookingId } });
       if (!booking) continue;

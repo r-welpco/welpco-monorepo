@@ -180,6 +180,10 @@ export async function updatePreferredLocale(
 }
 
 // Password Reset
+/**
+ * Resolves whether or not the email belongs to an account: the BFF answers
+ * the same either way so the form can't be used to look up who is registered.
+ */
 export async function requestPasswordReset(data: PasswordResetData): Promise<void> {
   try {
     await apiClient.post(
@@ -193,9 +197,6 @@ export async function requestPasswordReset(data: PasswordResetData): Promise<voi
       { skipAuth: true }
     );
   } catch (error: unknown) {
-    if (error instanceof ApiClientError && error.statusCode === 404) {
-      throw new Error(error.message || "No account found for this email address.");
-    }
     if (error instanceof ApiClientError && error.statusCode === 429) {
       throw new Error("Too many requests. Please try again later.");
     }
