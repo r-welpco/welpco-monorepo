@@ -14,6 +14,14 @@ export default function AdminReportsPage() {
 
       <Card size="3">
         <Flex direction="column" gap="3">
+          <Text size="5" weight="bold">Welper annual records</Text>
+          <Text color="gray">Download Welper contact information, recorded earnings and transfers for accounting review. Missing tax details and reconciliation requirements are flagged.</Text>
+          <Flex><Button asChild><Link href="/reports/welper-annual">Open report</Link></Button></Flex>
+        </Flex>
+      </Card>
+
+      <Card size="3">
+        <Flex direction="column" gap="3">
           <Text size="5" weight="bold">
             Web Analytics
           </Text>

@@ -14,6 +14,7 @@ import {
   Res,
   ParseIntPipe,
   DefaultValuePipe,
+  ParseBoolPipe,
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiParam, ApiQuery } from '@nestjs/swagger';
@@ -52,6 +53,7 @@ import { JobPostingService } from '../../job-posting/job-posting.service';
 import { AdminJobPostingListQueryDto } from '../../job-posting/dto/job-posting-query.dto';
 import { PromotionsService } from '../../promotions/promotions.service';
 import { CreatePromoDto, UpdatePromoDto } from '../../promotions/promo.dto';
+import { AdminWelperAnnualReportService } from './admin-welper-annual-report.service';
 
 function sanitizeAdminUser(user: UserAccount): Omit<UserAccount, 'passwordHash'> {
   const { passwordHash: _passwordHash, ...safe } = user;
@@ -71,6 +73,7 @@ function parseOptionalBoolean(value?: string): boolean | undefined {
 @Roles(AccountType.ADMIN)
 export class AdminController {
   constructor(
+    private readonly adminWelperAnnualReportService: AdminWelperAnnualReportService,
     private readonly promotionsService: PromotionsService,
     private readonly adminService: AdminService,
     private readonly adminDashboardService: AdminDashboardService,
@@ -88,6 +91,24 @@ export class AdminController {
 
   @Get('promo-codes')
   listPromoCodes() { return this.promotionsService.list(); }
+
+  @Get('reports/welper-annual/export')
+  @ApiOperation({ summary: 'Export annual Welper records for accounting review (not a T4A)' })
+  async exportWelperAnnualReport(
+    @CurrentUser() actor: CurrentUserData,
+    @Res() res: Response,
+    @Query('year') year?: string,
+    @Query('activeOnly', new DefaultValuePipe(false), ParseBoolPipe) activeOnly = false,
+  ) {
+    const report = await this.adminWelperAnnualReportService.export(year, activeOnly);
+    await this.adminAuditService.record(actor.userId, 'admin.report.welper_annual.export', {
+      year: report.year, activeOnly, welperCount: report.welperCount, bookingCount: report.bookingCount,
+    });
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', `attachment; filename="welpco-welper-annual-${report.year}.xlsx"`);
+    res.send(report.buffer);
+  }
 
   @Post('promo-codes')
   async createPromoCode(@CurrentUser() actor: CurrentUserData, @Body() dto: CreatePromoDto) {

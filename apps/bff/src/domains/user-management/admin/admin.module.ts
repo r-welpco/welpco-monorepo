@@ -35,6 +35,7 @@ import { BookingRefund } from '../../payment/entities/booking-refund.entity';
 import { VercelModule } from '../../../clients/vercel/vercel.module';
 import { ResendModule } from '../../../clients/resend/resend.module';
 import { PromotionsModule } from '../../promotions/promotions.module';
+import { AdminWelperAnnualReportService } from './admin-welper-annual-report.service';
 
 @Module({
   imports: [
@@ -74,6 +75,7 @@ import { PromotionsModule } from '../../promotions/promotions.module';
   ],
   controllers: [AdminController],
   providers: [
+    AdminWelperAnnualReportService,
     AdminService,
     AdminDashboardService,
     AdminWebAnalyticsReportService,
