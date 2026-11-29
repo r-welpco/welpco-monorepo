@@ -2,6 +2,7 @@ import {
   getSearchLocation,
   labelDeviceLocation,
   normalizePostalCode,
+  forgetHomeSearchLocation,
   resetSearchLocationStore,
   searchLocationLabel,
   seedSearchLocation,
@@ -53,5 +54,22 @@ describe("search location store", () => {
     expect(searchLocationLabel(getSearchLocation())).toBeNull();
     labelDeviceLocation(45.5, -73.6, "H2X 1Y4");
     expect(searchLocationLabel(getSearchLocation())).toBe("H2X 1Y4");
+  });
+});
+
+describe("forgetHomeSearchLocation", () => {
+  it("drops a location that came from the account's home address", () => {
+    seedSearchLocation({ source: "postal", postalCode: "H2X 1Y4", fromHome: true });
+    forgetHomeSearchLocation();
+    expect(getSearchLocation()).toBeNull();
+    // The next account's home address can seed again.
+    seedSearchLocation({ source: "postal", postalCode: "M5V 2T6", fromHome: true });
+    expect(getSearchLocation()).toEqual({ source: "postal", postalCode: "M5V 2T6", fromHome: true });
+  });
+
+  it("keeps a location the person picked", () => {
+    setSearchLocation({ source: "postal", postalCode: "H2X 1Y4" });
+    forgetHomeSearchLocation();
+    expect(getSearchLocation()).toEqual({ source: "postal", postalCode: "H2X 1Y4" });
   });
 });

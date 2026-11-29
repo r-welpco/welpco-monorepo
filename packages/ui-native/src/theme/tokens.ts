@@ -33,9 +33,9 @@ export const PAGE_GUTTER = SPACE["4"];
 /** §12.1 */
 export const RADIUS = {
   none: 0,
-  small: 4,
-  medium: 8,
-  large: 12,
+  small: 6,
+  medium: 14,
+  large: 18,
   full: 9999,
 } as const;
 

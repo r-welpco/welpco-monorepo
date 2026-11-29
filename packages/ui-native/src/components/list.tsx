@@ -70,8 +70,8 @@ export function ListItem({
   const lead =
     leading ??
     (icon ? (
-      <View style={[styles.tile, { backgroundColor: tint[9] }]}>
-        <Icon name={icon} size={18} color={colors.contrast[iconColor]} />
+      <View style={[styles.tile, { backgroundColor: tint[3] }]}>
+        <Icon name={icon} size={18} color={tint[11]} />
       </View>
     ) : null);
 

@@ -161,7 +161,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     // Push (docs/mobile-phase-4-plan.md, P-D1).
-    ["expo-notifications", { color: "#46a758" }],
+    ["expo-notifications", { color: "#004b2d" }],
     ...(sentryPlugin ?? []),
   ],
   experiments: {
