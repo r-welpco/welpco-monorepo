@@ -60,7 +60,7 @@ export default function ReviewStep() {
   const needsDefaultCard = !card && (cards.data?.length ?? 0) > 0;
   const readinessLoading = profile.isLoading || cards.isLoading;
 
-  const questions = questionsQuery.data ?? [];
+  const questions = useMemo(() => questionsQuery.data ?? [], [questionsQuery.data]);
   const payload = buildCreateBookingPayload(draft, questions, promo.active ?? null);
   const ready = !!addressLine && !!card && payload !== null;
 

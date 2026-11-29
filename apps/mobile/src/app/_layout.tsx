@@ -16,6 +16,8 @@ import { AuthProvider, useAuth } from "@/auth/auth-context";
 import { HumanCheckProvider } from "@/human-check/human-check";
 import { deviceLocale, I18nProvider } from "@/i18n";
 import { useWelpcoFonts } from "@/lib/fonts";
+import { AppErrorBoundary } from "@/lib/app-error-boundary";
+import { OfflineNotice } from "@/lib/offline-notice";
 import { queryClient } from "@/lib/query-client";
 import { useLaunchLink } from "@/links/use-launch-link";
 
@@ -35,7 +37,8 @@ export default function RootLayout() {
               <HumanCheckProvider>
                 <ToastProvider>
                   <StatusBar style="auto" />
-                  {fontsReady ? <RootNavigator /> : <Loading />}
+                  <AppErrorBoundary>{fontsReady ? <RootNavigator /> : <Loading />}</AppErrorBoundary>
+                  <OfflineNotice />
                 </ToastProvider>
               </HumanCheckProvider>
             </AuthProvider>

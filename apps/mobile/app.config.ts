@@ -22,6 +22,29 @@ const VARIANTS: Record<AppVariant, { name: string; id: string; scheme: string }>
 
 const variant = VARIANTS[VARIANT];
 
+/**
+ * A staging or production build with no API address would quietly fall back to
+ * `http://localhost` and fail on every phone. Stop the build instead.
+ */
+function requireHttpsUrl(name: "EXPO_PUBLIC_API_URL" | "EXPO_PUBLIC_WEB_URL"): void {
+  if (VARIANT === "development") return;
+  const value = process.env[name];
+  let secure = false;
+  try {
+    secure = new URL(value ?? "").protocol === "https:";
+  } catch {
+    secure = false;
+  }
+  if (!secure) {
+    throw new Error(
+      `${name} must be an https URL for ${VARIANT} builds (got ${value ? `"${value}"` : "nothing"}). ` +
+        "Set it in the EAS environment for this build profile.",
+    );
+  }
+}
+requireHttpsUrl("EXPO_PUBLIC_API_URL");
+requireHttpsUrl("EXPO_PUBLIC_WEB_URL");
+
 // Sentry's config plugin uploads source maps at build time and needs an org +
 // project. Until the Sentry project exists, leave it out; the SDK itself stays
 // inert unless EXPO_PUBLIC_SENTRY_DSN is set (see src/lib/sentry.ts).

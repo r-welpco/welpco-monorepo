@@ -57,6 +57,11 @@ export async function getSessionAccount(): Promise<SessionAccount> {
   return apiClient.get<SessionAccount>("/api/users/me");
 }
 
+/** `POST /api/auth/logout` — revokes this refresh token on the server. Never rejects for an invalid token. */
+export async function logout(refreshToken: string): Promise<void> {
+  await apiClient.post("/api/auth/logout", { refreshToken }, { skipAuth: true });
+}
+
 export async function refreshTokens(refreshToken: string): Promise<RefreshResponse> {
   return apiClient.post<RefreshResponse>(
     "/api/auth/refresh",

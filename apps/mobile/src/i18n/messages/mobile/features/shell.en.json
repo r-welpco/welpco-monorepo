@@ -1,5 +1,9 @@
 {
-  "tabs": { "explore": "Explore", "bookings": "Bookings", "account": "Account" },
+  "tabs": {
+    "explore": "Explore",
+    "bookings": "Bookings",
+    "account": "Account"
+  },
   "common": {
     "retry": "Try again",
     "close": "Close",
@@ -14,11 +18,18 @@
     "change": "Change",
     "loadError": "We couldn't load this. Check your connection and try again.",
     "genericError": "Something went wrong. Please try again.",
-    "offline": "You're offline. Showing what was last loaded."
+    "offline": "You're offline. Showing what was last loaded.",
+    "offlineShort": "You're offline"
   },
   "verifyGate": {
     "title": "Verify your email first",
     "message": "Enter the 6-digit code we emailed you to book, pay and manage bookings.",
     "action": "Enter code"
+  },
+  "crash": {
+    "title": "Something went wrong",
+    "message": "This screen ran into a problem. Your bookings and payments are not affected.",
+    "retry": "Try again",
+    "home": "Go to home"
   }
 }

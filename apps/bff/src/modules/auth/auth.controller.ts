@@ -237,6 +237,15 @@ export class AuthController {
     return this.authService.refreshToken(refreshTokenDto);
   }
 
+  @Post('logout')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Sign out: revoke this refresh token' })
+  @ApiBody({ type: RefreshTokenDto })
+  @ApiResponse({ status: 204, description: 'Signed out (also returned for a token that was already invalid)' })
+  async logout(@Body() refreshTokenDto: RefreshTokenDto): Promise<void> {
+    await this.authService.logout(refreshTokenDto);
+  }
+
   // ---------------------------------------------------------------------
   // Day 15 — Signup ↔ onboarding merge, Phase 1.
   //

@@ -227,9 +227,12 @@ describe('BFF auth/users security (e2e)', () => {
       admin = await seedUser({ accountType: AccountType.ADMIN });
     });
 
+    // `/api/auth/logout` used to be in this list. It is now a deliberate BFF
+    // route that revokes the presented refresh token (see logout.e2e-spec.ts),
+    // not the old domain handler; the two routes below still prove the domain
+    // controller is unmounted.
     it.each([
       ['get', '/api/auth/session'],
-      ['post', '/api/auth/logout'],
       ['post', '/api/auth/resend-verification'],
     ] as const)('%s %s is not mounted (404)', async (method, path) => {
       await request(app.getHttpServer())

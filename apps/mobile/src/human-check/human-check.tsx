@@ -1,5 +1,6 @@
 import { createContext, use, useCallback, useRef, useState, type ReactNode } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { isOwnPage } from "./own-page";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import {
   parseTurnstileEmbedMessage,
@@ -103,7 +104,7 @@ export function HumanCheckProvider({ children }: { children: ReactNode }) {
               // web app (a non-whitelisted origin would be handed to Safari).
               originWhitelist={["*"]}
               onShouldStartLoadWithRequest={(request) =>
-                request.isTopFrame === false || request.url.startsWith(WEB_URL)
+                request.isTopFrame === false || isOwnPage(request.url, WEB_URL)
               }
               style={[styles.webview, { backgroundColor: colors.background }]}
               containerStyle={{ backgroundColor: colors.background }}
