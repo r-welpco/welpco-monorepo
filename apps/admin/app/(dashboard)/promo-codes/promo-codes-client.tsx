@@ -175,11 +175,25 @@ function PromoForm({
   );
 }
 
+const PROMO_PAGE_SIZE = 25;
+
 export function PromoCodesClient({ promos }: { promos: AdminPromo[] }) {
   const [editing, setEditing] = useState<AdminPromo | null | undefined>(
     undefined,
   );
   const [saved, setSaved] = useState(false);
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState<"all" | "active" | "inactive">("all");
+  const [page, setPage] = useState(1);
+  const term = search.trim().toLowerCase();
+  const matching = promos.filter(
+    (promo) =>
+      (!term || promo.code.toLowerCase().includes(term)) &&
+      (status === "all" || promo.active === (status === "active")),
+  );
+  const pageCount = Math.max(1, Math.ceil(matching.length / PROMO_PAGE_SIZE));
+  const current = Math.min(page, pageCount);
+  const visible = matching.slice((current - 1) * PROMO_PAGE_SIZE, current * PROMO_PAGE_SIZE);
   return (
     <Flex direction="column" gap="4">
       {saved && <AdminSuccessCallout message="Promo code saved." />}
@@ -205,6 +219,35 @@ export function PromoCodesClient({ promos }: { promos: AdminPromo[] }) {
           }}
         />
       )}
+      <Flex gap="3" align="center" wrap="wrap">
+        <input
+          {...nativeInputProps()}
+          type="search"
+          aria-label="Search promo codes"
+          placeholder="Search by code"
+          value={search}
+          onChange={(event) => {
+            setSearch(event.target.value);
+            setPage(1);
+          }}
+        />
+        <select
+          {...nativeSelectProps()}
+          aria-label="Filter by status"
+          value={status}
+          onChange={(event) => {
+            setStatus(event.target.value as typeof status);
+            setPage(1);
+          }}
+        >
+          <option value="all">All statuses</option>
+          <option value="active">Active</option>
+          <option value="inactive">Inactive</option>
+        </select>
+        <Text size="2" color="gray">
+          {matching.length} of {promos.length} codes
+        </Text>
+      </Flex>
       <Card style={{ overflowX: "auto" }}>
         <Table>
           <TableHeader>
@@ -226,12 +269,14 @@ export function PromoCodesClient({ promos }: { promos: AdminPromo[] }) {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {promos.length === 0 && (
+            {visible.length === 0 && (
               <TableRow>
-                <TableCell colSpan={8}>No promo codes yet.</TableCell>
+                <TableCell colSpan={8}>
+                  {promos.length === 0 ? "No promo codes yet." : "No promo codes match."}
+                </TableCell>
               </TableRow>
             )}
-            {promos.map((promo) => (
+            {visible.map((promo) => (
               <TableRow key={promo.id}>
                 <TableCell>{promo.code}</TableCell>
                 <TableCell>{promo.percentage}%</TableCell>
@@ -268,6 +313,19 @@ export function PromoCodesClient({ promos }: { promos: AdminPromo[] }) {
           </TableBody>
         </Table>
       </Card>
+      {pageCount > 1 && (
+        <Flex gap="2" align="center">
+          <Button variant="soft" disabled={current <= 1} onClick={() => setPage(current - 1)}>
+            Previous
+          </Button>
+          <Text size="2" color="gray">
+            Page {current} of {pageCount}
+          </Text>
+          <Button variant="soft" disabled={current >= pageCount} onClick={() => setPage(current + 1)}>
+            Next
+          </Button>
+        </Flex>
+      )}
     </Flex>
   );
 }

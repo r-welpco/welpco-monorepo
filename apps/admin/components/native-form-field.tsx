@@ -1,14 +1,10 @@
 import { Flex, Text } from "@welpco/ui";
 
-const nativeControlStyle: React.CSSProperties = {
-  padding: "var(--space-2) var(--space-3)",
-  borderRadius: "var(--radius-2)",
-  border: "1px solid var(--gray-a6)",
-  background: "var(--color-surface)",
-  color: "var(--gray-12)",
-  font: "inherit",
-  minWidth: 140,
-};
+/**
+ * Native controls get their look from the shared rule in `globals.css`, so
+ * these helpers only add the class and a sensible minimum width.
+ */
+const nativeControlProps = { className: "admin-input", style: { minWidth: 140 } satisfies React.CSSProperties };
 
 export function NativeFormField({
   label,
@@ -28,9 +24,9 @@ export function NativeFormField({
 }
 
 export function nativeSelectProps(): React.SelectHTMLAttributes<HTMLSelectElement> {
-  return { style: nativeControlStyle };
+  return { ...nativeControlProps };
 }
 
 export function nativeInputProps(): React.InputHTMLAttributes<HTMLInputElement> {
-  return { style: { ...nativeControlStyle, minWidth: 220 } };
+  return { ...nativeControlProps, style: { minWidth: 180 } };
 }

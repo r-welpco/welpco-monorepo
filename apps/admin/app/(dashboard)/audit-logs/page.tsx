@@ -1,3 +1,4 @@
+import { ExportCsvButton } from "@/components/export-csv-button";
 import {
   Button,
   Card,
@@ -88,6 +89,7 @@ export default async function AuditLogsPage({
       <AdminPageHeader
         title="Audit log"
         description="Trace staff actions and jump directly to affected users, bookings, disputes, or payout batches."
+        actions={<ExportCsvButton endpoint="/api/admin/audit-logs" filename="welpco-audit-log" />}
       />
       <Text size="2" color="gray">
         {list.total} entries · page {list.page} of {list.totalPages}

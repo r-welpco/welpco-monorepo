@@ -1,3 +1,4 @@
+import { ExportCsvButton } from "@/components/export-csv-button";
 import {
   Badge,
   Button,
@@ -144,6 +145,7 @@ export default async function AdminJobsPage({
             <Button type="submit" variant="soft">
               Apply filters
             </Button>
+            <ExportCsvButton endpoint="/api/admin/jobs" params={sp} filename="welpco-jobs" />
             <Button asChild type="button" variant="ghost">
               <Link href="/jobs">Clear</Link>
             </Button>
