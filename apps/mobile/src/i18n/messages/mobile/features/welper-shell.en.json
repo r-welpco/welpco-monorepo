@@ -100,6 +100,10 @@
     "switchToCustomerSubtitle": "Book a Welper. Your profile stays live.",
     "verifyMessage": "You'll need a verified email to take bookings.",
     "switchFailed": "We couldn't switch modes. Please try again.",
-    "openFailed": "We couldn't open that page. Please try again."
+    "openFailed": "We couldn't open that page. Please try again.",
+    "rowPhotoAdded": "Added",
+    "rowPhotoMissing": "No photo",
+    "rowServices": "{count, plural, =0 {None} one {# service} other {# services}}",
+    "rowNotSet": "Not set"
   }
 }

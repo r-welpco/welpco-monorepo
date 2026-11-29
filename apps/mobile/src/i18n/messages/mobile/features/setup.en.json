@@ -1,0 +1,147 @@
+{
+  "back": "Back",
+  "save": "Save",
+  "cancel": "Cancel",
+  "retry": "Try again",
+  "saved": "Saved",
+  "saveFailed": "We couldn't save this. Please try again.",
+  "loadFailed": "We couldn't load this. Check your connection and try again.",
+  "profile": {
+    "title": "Photo and bio",
+    "help": "Customers see these on your profile before they book.",
+    "photoHeader": "Profile photo",
+    "changePhoto": "Change photo",
+    "addPhoto": "Add a photo",
+    "takePhoto": "Take a photo",
+    "chooseFromLibrary": "Choose from library",
+    "removePhoto": "Remove photo",
+    "photoHint": "A clear photo of your face helps customers trust who is coming.",
+    "uploading": "Uploading…",
+    "photoSaved": "Photo updated",
+    "photoRemoved": "Photo removed",
+    "photoFailed": "We couldn't upload that photo. Please try again.",
+    "cameraDeniedTitle": "Camera access is off",
+    "cameraDeniedMessage": "Allow camera access in Settings to take a photo.",
+    "openSettings": "Open Settings",
+    "bioLabel": "About you",
+    "bioPlaceholder": "Your experience, what you do best, and how you work.",
+    "bioCounter": "{count} of {max} characters",
+    "bioMin": "Write at least {min} characters.",
+    "bioMax": "Keep it under {max} characters."
+  },
+  "services": {
+    "title": "Services",
+    "help": "The services customers can book you for, each with its own hourly rate.",
+    "add": "Add a service",
+    "emptyTitle": "No services yet",
+    "emptyMessage": "Add your first service so customers can find and book you.",
+    "rate": "{rate}/hour",
+    "paused": "Paused",
+    "active": "Active",
+    "newTitle": "New service",
+    "editTitle": "Edit service",
+    "category": "Category",
+    "categoryPlaceholder": "Choose a category",
+    "subcategories": "What you do in this category",
+    "subcategoriesHelp": "Optional. Pick everything that applies.",
+    "description": "Description",
+    "descriptionPlaceholder": "What is included, your tools, anything customers should know.",
+    "descriptionCounter": "{count} of {max} characters",
+    "rateLabel": "Hourly rate (CAD)",
+    "ratePlaceholder": "35",
+    "rateHelp": "What you earn per hour. The customer price includes the Welpco service fee.",
+    "experience": "Years of experience",
+    "experiencePlaceholder": "3",
+    "activeLabel": "Accepting bookings for this service",
+    "delete": "Delete service",
+    "deleteTitle": "Delete this service?",
+    "deleteMessage": "Customers will no longer be able to book it. Existing bookings are not affected.",
+    "deleted": "Service deleted",
+    "deleteFailed": "We couldn't delete this service. Please try again.",
+    "errors": {
+      "required": "This is required.",
+      "tooShort": "Write at least {min} characters.",
+      "tooLong": "Keep it under {max} characters.",
+      "rateRange": "Enter a rate between ${min} and ${max}.",
+      "experienceRange": "Enter whole years between 0 and {max}."
+    }
+  },
+  "area": {
+    "title": "Service area",
+    "help": "Where you are based and how far you travel. Customers inside this area can find you.",
+    "city": "City",
+    "province": "Province",
+    "provincePlaceholder": "Choose a province",
+    "postalCode": "Postal code",
+    "postalPlaceholder": "A1A 1A1",
+    "radius": "How far you travel",
+    "radiusOption": "{km} km",
+    "radiusPlaceholder": "Choose a distance",
+    "useLocation": "Use my current location",
+    "locating": "Finding your location…",
+    "locationDenied": "Location access is off. Enter your city and postal code instead.",
+    "locationFailed": "We couldn't find your location. Enter it by hand.",
+    "errors": {
+      "cityRequired": "Enter your city.",
+      "provinceRequired": "Choose your province.",
+      "postalInvalid": "Enter a postal code like A1A 1A1."
+    }
+  },
+  "check": {
+    "title": "Background check",
+    "help": "A background check is required before customers can book you. It is run by Certn, a Canadian screening company.",
+    "price": "Price",
+    "priceWas": "Regular price {price}",
+    "pay": "Pay {price} and start",
+    "payNote": "Payment opens on Stripe's secure page. When you're done, close it to come back here.",
+    "steps": {
+      "pay": "Pay for the check",
+      "form": "Fill in Certn's form with your identity details",
+      "result": "Get your result, usually within a few business days"
+    },
+    "state": {
+      "notRequired": {
+        "title": "No background check needed",
+        "message": "Nothing to do here for your account."
+      },
+      "unpaid": {
+        "title": "Not started",
+        "message": "Pay to start your background check."
+      },
+      "continue": {
+        "title": "Finish Certn's form",
+        "message": "Your payment went through. Fill in the form to start the check.",
+        "action": "Open Certn's form"
+      },
+      "emailSent": {
+        "title": "Check your email",
+        "message": "Certn emailed you a link to their form. Open it to start the check.",
+        "action": "Send the email again"
+      },
+      "inviteProblem": {
+        "title": "We couldn't start the check",
+        "message": "Your payment went through, but the invitation didn't. Try again; you won't be charged twice.",
+        "action": "Try again"
+      },
+      "inProgress": {
+        "title": "In progress",
+        "message": "Certn is working on your check. We'll let you know when the result is in."
+      },
+      "passed": {
+        "title": "Passed",
+        "message": "Your background check is complete."
+      },
+      "failed": {
+        "title": "Not cleared",
+        "message": "Your background check did not clear. Contact support if you think this is a mistake."
+      },
+      "expired": {
+        "title": "Expired",
+        "message": "Your background check has expired. Start a new one to keep taking bookings."
+      }
+    },
+    "emailResent": "Email sent",
+    "actionFailed": "That didn't work. Please try again.",
+    "openFailed": "We couldn't open the page. Please try again."
+  }
+}

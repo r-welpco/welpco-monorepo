@@ -100,6 +100,10 @@
     "switchToCustomerSubtitle": "Réservez un Welper. Votre profil reste en ligne.",
     "verifyMessage": "Un courriel vérifié est nécessaire pour accepter des réservations.",
     "switchFailed": "Impossible de changer de mode. Veuillez réessayer.",
-    "openFailed": "Impossible d'ouvrir cette page. Veuillez réessayer."
+    "openFailed": "Impossible d'ouvrir cette page. Veuillez réessayer.",
+    "rowPhotoAdded": "Ajoutée",
+    "rowPhotoMissing": "Aucune photo",
+    "rowServices": "{count, plural, =0 {Aucun} one {# service} other {# services}}",
+    "rowNotSet": "Non définie"
   }
 }

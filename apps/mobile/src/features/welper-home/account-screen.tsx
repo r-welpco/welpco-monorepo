@@ -6,28 +6,40 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   Avatar,
   Badge,
+  type BadgeTone,
   Banner,
   Button,
   confirmAction,
   Heading,
-  Icon,
   LIST_ICON_INSET,
   ListItem,
   ListSection,
   Screen,
   SPACE,
   Text,
-  useToast,
 } from "@welpco/ui-native";
 import { useAuth } from "@/auth/auth-context";
 import { useAvailability, usePayoutStatus, useWelperProfile, welperKeys } from "@/data/welper";
+import { setupKeys, useBackgroundCheck, useMyOfferings } from "@/data/welper-setup";
 import { PAYOUT_TONE, payoutState } from "@/features/payout/status";
+import { backgroundCheckStep, type BackgroundCheckStep } from "@/features/welper-setup/forms";
 import { useRoleSwitch } from "@/features/role-switch/use-role-switch";
 import { useLocale, useTranslations } from "@/i18n";
 import { APP_VARIANT, WEB_URL } from "@/lib/config";
-import { webUrl, WEB_PROFILE_TABS } from "./checklist";
+import { webUrl } from "./checklist";
 import { useRefetchOnFocus } from "./hooks";
-import { useOpenWebPath } from "./in-app-browser";
+
+const CHECK_TONE: Record<BackgroundCheckStep, BadgeTone> = {
+  notRequired: "neutral",
+  unpaid: "warning",
+  continue: "warning",
+  emailSent: "warning",
+  inviteProblem: "danger",
+  inProgress: "info",
+  passed: "success",
+  failed: "danger",
+  expired: "warning",
+};
 
 /**
  * Welper Account tab: who you are, your work settings (native), profile and
@@ -41,19 +53,25 @@ export function WelperAccountScreen() {
   const tPayout = useTranslations("mobile.payout.state");
   const locale = useLocale();
   const router = useRouter();
-  const toast = useToast();
   const queryClient = useQueryClient();
   const { account, signOut } = useAuth();
   const profile = useWelperProfile();
   const availability = useAvailability();
   const payout = usePayoutStatus();
   const roleSwitch = useRoleSwitch(t("switchFailed"));
-  const openWebPath = useOpenWebPath();
+  const tCheck = useTranslations("mobile.setup.check.state");
+  const offerings = useMyOfferings();
+  const check = useBackgroundCheck();
+  const checkStep = check.data ? backgroundCheckStep(check.data) : null;
+  const areaCity = profile.data?.serviceArea?.centerAddress?.city?.trim();
 
   useRefetchOnFocus(
     useCallback(() => {
       void queryClient.invalidateQueries({ queryKey: welperKeys.availability });
       void queryClient.invalidateQueries({ queryKey: welperKeys.payoutStatus });
+      void queryClient.invalidateQueries({ queryKey: welperKeys.profile });
+      void queryClient.invalidateQueries({ queryKey: setupKeys.offerings });
+      void queryClient.invalidateQueries({ queryKey: setupKeys.backgroundCheck });
     }, [queryClient]),
   );
 
@@ -61,16 +79,6 @@ export function WelperAccountScreen() {
   const displayName = fullName || profile.data?.displayName || account?.email || "";
   const openDays = new Set((availability.data?.timeSlots ?? []).map((slot) => slot.dayOfWeek)).size;
   const state = payoutState(payout.data);
-
-  async function openWeb(path: string) {
-    try {
-      await openWebPath(path);
-    } catch {
-      toast.show({ message: t("openFailed"), tone: "danger" });
-    }
-    void queryClient.invalidateQueries({ queryKey: welperKeys.profile });
-    void queryClient.invalidateQueries({ queryKey: welperKeys.checklist });
-  }
 
   async function handleSignOut() {
     const ok = await confirmAction({
@@ -82,18 +90,6 @@ export function WelperAccountScreen() {
     });
     if (ok) await signOut();
   }
-
-  const external = <Icon name="open-outline" size={18} color="muted" />;
-  const webRow = (icon: "camera-outline" | "pricetags-outline" | "map-outline" | "shield-checkmark-outline", title: string, path: string) => (
-    <ListItem
-      icon={icon}
-      title={title}
-      trailing={external}
-      chevron={false}
-      accessibilityHint={t("opensWebHint")}
-      onPress={() => void openWeb(path)}
-    />
-  );
 
   return (
     <Screen>
@@ -149,11 +145,35 @@ export function WelperAccountScreen() {
         />
       </ListSection>
 
-      <ListSection header={t("profileHeader")} footer={t("profileFooter")} separatorInset={LIST_ICON_INSET}>
-        {webRow("camera-outline", t("photoAndBio"), WEB_PROFILE_TABS.profile)}
-        {webRow("pricetags-outline", t("offerings"), WEB_PROFILE_TABS.offerings)}
-        {webRow("map-outline", t("serviceArea"), WEB_PROFILE_TABS.serviceArea)}
-        {webRow("shield-checkmark-outline", t("backgroundCheck"), WEB_PROFILE_TABS.backgroundCheck)}
+      <ListSection header={t("profileHeader")} separatorInset={LIST_ICON_INSET}>
+        <ListItem
+          icon="camera-outline"
+          title={t("photoAndBio")}
+          value={profile.data ? (profile.data.photoUrl ? t("rowPhotoAdded") : t("rowPhotoMissing")) : undefined}
+          onPress={() => router.push("/account/welper-profile" as Href)}
+        />
+        <ListItem
+          icon="pricetags-outline"
+          title={t("offerings")}
+          value={offerings.data ? t("rowServices", { count: offerings.data.length }) : undefined}
+          onPress={() => router.push("/account/services" as Href)}
+        />
+        <ListItem
+          icon="map-outline"
+          title={t("serviceArea")}
+          value={profile.data ? areaCity || t("rowNotSet") : undefined}
+          onPress={() => router.push("/account/service-area" as Href)}
+        />
+        <ListItem
+          icon="shield-checkmark-outline"
+          title={t("backgroundCheck")}
+          trailing={
+            checkStep && checkStep !== "notRequired" ? (
+              <Badge size="1" tone={CHECK_TONE[checkStep]}>{tCheck(`${checkStep}.title`)}</Badge>
+            ) : undefined
+          }
+          onPress={() => router.push("/account/background-check" as Href)}
+        />
       </ListSection>
 
       {roleSwitch.canSwitchMode ? (

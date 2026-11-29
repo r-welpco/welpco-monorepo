@@ -58,7 +58,7 @@ export function HumanCheckProvider({ children }: { children: ReactNode }) {
 
   function onMessage(event: WebViewMessageEvent) {
     // Only trust messages from our own embed page.
-    if (!event.nativeEvent.url.startsWith(WEB_URL)) return;
+    if (!isOwnPage(event.nativeEvent.url, WEB_URL)) return;
     const message = parseTurnstileEmbedMessage(event.nativeEvent.data);
     if (!message || message.action !== action) return;
     if (message.type === "token") settle({ turnstileToken: message.token });
