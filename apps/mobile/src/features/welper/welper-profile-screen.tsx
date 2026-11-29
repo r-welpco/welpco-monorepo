@@ -26,6 +26,8 @@ import {
   useTheme,
 } from "@welpco/ui-native";
 import { pingWelperProfileView, usePublicWelper } from "@/data/discovery";
+import { AccountPrompt } from "@/features/guest/account-prompt";
+import { useBrowsePaths, useBrowseScope } from "@/features/guest/browse-scope";
 import { useLocale, useTranslations } from "@/i18n";
 import { useErrorMessage } from "@/lib/errors";
 import { lowestRate } from "./format";
@@ -156,9 +158,15 @@ function Profile({ profile }: { profile: PublicWelperProfile }) {
       })
     : tp("noReviewsYet");
 
+  const scope = useBrowseScope();
+  const paths = useBrowsePaths();
+  const [promptOpen, setPromptOpen] = useState(false);
+  // Guests can read everything; booking needs an account.
   const book = (offeringId: string) =>
-    router.push({ pathname: "/book", params: { welperId: profile.welperId, offeringId } });
-  const back = () => (router.canGoBack() ? router.back() : router.replace("/explore"));
+    scope === "guest"
+      ? setPromptOpen(true)
+      : router.push({ pathname: "/book", params: { welperId: profile.welperId, offeringId } });
+  const back = () => (router.canGoBack() ? router.back() : router.replace(paths.home));
 
   const footer =
     offerings.length > 0 ? (
@@ -280,6 +288,14 @@ function Profile({ profile }: { profile: PublicWelperProfile }) {
         <ReviewsSection welperId={profile.welperId} />
       </Animated.ScrollView>
       <TopBar title={name} scrollY={scrollY} onBack={back} />
+      {scope === "guest" ? (
+        <AccountPrompt
+          visible={promptOpen}
+          onClose={() => setPromptOpen(false)}
+          welperId={profile.welperId}
+          welperName={name}
+        />
+      ) : null}
     </Screen>
   );
 }
@@ -307,7 +323,8 @@ export function WelperProfileScreen() {
     pingWelperProfileView(welperId);
   }, [welperId]);
 
-  const back = () => (router.canGoBack() ? router.back() : router.replace("/explore"));
+  const paths = useBrowsePaths();
+  const back = () => (router.canGoBack() ? router.back() : router.replace(paths.home));
 
   if (query.data) return <Profile profile={query.data} />;
 

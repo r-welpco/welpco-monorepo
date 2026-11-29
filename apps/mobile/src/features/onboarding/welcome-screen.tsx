@@ -1,0 +1,53 @@
+import { StyleSheet, View } from "react-native";
+import { Image } from "expo-image";
+import { useRouter } from "expo-router";
+import { BottomBar, Button, Heading, Screen, SPACE, Text, TextLink } from "@welpco/ui-native";
+import { useTranslations } from "@/i18n";
+import { markOnboardingSeen } from "./onboarding-store";
+
+const LOGO = require("../../../assets/welpco-mark.png") as number;
+
+/** First screen on a new install: start the tour, sign in, or sign up as a Welper. */
+export function WelcomeScreen() {
+  const t = useTranslations("mobile.onboarding.welcome");
+  const router = useRouter();
+
+  // Anyone leaving for sign-in or sign-up has seen enough: don't show the tour again.
+  const leaveFor = (path: "/login" | "/sign-up") => {
+    markOnboardingSeen();
+    router.push(path);
+  };
+
+  return (
+    <Screen
+      scroll={false}
+      contentStyle={styles.content}
+      footer={
+        <BottomBar>
+          <Button onPress={() => router.push("/tour")}>{t("getStarted")}</Button>
+          <Button variant="outline" onPress={() => leaveFor("/login")}>
+            {t("haveAccount")}
+          </Button>
+          <Text size="2" align="center" color="muted">
+            {`${t("earn")} `}
+            <TextLink onPress={() => leaveFor("/sign-up")}>{t("becomeWelper")}</TextLink>
+          </Text>
+        </BottomBar>
+      }
+    >
+      <Image source={LOGO} style={styles.logo} contentFit="contain" accessibilityLabel="Welpco" />
+      <View style={styles.copy}>
+        <Heading size="8">{t("title")}</Heading>
+        <Text size="4" color="muted">
+          {t("body")}
+        </Text>
+      </View>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: { flex: 1, justifyContent: "center", gap: SPACE["6"] },
+  logo: { width: 72, height: 72 },
+  copy: { gap: SPACE["3"] },
+});

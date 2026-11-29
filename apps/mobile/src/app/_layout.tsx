@@ -51,7 +51,7 @@ export default function RootLayout() {
 
 /**
  * Three mutually exclusive areas (docs/mobile-phase-1-plan.md, D7):
- * signed out → login / sign-up / forgot-password; signed in with signup
+ * signed out → welcome tour, guest browsing, login / sign-up / forgot-password; signed in with signup
  * unfinished → (signup); otherwise (app). The signed-out screens sit at the
  * root (not in a group) so Expo Router can fall back to `login` when `/`
  * is protected.
@@ -79,6 +79,10 @@ function RootNavigator() {
         <Stack.Screen name="(signup)" />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
+        {/* First launch, then browsing without an account. */}
+        <Stack.Screen name="welcome" />
+        <Stack.Screen name="tour" />
+        <Stack.Screen name="guest" />
         <Stack.Screen name="login" />
         <Stack.Screen name="sign-up" />
         <Stack.Screen name="forgot-password" />

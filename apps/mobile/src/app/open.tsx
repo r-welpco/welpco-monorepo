@@ -7,7 +7,7 @@ import { Button, EmptyState, Screen, SPACE, Text, useTheme } from "@welpco/ui-na
 import { useAuth } from "@/auth/auth-context";
 import { useTranslations } from "@/i18n";
 import { homeFor, planLink, type LinkPlan } from "@/links/resolve";
-import { decodeTarget, setPendingLink } from "@/links/targets";
+import { decodeTarget, isGuestLink, setPendingLink } from "@/links/targets";
 
 const lookups = {
   booking: (bookingId: string) => getBookingById(bookingId),
@@ -16,7 +16,8 @@ const lookups = {
 
 /**
  * Opens a link or a tapped notification (docs/mobile-phase-4-plan.md, P-D6).
- * Signed out: keeps the link and goes to sign in (the entry point reopens it).
+ * Signed out: a welper profile opens in guest browsing; any other link is kept
+ * and reopened by the entry point after sign-in.
  * Signed in: works out the screen, switches a Welper account's mode when the
  * link is for the other side, then opens it above that side's home tab so
  * Back lands somewhere sensible.
@@ -35,11 +36,26 @@ export default function OpenLink() {
   // 1. Signed out (or signup unfinished): park the link and let the entry point route.
   useEffect(() => {
     if (status === "loading" || navigated.current) return;
-    if (status !== "signedIn" || !signupCompleted) {
-      navigated.current = true;
-      setPendingLink(target);
-      router.replace("/");
+    if (status === "signedIn" && signupCompleted) return;
+    navigated.current = true;
+    // A welper profile is public: show it to a guest instead of asking to sign in.
+    if (status !== "signedIn" && target && isGuestLink(target)) {
+      setPendingLink(null);
+      const welperId =
+        target.kind === "welper" ? Promise.resolve(target.welperId) : lookups.welperIdForHandle(target.handle);
+      welperId
+        .then((id) => {
+          router.replace("/guest");
+          router.push({ pathname: "/guest/welper/[id]", params: { id } });
+        })
+        .catch(() => {
+          navigated.current = false;
+          setFailed(true);
+        });
+      return;
     }
+    setPendingLink(target);
+    router.replace("/");
   }, [router, signupCompleted, status, target]);
 
   // 2. Work out where it goes.

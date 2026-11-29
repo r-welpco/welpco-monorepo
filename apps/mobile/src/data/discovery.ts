@@ -1,10 +1,10 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { ApiClientError, apiClient } from "@welpco/api-client";
 import { getBookings, type BookingListParams } from "@welpco/api-client/services/booking-service";
-import { getWelperReviews } from "@welpco/api-client/services/review-service";
 import {
   getDiscoveryCategories,
   getPublicWelperProfile,
+  getPublicWelperReviews,
   searchServices,
 } from "@welpco/api-client/services/service-discovery.service";
 import { useAuth } from "@/auth/auth-context";
@@ -72,11 +72,11 @@ export function usePublicWelper(welperId: string | undefined) {
   });
 }
 
-/** Most recent reviews about a welper (needs a signed-in, signed-up account). */
+/** Most recent reviews about a welper. Public: guests can read them too. */
 export function useWelperReviews(welperId: string | undefined, limit = 5) {
   return useQuery({
     queryKey: [...queryKeys.welperReviews(welperId ?? ""), { limit }] as const,
-    queryFn: () => getWelperReviews(welperId ?? "", { page: 1, limit }),
+    queryFn: () => getPublicWelperReviews(welperId ?? "", { page: 1, limit }),
     enabled: !!welperId,
     staleTime: 5 * MINUTE,
   });
