@@ -29,6 +29,7 @@
     "test:all": "jest && jest --config ./test/jest-e2e.json",
     "test:search-welper-demo": "ts-node -r tsconfig-paths/register src/scripts/search-welper-demo-test.ts",
     "seed": "ts-node -r tsconfig-paths/register src/database/seeds/run-seed.ts",
+    "seed:e2e-fixtures": "ts-node -r tsconfig-paths/register src/database/seeds/run-seed-e2e-fixtures.ts",
     "seed:payout-test-bookings": "ts-node -r tsconfig-paths/register src/database/seeds/run-seed-payout-test-bookings.ts",
     "seed:service-questions": "ts-node -r tsconfig-paths/register src/database/seeds/run-seed-service-selection-questions.ts",
     "migration:run": "ts-node -r tsconfig-paths/register src/database/run-migrations.ts",

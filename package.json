@@ -16,6 +16,7 @@
     "setup": "./scripts/setup-dev.sh",
     "db:migrate": "pnpm --filter @welpco/bff migration:run",
     "seed:users": "pnpm --filter @welpco/bff seed",
+    "seed:e2e-fixtures": "pnpm --filter @welpco/bff seed:e2e-fixtures",
     "clean:non-admin-users": "pnpm --filter @welpco/bff clean:non-admin-users",
     "create:admin": "pnpm --filter @welpco/bff create:admin",
     "build": "turbo run build",

@@ -19,7 +19,7 @@ test.describe('Session Management', () => {
     }
   });
 
-  test('should refresh token when expired', async ({ page, context }) => {
+  test('should refresh token when expired', async ({ page }) => {
     await loginAndNavigateToDashboard(page);
 
     await page.goto('/dashboard/profile', { waitUntil: 'domcontentloaded' });
@@ -42,15 +42,8 @@ test.describe('Session Management', () => {
     // Login
     await loginAndNavigateToDashboard(page);
 
-    // Check if user data is in localStorage (Zustand store)
-    const authStore = await page.evaluate(() => {
-      return localStorage.getItem('auth-storage') || 
-             localStorage.getItem('welpco-auth') ||
-             sessionStorage.getItem('auth-storage');
-    });
-
-    // Auth store might use different storage mechanism
-    // Just verify we can access dashboard (session is working)
+    // Where the auth store keeps its data is an implementation detail;
+    // what matters is that the session still opens the dashboard.
     await page.goto('/dashboard');
     await page.waitForLoadState('networkidle');
     

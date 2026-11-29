@@ -1,13 +1,9 @@
-import { FullConfig } from '@playwright/test';
-
 /**
- * Global teardown for E2E tests
- * Runs once after all tests
+ * Global teardown for E2E tests. Runs once after all tests; nothing to
+ * clean up at the moment (test data is reset by the seeds in global setup).
  */
-async function globalTeardown(config: FullConfig) {
+async function globalTeardown() {
   console.log('Running global teardown...');
-  // Add any cleanup logic here
-  // For example, cleaning up test data, closing connections, etc.
 }
 
 export default globalTeardown;

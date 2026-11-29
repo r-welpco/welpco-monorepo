@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { loginAndNavigateToDashboard, getErrorMessage, waitForFormSubmission } from '../helpers/test-helpers';
+import { loginAndNavigateToDashboard, getErrorMessage } from '../helpers/test-helpers';
 
 test.describe('Settings Form Functionality', () => {
   test.beforeEach(async ({ page }) => {

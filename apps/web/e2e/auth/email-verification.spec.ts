@@ -3,8 +3,6 @@ import {
   generateTestEmail,
     getErrorMessage,
   waitForFormReady,
-  fillOtpInputs,
-  hasSuccessMessage,
 } from '../helpers/test-helpers';
 
 test.describe('Email Verification Flow', () => {

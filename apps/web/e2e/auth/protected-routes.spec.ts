@@ -1,9 +1,6 @@
 import { test, expect } from '@playwright/test';
 import {
-  generateTestEmail,
-  generateTestPassword,
   fillLoginForm,
-  waitForNavigation,
   isLoggedIn,
   waitForFormReady,
 } from '../helpers/test-helpers';
@@ -132,7 +129,7 @@ test.describe('Protected Routes', () => {
     await fillLoginForm(page, email, password);
     await page.getByRole('button', { name: /sign in/i }).click();
 
-    const response = await responsePromise;
+    await responsePromise;
     await page.waitForURL(/dashboard|register|login/, { timeout: 10000 }).catch(() => null);
 
     await page.goto('/login', { waitUntil: 'domcontentloaded' });

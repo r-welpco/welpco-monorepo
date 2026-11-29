@@ -26,21 +26,28 @@ import {
  * BFF + FE stay in lockstep. CI-required; agent shell does not run it.
  */
 /**
- * Opens the first booking in the customer's list. Skips the test when there
- * is none: `pnpm seed:users` creates the e2e accounts but no bookings, so
- * these tests only run against a database that has one for the e2e customer.
+ * Opens the e2e customer's in-progress booking, which `pnpm seed:e2e-fixtures`
+ * creates (global setup runs it). The dispute request itself is answered by a
+ * stub, so the booking stays disputable for the next test and the next run.
  */
 async function openFirstBooking(page: Page) {
+  await page.route(/\/api\/bookings\/[^/]+\/disputes$/, async (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    await route.fulfill({
+      status: 201,
+      contentType: 'application/json',
+      body: JSON.stringify({ id: 'stub-dispute', status: 'open', ...route.request().postDataJSON() }),
+    });
+  });
   await page.goto(getBaseURL() + '/dashboard/bookings', {
     waitUntil: 'load',
     timeout: 15000,
   });
   const viewDetails = page.getByRole('button', { name: /view details/i }).first();
-  const hasBooking = await viewDetails
-    .waitFor({ state: 'visible', timeout: 8000 })
-    .then(() => true)
-    .catch(() => false);
-  test.skip(!hasBooking, 'The e2e customer has no booking to dispute (the seed creates accounts only).');
+  await expect(
+    viewDetails,
+    'The e2e customer has no booking: run `pnpm seed:e2e-fixtures` against the local database.',
+  ).toBeVisible({ timeout: 10000 });
   await viewDetails.click();
 }
 
@@ -77,7 +84,7 @@ test.describe('Dispute create flow', () => {
     await page
       .getByRole('combobox', { name: /what kind of problem/i })
       .click();
-    await page.getByRole('option', { name: /safety concern/i }).click();
+    await page.getByRole('option', { name: 'Safety', exact: true }).click();
 
     // Step 4 — safety copy block must appear.
     await expect(
@@ -153,7 +160,7 @@ test.describe('Dispute create flow', () => {
     await page
       .getByRole('combobox', { name: /what kind of problem/i })
       .click();
-    await page.getByRole('option', { name: /didn't show up/i }).click();
+    await page.getByRole('option', { name: 'No-show', exact: true }).click();
 
     const createReq = page.waitForRequest(
       (r) =>
