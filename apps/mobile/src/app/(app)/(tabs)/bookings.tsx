@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useOnline } from "@/lib/use-online";
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
-import { onlineManager } from "@tanstack/react-query";
 import type { BookingItem } from "@welpco/api-client/services/booking-service";
 import {
   Banner,
@@ -21,10 +21,6 @@ import { needsHoldApproval } from "@/features/bookings/status";
 import { useBookingFormat } from "@/features/bookings/use-booking-format";
 import { useTranslations } from "@/i18n";
 
-function subscribeOnline(listener: () => void) {
-  return onlineManager.subscribe(listener);
-}
-
 /** Bookings tab: Upcoming / Past, with anything that needs the customer pinned on top (D11). */
 export default function BookingsTab() {
   const t = useTranslations("mobile.bookings.list");
@@ -34,7 +30,7 @@ export default function BookingsTab() {
   const format = useBookingFormat();
   const [segment, setSegment] = useState<BookingSegment>("upcoming");
   const [pulling, setPulling] = useState(false);
-  const online = useSyncExternalStore(subscribeOnline, () => onlineManager.isOnline());
+  const online = useOnline();
 
   const query = useBookingsInfinite();
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = query;

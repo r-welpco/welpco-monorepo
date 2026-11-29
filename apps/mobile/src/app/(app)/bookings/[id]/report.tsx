@@ -10,8 +10,6 @@ import {
   EmptyState,
   Heading,
   IconButton,
-  PhotoAddTile,
-  PhotoTile,
   Screen,
   Skeleton,
   SPACE,
@@ -149,7 +147,6 @@ export default function ReportProblemScreen() {
     );
   }
 
-  const count = evidence.items.length;
   const descriptionLeft = DISPUTE_DESCRIPTION_MAX - draft.description.length;
 
   return (

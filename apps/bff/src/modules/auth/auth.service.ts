@@ -130,6 +130,10 @@ export class AuthService {
     return this.domainAuthService.refreshToken(refreshTokenDto.refreshToken);
   }
 
+  async logout(refreshTokenDto: RefreshTokenDto): Promise<void> {
+    await this.domainAuthService.logout(refreshTokenDto.refreshToken);
+  }
+
   // ---------------------------------------------------------------------
   // Day 15 — Signup ↔ onboarding merge, Phase 1.
   //

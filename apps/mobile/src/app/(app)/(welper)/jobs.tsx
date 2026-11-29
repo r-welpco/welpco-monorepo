@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useOnline } from "@/lib/use-online";
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from "react-native";
 import { useFocusEffect, useIsFocused, useRouter } from "expo-router";
-import { onlineManager, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import type { BookingItem } from "@welpco/api-client/services/booking-service";
 import { Callout, EmptyState, Heading, Screen, SegmentedControl, SPACE, Text, useTheme } from "@welpco/ui-native";
 import { jobKeys, useWelperJobsInfinite } from "@/data/jobs";
@@ -14,10 +15,6 @@ import { useJobFormat } from "@/features/jobs/use-job-format";
 import { useNow } from "@/features/jobs/use-now";
 import { useTranslations } from "@/i18n";
 
-function subscribeOnline(listener: () => void) {
-  return onlineManager.subscribe(listener);
-}
-
 /** Jobs tab: Upcoming (in-progress pinned on top) and Past (W-D1). */
 export default function JobsTab() {
   const t = useTranslations("mobile.jobs.list");
@@ -29,7 +26,7 @@ export default function JobsTab() {
   const now = useNow(30_000, focused);
   const [segment, setSegment] = useState<JobSegment>("upcoming");
   const [pulling, setPulling] = useState(false);
-  const online = useSyncExternalStore(subscribeOnline, () => onlineManager.isOnline());
+  const online = useOnline();
 
   const query = useWelperJobsInfinite();
   const queryClient = useQueryClient();

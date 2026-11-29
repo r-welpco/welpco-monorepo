@@ -3,6 +3,7 @@ import { ApiClientError } from "@welpco/api-client";
 import {
   getSessionAccount,
   loginForTokens,
+  logout as logoutRequest,
   type SessionAccount,
 } from "@welpco/api-client/services/auth-session-service";
 import { beginSignup as beginSignupRequest, getSignupState } from "@welpco/api-client/services/signup-service";
@@ -179,6 +180,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     // While the session is still valid, so the BFF knows whose phone this was.
     await unregisterDeviceForPush();
+    // End the session on the server too, so a copied token stops working.
+    // Not awaited: signing out must work offline and never wait on the network.
+    const tokens = await loadTokens();
+    if (tokens) void logoutRequest(tokens.refreshToken).catch(() => undefined);
     await clearTokens();
     reset();
   }, [reset]);

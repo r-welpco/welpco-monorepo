@@ -20,6 +20,8 @@ import {
   refreshTokenSignOptions,
 } from '../../../common/auth';
 import * as bcrypt from 'bcrypt';
+import { createHash } from 'crypto';
+import { CacheService } from '../cache/cache.service';
 import { UserAccount, AccountStatus, AccountType } from '../entities/user-account.entity';
 import { VerificationStatus } from '../entities/verification-status.entity';
 import { ReferralCode, CodeType } from '../entities/referral-code.entity';
@@ -68,6 +70,7 @@ export class AuthService {
     private dataSource: DataSource,
     private notificationService: NotificationService,
     private emailNotificationService: EmailNotificationService,
+    private cacheService: CacheService,
   ) {}
 
   async register(registerDto: RegisterDto): Promise<AuthResponseDto> {
@@ -351,6 +354,33 @@ export class AuthService {
     await this.userRepository.save(user);
   }
 
+  private revokedRefreshKey(refreshToken: string): string {
+    return `auth:revoked-refresh:${createHash('sha256').update(refreshToken).digest('hex')}`;
+  }
+
+  /**
+   * Sign-out: the presented refresh token stops working for the rest of its
+   * life. Other devices keep their own sessions. Always succeeds, so signing
+   * out never fails on the client; a token that is already invalid needs no
+   * revoking.
+   *
+   * The access token issued with it stays valid until it expires on its own.
+   */
+  async logout(refreshToken: string): Promise<void> {
+    const refreshSecret = this.configService.get<string>('JWT_REFRESH_SECRET');
+    if (!refreshSecret?.trim()) return;
+    let payload: { exp?: number };
+    try {
+      payload = this.jwtService.verify(refreshToken, { secret: refreshSecret });
+    } catch {
+      return;
+    }
+    const secondsLeft = (payload.exp ?? 0) - Math.floor(Date.now() / 1000);
+    if (secondsLeft > 0) {
+      await this.cacheService.set(this.revokedRefreshKey(refreshToken), true, secondsLeft);
+    }
+  }
+
   async refreshToken(oldRefreshToken: string): Promise<{ accessToken: string; refreshToken: string }> {
     const refreshSecret = this.configService.get<string>('JWT_REFRESH_SECRET');
     if (!refreshSecret?.trim()) {
@@ -362,6 +392,10 @@ export class AuthService {
       const payload = this.jwtService.verify(oldRefreshToken, {
         secret: refreshSecret,
       });
+
+      if (await this.cacheService.get(this.revokedRefreshKey(oldRefreshToken))) {
+        throw new UnauthorizedException('Invalid refresh token');
+      }
 
       const user = await this.userRepository.findOne({
         where: { id: payload.sub },

@@ -15,6 +15,7 @@ import { ReferralService } from '../referral/referral.service';
 import { RegisterDto, LoginDto, ChangePasswordDto, RequestResetPasswordDto } from './dto';
 import { EmailVerificationService } from './email-verification.service';
 import { PasswordResetService } from './password-reset.service';
+import { CacheService } from '../cache/cache.service';
 import { AccountLockoutService } from './account-lockout.service';
 import { NotificationService } from '../../notification/notification.service';
 import { EmailNotificationService } from '../../notification/email-notification.service';
@@ -55,6 +56,11 @@ describe('AuthService', () => {
 
   const mockWelperProfileRepository = {
     findOne: jest.fn(),
+  };
+
+  const mockCacheService = {
+    get: jest.fn().mockResolvedValue(null),
+    set: jest.fn().mockResolvedValue(undefined),
   };
 
   const mockJwtService = {
@@ -143,6 +149,7 @@ describe('AuthService', () => {
             confirmPasswordReset: jest.fn().mockResolvedValue(undefined),
           },
         },
+        { provide: CacheService, useValue: mockCacheService },
         {
           provide: AccountLockoutService,
           useValue: {
@@ -424,6 +431,51 @@ describe('AuthService', () => {
 
       await expect(service.changePassword(userId, changePasswordDto)).rejects.toThrow(BadRequestException);
       expect(mockUserRepository.save).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('logout', () => {
+    beforeEach(() => {
+      mockCacheService.get.mockReset().mockResolvedValue(null);
+      mockCacheService.set.mockReset().mockResolvedValue(undefined);
+    });
+
+    // Leave the cache empty for the suites that follow.
+    afterEach(() => {
+      mockCacheService.get.mockReset().mockResolvedValue(null);
+    });
+
+    it('revokes the refresh token for the rest of its life', async () => {
+      const exp = Math.floor(Date.now() / 1000) + 3600;
+      mockJwtService.verify.mockReturnValue({ sub: 'user-id', exp });
+
+      await service.logout('a-refresh-token');
+
+      const [key, value, ttl] = mockCacheService.set.mock.calls[0];
+      expect(key).toMatch(/^auth:revoked-refresh:[0-9a-f]{64}$/);
+      // The token itself is never stored, only its hash.
+      expect(key).not.toContain('a-refresh-token');
+      expect(value).toBe(true);
+      expect(ttl).toBeGreaterThan(3590);
+      expect(ttl).toBeLessThanOrEqual(3600);
+    });
+
+    it('succeeds quietly for a token that is invalid or already expired', async () => {
+      mockJwtService.verify.mockImplementation(() => {
+        throw new Error('jwt expired');
+      });
+
+      await expect(service.logout('bad-token')).resolves.toBeUndefined();
+      expect(mockCacheService.set).not.toHaveBeenCalled();
+    });
+
+    it('makes refresh reject the revoked token without looking up the user', async () => {
+      mockJwtService.verify.mockReturnValue({ sub: 'user-id' });
+      mockCacheService.get.mockResolvedValue(true);
+      mockUserRepository.findOne.mockClear();
+
+      await expect(service.refreshToken('a-refresh-token')).rejects.toThrow(UnauthorizedException);
+      expect(mockUserRepository.findOne).not.toHaveBeenCalled();
     });
   });
 

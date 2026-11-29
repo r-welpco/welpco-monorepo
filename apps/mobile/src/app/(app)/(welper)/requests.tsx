@@ -1,7 +1,8 @@
-import { useCallback, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { useOnline } from "@/lib/use-online";
 import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
 import { useFocusEffect, useIsFocused, useRouter, type Href } from "expo-router";
-import { onlineManager, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import type { BookingItem } from "@welpco/api-client/services/booking-service";
 import { Badge, Callout, EmptyState, Heading, Screen, SPACE, Text, useTheme } from "@welpco/ui-native";
 import { jobKeys, usePendingRequests } from "@/data/jobs";
@@ -16,10 +17,6 @@ import { useTranslations } from "@/i18n";
 /** Availability editor (built alongside, Phase 3 W-D4). */
 const AVAILABILITY_ROUTE = "/account/availability" as Href;
 
-function subscribeOnline(listener: () => void) {
-  return onlineManager.subscribe(listener);
-}
-
 /** Requests tab: pending requests as cards to accept or decline (W-D1). Polls every 60 s while focused. */
 export default function RequestsTab() {
   const t = useTranslations("mobile.jobs.requests");
@@ -28,7 +25,7 @@ export default function RequestsTab() {
   const { colors } = useTheme();
   const format = useJobFormat();
   const focused = useIsFocused();
-  const online = useSyncExternalStore(subscribeOnline, () => onlineManager.isOnline());
+  const online = useOnline();
   const [pulling, setPulling] = useState(false);
   const [declining, setDeclining] = useState<BookingItem | null>(null);
 
