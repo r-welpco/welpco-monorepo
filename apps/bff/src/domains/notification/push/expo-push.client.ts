@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { fetchJson } from '../../../common/http/fetch-json';
 
 /** https://docs.expo.dev/push-notifications/sending-notifications/ */
 const SEND_URL = 'https://exp.host/--/api/v2/push/send';
@@ -67,7 +68,7 @@ export class ExpoPushClient {
     const tickets: ExpoPushTicket[] = [];
     for (const batch of chunk(messages, EXPO_SEND_CHUNK)) {
       try {
-        const res = await fetch(SEND_URL, { method: 'POST', headers: this.headers(), body: JSON.stringify(batch) });
+        const res = await fetchJson(SEND_URL, { method: 'POST', headers: this.headers(), body: JSON.stringify(batch) });
         const json = (await res.json().catch(() => null)) as { data?: ExpoPushTicket[]; errors?: unknown } | null;
         if (!res.ok || !Array.isArray(json?.data) || json.data.length !== batch.length) {
           this.logger.warn(`Expo push send failed (HTTP ${res.status})`);
@@ -88,7 +89,7 @@ export class ExpoPushClient {
     const receipts: Record<string, ExpoPushReceipt> = {};
     for (const ids of chunk(ticketIds, EXPO_RECEIPTS_CHUNK)) {
       try {
-        const res = await fetch(RECEIPTS_URL, { method: 'POST', headers: this.headers(), body: JSON.stringify({ ids }) });
+        const res = await fetchJson(RECEIPTS_URL, { method: 'POST', headers: this.headers(), body: JSON.stringify({ ids }) });
         const json = (await res.json().catch(() => null)) as { data?: Record<string, ExpoPushReceipt> } | null;
         if (res.ok && json?.data) Object.assign(receipts, json.data);
         else this.logger.warn(`Expo push receipts failed (HTTP ${res.status})`);
