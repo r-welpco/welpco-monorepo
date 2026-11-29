@@ -34,6 +34,7 @@ import { BackgroundCheckStatus } from '../entities/verification-status.entity';
 import { CurrentUser, CurrentUserData } from '../../../common/auth/decorators/current-user.decorator';
 import { AdminAuditService } from './admin-audit.service';
 import { CreatePromoDto, UpdatePromoDto } from '../../promotions/promo.dto';
+import { PromotionsService } from '../../promotions/promotions.service';
 import { AdminWelperAnnualReportService } from './admin-welper-annual-report.service';
 import { AdminOperationsReportsService } from './admin-operations-reports.service';
 
@@ -60,6 +61,7 @@ export class AdminReportsController {
     private readonly adminWebAnalyticsReportService: AdminWebAnalyticsReportService,
     private readonly adminResendEmailsReportService: AdminResendEmailsReportService,
     private readonly adminAuditService: AdminAuditService,
+    private readonly promotionsService: PromotionsService,
   ) {}
 
   @Get('reports/operations/:report')
