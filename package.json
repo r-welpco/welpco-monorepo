@@ -9,12 +9,14 @@
     "dev:web": "turbo run dev --filter=@welpco/web",
     "dev:services": "turbo run dev --filter=@welpco/bff",
     "dev:admin": "turbo run dev --filter=@welpco/admin --filter=@welpco/bff --concurrency=2",
+    "dev:mobile": "pnpm --filter @welpco/mobile start",
     "dev:zellij": "./scripts/dev-zellij.sh",
     "dev:docker": "docker-compose up -d",
     "dev:logs": "docker-compose logs -f",
     "setup": "./scripts/setup-dev.sh",
     "db:migrate": "pnpm --filter @welpco/bff migration:run",
     "seed:users": "pnpm --filter @welpco/bff seed",
+    "seed:e2e-fixtures": "pnpm --filter @welpco/bff seed:e2e-fixtures",
     "clean:non-admin-users": "pnpm --filter @welpco/bff clean:non-admin-users",
     "create:admin": "pnpm --filter @welpco/bff create:admin",
     "build": "turbo run build",
@@ -22,6 +24,8 @@
     "lint": "eslint . --max-warnings=9999",
     "lint:root": "eslint . --max-warnings=9999",
     "type-check": "turbo run type-check",
+    "i18n:sync-mobile": "node scripts/sync-mobile-messages.mjs",
+    "check:mobile-messages": "node scripts/sync-mobile-messages.mjs --check",
     "clean": "turbo run clean && rm -rf node_modules",
     "prepare": "husky && node scripts/install-husky-hook.mjs",
     "check:design-lint": "node scripts/check-design-lint.mjs",
@@ -42,6 +46,9 @@
   "lint-staged": {
     "**/*.{ts,tsx}": [
       "eslint --fix"
+    ],
+    "{apps/web/messages,apps/mobile/src/i18n/messages/web}/*.json": [
+      "node scripts/sync-mobile-messages.mjs --check"
     ]
   },
   "engines": {

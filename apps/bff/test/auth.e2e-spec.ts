@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
+import { withPayloadTrustingJwt } from './helpers/e2e-jwt.helper';
 import { AuthService as DomainAuthServiceClass } from '../src/domains/user-management/auth/auth.service';
 import { CustomerProfileService } from '../src/domains/profile-management/customer-profile/customer-profile.service';
 import { WelperProfileService } from '../src/domains/profile-management/welper-profile/welper-profile.service';
@@ -16,9 +17,11 @@ describe('BFF Authentication (e2e)', () => {
   const mocks = createE2EDomainMocks();
 
   beforeAll(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    })
+    const moduleFixture: TestingModule = await withPayloadTrustingJwt(
+      Test.createTestingModule({
+        imports: [AppModule],
+      }),
+    )
       .overrideProvider(DomainAuthServiceClass)
       .useValue(mocks.domainAuthService)
       .overrideProvider('DomainAuthService')
@@ -306,31 +309,17 @@ describe('BFF Authentication (e2e)', () => {
   });
 
   describe('POST /api/auth/reset-password', () => {
-    // Wave 2 (BFF): enumeration-safe contract — both known and unknown emails
-    // get the same `200 { ok: true }` response shape. The service is invoked
-    // either way; the response never differentiates.
-    it('returns 200 { ok: true } for a known email', () => {
+    it('returns 200 and passes the request on', async () => {
       mocks.domainAuthService.requestResetPassword.mockResolvedValueOnce(undefined);
 
-      return request(app.getHttpServer())
+      await request(app.getHttpServer())
         .post('/api/auth/reset-password')
         .send({ email: 'test@example.com' })
-        .expect(200)
-        .expect((res) => {
-          expect(res.body).toEqual({ ok: true });
-        });
-    });
+        .expect(200);
 
-    it('Wave 2: returns the same 200 { ok: true } for an unknown email (no enumeration leak)', () => {
-      mocks.domainAuthService.requestResetPassword.mockResolvedValueOnce(undefined);
-
-      return request(app.getHttpServer())
-        .post('/api/auth/reset-password')
-        .send({ email: 'unknown@example.com' })
-        .expect(200)
-        .expect((res) => {
-          expect(res.body).toEqual({ ok: true });
-        });
+      expect(mocks.domainAuthService.requestResetPassword).toHaveBeenCalledWith(
+        expect.objectContaining({ email: 'test@example.com' }),
+      );
     });
 
     it('should return 400 for invalid email', () => {

@@ -33,7 +33,7 @@ test.describe('Settings Tab Navigation', () => {
     await switchTab(page, 'Appearance');
     await expect(page.getByRole('heading', { name: /personalization/i })).toBeVisible();
     await expect(page.getByText('Theme Mode')).toBeVisible();
-    await expect(page.getByText('Background Color')).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Background' })).toBeVisible();
   });
 
   test('should show email update form in Account tab', async ({ page }) => {
@@ -71,9 +71,11 @@ test.describe('Settings Tab Navigation', () => {
     await page.goto('/dashboard/settings');
     await page.waitForLoadState('domcontentloaded');
 
+    await switchTab(page, 'Appearance');
+
     await expect(page.getByRole('heading', { name: /personalization/i })).toBeVisible();
     await expect(page.getByText('Theme Mode')).toBeVisible();
-    await expect(page.getByText('Translucent Theme')).toBeVisible();
-    await expect(page.getByText('Background Color')).toBeVisible();
+    await expect(page.getByText('Translucent panels', { exact: true })).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Background' })).toBeVisible();
   });
 });

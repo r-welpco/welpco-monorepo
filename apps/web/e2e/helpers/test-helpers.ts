@@ -71,121 +71,6 @@ export async function fillLoginForm(
 }
 
 /**
- * Helper to fill registration form using Playwright best practices
- */
-export async function fillRegistrationForm(
-  page: Page,
-  data: {
-    name?: string;
-    email: string;
-    password: string;
-    confirmPassword?: string;
-    role?: 'customer' | 'welper';
-  }
-): Promise<void> {
-  // Unified wizard: email + password live at `/register` only; role is chosen later.
-  void data.role;
-
-  // Wait for form to be ready
-  await waitForFormReady(page);
-  
-  const prefix = data.role === 'welper' ? 'welper' : 'customer';
-  
-  // Fill name field
-  if (data.name) {
-    const nameInputByLabel = page.getByLabel(/full name|name/i);
-    if (await nameInputByLabel.count() > 0) {
-      await nameInputByLabel.first().fill(data.name);
-    } else {
-      const nameInputById = page.locator(`#${prefix}-name`);
-      if (await nameInputById.count() > 0) {
-        await nameInputById.first().fill(data.name);
-      }
-    }
-  }
-  
-  // Fill email field
-  try {
-    await page.getByLabel(/email/i).fill(data.email);
-  } catch {
-    await page.fill(`#${prefix}-email`, data.email);
-  }
-  
-  // Fill password field
-  try {
-    const passwordFields = page.getByLabel(/password/i);
-    const count = await passwordFields.count();
-    if (count > 0) {
-      await passwordFields.first().fill(data.password);
-    } else {
-      await page.fill(`#${prefix}-password`, data.password);
-    }
-  } catch {
-    await page.fill(`#${prefix}-password`, data.password);
-  }
-  
-  // Fill confirm password field
-  const confirmPassword = data.confirmPassword || data.password;
-  try {
-    const passwordFields = page.getByLabel(/password/i);
-    const count = await passwordFields.count();
-    if (count > 1) {
-      await passwordFields.nth(1).fill(confirmPassword);
-    } else {
-      await page.fill(`#${prefix}-confirm`, confirmPassword);
-    }
-  } catch {
-    await page.fill(`#${prefix}-confirm`, confirmPassword);
-  }
-  
-  // Accept terms checkbox (different IDs for customer vs welper)
-  try {
-    await page.getByLabel(/accept.*terms|terms.*conditions|i agree/i).check();
-  } catch {
-    // Try customer checkbox ID
-    const customerCheckbox = page.locator('#accept-terms');
-    // Try welper checkbox ID
-    const welperCheckbox = page.locator('#accept-terms-welper');
-    
-    if (await welperCheckbox.count() > 0) {
-      await welperCheckbox.check();
-    } else if (await customerCheckbox.count() > 0) {
-      await customerCheckbox.check();
-    }
-  }
-}
-
-/**
- * Helper to fill OTP inputs for verification
- * Supports both inputMode="numeric" and inputmode="numeric" (case insensitive)
- */
-export async function fillOtpInputs(page: Page, code: string): Promise<void> {
-  // Try to find OTP inputs by inputMode attribute (case insensitive)
-  const otpInputs = page.locator('input[inputmode="numeric"], input[inputMode="numeric"]');
-  const count = await otpInputs.count();
-  
-  if (count >= code.length) {
-    // Wait for first input to be visible
-    await otpInputs.first().waitFor({ state: 'visible' });
-    
-    // Fill each input with corresponding digit
-    for (let i = 0; i < code.length && i < count; i++) {
-      await otpInputs.nth(i).fill(code[i]);
-      // Brief delay for focus movement between OTP inputs
-      await page.waitForTimeout(50);
-    }
-  } else {
-    // Fallback: try to find a single code input field
-    const codeInput = page.locator('input[type="text"], input[type="number"], input[placeholder*="code" i]').first();
-    if (await codeInput.count() > 0) {
-      await codeInput.fill(code);
-    } else {
-      throw new Error(`Could not find OTP input fields. Found ${count} inputs with inputMode="numeric"`);
-    }
-  }
-}
-
-/**
  * Helper to check if user is logged in
  */
 export async function isLoggedIn(page: Page): Promise<boolean> {
@@ -293,13 +178,23 @@ export async function getErrorMessage(page: Page): Promise<string | null> {
     // Continue to other methods
   }
   
-  // Try to find error text using getByText with regex (broader search)
+  // Try to find error text using getByText with regex (broader search).
+  // Skips the app header and status regions: the dashboard's setup banner
+  // ("1 of 2 required steps done") is not an error.
   try {
-    const errorText = page.getByText(/error|invalid|failed|required|incorrect|wrong|already exists|duplicate|taken|match|confirm|same|strength|characters|format/i).first();
-    if (await errorText.isVisible({ timeout: 1000 }).catch(() => false)) {
-      const text = await errorText.textContent();
-      if (text && text.trim() && text.length > 3) {
-        return text.trim();
+    const candidates = page.getByText(/error|invalid|failed|required|incorrect|wrong|already exists|duplicate|taken|match|confirm|same|strength|characters|format/i);
+    const candidateCount = Math.min(await candidates.count(), 10);
+    for (let i = 0; i < candidateCount; i++) {
+      const candidate = candidates.nth(i);
+      const inChrome = await candidate
+        .evaluate((el) => !!el.closest('header, [role="banner"], [role="status"]'))
+        .catch(() => true);
+      if (inChrome) continue;
+      if (await candidate.isVisible({ timeout: 500 }).catch(() => false)) {
+        const text = await candidate.textContent();
+        if (text && text.trim() && text.length > 3) {
+          return text.trim();
+        }
       }
     }
   } catch {
@@ -348,55 +243,6 @@ export async function hasSuccessMessage(page: Page): Promise<boolean> {
 }
 
 /**
- * Helper to wait for API response
- */
-export async function waitForApiResponse(
-  page: Page,
-  urlPattern: string | RegExp,
-  timeout = 10000
-): Promise<void> {
-  await page.waitForResponse(
-    (response) => {
-      const url = response.url();
-      if (typeof urlPattern === 'string') {
-        return url.includes(urlPattern);
-      }
-      return urlPattern.test(url);
-    },
-    { timeout }
-  );
-}
-
-/**
- * Helper to mock API response (for testing error scenarios)
- */
-export async function mockApiResponse(
-  page: Page,
-  urlPattern: string | RegExp,
-  response: {
-    status?: number;
-    body?: any;
-  }
-): Promise<void> {
-  await page.route(
-    (url) => {
-      const urlString = url.toString();
-      if (typeof urlPattern === 'string') {
-        return urlString.includes(urlPattern);
-      }
-      return urlPattern.test(urlString);
-    },
-    async (route) => {
-      await route.fulfill({
-        status: response.status || 200,
-        body: JSON.stringify(response.body || {}),
-        headers: { 'Content-Type': 'application/json' },
-      });
-    }
-  );
-}
-
-/**
  * Helper to switch between tabs in settings or profile pages.
  * Waits for tablist to be visible (Radix Tabs), then finds and clicks the tab by name.
  * @param timeout - Max ms to wait for tab (default 15000 for settings hydration).
@@ -410,44 +256,6 @@ export async function switchTab(page: Page, tabName: string, timeout = 15000): P
 }
 
 /**
- * Helper to wait for form submission to complete
- */
-export async function waitForFormSubmission(
-  page: Page,
-  timeout = 10000
-): Promise<void> {
-  // Wait for either success message, error message, or navigation
-  await Promise.race([
-    page.waitForSelector('[role="alert"]', { timeout }),
-    page.waitForURL((url) => url.pathname !== page.url(), { timeout }),
-    page.waitForResponse((response) => response.status() < 500, { timeout }),
-  ]).catch(() => {
-    // Ignore timeout - form might have submitted without visible feedback
-  });
-}
-
-/**
- * Helper to navigate onboarding steps
- */
-export async function navigateOnboardingStep(
-  page: Page,
-  step: 'welcome' | 'profile' | 'preferences' | 'complete'
-): Promise<void> {
-  // Wait for onboarding page to load
-  await page.waitForLoadState('networkidle');
-  
-  // Find and click the continue/next button
-  const continueButton = page.getByRole('button', { 
-    name: /continue|next|save|complete|finish/i 
-  });
-  
-  if (await continueButton.count() > 0) {
-    await continueButton.first().click();
-    await page.waitForLoadState('domcontentloaded');
-  }
-}
-
-/**
  * Helper to select background color in personalization settings
  */
 export async function selectBackground(
@@ -455,7 +263,7 @@ export async function selectBackground(
   backgroundId: string
 ): Promise<void> {
   // Wait for background options to load
-  await page.getByText('Background Color').waitFor({ state: 'visible', timeout: 5000 });
+  await page.getByRole('group', { name: 'Background' }).waitFor({ state: 'visible', timeout: 5000 });
 
   const backgroundNames: Record<string, string> = {
     'default': 'Default Green',
@@ -587,7 +395,7 @@ export async function loginAndNavigateToDashboard(page: Page): Promise<void> {
     if (!currentUrl.includes('/dashboard')) {
       try {
         await page.goto(baseURL + '/dashboard', { waitUntil: 'domcontentloaded', timeout: 10000 });
-      } catch (error) {
+      } catch {
         // ignore
       }
       currentUrl = page.url();

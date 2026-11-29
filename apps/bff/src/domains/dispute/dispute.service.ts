@@ -531,7 +531,10 @@ export class DisputeService {
     limit = Math.min(Math.max(1, limit), 100);
     const qb = this.disputeRepo
       .createQueryBuilder('d')
-      .orderBy('d.created_at', 'DESC')
+      // Property name, not column name: with a join plus skip/take TypeORM
+      // resolves ORDER BY through entity metadata, and `d.created_at` threw
+      // "Cannot read properties of undefined (reading 'databaseName')".
+      .orderBy('d.createdAt', 'DESC')
       .skip((page - 1) * limit)
       .take(limit);
 

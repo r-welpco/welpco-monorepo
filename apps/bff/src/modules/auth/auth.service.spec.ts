@@ -6,6 +6,10 @@ import { CustomerProfileService } from '../../domains/profile-management/custome
 import { WelperProfileService } from '../../domains/profile-management/welper-profile/welper-profile.service';
 import { SignupOrchestratorService } from '../../domains/user-management/auth/signup-orchestrator.service';
 import { UsersService } from '../../domains/user-management/users/users.service';
+import {
+  SENSITIVE_USER_FIELDS,
+  buildUserAccountWithSecrets,
+} from '../../test/fixtures/user-account.fixture';
 import { LoginDto, RegisterDto, VerifyEmailDto, RefreshTokenDto, RequestResetPasswordDto, ConfirmResetPasswordDto, ChangePasswordDto } from './dto';
 
 describe('AuthService', () => {
@@ -22,6 +26,7 @@ describe('AuthService', () => {
   };
   let customerProfileService: jest.Mocked<Pick<CustomerProfileService, 'findByCustomerId'>>;
   let welperProfileService: jest.Mocked<Pick<WelperProfileService, 'findByWelperId'>>;
+  let signupOrchestrator: { finishSignup: jest.Mock };
 
   beforeEach(async () => {
     const mockDomainAuthService = {
@@ -86,6 +91,7 @@ describe('AuthService', () => {
     domainAuthService = module.get('DomainAuthService');
     customerProfileService = module.get(CustomerProfileService);
     welperProfileService = module.get(WelperProfileService);
+    signupOrchestrator = module.get(SignupOrchestratorService);
   });
 
   describe('login', () => {
@@ -330,6 +336,29 @@ describe('AuthService', () => {
       );
 
       await expect(service.refreshToken(refreshTokenDto)).rejects.toThrow(HttpException);
+    });
+  });
+
+  describe('finishSignup', () => {
+    it('returns the public user view, never the raw entity', async () => {
+      const signupState = { userId: 'user-1', signupCompleted: true };
+      signupOrchestrator.finishSignup.mockResolvedValue({
+        user: buildUserAccountWithSecrets(),
+        signupState,
+      });
+
+      const result = await service.finishSignup('user-1');
+
+      expect(signupOrchestrator.finishSignup).toHaveBeenCalledWith('user-1');
+      expect(result.signupState).toBe(signupState);
+      expect(result.user).toMatchObject({
+        id: 'user-1',
+        email: 'test@example.com',
+        signupCompleted: true,
+      });
+      for (const field of SENSITIVE_USER_FIELDS) {
+        expect(result.user).not.toHaveProperty(field);
+      }
     });
   });
 });

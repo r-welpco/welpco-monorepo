@@ -21,6 +21,7 @@ import {
   buildDashboardActionUrl,
   getFrontendBaseUrl,
 } from '../notification/notification-locale.helper';
+import { appendQuery } from '../../common/url-with-query.util';
 import { emailLocaleForUser } from '../user-management/auth/user-locale.helper';
 
 export interface StripeConnectLinkOptions {
@@ -128,7 +129,7 @@ export class StripeConnectService {
     if (signupE2eBypassAllowed(options.e2eBypass === true)) {
       profile.stripeConnectAccountId = `${E2E_STRIPE_CONNECT_ACCOUNT_PREFIX}${userId}`;
       await this.welperProfileRepo.save(profile);
-      return { url: `${base}${stepPath}?connect=return` };
+      return { url: appendQuery(`${base}${stepPath}`, { connect: 'return' }) };
     }
 
     const stripe = this.stripe();
@@ -153,8 +154,8 @@ export class StripeConnectService {
     const link = await stripe.accountLinks.create({
       account: accountId,
       type: 'account_onboarding',
-      refresh_url: `${base}${stepPath}?connect=refresh`,
-      return_url: `${base}${stepPath}?connect=return`,
+      refresh_url: appendQuery(`${base}${stepPath}`, { connect: 'refresh' }),
+      return_url: appendQuery(`${base}${stepPath}`, { connect: 'return' }),
     });
 
     if (!link.url) {

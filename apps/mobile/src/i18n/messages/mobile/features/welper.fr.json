@@ -1,0 +1,34 @@
+{
+  "welperFallback": "Welper",
+  "loading": "Chargement du profil",
+  "notFoundTitle": "Ce profil n'est pas disponible",
+  "about": "À propos",
+  "readMore": "Lire la suite",
+  "readLess": "Réduire",
+  "from": "À partir de",
+  "perHour": "{price}/h",
+  "chooseServiceHint": "Fait défiler jusqu'aux services",
+  "bookService": "Réserver : {service}",
+  "reviewCount": "{count, plural, one {# avis} other {# avis}}",
+  "serves": "Dessert {area}",
+  "stats": {
+    "jobs": "Contrats faits",
+    "response": "Répond en",
+    "experience": "Expérience",
+    "minutes": "~{minutes} min",
+    "hours": "~{hours} h",
+    "years": "{years, plural, one {# an} other {# ans}}"
+  },
+  "hours": {
+    "title": "Heures de la semaine",
+    "today": "Aujourd'hui",
+    "unavailable": "Non disponible",
+    "adHocMessage": "Pas d'heures fixes. Choisissez le moment voulu en réservant, et votre Welper confirmera."
+  },
+  "photos": {
+    "counter": "{current} sur {total}"
+  },
+  "reviews": {
+    "stars": "{rating, plural, one {# étoile sur 5} other {# étoiles sur 5}}"
+  }
+}

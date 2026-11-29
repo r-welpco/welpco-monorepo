@@ -122,6 +122,31 @@ export class BookingResponseDto {
   customerPhotoUrl?: string | null;
 
   @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description:
+      'Welper public display name (first name + last initial, same rule as search and the public profile). Null when the welper has no profile. Set on GET /bookings and GET /bookings/:id.',
+    example: 'Jane D.',
+  })
+  welperDisplayName?: string | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: 'Welper profile photo URL, or null. Set on GET /bookings and GET /bookings/:id.',
+  })
+  welperPhotoUrl?: string | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description:
+      'English label of the booked offering\'s category. "Parent · Subcategory" when the offering\'s category is a subcategory, or when the offering lists exactly one subcategory; otherwise the category name. Null when the offering or category is unknown. Set on GET /bookings and GET /bookings/:id.',
+    example: 'Care · Babysitter',
+  })
+  offeringLabel?: string | null;
+
+  @ApiPropertyOptional({
     description:
       'Last moment a participant can file a problem report after completion. Null while service is in progress.',
   })

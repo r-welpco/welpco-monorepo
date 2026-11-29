@@ -25,7 +25,7 @@ async function globalSetup(config: FullConfig) {
     } else {
       console.warn('⚠️ Backend health check failed. Some tests may fail.');
     }
-  } catch (error) {
+  } catch {
     console.warn('⚠️ Backend is not available. Some tests may fail.');
     console.warn('Make sure the backend is running on', apiURL);
   }
@@ -38,7 +38,7 @@ async function globalSetup(config: FullConfig) {
     } else {
       console.warn('⚠️ Frontend is not available. Tests may fail.');
     }
-  } catch (error) {
+  } catch {
     console.warn('⚠️ Frontend is not available. Make sure the dev server is running.');
   }
 
@@ -54,6 +54,22 @@ async function globalSetup(config: FullConfig) {
       });
       console.log('✅ Test data seeded');
 
+      // Data the accounts alone don't cover (an in-progress booking for the
+      // dispute tests). The script refuses any database that isn't local.
+      try {
+        execSync('pnpm seed:e2e-fixtures', {
+          cwd: workspaceRoot,
+          stdio: 'pipe',
+          env: { ...process.env },
+        });
+        console.log('✅ E2E fixtures seeded');
+      } catch (fixtureErr) {
+        console.warn(
+          '⚠️ Failed to seed e2e fixtures (dispute tests will fail):',
+          fixtureErr instanceof Error ? fixtureErr.message : 'Unknown error',
+        );
+      }
+
       // Verify E2E user has onboarding completed (so login returns onboardingCompleted: true in JWT)
       const e2eEmail = process.env.TEST_USER_EMAIL || 'e2e-customer@welpco.com';
       const e2ePassword = process.env.TEST_USER_PASSWORD || 'Customer123!';
@@ -65,12 +81,8 @@ async function globalSetup(config: FullConfig) {
           body: JSON.stringify({ email: e2eEmail, password: e2ePassword }),
         });
         if (loginRes.ok) {
+          // Never log this response: it carries the account's access and refresh tokens.
           const data = await loginRes.json();
-          console.log('***********************');
-          console.log('***********************');
-          console.log('login data:', data);
-          console.log('***********************');
-          console.log('***********************');
           // BFF returns profile.onboardingCompleted (profile domain); fallback to user for backward compat
           const onboarding =
             data?.profile?.onboardingCompleted ?? data?.user?.onboardingCompleted ?? data?.user?.onboarding_completed;

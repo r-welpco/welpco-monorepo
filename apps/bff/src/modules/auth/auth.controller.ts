@@ -161,8 +161,11 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Request password reset' })
   @ApiBody({ type: RequestResetPasswordDto })
-  @ApiResponse({ status: 200, description: 'Password reset email sent' })
-  @ApiResponse({ status: 404, description: 'No account found for this email address' })
+  @ApiResponse({
+    status: 200,
+    description:
+      'Request accepted. A reset email is sent only if the address belongs to an account; the response is the same either way.',
+  })
   @ApiResponse({ status: 429, description: 'Too many requests' })
   async requestResetPassword(@Body() requestResetPasswordDto: RequestResetPasswordDto) {
     await this.humanVerification.assertVerified({
@@ -198,6 +201,7 @@ export class AuthController {
   @ApiOperation({ summary: 'Change password' })
   @ApiBody({ type: ChangePasswordDto })
   @ApiResponse({ status: 200, description: 'Password changed successfully' })
+  @ApiResponse({ status: 400, description: 'Current password is incorrect' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async changePassword(
     @CurrentUser() user: CurrentUserData,
@@ -247,14 +251,15 @@ export class AuthController {
   // Match the existing register limits (5/hour/IP) — this endpoint creates
   // accounts the same way `/auth/register` does. The orchestrator's
   // idempotent-resume contract means a legitimate user mashing the button
-  // gets the same in-progress state, not five accounts.
+  // (same email + password) gets the same in-progress state, not five
+  // accounts; a different password gets 409 ACCOUNT_EXISTS.
   @RateLimit({ ttl: 3600, limit: 5, keyGenerator: (req) => `signup-begin:${req.ip}` })
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
     summary:
       'Step 1 of the signup wizard: create a partial account, send verification email, and return tokens + state.',
     description:
-      'Idempotent: re-submitting for an in-progress email returns the same account state. Re-submitting for a completed account returns 409 with code ACCOUNT_EXISTS.',
+      'Idempotent: re-submitting for an in-progress email with the same password returns the same account state. Any other re-submit (completed account, wrong password, locked or inactive account) returns 409 with code ACCOUNT_EXISTS.',
   })
   @ApiBody({ type: BeginSignupDto })
   @ApiResponse({ status: 201, description: 'Signup started' })

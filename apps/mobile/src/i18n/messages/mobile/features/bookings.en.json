@@ -1,0 +1,266 @@
+{
+  "list": {
+    "title": "Bookings",
+    "segmentsLabel": "Show bookings",
+    "upcoming": "Upcoming",
+    "past": "Past",
+    "actionNeededHeader": "Needs your attention",
+    "actionHold": "Approve the card hold",
+    "actionExtra": "Approve the extra charge",
+    "actionMessage": "{service} · {date}",
+    "emptyUpcomingTitle": "No upcoming bookings",
+    "emptyUpcomingMessage": "When you book a Welper, your booking shows up here so you can follow it.",
+    "emptyPastTitle": "No past bookings yet",
+    "emptyPastMessage": "Completed and cancelled bookings show up here, with their receipts.",
+    "findWelper": "Find a Welper",
+    "loadError": "We couldn't load your bookings.",
+    "loadingMore": "Loading more bookings",
+    "rowHint": "Opens the booking"
+  },
+  "serviceFallback": "Welpco service",
+  "welperFallback": "Your Welper",
+  "scheduleTbd": "Date to be confirmed",
+  "duration": {
+    "minutes": "{minutes} min",
+    "hours": "{hours} hr",
+    "hoursMinutes": "{hours} hr {minutes} min"
+  },
+  "detail": {
+    "back": "Bookings",
+    "notFoundTitle": "Booking not found",
+    "notFoundMessage": "This booking doesn't exist, or it isn't yours. Head back to your bookings.",
+    "backToBookings": "Back to bookings",
+    "loadError": "We couldn't load this booking.",
+    "welperRole": "Your Welper",
+    "viewProfile": "Opens their profile",
+    "scheduleHeader": "When",
+    "date": "Date",
+    "time": "Time",
+    "duration": "Duration",
+    "timeZoneFooter": "Times are in the service location's time zone ({zone}).",
+    "addressHeader": "Where",
+    "answersHeader": "Your answers",
+    "notesHeader": "Notes for your Welper",
+    "priceHeader": "Price",
+    "hourlyRate": "Hourly rate",
+    "ratePerHour": "{rate}/hr",
+    "estimatedTotal": "Estimated total",
+    "estimatedFooter": "Includes tax. The final amount follows the time your Welper bills on the receipt.",
+    "promo": "Promo code",
+    "promoValue": "{code} · {percentage}% off",
+    "historyHeader": "History",
+    "timeline": {
+      "created": "Requested",
+      "accepted": "Accepted",
+      "checkedIn": "Checked in",
+      "checkedOut": "Checked out",
+      "receiptSent": "Receipt sent",
+      "completed": "Completed",
+      "cancelled": "Cancelled",
+      "declined": "Declined"
+    },
+    "receiptHeader": "Receipt",
+    "receiptRow": "Service receipt",
+    "receiptTotal": "Total {amount}",
+    "reviewHeader": "Your review",
+    "editReview": "Edit",
+    "leaveReview": "Leave a review",
+    "leaveReviewHint": "Tell others how it went with {name}",
+    "ratingLabel": "Rated {rating} out of 5",
+    "problemHeader": "Problem report",
+    "reportProblem": "Report a problem",
+    "reportProblemHint": "Something went wrong? Tell us within the review window.",
+    "reportedOn": "Reported {date}",
+    "reportFooter": "Our team reviews every report within 48 hours and may reach out for details.",
+    "manageHeader": "Manage",
+    "cancelBooking": "Cancel booking",
+    "bookAgain": "Book {name} again",
+    "findAnother": "Find another Welper",
+    "cancelReason": "Cancellation reason",
+    "declineReason": "Reason from your Welper",
+    "approveHold": "Approve card hold",
+    "approveExtra": "Approve extra charge",
+    "holdApproved": "Card hold approved. You're all set.",
+    "holdAlreadyApproved": "Your card hold is already in place.",
+    "extraApproved": "Extra charge approved. Thanks!",
+    "approveFailed": "We couldn't approve the payment. Try again, or update your card in Account.",
+    "stripeNotConfigured": "Card payments aren't set up in this build yet."
+  },
+  "nextStep": {
+    "pending": {
+      "title": "Waiting for {name} to accept",
+      "body": "You'll get a notification when they respond. No hold is placed on your card until then."
+    },
+    "holdPlacing": {
+      "title": "Accepted by {name}",
+      "body": "We're placing a one-hour hold on your card. It's not a charge, and it only takes a moment."
+    },
+    "holdScheduled": {
+      "title": "Accepted by {name}",
+      "body": "We'll place a one-hour hold on your card a few days before the service. You're only charged once it's done."
+    },
+    "holdNeedsAction": {
+      "title": "Approve the card hold",
+      "body": "Your bank wants you to confirm the one-hour hold. Approve it now to keep your booking."
+    },
+    "holdFailed": {
+      "title": "The card hold didn't go through",
+      "body": "Try again with your saved card, or update your card in Account."
+    },
+    "holdCanceled": {
+      "title": "Approve the card hold again",
+      "body": "The previous hold was cancelled. Approve it again with your saved card to keep your booking."
+    },
+    "holdExpired": {
+      "title": "Approve the card hold again",
+      "body": "The previous hold expired. Approve it again with your saved card, or update your card in Account."
+    },
+    "holdPending": {
+      "title": "Approve the card hold",
+      "body": "Approve a one-hour hold on your saved card to keep this booking. It's not a charge until the service is done."
+    },
+    "holdDeadline": "Approve it before {date}, or the booking is cancelled without a fee.",
+    "confirmed": {
+      "title": "You're all set",
+      "body": "{name} will check in when they arrive. The one-hour hold on your card isn't a charge."
+    },
+    "inProgress": {
+      "title": "{name} is on the job",
+      "body": "You'll get a receipt as soon as they check out."
+    },
+    "inProgressSince": {
+      "title": "{name} is on the job",
+      "body": "They checked in at {time}. You'll get a receipt as soon as they check out."
+    },
+    "extraCharge": {
+      "title": "Approve the extra charge",
+      "body": "The service total came to more than the original hold. Approve the balance with your saved card."
+    },
+    "completedAwaitingCapture": {
+      "title": "Service complete",
+      "body": "Check your receipt. Your card is charged after {date}; if something's wrong, report a problem before then."
+    },
+    "completedAwaitingCaptureNoDate": {
+      "title": "Service complete",
+      "body": "Check your receipt. If something's wrong, report a problem soon."
+    },
+    "completed": {
+      "title": "Service complete",
+      "body": "Your receipt is ready. Thanks for booking with Welpco."
+    },
+    "paymentReleased": {
+      "title": "All done",
+      "body": "{name} has been paid. Your receipt stays here."
+    },
+    "cancelledDeadline": {
+      "title": "Booking cancelled",
+      "body": "The card hold wasn't approved before the deadline, so the booking was cancelled. No fee was charged."
+    },
+    "cancelledWithFee": {
+      "title": "Booking cancelled",
+      "body": "It was cancelled less than 24 hours before the start, so a cancellation fee of {amount} was charged."
+    },
+    "cancelledByWelper": {
+      "title": "{name} cancelled this booking",
+      "body": "Your card hold was released. You can book another Welper."
+    },
+    "cancelled": {
+      "title": "Booking cancelled",
+      "body": "No cancellation fee was charged."
+    },
+    "declined": {
+      "title": "{name} couldn't take this booking",
+      "body": "You haven't been charged. Find another Welper who's available."
+    },
+    "disputed": {
+      "title": "We're looking into it",
+      "body": "Thanks for telling us. Our team reviews every report within 48 hours and will keep you posted."
+    },
+    "noShow": {
+      "title": "Marked as a no-show",
+      "body": "If this doesn't look right, contact support@welpco.com."
+    }
+  },
+  "hold": {
+    "scheduled": "A one-hour hold will be placed on your card on {date}.",
+    "scheduledNoDate": "A one-hour hold will be placed on your card a few days before the service.",
+    "placing": "Placing a one-hour hold on your card…",
+    "needsApproval": "The one-hour card hold needs your approval.",
+    "authorized": "A one-hour hold is on your card. It's not a charge.",
+    "authorizedUntil": "A one-hour hold is on your card. The final amount is charged after {date}.",
+    "extraCharge": "An extra amount above the hold needs your approval."
+  },
+  "cancel": {
+    "sheetTitle": "Cancel booking",
+    "close": "Keep booking",
+    "freeTitle": "Free cancellation",
+    "freeMessage": "You're more than 24 hours before the start. Your card hold is released and no fee is charged.",
+    "lateTitle": "A cancellation fee may apply",
+    "lateMessage": "The service starts in less than 24 hours, so your one-hour card hold may be charged as a cancellation fee.",
+    "reasonLabel": "Reason (optional)",
+    "reasonHelper": "Helps your Welper and keeps things fair.",
+    "confirmTitle": "Cancel this booking?",
+    "confirmMessage": "{name} will be notified. This can't be undone.",
+    "confirmMessageLate": "{name} will be notified, and your one-hour card hold may be charged as a cancellation fee. This can't be undone.",
+    "confirm": "Cancel booking",
+    "keep": "Keep booking",
+    "success": "Booking cancelled.",
+    "failed": "We couldn't cancel this booking. Try again in a moment."
+  },
+  "receipt": {
+    "title": "Receipt",
+    "billedHeader": "Billed time",
+    "checkIn": "Check-in",
+    "checkOut": "Check-out",
+    "billedDuration": "Billed duration",
+    "hourlyRate": "Hourly rate",
+    "summaryHeader": "Payment",
+    "originalSubtotal": "Subtotal before discount",
+    "discount": "Promo discount",
+    "discountWithCode": "Promo discount ({code})",
+    "subtotal": "Subtotal",
+    "tax": "Tax ({rate})",
+    "total": "Total",
+    "captured": "Charged to your card on file.",
+    "authorizedUntil": "Held on your card; charged after {date}.",
+    "authorized": "Held on your card; charged once the review window closes.",
+    "extraNeeded": "Part of this total needs your approval on the booking.",
+    "photosHeader": "Photos from your Welper",
+    "photoLabel": "Photo {index} of {count}",
+    "notesHeader": "Notes from your Welper",
+    "wrongAmount": "If the amount or the times look wrong, report a problem from the booking.",
+    "secure": "Payment processed securely through Stripe.",
+    "unavailableTitle": "No receipt yet",
+    "unavailableMessage": "Your Welper sends the receipt when they check out. It shows up here."
+  },
+  "photoViewer": {
+    "close": "Close photo",
+    "position": "{index} of {count}"
+  },
+  "review": {
+    "titleNew": "Leave a review",
+    "titleEdit": "Edit your review",
+    "close": "Close",
+    "question": "How was your service with {name}?",
+    "subtitle": "Your review helps other families find great Welpers.",
+    "ratingQuestion": "Your rating",
+    "ratingWords": {
+      "1": "Poor",
+      "2": "Fair",
+      "3": "Good",
+      "4": "Great",
+      "5": "Excellent"
+    },
+    "starLabel": "{count, plural, one {# star} other {# stars}}",
+    "tapToRate": "Tap a star to rate",
+    "commentLabel": "Comment (optional)",
+    "commentPlaceholder": "What went well? Anything they could improve?",
+    "charactersLeft": "{count} characters left",
+    "submitNew": "Post review",
+    "submitEdit": "Save changes",
+    "saved": "Thanks! Your review is posted.",
+    "updated": "Your review is updated.",
+    "failed": "We couldn't save your review. Try again in a moment.",
+    "notAllowed": "Reviews open once the service is complete."
+  }
+}

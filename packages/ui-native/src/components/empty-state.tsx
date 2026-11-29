@@ -1,0 +1,95 @@
+import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import type { SemanticRole } from "../theme/colors";
+import { useTheme } from "../theme/theme-provider";
+import { RADIUS, SPACE } from "../theme/tokens";
+import { Button } from "./button";
+import { Icon, type IconName } from "./icon";
+import { Heading, Text } from "./text";
+
+export interface EmptyStateProps {
+  icon?: IconName;
+  /** Tint of the icon disc (default primary). */
+  color?: SemanticRole;
+  /** Short and not apologetic: "No bookings yet" (bible §17.3, §22.5). */
+  title: string;
+  /** One sentence: what will appear here, or what to do next. */
+  message?: string;
+  actionLabel?: string;
+  onAction?: () => void;
+  secondaryActionLabel?: string;
+  onSecondaryAction?: () => void;
+  /** Tighter spacing for use inside a card or section rather than a whole screen. */
+  compact?: boolean;
+  style?: StyleProp<ViewStyle>;
+}
+
+/** Icon, headline, one sentence and an optional next step (bible §17.3). */
+export function EmptyState({
+  icon,
+  color = "primary",
+  title,
+  message,
+  actionLabel,
+  onAction,
+  secondaryActionLabel,
+  onSecondaryAction,
+  compact = false,
+  style,
+}: EmptyStateProps) {
+  const { colors } = useTheme();
+  const tint = colors.roles[color];
+  const disc = compact ? 56 : 72;
+  return (
+    <View style={[styles.container, { paddingVertical: compact ? SPACE["5"] : SPACE["8"] }, style]}>
+      {icon ? (
+        <View
+          style={[
+            styles.disc,
+            { width: disc, height: disc, backgroundColor: tint[3], borderColor: tint[5] },
+          ]}
+        >
+          <Icon name={icon} size={compact ? 26 : 32} color={tint[11]} />
+        </View>
+      ) : null}
+      <View style={styles.copy}>
+        <Heading size={compact ? "4" : "5"} align="center">
+          {title}
+        </Heading>
+        {message ? (
+          <Text color="muted" align="center">
+            {message}
+          </Text>
+        ) : null}
+      </View>
+      {actionLabel && onAction ? (
+        <View style={styles.actions}>
+          <Button onPress={onAction} size={compact ? "2" : "3"} style={styles.action}>
+            {actionLabel}
+          </Button>
+          {secondaryActionLabel && onSecondaryAction ? (
+            <Button variant="ghost" size="2" onPress={onSecondaryAction}>
+              {secondaryActionLabel}
+            </Button>
+          ) : null}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    alignItems: "center",
+    gap: SPACE["4"],
+    paddingHorizontal: SPACE["5"],
+  },
+  disc: {
+    borderRadius: RADIUS.full,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  copy: { gap: SPACE["2"], maxWidth: 340, alignItems: "center" },
+  actions: { alignItems: "center", gap: SPACE["1"], marginTop: SPACE["2"] },
+  action: { minWidth: 200 },
+});

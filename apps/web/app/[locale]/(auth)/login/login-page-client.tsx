@@ -130,8 +130,11 @@ export default function LoginPageClient() {
 
         setLoading(false);
       } catch (err) {
+        // Wrong email or password gets its own message; anything else
+        // (network failure, unexpected response) gets the generic one rather
+        // than raw exception text such as "Failed to fetch".
         setError(
-          err instanceof Error && err.message !== t("errors.invalidCredentials")
+          err instanceof Error && err.message === t("errors.invalidCredentials")
             ? err.message
             : t("errors.signInFailed"),
         );

@@ -33,6 +33,7 @@
 23. [Internationalization](#23-internationalization)
 24. [Enforcement](#24-enforcement)
 25. [Patterns & anti-patterns](#25-patterns--anti-patterns)
+26. [Native mobile](#26-native-mobile)
 
 ---
 
@@ -1361,6 +1362,40 @@ import { SEMANTIC_COLOR } from "@welpco/ui/tokens";
   <Button variant="solid" color={SEMANTIC_COLOR.primary}>Book</Button>
 </Flex>
 ```
+
+---
+
+## 26. Native mobile
+
+The iOS/Android app (`apps/mobile`) follows every rule above. `@welpco/ui-native` (`packages/ui-native`) is the native counterpart of `@welpco/ui`: same token names, same scales, same semantic roles. This section covers only what differs on native.
+
+### 26.1 Use the kit, not raw React Native
+
+Screens import `Screen`, `Heading`, `Text`, `TextField`, `Button`, `Card` and `Callout` from `@welpco/ui-native`, and spacing from its tokens (`SPACE`, `FORM_SPACING`, `RADIUS`). Raw `<Text>`/`<TextInput>`/`<Pressable>` and hex colors in screens are the native equivalent of inline styles on web: banned outside the kit.
+
+### 26.2 Color
+
+- Roles map to the same Radix scales as web: `primary` → grass, `info` → blue, `success` → green, `warning` → amber, `danger` → red.
+- `neutral` → **olive**, the gray Radix Themes pairs with grass under `grayColor="auto"`, so native surfaces match what the web renders.
+- Light and dark scales switch with the device appearance (`ThemeProvider`). Every screen is checked in both (§5.4).
+
+### 26.3 Type
+
+- Geist, loaded once in the root layout. Weights map to font faces (`FONT_FAMILY`), because Android ignores `fontWeight` for custom fonts.
+- **Default body size is `3` (16pt)**, not `2` as on web. 14pt reads too small at arm's length and below the platforms' own body defaults. Helper text, labels and captions stay at `2`/`1`.
+- Respect the system text size. Never set `allowFontScaling={false}`.
+
+### 26.4 Touch and layout
+
+- Primary actions use `size="3"` (48pt). `size="2"` (40pt) gets hit slop up to 44pt (§9.5).
+- Page gutter is 16pt (`PAGE_GUTTER`). `Screen` handles safe areas and keyboard avoidance.
+- Forms move focus with the keyboard's Return key (`returnKeyType="next"`, then `"go"` to submit) and set `autoComplete`/`textContentType` so password managers work (§16.5).
+
+### 26.5 Feedback
+
+- Field errors appear on blur and on submit (§16.2), and clear as soon as the user edits the field.
+- Form-level failures (wrong credentials, offline) use `Callout tone="danger"` above the fields. Its glyph keeps color from being the only signal (§5.5).
+- Loading stays on the button (`loading`), never a full-screen spinner for a form (§16.6).
 
 ---
 

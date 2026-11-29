@@ -1,0 +1,24 @@
+{
+  "tabs": { "explore": "Explore", "bookings": "Bookings", "account": "Account" },
+  "common": {
+    "retry": "Try again",
+    "close": "Close",
+    "cancel": "Cancel",
+    "save": "Save",
+    "saving": "Saving…",
+    "done": "Done",
+    "back": "Back",
+    "continue": "Continue",
+    "seeAll": "See all",
+    "edit": "Edit",
+    "change": "Change",
+    "loadError": "We couldn't load this. Check your connection and try again.",
+    "genericError": "Something went wrong. Please try again.",
+    "offline": "You're offline. Showing what was last loaded."
+  },
+  "verifyGate": {
+    "title": "Verify your email first",
+    "message": "Enter the 6-digit code we emailed you to book, pay and manage bookings.",
+    "action": "Enter code"
+  }
+}

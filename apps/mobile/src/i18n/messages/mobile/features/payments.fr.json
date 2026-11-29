@@ -1,0 +1,37 @@
+{
+  "title": "Modes de paiement",
+  "subtitle": "Une autorisation d’une heure de service est placée sur votre carte par défaut quand un Welper accepte. Vous payez après le service.",
+  "back": "Retour",
+  "addCard": "Ajouter une carte",
+  "adding": "Ouverture…",
+  "addFailed": "Impossible d’enregistrer votre carte. Réessayez.",
+  "cardAdded": "Carte enregistrée",
+  "cardValue": "{brand} •••• {last4}",
+  "brandFallback": "Carte",
+  "expires": "Expiration : {date}",
+  "expired": "Expirée : {date}",
+  "expiredHint": "Ajoutez une nouvelle carte ou choisissez une autre carte par défaut.",
+  "defaultBadge": "Par défaut",
+  "setDefault": "Utiliser par défaut",
+  "defaultSet": "Carte par défaut mise à jour",
+  "remove": "Retirer",
+  "removeTitle": "Retirer cette carte?",
+  "removeMessage": "{card} sera retirée de votre compte.",
+  "removeDefaultMessage": "{card} est votre carte par défaut. Une réservation exige une carte par défaut : choisissez-en une autre ou ajoutez une nouvelle carte après le retrait.",
+  "removeConfirm": "Retirer la carte",
+  "removeCancel": "Garder la carte",
+  "removed": "Carte retirée",
+  "actionFailed": "Cette action n’a pas fonctionné. Réessayez.",
+  "cardActionsLabel": "Actions pour {card}",
+  "empty": {
+    "title": "Aucune carte",
+    "message": "Ajoutez une carte pour demander des réservations. Rien n’est facturé avant la fin d’un service."
+  },
+  "loadFailed": "Impossible de charger vos cartes. Vérifiez votre connexion et réessayez.",
+  "retry": "Réessayer",
+  "secureNote": "Les données de carte sont traitées par Stripe. Welpco ne voit jamais votre numéro de carte complet.",
+  "notConfigured": {
+    "title": "Cartes non disponibles ici",
+    "message": "Les paiements par carte ne sont pas configurés dans cette version de l’application. Ajoutez votre carte sur welpco.com ou contactez le soutien."
+  }
+}

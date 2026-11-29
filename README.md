@@ -18,6 +18,7 @@ Full setup guide: [documentation/getting-started/setup.md](documentation/getting
 |---|---|---|
 | Customer web app (Next.js) | `apps/web` | 8081 |
 | Admin app (Next.js) | `apps/admin` | 8082 |
+| Mobile app (Expo, iOS + Android) | `apps/mobile` | Metro 8083 (`pnpm dev:mobile`) |
 | Backend-for-frontend (NestJS, all domains) | `apps/bff` | 3000 · Swagger at `/api/docs` |
 | Storybook (design system) | `apps/design-system` | 6006 |
 | Shared packages (`ui`, `types`, `email`, …) | `packages/` | — |

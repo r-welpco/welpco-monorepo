@@ -18,7 +18,7 @@ test.describe('Dashboard Page', () => {
   test('should show welcome message with user name', async ({ page }) => {
     await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
 
-    const welcomeText = page.locator('text=/welcome back/i');
+    const welcomeText = page.getByRole('heading', { name: /welcome back/i });
     await expect(welcomeText).toBeVisible({ timeout: 8000 });
     const heading = page.locator('h1');
     await expect(heading).toHaveText(/.+/);
@@ -36,19 +36,13 @@ test.describe('Dashboard Page', () => {
     expect(page.url()).toContain('/dashboard');
   });
 
-  test('should show dashboard stats or load without error', async ({ page }) => {
+  test('should greet the signed-in user and offer the main sections', async ({ page }) => {
     await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
 
-    const statsLabels = ['bookings', 'messages', 'earnings', 'jobs', 'applications', 'reviews'];
-    let foundStat = false;
-    for (const label of statsLabels) {
-      const stat = page.locator(`text=/${label}/i`);
-      if (await stat.isVisible({ timeout: 1500 }).catch(() => false)) {
-        foundStat = true;
-        break;
-      }
+    await expect(page.getByRole('heading', { level: 1, name: /welcome back/i })).toBeVisible();
+    for (const section of ['Bookings', 'Messages', 'Profile']) {
+      await expect(page.getByRole('link', { name: section, exact: true }).first()).toBeVisible();
     }
-    expect(page.url()).toContain('/dashboard');
   });
 
   test('should navigate to profile from completion callout when shown', async ({ page }) => {

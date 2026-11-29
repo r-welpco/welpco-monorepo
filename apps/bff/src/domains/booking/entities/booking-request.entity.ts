@@ -105,6 +105,10 @@ export class BookingRequest extends BaseEntity {
   @Column({ name: 'checked_out_at', type: 'timestamptz', nullable: true })
   checkedOutAt!: Date | null;
 
+  /** Set when the 1-hour job reminder was sent (or skipped); never reset. */
+  @Column({ name: 'reminder_sent_at', type: 'timestamptz', nullable: true })
+  reminderSentAt!: Date | null;
+
   @Column({ name: 'completed_at', type: 'timestamptz', nullable: true })
   completedAt!: Date | null;
 

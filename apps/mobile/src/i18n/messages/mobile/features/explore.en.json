@@ -1,0 +1,109 @@
+{
+  "searchPlaceholder": "What do you need help with?",
+  "searchHint": "Opens search",
+  "greeting": {
+    "morning": "Good morning, {name}",
+    "afternoon": "Good afternoon, {name}",
+    "evening": "Good evening, {name}"
+  },
+  "greetingNoName": {
+    "morning": "Good morning",
+    "afternoon": "Good afternoon",
+    "evening": "Good evening"
+  },
+  "categoriesTitle": "Browse by category",
+  "categoriesErrorTitle": "Categories didn't load",
+  "categoriesErrorMessage": "Check your connection and try again. You can still search by keyword.",
+  "retry": "Try again",
+  "nextBooking": {
+    "title": "Your next booking",
+    "seeAll": "All bookings",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "welperFallback": "Your Welper",
+    "openHint": "Opens the booking details"
+  },
+  "setup": {
+    "title": "Finish setting up",
+    "subtitle": "A few steps so you can book in one tap.",
+    "progress": "{done} of {total} done",
+    "done": "Done",
+    "tasks": {
+      "emailVerification": {
+        "title": "Verify your email",
+        "subtitle": "Needed to book and pay"
+      },
+      "optionalProfile": {
+        "title": "Add your home address",
+        "subtitle": "Where your Welper will come"
+      },
+      "customerPayment": {
+        "title": "Add a payment method",
+        "subtitle": "You're only charged after the job"
+      }
+    }
+  },
+  "location": {
+    "notSet": "Set your area to see Welpers nearby",
+    "near": "Near {place}",
+    "nearYou": "Near your current location",
+    "nearYouShort": "Near you",
+    "change": "Change",
+    "set": "Set location",
+    "changeHint": "Choose a postal code or use your location",
+    "sheetTitle": "Search area",
+    "sheetIntro": "We'll show Welpers who serve this area.",
+    "postalLabel": "Postal code",
+    "postalPlaceholder": "H2X 1Y4",
+    "postalSubmit": "Search this area",
+    "postalInvalid": "Enter a Canadian postal code, like H2X 1Y4.",
+    "postalRequired": "Enter your postal code.",
+    "or": "or",
+    "useMyLocation": "Use my location",
+    "useMyLocationHint": "Asks for permission to use your location once",
+    "enterPostal": "Enter a postal code",
+    "privacyNote": "Your location is only used to find Welpers near you. It isn't shared with them.",
+    "deniedTitle": "Location access is off",
+    "deniedMessage": "Allow location for Welpco in Settings, or enter a postal code instead.",
+    "openSettings": "Open Settings",
+    "unavailableTitle": "We couldn't find your location",
+    "unavailableMessage": "Check that location services are on, or enter a postal code."
+  },
+  "filters": {
+    "priceTitle": "Hourly rate",
+    "apply": "Show results",
+    "price": {
+      "any": "Any price",
+      "under": "Under {max}",
+      "between": "{min}–{max}",
+      "over": "{min} and up"
+    }
+  },
+  "result": {
+    "welperFallback": "Welper",
+    "perHour": "{price}/h",
+    "from": "from",
+    "everyDay": "Every day",
+    "availableOn": "available {days}",
+    "openHint": "Opens their profile",
+    "reviewCount": "{count, plural, one {# review} other {# reviews}}",
+    "new": "New on Welpco"
+  },
+  "search": {
+    "loading": "Loading Welpers",
+    "placeholder": "Search services or keywords",
+    "clear": "Clear search",
+    "refineLabel": "Location and filters",
+    "filtersActive": "{count, plural, one {Filters, # active} other {Filters, # active}}",
+    "allCategories": "All",
+    "noLocationTitle": "Where do you need help?",
+    "noLocationMessage": "Add your postal code or use your location to see Welpers who serve your area.",
+    "postalErrorTitle": "We couldn't find that area",
+    "errorMessage": "Check your connection and try again.",
+    "emptyMessage": "No Welpers serve this area yet. Try a nearby postal code.",
+    "emptyNarrowedMessage": "Try another keyword or category, or loosen your filters.",
+    "clearAll": "Clear search and filters",
+    "moreError": "More results didn't load.",
+    "endOfList": "That's everyone for this search."
+  }
+}

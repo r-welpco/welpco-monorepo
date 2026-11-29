@@ -1,0 +1,24 @@
+{
+  "tabs": { "explore": "Explorer", "bookings": "Réservations", "account": "Compte" },
+  "common": {
+    "retry": "Réessayer",
+    "close": "Fermer",
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "done": "Terminé",
+    "back": "Retour",
+    "continue": "Continuer",
+    "seeAll": "Tout voir",
+    "edit": "Modifier",
+    "change": "Changer",
+    "loadError": "Impossible de charger cette page. Vérifiez votre connexion et réessayez.",
+    "genericError": "Une erreur s'est produite. Veuillez réessayer.",
+    "offline": "Vous êtes hors ligne. Affichage des dernières données chargées."
+  },
+  "verifyGate": {
+    "title": "Vérifiez d'abord votre courriel",
+    "message": "Entrez le code à 6 chiffres reçu par courriel pour réserver, payer et gérer vos réservations.",
+    "action": "Entrer le code"
+  }
+}

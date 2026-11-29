@@ -1,0 +1,253 @@
+{
+  "customerFallback": "Client",
+  "requests": {
+    "title": "Demandes",
+    "countLabel": "{count, plural, one {# nouvelle demande} other {# nouvelles demandes}}",
+    "subtitle": "{count, plural, =0 {Rien ne vous attend.} one {# demande attend votre réponse.} other {# demandes attendent votre réponse.}}",
+    "loading": "Chargement des demandes",
+    "loadError": "Impossible de charger vos demandes.",
+    "emptyTitle": "Aucune nouvelle demande",
+    "emptyMessage": "Vous êtes à jour. Gardez vos disponibilités à jour pour que les clients puissent vous réserver quand vous êtes libre.",
+    "updateAvailability": "Mettre à jour mes disponibilités",
+    "openHint": "Ouvre la demande complète",
+    "answerLine": "{label} : {value}",
+    "moreAnswers": "{count, plural, one {+# autre réponse} other {+# autres réponses}}",
+    "notesPreview": "« {notes} »",
+    "totalCaption": "Total de la réservation (est., taxes incluses)",
+    "totalLabel": "total de la réservation d’environ {amount}",
+    "accept": "Accepter",
+    "acceptHint": "Demande une confirmation, puis accepte la demande",
+    "decline": "Refuser",
+    "declineHint": "Ouvre une fenêtre pour refuser, avec une raison facultative"
+  },
+  "respond": {
+    "acceptMessage": "Nous placerons une retenue d’une heure sur la carte enregistrée du client (ce n’est pas un paiement) et ajouterons le mandat à votre horaire. Si la retenue échoue, la demande reste ouverte.",
+    "accepted": "Demande acceptée. Vous la trouverez dans l’onglet Travaux.",
+    "declined": "Demande refusée. Le client en a été informé.",
+    "gone": "Cette demande a déjà reçu une réponse ou a été annulée.",
+    "dismiss": "Fermer",
+    "payoutTitle": "Configurez vos versements pour accepter des mandats",
+    "cardTitle": "La carte du client pose problème",
+    "cardMessage": "Nous n’avons pas pu placer la retenue de paiement. La demande reste donc ouverte et rien n’a été facturé. Réessayez un peu plus tard, ou refusez si le moment ne vous convient plus.",
+    "conflictTitle": "Vous avez déjà un mandat à ce moment-là",
+    "conflictMessage": "Cette demande chevauche un mandat que vous avez accepté. Refusez-la, ou annulez d’abord l’autre mandat."
+  },
+  "decline": {
+    "close": "Fermer",
+    "message": "Le client est informé tout de suite pour pouvoir réserver quelqu’un d’autre. Une courte raison l’aide.",
+    "reasonHelper": "Le client verra ce message.",
+    "counter": "{count}/{max}"
+  },
+  "cancel": {
+    "sheetTitle": "Annuler ce mandat?",
+    "close": "Fermer",
+    "whatHappensTitle": "Ce qui se passe",
+    "whatHappens": "{name} est informé tout de suite et la retenue sur sa carte est libérée. Aucuns frais pour vous.",
+    "reasonLabel": "Raison (facultatif)",
+    "reasonPlaceholder": "p. ex. Je suis malade et je ne pourrai pas venir",
+    "reasonHelper": "Le client verra ce message.",
+    "confirm": "Annuler le mandat",
+    "keep": "Garder le mandat",
+    "confirmTitle": "Annuler ce mandat?",
+    "confirmMessage": "Le client est informé tout de suite. Cette action est irréversible.",
+    "success": "Mandat annulé. Le client en a été informé.",
+    "failed": "Impossible d’annuler ce mandat. Veuillez réessayer."
+  },
+  "list": {
+    "title": "Travaux",
+    "segmentsLabel": "Afficher les mandats",
+    "upcoming": "À venir",
+    "past": "Passés",
+    "inProgressHeader": "En cours",
+    "nextHeader": "Prochainement",
+    "startedAt": "Commencé à {time}",
+    "checkInOpen": "L’arrivée peut être enregistrée",
+    "earned": "Vous avez gagné {amount}",
+    "rowHint": "Ouvre le mandat",
+    "loadError": "Impossible de charger vos mandats.",
+    "loadingMore": "Chargement d’autres mandats",
+    "emptyUpcomingTitle": "Aucun mandat à venir",
+    "emptyUpcomingMessage": "Les demandes que vous acceptez s’affichent ici, en commençant par la plus proche.",
+    "seeRequests": "Voir les demandes",
+    "emptyPastTitle": "Aucun mandat passé",
+    "emptyPastMessage": "Les mandats terminés et annulés s’affichent ici, avec ce que vous avez gagné."
+  },
+  "customer": {
+    "header": "Client"
+  },
+  "checkIn": {
+    "openHint": "Enregistrez votre arrivée une fois sur place.",
+    "opensAt": "L’enregistrement de l’arrivée ouvre {time}.",
+    "opensAtCountdown": "L’enregistrement de l’arrivée ouvre à {time} (dans {countdown}).",
+    "unscheduled": "L’enregistrement de l’arrivée n’est pas possible, car ce mandat n’a pas d’heure confirmée."
+  },
+  "nextStep": {
+    "respond": {
+      "title": "{name} veut vous réserver",
+      "body": "Acceptez pour l’ajouter à votre horaire, ou refusez pour que le client trouve quelqu’un d’autre."
+    },
+    "holdIssue": {
+      "title": "En attente de la carte du client",
+      "body": "{name} doit approuver ou mettre à jour la retenue de paiement. Vous le verrez ici une fois que ce sera fait."
+    },
+    "checkInOpen": {
+      "title": "Vous pouvez enregistrer votre arrivée",
+      "body": "Touchez « Enregistrer l’arrivée » une fois sur place. Le client est informé que vous avez commencé."
+    },
+    "checkInLater": {
+      "title": "Vous êtes réservé",
+      "body": "L’enregistrement de l’arrivée ouvre 60 minutes avant le début."
+    },
+    "unscheduled": {
+      "title": "Aucune heure confirmée",
+      "body": "Ce mandat n’a pas d’heure de début confirmée, donc l’enregistrement de l’arrivée n’est pas possible. Communiquez avec le soutien si cela semble incorrect."
+    },
+    "inProgress": {
+      "title": "Mandat en cours",
+      "body": "Quand vous avez terminé, touchez « Terminer le mandat » pour confirmer le temps travaillé. C’est ce temps qui est facturé au client."
+    },
+    "awaitingCustomerApproval": {
+      "title": "En attente du client",
+      "body": "Le total dépassait la retenue initiale. {name} doit donc approuver la différence. Vous n’avez rien d’autre à faire."
+    },
+    "completed": {
+      "title": "Mandat terminé",
+      "body": "Le client a reçu votre reçu. Vos gains sont versés une fois le paiement libéré."
+    },
+    "paid": {
+      "title": "Paiement libéré",
+      "body": "Vos gains pour ce mandat sont en route."
+    },
+    "cancelledByCustomer": {
+      "title": "Annulé par le client",
+      "body": "Ce mandat a été retiré de votre horaire. Vous n’avez rien d’autre à faire."
+    },
+    "cancelledByYou": {
+      "title": "Vous avez annulé ce mandat",
+      "body": "Le client a été informé et la retenue sur sa carte a été libérée."
+    },
+    "cancelledDeadline": {
+      "title": "Annulé automatiquement",
+      "body": "La retenue sur la carte du client n’a pas été approuvée à temps. La réservation a donc été annulée."
+    },
+    "cancelled": {
+      "title": "Annulé",
+      "body": "Ce mandat a été annulé et retiré de votre horaire."
+    },
+    "declined": {
+      "title": "Vous avez refusé cette demande",
+      "body": "Le client a été informé pour pouvoir réserver quelqu’un d’autre."
+    },
+    "disputed": {
+      "title": "En cours d’examen",
+      "body": "Un problème a été signalé pour ce mandat. Notre équipe examine chaque signalement dans un délai de 48 heures et pourrait communiquer avec vous."
+    },
+    "noShow": {
+      "title": "Marqué comme absence",
+      "body": "Communiquez avec le soutien si c’est une erreur."
+    }
+  },
+  "detail": {
+    "back": "Travaux",
+    "notFoundTitle": "Mandat introuvable",
+    "notFoundMessage": "Ce mandat n’existe pas ou ne vous appartient pas. Retournez à vos mandats.",
+    "backToJobs": "Retour aux mandats",
+    "loadError": "Impossible de charger ce mandat.",
+    "accept": "Accepter",
+    "decline": "Refuser",
+    "checkInHint": "Demande une confirmation, puis commence le mandat",
+    "checkedIn": "Votre arrivée est enregistrée. Touchez « Terminer le mandat » quand vous avez fini.",
+    "checkInNoSchedule": "Ce mandat n’a pas d’heure confirmée. Vous ne pouvez donc pas enregistrer votre arrivée. Communiquez avec le soutien.",
+    "finishJob": "Terminer le mandat",
+    "finishHint": "Ouvre le reçu pour confirmer le temps travaillé",
+    "scheduleHeader": "Quand",
+    "date": "Date",
+    "time": "Heure",
+    "duration": "Durée",
+    "timeZoneFooter": "Les heures sont dans le fuseau horaire du mandat ({zone}).",
+    "addressHeader": "Où",
+    "openInMaps": "Ouvrir dans Plans",
+    "openInMapsHint": "Ouvre l’itinéraire dans votre application de cartes",
+    "mapsFailed": "Impossible d’ouvrir votre application de cartes.",
+    "answersHeader": "Réponses du client",
+    "notesHeader": "Notes du client",
+    "moneyHeader": "Rémunération",
+    "youEarned": "Vous avez gagné",
+    "customerTotal": "Total de la réservation (est., taxes incluses)",
+    "customerCharged": "Montant facturé au client",
+    "promo": "Promotion du client",
+    "promoValue": "{percentage} % de rabais",
+    "estimateFooter": "Le montant final dépend du temps que vous confirmez en terminant le mandat. Vos gains s’affichent ici une fois le mandat terminé.",
+    "earnedFooter": "Ce que vous gagnez pour le temps facturé, avant les frais de versement éventuels.",
+    "billedTime": "Temps facturé",
+    "cancelReason": "Raison de l’annulation",
+    "declineReason": "Votre raison de refus",
+    "historyHeader": "Historique",
+    "timeline": {
+      "created": "Demande reçue",
+      "accepted": "Acceptée",
+      "checkedIn": "Arrivée enregistrée",
+      "checkedOut": "Départ enregistré",
+      "receiptSent": "Reçu envoyé",
+      "completed": "Terminé",
+      "cancelled": "Annulé",
+      "declined": "Refusée"
+    },
+    "manageHeader": "Gérer",
+    "cancelJob": "Annuler le mandat",
+    "cancelFooter": "Le client est informé et la retenue sur sa carte est libérée. Aucuns frais pour vous."
+  },
+  "finish": {
+    "title": "Terminer le mandat",
+    "close": "Fermer",
+    "loading": "Chargement du reçu",
+    "loadError": "Impossible de charger le reçu",
+    "intro": "Confirmez le temps travaillé pour {service}. Ce temps est facturé au client quand vous terminez le mandat.",
+    "timeHeader": "Temps travaillé",
+    "dateLabel": "Date",
+    "datePlaceholder": "Choisir la date",
+    "startLabel": "Début",
+    "endLabel": "Fin",
+    "timePlaceholder": "Choisir l’heure",
+    "nextDay": "Se termine le lendemain",
+    "rulesHint": "Facturé par tranches de 15 minutes, au moins 1 heure.",
+    "timeZoneNote": "Les heures sont dans le fuseau horaire du mandat ({zone}).",
+    "billedTime": "Temps facturé",
+    "promoDiscount": "Promotion du client",
+    "total": "Total (taxes incluses)",
+    "totalLoading": "Total, mise à jour en cours",
+    "overHoldTitle": "Plus que la retenue initiale",
+    "overHold": "C’est {amount} de plus que la retenue. La différence est facturée sur la carte du client et, si sa banque le demande, il l’approuvera dans l’application.",
+    "notesPlaceholder": "p. ex. J’ai aussi nettoyé le balcon, comme convenu",
+    "notesHelper": "Le client verra ces notes sur le reçu.",
+    "notesCounter": "{count}/{max}",
+    "submit": "Terminer le mandat",
+    "submitWithTotal": "Terminer le mandat · {amount}",
+    "billedSummary": "Temps facturé : {duration}",
+    "confirmTitle": "Terminer ce mandat?",
+    "confirmMessage": "La carte du client sera débitée de {amount} et il recevra le reçu. Vous ne pourrez plus modifier les heures ensuite.",
+    "confirm": "Terminer le mandat",
+    "notYet": "Pas encore",
+    "done": "Mandat terminé. Le reçu est en route vers le client.",
+    "doneExtraApproval": "Mandat terminé. Le total dépassait la retenue : le client doit maintenant approuver la différence.",
+    "notInProgressTitle": "Ce mandat n’est pas en cours",
+    "notInProgressMessage": "Vous pouvez terminer un mandat après avoir enregistré votre arrivée, tant qu’il n’est pas déjà terminé.",
+    "alreadyDoneTitle": "Déjà terminé",
+    "errors": {
+      "required": "Choisissez une date et les deux heures.",
+      "endBeforeStart": "L’heure de fin doit être après le début.",
+      "minDuration": "Facturez au moins 1 heure.",
+      "maxDuration": "Facturez au plus 12 heures.",
+      "grid": "Utilisez des tranches de 15 minutes.",
+      "checkInTooEarly": "Le début ne peut pas être avant {time} (1 heure avant le début prévu).",
+      "checkInTooEarlyGeneric": "Le début ne peut pas être plus de 1 heure avant le début prévu.",
+      "checkOutTooLate": "La fin ne peut pas être après {time} (2 heures après la fin prévue).",
+      "checkOutTooLateGeneric": "La fin ne peut pas être plus de 2 heures après la fin prévue.",
+      "checkOutFuture": "La fin ne peut pas être après {time} (dans 1 heure)."
+    },
+    "photosTitle": "Photos (facultatif)",
+    "photosDescription": "Montrez le travail terminé, jusqu'à {max} photos. Le client les voit avec le reçu. Nous retirons la position et les détails de l'appareil avant l'envoi.",
+    "waitingForUploads": "Envoi des photos en cours…",
+    "fixFailedUploads": "Réessayez ou retirez les photos qui n'ont pas été envoyées."
+  }
+}

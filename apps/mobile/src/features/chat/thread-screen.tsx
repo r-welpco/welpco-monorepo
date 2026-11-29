@@ -1,0 +1,434 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  ActivityIndicator,
+  FlatList,
+  Platform,
+  Pressable,
+  StyleSheet,
+  TextInput,
+  View,
+} from "react-native";
+import { useFocusEffect, useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import * as Haptics from "expo-haptics";
+import { canMessageBookingParticipant } from "@welpco/domain";
+import {
+  Avatar,
+  Callout,
+  EmptyState,
+  FONT_FAMILY,
+  IconButton,
+  PAGE_GUTTER,
+  RADIUS,
+  Screen,
+  SPACE,
+  Text,
+  TEXT_SIZE,
+  useTheme,
+  useToast,
+} from "@welpco/ui-native";
+import { useAuth } from "@/auth/auth-context";
+import { useBooking } from "@/data/bookings";
+import { useChatInbox, useChatMessages, useMarkChatRead, useSendMessage } from "@/data/chat";
+import { useBookingFormat } from "@/features/bookings/use-booking-format";
+import { dateLocale, useLocale, useTranslations } from "@/i18n";
+import { encodeTarget } from "@/links/targets";
+import { useErrorMessage } from "@/lib/errors";
+import { setOpenChat } from "@/push/foreground";
+import { buildThreadItems, dayKey, MESSAGE_MAX_LENGTH, type PendingMessage, type ThreadItem } from "./model";
+
+let localSeq = 0;
+
+/**
+ * One booking's conversation (docs/mobile-phase-4-plan.md, P-D5). Newest at
+ * the bottom; older pages load as you scroll up. Sends show at once and can
+ * be retried. While on screen it refreshes every few seconds, marks the
+ * thread read, and silences pushes for itself.
+ */
+export function ThreadScreen() {
+  const t = useTranslations("mobile.chat.thread");
+  const tInbox = useTranslations("mobile.chat.inbox");
+  const { bookingId = "" } = useLocalSearchParams<{ bookingId: string }>();
+  const router = useRouter();
+  const toast = useToast();
+  const errorMessage = useErrorMessage();
+  const { colors } = useTheme();
+  const { account } = useAuth();
+  const locale = useLocale();
+  const intlLocale = useMemo(() => dateLocale(locale), [locale]);
+  const format = useBookingFormat();
+  const focused = useIsFocused();
+  const myId = account?.id;
+
+  const booking = useBooking(bookingId);
+  const inbox = useChatInbox();
+  const inboxItem = inbox.data?.find((item) => item.bookingId === bookingId);
+  const thread = useChatMessages(bookingId, { poll: focused });
+  const send = useSendMessage(bookingId);
+  const markRead = useMarkChatRead(bookingId);
+
+  const [draft, setDraft] = useState("");
+  const [pending, setPending] = useState<PendingMessage[]>([]);
+
+  // Who's on the other side, from the booking (or the inbox row while it loads).
+  const iAmWelper = booking.data ? booking.data.welperId === myId : inboxItem?.myRole === "welper";
+  const otherName =
+    (iAmWelper ? booking.data?.customerFirstName : booking.data?.welperDisplayName)?.trim() ||
+    inboxItem?.otherPartyFirstName?.trim() ||
+    (iAmWelper ? tInbox("fallbackCustomer") : tInbox("fallbackWelper"));
+  const otherPhoto = (iAmWelper ? booking.data?.customerPhotoUrl : booking.data?.welperPhotoUrl) ?? inboxItem?.otherPartyPhotoUrl;
+  const subtitle = booking.data
+    ? `${format.date(booking.data)} · ${format.statusLabel(booking.data.status)}`
+    : inboxItem?.scheduledDate
+      ? format.date({ scheduledDate: inboxItem.scheduledDate })
+      : "";
+  const canSend = booking.data ? canMessageBookingParticipant(booking.data) : true;
+
+  // Silence pushes for this conversation while it's on screen.
+  useFocusEffect(
+    useCallback(() => {
+      setOpenChat(bookingId);
+      return () => setOpenChat(null);
+    }, [bookingId]),
+  );
+
+  // Mark read when opened and whenever a new message from the other side shows up.
+  const newest = thread.messages[0];
+  const lastMarked = useRef<string | null>(null);
+  useEffect(() => {
+    if (!focused || !thread.isSuccess) return;
+    const marker = newest?.id ?? "empty";
+    if (lastMarked.current === marker) return;
+    if (newest && newest.senderId === myId && lastMarked.current !== null) {
+      lastMarked.current = marker;
+      return;
+    }
+    lastMarked.current = marker;
+    markRead.mutate();
+  }, [focused, markRead, myId, newest, thread.isSuccess]);
+
+  const items = useMemo(() => buildThreadItems(thread.messages, pending, myId), [myId, pending, thread.messages]);
+
+  const deliver = useCallback(
+    async (message: PendingMessage) => {
+      setPending((list) => list.map((p) => (p.localId === message.localId ? { ...p, status: "sending" } : p)));
+      try {
+        await send.mutateAsync(message.content);
+        setPending((list) => list.filter((p) => p.localId !== message.localId));
+      } catch (error) {
+        setPending((list) => list.map((p) => (p.localId === message.localId ? { ...p, status: "failed" } : p)));
+        toast.show({ message: errorMessage(error, t("failed")), tone: "danger" });
+      }
+    },
+    [errorMessage, send, t, toast],
+  );
+
+  const over = draft.length - MESSAGE_MAX_LENGTH;
+  const content = draft.trim();
+  const sendDisabled = content.length === 0 || over > 0;
+
+  const onSend = useCallback(() => {
+    if (sendDisabled) return;
+    const message: PendingMessage = {
+      localId: `${Date.now()}-${localSeq++}`,
+      content,
+      createdAt: new Date().toISOString(),
+      status: "sending",
+    };
+    setPending((list) => [...list, message]);
+    setDraft("");
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    void deliver(message);
+  }, [content, deliver, sendDisabled]);
+
+  const dayLabel = useCallback(
+    (day: string) => {
+      const today = dayKey(new Date().toISOString());
+      const yesterday = dayKey(new Date(Date.now() - 86_400_000).toISOString());
+      if (day === today) return t("today");
+      if (day === yesterday) return t("yesterday");
+      const [y, m, d] = day.split("-").map(Number);
+      return new Intl.DateTimeFormat(intlLocale, { weekday: "long", month: "long", day: "numeric" }).format(
+        new Date(y!, m! - 1, d!, 12),
+      );
+    },
+    [intlLocale, t],
+  );
+  const timeLabel = useCallback(
+    (iso: string) => new Intl.DateTimeFormat(intlLocale, { hour: "numeric", minute: "2-digit" }).format(new Date(iso)),
+    [intlLocale],
+  );
+
+  const renderItem = useCallback(
+    ({ item }: { item: ThreadItem }) => {
+      if (item.type === "day") {
+        return (
+          <Text size="1" color="muted" weight="medium" style={styles.day} accessibilityRole="header">
+            {dayLabel(item.day)}
+          </Text>
+        );
+      }
+      const mine = item.mine;
+      const failed = item.status === "failed";
+      const bubble = (
+        <View
+          style={[
+            styles.bubble,
+            mine
+              ? [styles.mine, { backgroundColor: failed ? colors.roles.danger[3] : colors.roles.primary[9] }]
+              : [styles.theirs, { backgroundColor: colors.roles.neutral[3] }],
+            mine && !item.groupEnd && styles.mineJoinedBelow,
+            mine && !item.groupStart && styles.mineJoinedAbove,
+            !mine && !item.groupEnd && styles.theirsJoinedBelow,
+            !mine && !item.groupStart && styles.theirsJoinedAbove,
+            item.status === "sending" && styles.sending,
+          ]}
+        >
+          <Text
+            selectable
+            style={{ color: mine && !failed ? colors.contrast.primary : colors.text }}
+          >
+            {item.content}
+          </Text>
+        </View>
+      );
+      const label = t("messageLabel", {
+        sender: mine ? t("you") : otherName,
+        time: timeLabel(item.createdAt),
+        content: item.content,
+      });
+      return (
+        <View style={[styles.messageRow, mine ? styles.rowMine : styles.rowTheirs, item.groupStart ? styles.groupGap : null]}>
+          {failed ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${label}. ${t("failed")}`}
+              onPress={() => {
+                const message = pending.find((p) => p.localId === item.id);
+                if (message) void deliver(message);
+              }}
+            >
+              {bubble}
+            </Pressable>
+          ) : (
+            <View accessible accessibilityLabel={label}>
+              {bubble}
+            </View>
+          )}
+          {item.groupEnd || item.status !== "sent" ? (
+            <Text size="1" color={failed ? "danger" : "muted"} style={mine ? styles.metaMine : styles.metaTheirs}>
+              {item.status === "sending" ? t("sending") : failed ? t("failed") : timeLabel(item.createdAt)}
+            </Text>
+          ) : null}
+        </View>
+      );
+    },
+    [colors, dayLabel, deliver, otherName, pending, t, timeLabel],
+  );
+
+  const openBooking = () =>
+    router.push({ pathname: "/open", params: { target: encodeTarget({ kind: "booking", bookingId }) } });
+
+  const header = (
+    <View style={styles.topBar}>
+      <IconButton icon="chevron-back" accessibilityLabel={t("back")} onPress={() => router.back()} />
+      <Pressable
+        style={styles.who}
+        onPress={openBooking}
+        accessibilityRole="button"
+        accessibilityLabel={`${otherName}. ${subtitle}`}
+        accessibilityHint={t("openBooking")}
+      >
+        <Avatar name={otherName} uri={otherPhoto} size="2" decorative />
+        <View style={styles.whoText}>
+          <Text weight="bold" numberOfLines={1} accessibilityRole="header">
+            {otherName}
+          </Text>
+          {subtitle ? (
+            <Text size="1" color="muted" numberOfLines={1}>
+              {subtitle}
+            </Text>
+          ) : null}
+        </View>
+      </Pressable>
+      <IconButton icon="information-circle-outline" accessibilityLabel={t("openBooking")} onPress={openBooking} />
+    </View>
+  );
+
+  const footer = canSend ? (
+    <Composer
+      value={draft}
+      onChange={setDraft}
+      onSend={onSend}
+      disabled={sendDisabled}
+      overBy={over}
+      otherName={otherName}
+    />
+  ) : (
+    <ClosedNotice />
+  );
+
+  let body;
+  if (thread.isPending) {
+    body = (
+      <View style={styles.center} accessibilityLabel={t("loading")} accessibilityState={{ busy: true }}>
+        <ActivityIndicator color={colors.roles.primary[9]} />
+      </View>
+    );
+  } else if (thread.isError && items.length === 0) {
+    body = (
+      <View style={styles.center}>
+        <EmptyState icon="cloud-offline-outline" title={t("loadError")} actionLabel={t("retry")} onAction={() => void thread.refetch()} />
+      </View>
+    );
+  } else if (items.length === 0) {
+    body = (
+      <View style={styles.center}>
+        <EmptyState icon="chatbubble-ellipses-outline" title={t("emptyTitle")} message={t("emptyHint")} />
+      </View>
+    );
+  } else {
+    body = (
+      <FlatList
+        inverted
+        data={items}
+        keyExtractor={(item) => item.key}
+        renderItem={renderItem}
+        contentContainerStyle={styles.list}
+        keyboardDismissMode="interactive"
+        keyboardShouldPersistTaps="handled"
+        onEndReachedThreshold={0.3}
+        onEndReached={() => {
+          if (thread.hasNextPage && !thread.isFetchingNextPage) void thread.fetchNextPage();
+        }}
+        ListFooterComponent={
+          thread.isFetchingNextPage ? (
+            <View style={styles.older} accessibilityLabel={t("loadingOlder")}>
+              <ActivityIndicator color={colors.roles.primary[9]} />
+            </View>
+          ) : undefined
+        }
+      />
+    );
+  }
+
+  return (
+    <Screen header={header} footer={footer} scroll={false} contentStyle={styles.content}>
+      {body}
+    </Screen>
+  );
+}
+
+function Composer({
+  value,
+  onChange,
+  onSend,
+  disabled,
+  overBy,
+  otherName,
+}: {
+  value: string;
+  onChange: (text: string) => void;
+  onSend: () => void;
+  disabled: boolean;
+  overBy: number;
+  otherName: string;
+}) {
+  const t = useTranslations("mobile.chat.thread");
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  return (
+    <View
+      style={[
+        styles.composer,
+        { borderTopColor: colors.border, backgroundColor: colors.background, paddingBottom: Math.max(insets.bottom, SPACE[2]) },
+      ]}
+    >
+      {overBy > 0 ? (
+        <Text size="1" color="danger" accessibilityLiveRegion="polite">
+          {t("tooLong", { count: overBy })}
+        </Text>
+      ) : null}
+      <View style={styles.composerRow}>
+        <TextInput
+          value={value}
+          onChangeText={onChange}
+          placeholder={t("placeholder")}
+          placeholderTextColor={colors.textMuted}
+          accessibilityLabel={t("composerLabel", { name: otherName })}
+          multiline
+          maxLength={MESSAGE_MAX_LENGTH + 200}
+          style={[
+            styles.input,
+            { color: colors.text, backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        />
+        <IconButton
+          icon="arrow-up"
+          variant="solid"
+          accessibilityLabel={t("send")}
+          onPress={onSend}
+          disabled={disabled}
+        />
+      </View>
+    </View>
+  );
+}
+
+function ClosedNotice() {
+  const t = useTranslations("mobile.chat.thread");
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={[styles.closed, { paddingBottom: Math.max(insets.bottom, SPACE[3]) }]}>
+      <Callout tone="info">{t("closed")}</Callout>
+    </View>
+  );
+}
+
+const BUBBLE_RADIUS = 18;
+const JOINED_RADIUS = RADIUS.small;
+
+const styles = StyleSheet.create({
+  content: { paddingVertical: 0, paddingHorizontal: 0, gap: 0 },
+  topBar: { flexDirection: "row", alignItems: "center", gap: SPACE[2] },
+  who: { flex: 1, flexDirection: "row", alignItems: "center", gap: SPACE[2], minHeight: 44 },
+  whoText: { flex: 1 },
+  center: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: PAGE_GUTTER },
+  list: { paddingHorizontal: PAGE_GUTTER, paddingVertical: SPACE[3] },
+  older: { paddingVertical: SPACE[3] },
+  day: { alignSelf: "center", marginVertical: SPACE[3] },
+  messageRow: { maxWidth: "82%", marginTop: 2 },
+  groupGap: { marginTop: SPACE[2] },
+  rowMine: { alignSelf: "flex-end", alignItems: "flex-end" },
+  rowTheirs: { alignSelf: "flex-start", alignItems: "flex-start" },
+  bubble: { paddingHorizontal: SPACE[3], paddingVertical: SPACE[2], borderRadius: BUBBLE_RADIUS },
+  mine: {},
+  theirs: {},
+  mineJoinedBelow: { borderBottomRightRadius: JOINED_RADIUS },
+  mineJoinedAbove: { borderTopRightRadius: JOINED_RADIUS },
+  theirsJoinedBelow: { borderBottomLeftRadius: JOINED_RADIUS },
+  theirsJoinedAbove: { borderTopLeftRadius: JOINED_RADIUS },
+  sending: { opacity: 0.7 },
+  metaMine: { marginTop: 2, marginRight: SPACE[1] },
+  metaTheirs: { marginTop: 2, marginLeft: SPACE[1] },
+  composer: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: PAGE_GUTTER,
+    paddingTop: SPACE[2],
+    gap: SPACE[1],
+  },
+  composerRow: { flexDirection: "row", alignItems: "flex-end", gap: SPACE[2] },
+  input: {
+    flex: 1,
+    minHeight: 44,
+    maxHeight: 140,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 22,
+    paddingHorizontal: SPACE[4],
+    paddingTop: Platform.OS === "ios" ? 11 : 8,
+    paddingBottom: Platform.OS === "ios" ? 11 : 8,
+    fontFamily: FONT_FAMILY.regular,
+    fontSize: TEXT_SIZE["3"].fontSize,
+  },
+  closed: { paddingHorizontal: PAGE_GUTTER, paddingTop: SPACE[2] },
+});

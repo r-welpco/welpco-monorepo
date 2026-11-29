@@ -1,0 +1,124 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { getBookingById } from "@welpco/api-client/services/booking-service";
+import { getPublicWelperProfileByHandle } from "@welpco/api-client/services/service-discovery.service";
+import { Button, EmptyState, Screen, SPACE, Text, useTheme } from "@welpco/ui-native";
+import { useAuth } from "@/auth/auth-context";
+import { useTranslations } from "@/i18n";
+import { homeFor, planLink, type LinkPlan } from "@/links/resolve";
+import { decodeTarget, setPendingLink } from "@/links/targets";
+
+const lookups = {
+  booking: (bookingId: string) => getBookingById(bookingId),
+  welperIdForHandle: async (handle: string) => (await getPublicWelperProfileByHandle(handle)).welperId,
+};
+
+/**
+ * Opens a link or a tapped notification (docs/mobile-phase-4-plan.md, P-D6).
+ * Signed out: keeps the link and goes to sign in (the entry point reopens it).
+ * Signed in: works out the screen, switches a Welper account's mode when the
+ * link is for the other side, then opens it above that side's home tab so
+ * Back lands somewhere sensible.
+ */
+export default function OpenLink() {
+  const t = useTranslations("mobile.links");
+  const params = useLocalSearchParams<{ target?: string; to?: string }>();
+  const router = useRouter();
+  const { colors } = useTheme();
+  const { status, signupCompleted, account, mode, canSwitchMode, switchMode } = useAuth();
+  const target = useMemo(() => decodeTarget(params), [params]);
+  const [plan, setPlan] = useState<LinkPlan | null>(null);
+  const [failed, setFailed] = useState(false);
+  const navigated = useRef(false);
+
+  // 1. Signed out (or signup unfinished): park the link and let the entry point route.
+  useEffect(() => {
+    if (status === "loading" || navigated.current) return;
+    if (status !== "signedIn" || !signupCompleted) {
+      navigated.current = true;
+      setPendingLink(target);
+      router.replace("/");
+    }
+  }, [router, signupCompleted, status, target]);
+
+  // 2. Work out where it goes.
+  useEffect(() => {
+    if (status !== "signedIn" || !signupCompleted || !account || plan || failed) return;
+    setPendingLink(null);
+    if (!target) {
+      setFailed(true);
+      return;
+    }
+    let cancelled = false;
+    planLink(target, account, mode, lookups)
+      .then((next) => !cancelled && setPlan(next))
+      .catch(() => !cancelled && setFailed(true));
+    return () => {
+      cancelled = true;
+    };
+  }, [account, failed, mode, plan, signupCompleted, status, target]);
+
+  // 3. Switch mode if needed, then go.
+  const wantedMode = plan && plan.type !== "notFound" ? plan.mode : null;
+  const needsSwitch = !!wantedMode && wantedMode !== mode;
+  useEffect(() => {
+    if (!plan || navigated.current) return;
+    if (plan.type === "notFound") {
+      setFailed(true);
+      return;
+    }
+    if (needsSwitch) {
+      if (!canSwitchMode) {
+        setFailed(true);
+        return;
+      }
+      void switchMode(wantedMode!);
+      return; // Runs again once `mode` changes.
+    }
+    navigated.current = true;
+    if (plan.type === "tab") {
+      router.replace(plan.path ?? homeFor(mode));
+      return;
+    }
+    router.replace(homeFor(mode));
+    router.push(plan.path);
+  }, [canSwitchMode, mode, needsSwitch, plan, router, switchMode, wantedMode]);
+
+  if (failed) {
+    return (
+      <Screen centered>
+        <EmptyState icon="link-outline" title={t("notFoundTitle")} message={t("notFoundMessage")} />
+        <Button
+          variant="soft"
+          onPress={() => {
+            navigated.current = true;
+            router.replace(status === "signedIn" ? homeFor(mode) : "/");
+          }}
+        >
+          {t("goHome")}
+        </Button>
+      </Screen>
+    );
+  }
+
+  return (
+    <View
+      style={[styles.center, { backgroundColor: colors.background }]}
+      accessible
+      accessibilityLabel={needsSwitch ? t("switching", { mode: wantedMode! }) : t("opening")}
+      accessibilityState={{ busy: true }}
+    >
+      <ActivityIndicator color={colors.roles.primary[9]} />
+      {needsSwitch ? (
+        <Text color="muted" size="2">
+          {t("switching", { mode: wantedMode! })}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: SPACE[3] },
+});

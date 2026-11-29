@@ -1,0 +1,105 @@
+{
+  "tabs": {
+    "today": "Aujourd'hui",
+    "requests": "Demandes",
+    "jobs": "Travaux",
+    "account": "Compte"
+  },
+  "today": {
+    "greeting": {
+      "morning": "Bonjour, {name}",
+      "afternoon": "Bon après-midi, {name}",
+      "evening": "Bonsoir, {name}"
+    },
+    "greetingNoName": {
+      "morning": "Bonjour",
+      "afternoon": "Bon après-midi",
+      "evening": "Bonsoir"
+    },
+    "loading": "Chargement de votre journée",
+    "loadError": "Impossible de charger vos mandats. Glissez vers le bas pour réessayer.",
+    "customerFallback": "Client",
+    "today": "Aujourd'hui",
+    "tomorrow": "Demain",
+    "openJobHint": "Ouvre le mandat",
+    "now": {
+      "title": "En cours",
+      "badge": "En cours",
+      "hint": "Une fois terminé, terminez le mandat pour envoyer le reçu."
+    },
+    "next": {
+      "title": "Prochain mandat",
+      "allJobs": "Tous les mandats",
+      "later": "À venir"
+    },
+    "countdown": {
+      "overdue": "L'heure de début est passée",
+      "minutes": "{minutes, plural, one {Commence dans # minute} other {Commence dans # minutes}}",
+      "hours": "{hours, plural, one {Commence dans # heure} other {Commence dans # heures}}",
+      "hoursMinutes": "Commence dans {hours} h {minutes} min",
+      "days": "{days, plural, one {Commence dans # jour} other {Commence dans # jours}}"
+    },
+    "checkIn": {
+      "open": "Vous pouvez enregistrer votre arrivée",
+      "opensAt": "Enregistrement de l'arrivée possible dès {time}"
+    },
+    "requests": {
+      "title": "{count, plural, one {# nouvelle demande} other {# nouvelles demandes}}",
+      "message": "Des clients attendent votre réponse.",
+      "hint": "Ouvre vos demandes"
+    },
+    "empty": {
+      "title": "Aucun mandat à venir",
+      "discoverable": "Vous êtes visible dans la recherche. Les nouvelles demandes apparaîtront ici.",
+      "notDiscoverable": "Terminez votre configuration pour apparaître dans la recherche et recevoir des demandes."
+    },
+    "setup": {
+      "title": "Passez en ligne",
+      "subtitle": "Terminez ces étapes pour apparaître dans la recherche et recevoir des mandats.",
+      "progressLabel": "Progression de la configuration",
+      "recommendedTitle": "Prochaines étapes recommandées",
+      "done": "Terminé",
+      "opensWeb": "S'ouvre sur welpco.com",
+      "loadError": "Impossible de charger vos étapes de configuration.",
+      "retry": "Réessayer",
+      "tasks": {
+        "emailVerification": "Nécessaire avant d'accepter des réservations",
+        "optionalProfile": "Les clients réservent les gens qu'ils voient",
+        "welperServiceArea": "Jusqu'où vous êtes prêt à vous déplacer",
+        "welperOffering": "Ce que vous offrez et votre taux horaire",
+        "welperAvailability": "Quand les clients peuvent vous réserver",
+        "welperGuardian": "Un parent ou tuteur approuve votre compte",
+        "welperPayout": "Nécessaire pour accepter des réservations et être payé",
+        "welperBackgroundCheck": "Ajoute un badge vérifié à votre profil"
+      }
+    },
+    "stats": {
+      "noReviews": "Aucun avis pour l'instant",
+      "reviewCount": "{count, plural, one {# avis} other {# avis}}"
+    },
+    "manage": {
+      "title": "Gérer",
+      "availabilitySubtitle": "Heures hebdomadaires et congés",
+      "payoutsSubtitle": "Où vont vos gains"
+    }
+  },
+  "account": {
+    "workHeader": "Votre travail",
+    "availability": "Disponibilités",
+    "availabilitySummary": "{count, plural, =0 {Définissez vos heures hebdomadaires} one {# jour par semaine} other {# jours par semaine}}",
+    "payouts": "Paiements",
+    "profileHeader": "Profil et services",
+    "profileFooter": "Ces pages s'ouvrent sur welpco.com dans un navigateur. Connectez-vous si on vous le demande.",
+    "photoAndBio": "Photo et présentation",
+    "offerings": "Services et tarifs",
+    "serviceArea": "Zone de service",
+    "backgroundCheck": "Vérification des antécédents",
+    "opensWebHint": "S'ouvre sur welpco.com",
+    "modeHeader": "Vous réservez pour vous-même?",
+    "switchToCustomer": "Passer en mode client",
+    "switchToCustomerSubtitle": "Réservez un Welper. Votre profil reste en ligne.",
+    "verifyMessage": "Un courriel vérifié est nécessaire pour accepter des réservations.",
+    "switchFailed": "Impossible de changer de mode. Veuillez réessayer.",
+    "openFailed": "Impossible d'ouvrir cette page. Veuillez réessayer."
+  }
+}

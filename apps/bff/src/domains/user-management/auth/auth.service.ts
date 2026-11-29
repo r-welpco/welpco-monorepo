@@ -337,7 +337,9 @@ export class AuthService {
     );
 
     if (!isPasswordValid) {
-      throw new UnauthorizedException('Current password is incorrect');
+      // 400, not 401: the caller is signed in. Clients treat 401 as an expired
+      // session (refresh, retry, then "Session expired"), which hid this message.
+      throw new BadRequestException('Current password is incorrect');
     }
 
     // Hash new password

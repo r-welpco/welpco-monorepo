@@ -123,6 +123,8 @@ export default auth((req) => {
   const isOnOnboarding = path.startsWith("/onboarding-welcome");
   const isPublicRoute =
     isMarketingRoute(pathname) ||
+    // Pages embedded by the mobile app (e.g. /embed/turnstile); never auth-gated.
+    path.startsWith("/embed/") ||
     path.startsWith("/api/auth") ||
     path.startsWith("/_next") ||
     path.startsWith("/favicon.ico");
@@ -211,5 +213,6 @@ export default auth((req) => {
   | Promise<ReturnType<typeof NextResponse.redirect>>;
 
 export const config = {
-  matcher: ["/((?!api|_next/static|_next/image|favicon.ico|serwist).*)"],
+  // `.well-known`: app link association files must be served as-is (no locale or auth redirect).
+  matcher: ["/((?!api|_next/static|_next/image|favicon.ico|serwist|\\.well-known).*)"],
 };

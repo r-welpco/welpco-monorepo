@@ -21,6 +21,7 @@ describe('AvailabilityService', () => {
     find: jest.fn(),
     findOne: jest.fn(),
     findAndCount: jest.fn(),
+    count: jest.fn(),
     create: jest.fn(),
     save: jest.fn(),
     remove: jest.fn(),
@@ -251,6 +252,92 @@ describe('AvailabilityService', () => {
     });
   });
 
+  describe('isSlotAvailable', () => {
+    // 2026-11-09 is a Monday.
+    const date = '2026-11-09';
+    const welperId = 'welper-1';
+
+    function mockExceptions(calendarIds: string[], exceptions: Partial<AvailabilityException>[]) {
+      const qb = {
+        where: jest.fn().mockReturnThis(),
+        orderBy: jest.fn().mockReturnThis(),
+        getMany: jest.fn().mockResolvedValue(exceptions),
+      };
+      mockExceptionRepository.createQueryBuilder.mockReturnValue(qb);
+      return calendarIds.map((id) => ({ id }));
+    }
+
+    it('accepts a slot covered by a weekly row without looking at the ad-hoc flag', async () => {
+      mockAvailabilityRepository.find
+        .mockResolvedValueOnce([{ startTime: '09:00:00', endTime: '17:00:00', available: true }])
+        .mockResolvedValueOnce(mockExceptions([], []));
+
+      await expect(service.isSlotAvailable(welperId, date, '10:00', '12:00')).resolves.toBe(true);
+      expect(mockAvailabilityRepository.find).toHaveBeenNthCalledWith(1, {
+        where: { welperId, dayOfWeek: DayOfWeek.MONDAY, available: true },
+      });
+      expect(mockWelperProfileRepository.findOne).not.toHaveBeenCalled();
+    });
+
+    it('lets an ad-hoc-only welper with no calendar rows be booked (W1)', async () => {
+      mockAvailabilityRepository.find
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce(mockExceptions([], []));
+      mockWelperProfileRepository.findOne.mockResolvedValue({ welperId, availabilityAdHocOnly: true });
+      mockAvailabilityRepository.count.mockResolvedValue(0);
+
+      await expect(service.isSlotAvailable(welperId, date, '10:00', '12:00')).resolves.toBe(true);
+      expect(mockAvailabilityRepository.count).toHaveBeenCalledWith({
+        where: { welperId, available: true },
+      });
+    });
+
+    it('still blocks an ad-hoc-only welper on a blackout exception date', async () => {
+      mockAvailabilityRepository.find
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce(
+          mockExceptions(['cal-off'], [
+            {
+              id: 'ex-1',
+              calendarId: 'cal-off',
+              date: new Date('2026-11-08'),
+              endDate: new Date('2026-11-10'),
+              available: false,
+            },
+          ]),
+        );
+      mockWelperProfileRepository.findOne.mockResolvedValue({ welperId, availabilityAdHocOnly: true });
+      mockAvailabilityRepository.count.mockResolvedValue(0);
+
+      await expect(service.isSlotAvailable(welperId, date, '10:00', '12:00')).resolves.toBe(false);
+    });
+
+    it('still rejects a welper without rows who is not ad-hoc-only', async () => {
+      mockAvailabilityRepository.find.mockResolvedValueOnce([]);
+      mockWelperProfileRepository.findOne.mockResolvedValue({ welperId, availabilityAdHocOnly: false });
+
+      await expect(service.isSlotAvailable(welperId, date, '10:00', '12:00')).resolves.toBe(false);
+      expect(mockAvailabilityRepository.count).not.toHaveBeenCalled();
+    });
+
+    it('keeps the weekly-slot rule for an ad-hoc-flagged welper who has weekly rows on other days', async () => {
+      mockAvailabilityRepository.find.mockResolvedValueOnce([]);
+      mockWelperProfileRepository.findOne.mockResolvedValue({ welperId, availabilityAdHocOnly: true });
+      mockAvailabilityRepository.count.mockResolvedValue(3);
+
+      await expect(service.isSlotAvailable(welperId, date, '10:00', '12:00')).resolves.toBe(false);
+    });
+
+    it('keeps the weekly-slot rule when same-day rows exist but do not cover the window', async () => {
+      mockAvailabilityRepository.find.mockResolvedValueOnce([
+        { startTime: '13:00:00', endTime: '17:00:00', available: true },
+      ]);
+
+      await expect(service.isSlotAvailable(welperId, date, '10:00', '12:00')).resolves.toBe(false);
+      expect(mockWelperProfileRepository.findOne).not.toHaveBeenCalled();
+    });
+  });
+
   describe('findExceptionsByWelperId', () => {
     it('should return exceptions for a calendar when calendarId is provided', async () => {
       const welperId = 'welper-1';
@@ -336,6 +423,35 @@ describe('AvailabilityService', () => {
       expect(result).toEqual(savedException);
       expect(mockAvailabilityRepository.findOne).toHaveBeenCalledWith({ where: { id: dto.calendarId, welperId } });
       expect(mockExceptionRepository.save).toHaveBeenCalled();
+    });
+
+    it('stores the calendar day the welper picked, whatever the server time zone', async () => {
+      mockAvailabilityRepository.findOne.mockResolvedValue({ id: 'calendar-1', welperId: 'welper-1' });
+      mockExceptionRepository.create.mockImplementation((value: unknown) => value);
+      mockExceptionRepository.save.mockImplementation(async (value: unknown) => value);
+
+      await service.createException('welper-1', {
+        calendarId: 'calendar-1',
+        date: '2026-03-15',
+        endDate: '2026-03-17T00:00:00-04:00',
+        available: false,
+      });
+
+      const created = mockExceptionRepository.create.mock.calls.at(-1)[0];
+      expect(created.date.toISOString()).toBe('2026-03-15T00:00:00.000Z');
+      expect(created.endDate.toISOString()).toBe('2026-03-17T00:00:00.000Z');
+    });
+
+    it('rejects an end date before the start date', async () => {
+      mockAvailabilityRepository.findOne.mockResolvedValue({ id: 'calendar-1', welperId: 'welper-1' });
+      await expect(
+        service.createException('welper-1', {
+          calendarId: 'calendar-1',
+          date: '2026-03-15',
+          endDate: '2026-03-14',
+          available: false,
+        }),
+      ).rejects.toThrow('The end date must be on or after the start date');
     });
 
     it('should throw NotFoundException when calendar not found', async () => {

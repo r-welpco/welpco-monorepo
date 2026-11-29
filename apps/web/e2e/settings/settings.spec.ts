@@ -22,6 +22,8 @@ test.describe('Settings Page', () => {
       await expect(page.getByRole('tab', { name: /account/i })).toBeVisible();
     }
 
+    // Account is the default tab; Personalization lives under Appearance.
+    await page.getByRole('tab', { name: /appearance/i }).click();
     await expect(page.getByRole('heading', { name: /personalization/i })).toBeVisible({ timeout: 5000 });
 
     await page.getByRole('tab', { name: /account/i }).click();
@@ -32,16 +34,17 @@ test.describe('Settings Page', () => {
     // Password Change Form (in Account tab)
     await expect(page.getByRole('heading', { name: /change password/i })).toBeVisible();
     
-    // Danger Zone (in Account tab)
-    await expect(page.getByRole('heading', { name: /danger zone/i })).toBeVisible();
+    // Delete account (in Account tab)
+    await expect(page.getByRole('heading', { name: /delete account/i })).toBeVisible();
   });
 
   test('should display personalization settings card', async ({ page }) => {
     await page.goto('/dashboard/settings', { waitUntil: 'domcontentloaded' });
+    await page.getByRole('tab', { name: /appearance/i }).click();
     await expect(page.getByRole('heading', { name: /personalization/i })).toBeVisible({ timeout: 5000 });
     await expect(page.getByText('Theme Mode')).toBeVisible();
-    await expect(page.getByText('Translucent Theme')).toBeVisible();
-    await expect(page.getByText('Background Color')).toBeVisible();
+    await expect(page.getByText('Translucent panels', { exact: true })).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Background' })).toBeVisible();
   });
 
   test('should display email update form', async ({ page }) => {
@@ -71,13 +74,13 @@ test.describe('Settings Page', () => {
     }
   });
 
-  test('should display danger zone', async ({ page }) => {
+  test('should display the delete account section', async ({ page }) => {
     await page.goto('/dashboard/settings', { waitUntil: 'domcontentloaded' });
 
     await page.getByRole('tab', { name: /account/i }).click();
 
-    await expect(page.getByRole('heading', { name: /danger zone/i })).toBeVisible();
-    await expect(page.getByRole('button', { name: /delete account/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /delete account/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: /delete my account/i })).toBeVisible();
   });
 });
 

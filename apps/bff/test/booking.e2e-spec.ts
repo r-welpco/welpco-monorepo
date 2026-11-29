@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
+import { withEmailVerifiedBypass, withPayloadTrustingJwt } from './helpers/e2e-jwt.helper';
 import { BookingService } from '../src/domains/booking/booking.service';
 import { UsersService as DomainUsersService } from '../src/domains/user-management/users/users.service';
 import { TestAuthHelper } from './helpers/test-auth.helper';
@@ -27,9 +28,13 @@ describe('BFF Bookings (e2e)', () => {
       findById: jest.fn(),
     };
 
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    })
+    const moduleFixture: TestingModule = await withEmailVerifiedBypass(
+      withPayloadTrustingJwt(
+        Test.createTestingModule({
+          imports: [AppModule],
+        }),
+      ),
+    )
       .overrideProvider(BookingService)
       .useValue(mockBookingService)
       .overrideProvider(DomainUsersService)

@@ -1,0 +1,102 @@
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  type PressableProps,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
+import type { SemanticRole } from "../theme/colors";
+import { useTheme } from "../theme/theme-provider";
+import { MIN_TOUCH_TARGET, RADIUS, SPACE } from "../theme/tokens";
+import { Text } from "./text";
+
+export type ButtonVariant = "solid" | "soft" | "outline" | "ghost";
+
+export interface ButtonProps extends Omit<PressableProps, "children" | "style"> {
+  /** Verb describing the action, sentence case, no trailing period (bible §16.6, §6.5). */
+  children: string;
+  variant?: ButtonVariant;
+  color?: SemanticRole;
+  /** "3" (48pt, default) for primary actions; "2" (40pt + hit slop) for secondary ones. */
+  size?: "2" | "3";
+  /** Disables the button and swaps the label for a spinner, keeping its size. */
+  loading?: boolean;
+  style?: StyleProp<ViewStyle>;
+}
+
+const HEIGHT = { "2": 40, "3": 48 } as const;
+
+export function Button({
+  children,
+  variant = "solid",
+  color = "primary",
+  size = "3",
+  loading = false,
+  disabled,
+  style,
+  accessibilityLabel,
+  ...rest
+}: ButtonProps) {
+  const { colors } = useTheme();
+  const scale = colors.roles[color];
+  const neutral = colors.roles.neutral;
+  const inactive = disabled || loading;
+  const height = HEIGHT[size];
+  const slop = Math.max(0, (MIN_TOUCH_TARGET - height) / 2);
+
+  const palette = {
+    solid: { bg: scale[9], pressed: scale[10], fg: colors.contrast[color], border: "transparent" },
+    soft: { bg: scale[3], pressed: scale[4], fg: scale[11], border: "transparent" },
+    outline: { bg: "transparent", pressed: scale[2], fg: scale[11], border: scale[7] },
+    ghost: { bg: "transparent", pressed: scale[3], fg: scale[11], border: "transparent" },
+  }[variant];
+
+  // Loading keeps the variant's colors (it's in progress, not unavailable).
+  const showDisabled = disabled && !loading;
+  const fg = showDisabled ? neutral[8] : palette.fg;
+
+  return (
+    <Pressable
+      {...rest}
+      disabled={inactive}
+      hitSlop={slop}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? children}
+      accessibilityState={{ disabled: !!inactive, busy: loading }}
+      style={({ pressed }) => [
+        styles.base,
+        {
+          minHeight: height,
+          backgroundColor: showDisabled
+            ? variant === "solid" || variant === "soft"
+              ? neutral[3]
+              : "transparent"
+            : pressed
+              ? palette.pressed
+              : palette.bg,
+          borderColor: showDisabled && variant === "outline" ? neutral[6] : palette.border,
+        },
+        style,
+      ]}
+    >
+      {loading ? (
+        <ActivityIndicator color={fg} />
+      ) : (
+        <Text size={size === "3" ? "3" : "2"} weight="medium" style={{ color: fg }}>
+          {children}
+        </Text>
+      )}
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  base: {
+    borderRadius: RADIUS.medium,
+    borderWidth: 1,
+    paddingHorizontal: SPACE["4"],
+    alignItems: "center",
+    justifyContent: "center",
+  },
+});

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { loginAndNavigateToDashboard, getErrorMessage, waitForFormSubmission } from '../helpers/test-helpers';
+import { loginAndNavigateToDashboard, getErrorMessage } from '../helpers/test-helpers';
 
 test.describe('Settings Form Functionality', () => {
   test.beforeEach(async ({ page }) => {
@@ -114,39 +114,21 @@ test.describe('Settings Form Functionality', () => {
     await page.goto('/dashboard/settings');
     await page.waitForLoadState('domcontentloaded');
 
-    const passwordInputs = page.locator('input[type="password"]');
-    const count = await passwordInputs.count();
-    
-    if (count >= 3) {
-      // Fill incorrect current password
-      await passwordInputs.nth(0).fill('WrongPassword123!');
-      
-      // Fill new password
-      const newPassword = 'NewPassword123!';
-      await passwordInputs.nth(1).fill(newPassword);
-      await passwordInputs.nth(2).fill(newPassword);
-      
-      // Try to submit
-      const submitButton = page.getByRole('button', { name: /update password/i });
-      if (await submitButton.isVisible({ timeout: 2000 }).catch(() => false)) {
-        // Monitor API response
-        const apiPromise = page.waitForResponse((response) => 
-          response.url().includes('/api/users/me/password') || 
-          response.url().includes('/api/auth/change-password')
-        , { timeout: 10000 }).catch(() => null);
-        
-        await submitButton.click();
-        await page.waitForLoadState('domcontentloaded');
-        const response = await apiPromise;
-        if (response && response.status() === 401) {
-          // Should show error for incorrect password
-          const errorMessage = await getErrorMessage(page);
-          if (errorMessage) {
-            expect(errorMessage).toMatch(/incorrect|wrong|current password|invalid/i);
-          }
-        }
-      }
-    }
+    await page.getByRole('textbox', { name: 'Current password' }).fill('WrongPassword123!');
+    await page.getByRole('textbox', { name: 'New password', exact: true }).fill('NewPassword123!');
+    await page.getByRole('textbox', { name: 'Confirm new password' }).fill('NewPassword123!');
+
+    const responsePromise = page.waitForResponse(
+      (response) => response.url().includes('/api/auth/change-password'),
+      { timeout: 10000 },
+    );
+    await page.getByRole('button', { name: /update password/i }).click();
+
+    // 400, not 401: a 401 would be handled as an expired session and the
+    // form would say "Session expired" instead of naming the problem.
+    expect((await responsePromise).status()).toBe(400);
+    await expect(page.getByRole('alert').filter({ hasText: /current password is incorrect/i })).toBeVisible();
+    await expect(page).toHaveURL(/\/dashboard\/settings/);
   });
 
   test('should display success message on successful update', async ({ page }) => {

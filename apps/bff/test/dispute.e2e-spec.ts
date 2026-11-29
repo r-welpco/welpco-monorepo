@@ -1,166 +1,143 @@
-/**
- * Real DB + HTTP integration tests for dispute filing, resolution, and booking state.
- *
- * Requires PostgreSQL with migrations applied and seed users (customer@welpco.com,
- * welper@welpco.com, admin@welpco.local). Skipped unless RUN_DISPUTE_E2E=1.
- *
- * Run: `RUN_DISPUTE_E2E=1 pnpm --filter @welpco/bff exec jest test/dispute.e2e-spec.ts`
- */
-import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication, ValidationPipe } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
-import { DataSource } from 'typeorm';
+import { INestApplication } from '@nestjs/common';
+import { randomUUID } from 'crypto';
 import request from 'supertest';
-import { AppModule } from '../src/app.module';
+import { DataSource, In } from 'typeorm';
 import { BookingRequest, BookingRequestStatus } from '../src/domains/booking/entities/booking-request.entity';
-import { UserAccount } from '../src/domains/user-management/entities/user-account.entity';
+import { ServiceCategory } from '../src/domains/content-management/entities/service-category.entity';
+import { CustomerProfile } from '../src/domains/profile-management/entities/customer-profile.entity';
+import { ServiceOffering } from '../src/domains/profile-management/entities/service-offering.entity';
+import { WelperProfile } from '../src/domains/profile-management/entities/welper-profile.entity';
+import { AccountType, UserAccount } from '../src/domains/user-management/entities/user-account.entity';
+import { bearer, createE2EApp, seedUser } from './helpers/e2e-app.helper';
 
-const runDisputeE2e = process.env.RUN_DISPUTE_E2E === '1';
-
-(runDisputeE2e ? describe : describe.skip)('BFF Dispute flow (e2e, real DB)', () => {
+/**
+ * Filing and resolving a dispute against the real app and database: who may
+ * do what, and what it does to the booking. Seeds its own accounts and
+ * bookings and removes them afterwards.
+ */
+describe('Dispute flow (e2e)', () => {
   let app: INestApplication;
   let dataSource: DataSource;
-  let jwtService: JwtService;
+  const run = randomUUID().slice(0, 8);
+  let customer: UserAccount;
+  let welper: UserAccount;
+  let admin: UserAccount;
+  let categoryId: string;
+  let offeringId: string;
+  const bookingIds: string[] = [];
+  const http = () => request(app.getHttpServer());
 
-  async function createInProgressBooking(): Promise<string> {
-    const userRepo = dataSource.getRepository(UserAccount);
-    const cust = await userRepo.findOne({ where: { email: 'customer@welpco.com' } });
-    const welp = await userRepo.findOne({ where: { email: 'welper@welpco.com' } });
-    if (!cust || !welp) {
-      throw new Error('Expected seed users customer@welpco.com and welper@welpco.com');
-    }
-    const rows = await dataSource.query(
-      'SELECT id FROM service_offerings WHERE welper_id = $1 LIMIT 1',
-      [welp.id],
-    );
-    if (!rows?.length) {
-      throw new Error('No service_offering for seed welper; run pnpm seed:users');
-    }
-    const bookingRepo = dataSource.getRepository(BookingRequest);
-    const saved = await bookingRepo.save(
-      bookingRepo.create({
-        customerId: cust.id,
-        welperId: welp.id,
-        serviceOfferingId: rows[0].id,
+  async function inProgressBooking(): Promise<string> {
+    const bookings = dataSource.getRepository(BookingRequest);
+    const saved = await bookings.save(
+      bookings.create({
+        customerId: customer.id,
+        welperId: welper.id,
+        serviceOfferingId: offeringId,
         status: BookingRequestStatus.IN_PROGRESS,
         answers: {},
       }),
     );
+    bookingIds.push(saved.id);
     return saved.id;
   }
 
-  async function cleanupBooking(bookingId: string): Promise<void> {
-    await dataSource.query('DELETE FROM resolutions WHERE dispute_id IN (SELECT id FROM disputes WHERE booking_id = $1)', [
-      bookingId,
-    ]);
-    await dataSource.query('DELETE FROM disputes WHERE booking_id = $1', [bookingId]);
-    await dataSource.getRepository(BookingRequest).delete(bookingId);
-  }
-
-  function bearerForUser(user: UserAccount, accountType: string): string {
-    return jwtService.sign({
-      sub: user.id,
-      email: user.email,
-      accountType,
-    });
-  }
+  const fileDispute = (bookingId: string, body: Record<string, string>) =>
+    http().post(`/api/bookings/${bookingId}/disputes`).set('Authorization', bearer(customer)).send(body);
 
   beforeAll(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-
-    app = moduleFixture.createNestApplication();
-    app.setGlobalPrefix('api');
-    app.useGlobalPipes(
-      new ValidationPipe({
-        whitelist: true,
-        forbidNonWhitelisted: true,
-        transform: true,
-      }),
+    ({ app, dataSource } = await createE2EApp());
+    customer = await seedUser(dataSource, AccountType.CUSTOMER, `e2e-dp-${run}`);
+    welper = await seedUser(dataSource, AccountType.WELPER, `e2e-dp-${run}`);
+    admin = await seedUser(dataSource, AccountType.ADMIN, `e2e-dp-${run}`);
+    const customerProfiles = dataSource.getRepository(CustomerProfile);
+    await customerProfiles.save(
+      customerProfiles.create({ customerId: customer.id, firstName: 'Casey', lastName: 'Customer' }),
     );
-    await app.init();
-
-    dataSource = app.get(DataSource);
-    jwtService = app.get(JwtService);
-  }, 60_000);
+    const welperProfiles = dataSource.getRepository(WelperProfile);
+    await welperProfiles.save(welperProfiles.create({ welperId: welper.id, firstName: 'Wren', lastName: 'Welper' }));
+    const categories = dataSource.getRepository(ServiceCategory);
+    categoryId = (await categories.save(categories.create({ name: `E2E DP ${run}`, level: 1, isActive: true }))).id;
+    const offerings = dataSource.getRepository(ServiceOffering);
+    offeringId = (
+      await offerings.save(
+        offerings.create({
+          welperId: welper.id,
+          serviceCategoryId: categoryId,
+          subcategoryIds: [],
+          serviceDescription: 'e2e dispute flow offering',
+          hourlyRate: 30,
+          experienceYears: 1,
+          active: true,
+        }),
+      )
+    ).id;
+  }, 30000);
 
   afterAll(async () => {
-    if (app) await app.close();
+    try {
+      if (!dataSource?.isInitialized) return;
+      if (bookingIds.length) {
+        await dataSource.query(
+          'DELETE FROM resolutions WHERE dispute_id IN (SELECT id FROM disputes WHERE booking_id = ANY($1))',
+          [bookingIds],
+        );
+        await dataSource.query('DELETE FROM disputes WHERE booking_id = ANY($1)', [bookingIds]);
+        await dataSource.getRepository(BookingRequest).delete(bookingIds);
+      }
+      if (offeringId) await dataSource.getRepository(ServiceOffering).delete(offeringId);
+      if (categoryId) await dataSource.getRepository(ServiceCategory).delete(categoryId);
+      const userIds = [customer, welper, admin].filter(Boolean).map((u) => u.id);
+      if (userIds.length) {
+        await dataSource.getRepository(WelperProfile).delete({ welperId: In(userIds) });
+        await dataSource.getRepository(CustomerProfile).delete({ customerId: In(userIds) });
+        await dataSource.query('DELETE FROM notifications WHERE user_id = ANY($1)', [userIds]);
+        await dataSource.getRepository(UserAccount).delete(userIds);
+      }
+    } finally {
+      // Always close, or a failed cleanup leaves the run hanging.
+      await app?.close();
+    }
   });
 
-  it('welper cannot check out a disputed booking (must use support resolution)', async () => {
-    const bookingId = await createInProgressBooking();
-    const userRepo = dataSource.getRepository(UserAccount);
-    const cust = (await userRepo.findOne({ where: { email: 'customer@welpco.com' } }))!;
-    const welp = (await userRepo.findOne({ where: { email: 'welper@welpco.com' } }))!;
+  it('opens a dispute and stops the welper from checking out the booking', async () => {
+    const bookingId = await inProgressBooking();
 
-    const custToken = bearerForUser(cust, 'Customer');
-    const welpToken = bearerForUser(welp, 'Welper');
+    const dispute = await fileDispute(bookingId, {
+      subject: 'Quality issue after visit',
+      category: 'quality',
+      description: 'Service did not meet expectations',
+    }).expect(201);
+    expect(dispute.body.status).toBe('open');
 
-    const disputeRes = await request(app.getHttpServer())
-      .post(`/api/bookings/${bookingId}/disputes`)
-      .set('Authorization', `Bearer ${custToken}`)
-      .send({
-        subject: 'Quality issue after visit',
-        category: 'quality',
-        description: 'Service did not meet expectations',
-      })
-      .expect(201);
+    const booking = await http().get(`/api/bookings/${bookingId}`).set('Authorization', bearer(customer)).expect(200);
+    expect(booking.body.status).toBe('disputed');
 
-    expect(disputeRes.body.status).toBe('open');
-
-    await request(app.getHttpServer())
-      .patch(`/api/bookings/${bookingId}/check-out`)
-      .set('Authorization', `Bearer ${welpToken}`)
-      .expect(400);
-
-    await cleanupBooking(bookingId);
+    // A disputed booking is closed by a support resolution, not by the welper.
+    await http().patch(`/api/bookings/${bookingId}/check-out`).set('Authorization', bearer(welper)).expect(400);
   });
 
-  it('customer gets 403 on resolution; admin resolves and booking becomes completed', async () => {
-    const bookingId = await createInProgressBooking();
-    const userRepo = dataSource.getRepository(UserAccount);
-    const cust = (await userRepo.findOne({ where: { email: 'customer@welpco.com' } }))!;
-    const admin = (await userRepo.findOne({ where: { email: 'admin@welpco.local' } }))!;
+  it('lets only an admin resolve a dispute, which completes the booking', async () => {
+    const bookingId = await inProgressBooking();
+    const dispute = await fileDispute(bookingId, {
+      subject: 'Billing disagreement',
+      category: 'overcharge',
+      description: 'Charged more than quoted',
+    }).expect(201);
+    const resolve = (user: UserAccount) =>
+      http()
+        .post(`/api/disputes/${dispute.body.id}/resolution`)
+        .set('Authorization', bearer(user))
+        .send({ resolutionType: 'no_action' });
 
-    const custToken = bearerForUser(cust, 'Customer');
-    const adminToken = bearerForUser(admin, 'Admin');
+    await resolve(customer).expect(403);
+    await resolve(welper).expect(403);
 
-    const disputeRes = await request(app.getHttpServer())
-      .post(`/api/bookings/${bookingId}/disputes`)
-      .set('Authorization', `Bearer ${custToken}`)
-      .send({
-        subject: 'Billing disagreement',
-        category: 'overcharge',
-        description: 'Charged more than quoted',
-      })
-      .expect(201);
+    const resolution = await resolve(admin).expect(201);
+    expect(resolution.body.bookingId).toBe(bookingId);
+    expect(resolution.body.bookingStatus).toBe('completed');
 
-    const disputeId = disputeRes.body.id as string;
-
-    await request(app.getHttpServer())
-      .post(`/api/disputes/${disputeId}/resolution`)
-      .set('Authorization', `Bearer ${custToken}`)
-      .send({ resolutionType: 'no_action' })
-      .expect(403);
-
-    const resolutionRes = await request(app.getHttpServer())
-      .post(`/api/disputes/${disputeId}/resolution`)
-      .set('Authorization', `Bearer ${adminToken}`)
-      .send({ resolutionType: 'no_action' })
-      .expect(201);
-
-    expect(resolutionRes.body.bookingId).toBe(bookingId);
-    expect(resolutionRes.body.bookingStatus).toBe('completed');
-
-    const getBooking = await request(app.getHttpServer())
-      .get(`/api/bookings/${bookingId}`)
-      .set('Authorization', `Bearer ${custToken}`)
-      .expect(200);
-
-    expect(getBooking.body.status).toBe('completed');
-
-    await cleanupBooking(bookingId);
+    const booking = await http().get(`/api/bookings/${bookingId}`).set('Authorization', bearer(customer)).expect(200);
+    expect(booking.body.status).toBe('completed');
   });
 });

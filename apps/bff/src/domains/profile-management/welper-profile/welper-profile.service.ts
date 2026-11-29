@@ -6,7 +6,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { WelperProfile } from '../entities/welper-profile.entity';
 import { ProfileCompletionStatus } from '../entities/profile-completion-status.enum';
 import { ProfileVisibility } from '../entities/profile-visibility.enum';
@@ -26,6 +26,14 @@ import {
   isRadiusServiceAreaPayload,
   syncWelperServiceAreaColumnsFromJson,
 } from './service-area-radius.util';
+import { formatWelperDisplayNameForCustomer } from '../../../common/display-name.util';
+
+/** Customer-facing welper identity for booking lists and detail. */
+export interface WelperDisplayInfo {
+  /** First name + last initial, same rule as search and the public profile. */
+  displayName: string;
+  photoUrl: string | null;
+}
 
 function latLngFromServiceArea(serviceArea: ServiceArea | null | undefined): { latitude: number; longitude: number } | null {
   if (!serviceArea || serviceArea.type !== 'Point' || !Array.isArray(serviceArea.coordinates) || serviceArea.coordinates.length < 2) {
@@ -99,6 +107,29 @@ export class WelperProfileService {
     }
 
     return profile;
+  }
+
+  /** Batch-load customer-facing display info keyed by welperId (one query). */
+  async findDisplayInfoByWelperIds(
+    welperIds: string[],
+  ): Promise<Map<string, WelperDisplayInfo>> {
+    const uniqueIds = [...new Set(welperIds.filter(Boolean))];
+    if (uniqueIds.length === 0) return new Map();
+
+    const profiles = await this.welperProfileRepository.find({
+      where: { welperId: In(uniqueIds) },
+      select: ['welperId', 'firstName', 'lastName', 'profilePhotoUrl'],
+    });
+
+    return new Map(
+      profiles.map((profile) => [
+        profile.welperId,
+        {
+          displayName: formatWelperDisplayNameForCustomer(profile.firstName, profile.lastName),
+          photoUrl: profile.profilePhotoUrl ?? null,
+        },
+      ]),
+    );
   }
 
   /**

@@ -1,0 +1,253 @@
+{
+  "customerFallback": "Customer",
+  "requests": {
+    "title": "Requests",
+    "countLabel": "{count, plural, one {# new request} other {# new requests}}",
+    "subtitle": "{count, plural, =0 {Nothing waiting on you.} one {# request is waiting for your answer.} other {# requests are waiting for your answer.}}",
+    "loading": "Loading requests",
+    "loadError": "We couldn't load your requests.",
+    "emptyTitle": "No new requests",
+    "emptyMessage": "You're all caught up. Keep your hours up to date so customers can book you when you're free.",
+    "updateAvailability": "Update availability",
+    "openHint": "Opens the full request",
+    "answerLine": "{label}: {value}",
+    "moreAnswers": "{count, plural, one {+# more answer} other {+# more answers}}",
+    "notesPreview": "“{notes}”",
+    "totalCaption": "Booking total (est., incl. tax)",
+    "totalLabel": "booking total about {amount}",
+    "accept": "Accept",
+    "acceptHint": "Asks you to confirm, then accepts the request",
+    "decline": "Decline",
+    "declineHint": "Opens a sheet to decline, with an optional reason"
+  },
+  "respond": {
+    "acceptMessage": "We'll place a one-hour hold on the customer's saved card (not a charge) and add the job to your schedule. If the hold doesn't go through, the request stays open.",
+    "accepted": "Request accepted. It's in your Jobs now.",
+    "declined": "Request declined. The customer has been told.",
+    "gone": "This request was already answered or cancelled.",
+    "dismiss": "Dismiss",
+    "payoutTitle": "Set up payouts to accept jobs",
+    "cardTitle": "The customer's card needs attention",
+    "cardMessage": "We couldn't place the payment hold, so this request is still open and nothing was charged. Try again a little later, or decline if the timing no longer works for you.",
+    "conflictTitle": "You already have a job at that time",
+    "conflictMessage": "This request overlaps a job you've accepted. Decline it, or cancel the other job first."
+  },
+  "decline": {
+    "close": "Close",
+    "message": "The customer is told right away so they can book someone else. A short reason helps them.",
+    "reasonHelper": "The customer sees this.",
+    "counter": "{count}/{max}"
+  },
+  "cancel": {
+    "sheetTitle": "Cancel this job?",
+    "close": "Close",
+    "whatHappensTitle": "What happens",
+    "whatHappens": "{name} is notified right away and their card hold is released. There's no fee for you.",
+    "reasonLabel": "Reason (optional)",
+    "reasonPlaceholder": "e.g. I'm sick and can't make it",
+    "reasonHelper": "The customer sees this.",
+    "confirm": "Cancel job",
+    "keep": "Keep job",
+    "confirmTitle": "Cancel this job?",
+    "confirmMessage": "The customer is notified right away. This can't be undone.",
+    "success": "Job cancelled. The customer has been told.",
+    "failed": "We couldn't cancel this job. Please try again."
+  },
+  "list": {
+    "title": "Jobs",
+    "segmentsLabel": "Show jobs",
+    "upcoming": "Upcoming",
+    "past": "Past",
+    "inProgressHeader": "In progress now",
+    "nextHeader": "Coming up",
+    "startedAt": "Started at {time}",
+    "checkInOpen": "Check-in is open",
+    "earned": "You earned {amount}",
+    "rowHint": "Opens the job",
+    "loadError": "We couldn't load your jobs.",
+    "loadingMore": "Loading more jobs",
+    "emptyUpcomingTitle": "No upcoming jobs",
+    "emptyUpcomingMessage": "Requests you accept show up here, soonest first.",
+    "seeRequests": "See requests",
+    "emptyPastTitle": "No past jobs yet",
+    "emptyPastMessage": "Finished and cancelled jobs show up here, with what you earned."
+  },
+  "customer": {
+    "header": "Customer"
+  },
+  "checkIn": {
+    "openHint": "Check in when you arrive at the job.",
+    "opensAt": "Check-in opens {time}.",
+    "opensAtCountdown": "Check-in opens at {time} (in {countdown}).",
+    "unscheduled": "Check-in isn't available because this job has no confirmed time."
+  },
+  "nextStep": {
+    "respond": {
+      "title": "{name} wants to book you",
+      "body": "Accept to add it to your schedule, or decline so they can find someone else."
+    },
+    "holdIssue": {
+      "title": "Waiting on the customer's card",
+      "body": "{name} needs to approve or update the payment hold. You'll see it here once it's done."
+    },
+    "checkInOpen": {
+      "title": "You can check in now",
+      "body": "Tap Check in when you arrive. The customer is told you've started."
+    },
+    "checkInLater": {
+      "title": "You're booked",
+      "body": "Check-in opens 60 minutes before the start."
+    },
+    "unscheduled": {
+      "title": "No confirmed time",
+      "body": "This job has no confirmed start time, so check-in isn't available. Contact support if that looks wrong."
+    },
+    "inProgress": {
+      "title": "Job in progress",
+      "body": "When you're done, tap Finish job to confirm the time you worked. That's what the customer is charged for."
+    },
+    "awaitingCustomerApproval": {
+      "title": "Waiting on the customer",
+      "body": "The total was above the original hold, so {name} has been asked to approve the difference. Nothing else to do on your side."
+    },
+    "completed": {
+      "title": "Job complete",
+      "body": "The customer has your receipt. Your earnings are paid out once the payment is released."
+    },
+    "paid": {
+      "title": "Payment released",
+      "body": "Your earnings for this job are on their way."
+    },
+    "cancelledByCustomer": {
+      "title": "Cancelled by the customer",
+      "body": "This job is off your schedule. There's nothing else to do."
+    },
+    "cancelledByYou": {
+      "title": "You cancelled this job",
+      "body": "The customer was notified and their card hold was released."
+    },
+    "cancelledDeadline": {
+      "title": "Cancelled automatically",
+      "body": "The customer's card hold wasn't approved in time, so the booking was cancelled."
+    },
+    "cancelled": {
+      "title": "Cancelled",
+      "body": "This job was cancelled and is off your schedule."
+    },
+    "declined": {
+      "title": "You declined this request",
+      "body": "The customer was notified so they can book someone else."
+    },
+    "disputed": {
+      "title": "Under review",
+      "body": "A problem was reported on this job. Our team reviews every report within 48 hours and may reach out to you."
+    },
+    "noShow": {
+      "title": "Marked as a no-show",
+      "body": "Contact support if this isn't right."
+    }
+  },
+  "detail": {
+    "back": "Jobs",
+    "notFoundTitle": "Job not found",
+    "notFoundMessage": "This job doesn't exist, or it isn't yours. Head back to your jobs.",
+    "backToJobs": "Back to jobs",
+    "loadError": "We couldn't load this job.",
+    "accept": "Accept",
+    "decline": "Decline",
+    "checkInHint": "Asks you to confirm, then starts the job",
+    "checkedIn": "You're checked in. Tap Finish job when you're done.",
+    "checkInNoSchedule": "This job has no confirmed time, so you can't check in. Contact support.",
+    "finishJob": "Finish job",
+    "finishHint": "Opens the receipt to confirm the time you worked",
+    "scheduleHeader": "When",
+    "date": "Date",
+    "time": "Time",
+    "duration": "Duration",
+    "timeZoneFooter": "Times are in the job's time zone ({zone}).",
+    "addressHeader": "Where",
+    "openInMaps": "Open in Maps",
+    "openInMapsHint": "Opens directions in your maps app",
+    "mapsFailed": "We couldn't open your maps app.",
+    "answersHeader": "Customer's answers",
+    "notesHeader": "Notes from the customer",
+    "moneyHeader": "Pay",
+    "youEarned": "You earned",
+    "customerTotal": "Booking total (est., incl. tax)",
+    "customerCharged": "Customer charged",
+    "promo": "Customer promo",
+    "promoValue": "{percentage}% off",
+    "estimateFooter": "The final amount follows the time you confirm when you finish the job. Your earnings show here once it's complete.",
+    "earnedFooter": "What you earn for the time billed, before any payout fees.",
+    "billedTime": "Billed time",
+    "cancelReason": "Cancellation reason",
+    "declineReason": "Your reason for declining",
+    "historyHeader": "History",
+    "timeline": {
+      "created": "Request received",
+      "accepted": "Accepted",
+      "checkedIn": "Checked in",
+      "checkedOut": "Checked out",
+      "receiptSent": "Receipt sent",
+      "completed": "Completed",
+      "cancelled": "Cancelled",
+      "declined": "Declined"
+    },
+    "manageHeader": "Manage",
+    "cancelJob": "Cancel job",
+    "cancelFooter": "The customer is notified and their card hold is released. There's no fee for you."
+  },
+  "finish": {
+    "title": "Finish job",
+    "close": "Close",
+    "loading": "Loading the receipt",
+    "loadError": "We couldn't load the receipt",
+    "intro": "Confirm the time you worked on {service}. The customer is charged for this time when you complete the job.",
+    "timeHeader": "Time worked",
+    "dateLabel": "Date",
+    "datePlaceholder": "Pick the date",
+    "startLabel": "Started",
+    "endLabel": "Finished",
+    "timePlaceholder": "Pick a time",
+    "nextDay": "Ends the next day",
+    "rulesHint": "Billed in 15-minute steps, at least 1 hour.",
+    "timeZoneNote": "Times are in the job's time zone ({zone}).",
+    "billedTime": "Billed time",
+    "promoDiscount": "Customer promo",
+    "total": "Total (tax included)",
+    "totalLoading": "Total, updating",
+    "overHoldTitle": "More than the original hold",
+    "overHold": "That's {amount} over the hold. The customer's card is charged the difference, and if their bank asks, they'll approve it in the app.",
+    "notesPlaceholder": "e.g. Also cleaned the balcony, as discussed",
+    "notesHelper": "The customer sees these on the receipt.",
+    "notesCounter": "{count}/{max}",
+    "submit": "Complete job",
+    "submitWithTotal": "Complete job · {amount}",
+    "billedSummary": "{duration} billed",
+    "confirmTitle": "Complete this job?",
+    "confirmMessage": "The customer's card is charged {amount} and they get the receipt. You can't change the times afterwards.",
+    "confirm": "Complete job",
+    "notYet": "Not yet",
+    "done": "Job complete. The receipt is on its way to the customer.",
+    "doneExtraApproval": "Job complete. The total was above the hold, so the customer has been asked to approve the difference.",
+    "notInProgressTitle": "This job isn't in progress",
+    "notInProgressMessage": "You can finish a job once you've checked in and before it's completed.",
+    "alreadyDoneTitle": "Already finished",
+    "errors": {
+      "required": "Pick a date and both times.",
+      "endBeforeStart": "The finish time has to be after the start.",
+      "minDuration": "Bill at least 1 hour.",
+      "maxDuration": "Bill 12 hours at most.",
+      "grid": "Use 15-minute steps.",
+      "checkInTooEarly": "The start can't be before {time} (1 hour before the scheduled start).",
+      "checkInTooEarlyGeneric": "The start can't be more than 1 hour before the scheduled start.",
+      "checkOutTooLate": "The finish can't be after {time} (2 hours past the scheduled end).",
+      "checkOutTooLateGeneric": "The finish can't be more than 2 hours past the scheduled end.",
+      "checkOutFuture": "The finish can't be later than {time} (1 hour from now)."
+    },
+    "photosTitle": "Photos (optional)",
+    "photosDescription": "Show the finished work, up to {max} photos. The customer sees them with the receipt. We remove location and camera details before uploading.",
+    "waitingForUploads": "Waiting for photos to finish uploading…",
+    "fixFailedUploads": "Retry or remove the photos that didn't upload."
+  }
+}

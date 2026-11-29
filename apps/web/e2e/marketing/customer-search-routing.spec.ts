@@ -13,7 +13,11 @@ test.describe("Customer search routing", () => {
   }) => {
     await page.goto("/en", { waitUntil: "domcontentloaded" });
 
-    const findHelpLink = page.locator('[data-hero="immersive"] a.btn-accent');
+    // By role: the hero can also hold a hidden signed-out copy of this link
+    // (href "/search"), which a CSS selector matches too.
+    const findHelpLink = page
+      .locator('[data-hero="immersive"]')
+      .getByRole("link", { name: /find help/i });
     await expect(findHelpLink).toHaveAttribute("href", "/dashboard/search");
     await findHelpLink.click();
 

@@ -16,6 +16,12 @@ export class ChatInboxItemDto {
   @ApiProperty()
   otherPartyId!: string;
 
+  @ApiProperty({
+    enum: ['customer', 'welper'],
+    description: "The requesting user's side of this booking (an account can be on both sides of different bookings)",
+  })
+  myRole!: 'customer' | 'welper';
+
   @ApiPropertyOptional({ nullable: true, description: 'Counterparty first name for inbox display' })
   otherPartyFirstName?: string | null;
 

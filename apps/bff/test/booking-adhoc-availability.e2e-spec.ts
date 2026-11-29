@@ -1,0 +1,288 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { DataSource, In } from 'typeorm';
+import { randomUUID } from 'crypto';
+import * as bcrypt from 'bcrypt';
+import request from 'supertest';
+import { AppModule } from '../src/app.module';
+import {
+  AccountStatus,
+  AccountType,
+  SelectedRole,
+  UserAccount,
+} from '../src/domains/user-management/entities/user-account.entity';
+import { CustomerProfile } from '../src/domains/profile-management/entities/customer-profile.entity';
+import { WelperProfile } from '../src/domains/profile-management/entities/welper-profile.entity';
+import { ServiceOffering } from '../src/domains/profile-management/entities/service-offering.entity';
+import { AvailabilityCalendar } from '../src/domains/profile-management/entities/availability-calendar.entity';
+import { AvailabilityException } from '../src/domains/profile-management/entities/availability-exception.entity';
+import { DayOfWeek } from '../src/domains/profile-management/entities/day-of-week.enum';
+import { RecurringPattern } from '../src/domains/profile-management/entities/recurring-pattern.enum';
+import { ServiceCategory } from '../src/domains/content-management/entities/service-category.entity';
+import { BookingRequest } from '../src/domains/booking/entities/booking-request.entity';
+import { BookingTaxService } from '../src/domains/payment/booking-tax.service';
+import { NotificationService } from '../src/domains/notification/notification.service';
+import { TestAuthHelper } from './helpers/test-auth.helper';
+
+/**
+ * W1 (mobile Phase 3): a welper who takes ad-hoc requests only
+ * (`availabilityAdHocOnly` and no `available: true` calendar rows) can be
+ * booked through POST /api/bookings. Blackout exceptions and conflicts with
+ * their other bookings still apply, and a welper without rows who is not
+ * ad-hoc-only is still rejected.
+ *
+ * Runs the real controller, guards, booking/availability services and
+ * repositories against the test Postgres. Seeds its own rows (real UUIDs)
+ * and removes them afterwards. The customer's card requirement only reads
+ * `stripeDefaultPaymentMethodId`, so a fake id is seeded; the Stripe Tax
+ * estimate and notification fan-out are stubbed so nothing leaves the process.
+ */
+describe('Booking an ad-hoc-only welper (e2e)', () => {
+  let app: INestApplication;
+  let dataSource: DataSource;
+  const authHelper = new TestAuthHelper();
+  const run = randomUUID().slice(0, 8);
+
+  // 2030-01-14 is a Monday.
+  const DATE = '2030-01-14';
+  const BLACKOUT_DATE = '2030-01-15';
+
+  const userIds: string[] = [];
+  const categoryIds: string[] = [];
+  const offeringIds: string[] = [];
+  const welperIds: string[] = [];
+
+  let customer: UserAccount;
+  let adHocWelper: UserAccount;
+  let adHocOfferingId: string;
+  let adHocWithBlackout: UserAccount;
+  let blackoutOfferingId: string;
+  let regularWelper: UserAccount;
+  let regularOfferingId: string;
+
+  const seedUser = async (
+    accountType: AccountType,
+    overrides: Partial<UserAccount> = {},
+  ): Promise<UserAccount> => {
+    const repo = dataSource.getRepository(UserAccount);
+    const user = await repo.save(
+      repo.create({
+        email: `e2e-adhoc-${run}-${userIds.length}@example.test`,
+        passwordHash: await bcrypt.hash('Irrelevant1!', 4),
+        accountType,
+        status: AccountStatus.ACTIVE,
+        emailVerified: true,
+        signupCompleted: true,
+        selectedRole:
+          accountType === AccountType.WELPER ? SelectedRole.WELPER : SelectedRole.CUSTOMER,
+        authVersion: 0,
+        ...overrides,
+      }),
+    );
+    userIds.push(user.id);
+    return user;
+  };
+
+  const seedWelper = async (
+    adHocOnly: boolean,
+    categoryId: string,
+  ): Promise<{ welper: UserAccount; offeringId: string }> => {
+    const welper = await seedUser(AccountType.WELPER);
+    welperIds.push(welper.id);
+    const profileRepo = dataSource.getRepository(WelperProfile);
+    await profileRepo.save(
+      profileRepo.create({
+        welperId: welper.id,
+        firstName: 'Ada',
+        lastName: 'Hoc',
+        availabilityAdHocOnly: adHocOnly,
+      }),
+    );
+    const offeringRepo = dataSource.getRepository(ServiceOffering);
+    const offering = await offeringRepo.save(
+      offeringRepo.create({
+        welperId: welper.id,
+        serviceCategoryId: categoryId,
+        subcategoryIds: [],
+        serviceDescription: 'e2e ad-hoc offering',
+        hourlyRate: 30,
+        experienceYears: 1,
+        active: true,
+      }),
+    );
+    offeringIds.push(offering.id);
+    return { welper, offeringId: offering.id };
+  };
+
+  const book = (welperId: string, offeringId: string, date: string, start: string, end: string) =>
+    request(app.getHttpServer())
+      .post('/api/bookings')
+      .set(
+        'Authorization',
+        `Bearer ${authHelper.generateAccessToken({
+          id: customer.id,
+          email: customer.email,
+          accountType: customer.accountType,
+        })}`,
+      )
+      .send({
+        welperId,
+        offeringId,
+        answers: {},
+        scheduledDate: date,
+        scheduledStartTime: start,
+        scheduledEndTime: end,
+        durationMinutes: 120,
+      });
+
+  beforeAll(async () => {
+    const moduleFixture: TestingModule = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+
+    app = moduleFixture.createNestApplication();
+    app.setGlobalPrefix('api');
+    app.useGlobalPipes(
+      new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
+    );
+    await app.init();
+    dataSource = app.get(DataSource);
+
+    // Keep the request in-process: no Stripe Tax call, no email/SMS/in-app rows.
+    jest
+      .spyOn(app.get(BookingTaxService), 'quoteScheduledJobTotal')
+      .mockResolvedValue({ totalDollars: 75, quote: null });
+    jest.spyOn(app.get(NotificationService), 'send').mockResolvedValue(null);
+
+    customer = await seedUser(AccountType.CUSTOMER, {
+      stripeDefaultPaymentMethodId: `pm_e2e_${run}`,
+    });
+    const customerProfileRepo = dataSource.getRepository(CustomerProfile);
+    await customerProfileRepo.save(
+      customerProfileRepo.create({
+        customerId: customer.id,
+        firstName: 'Casey',
+        lastName: 'Customer',
+        address: {
+          streetAddress: '123 Main St',
+          city: 'Montreal',
+          state: 'QC',
+          zipCode: 'H2X 1Y4',
+          country: 'CA',
+        },
+      }),
+    );
+
+    const categoryRepo = dataSource.getRepository(ServiceCategory);
+    const category = await categoryRepo.save(
+      categoryRepo.create({ name: `E2E Ad-hoc ${run}`, level: 1, isActive: true }),
+    );
+    categoryIds.push(category.id);
+
+    ({ welper: adHocWelper, offeringId: adHocOfferingId } = await seedWelper(true, category.id));
+    ({ welper: adHocWithBlackout, offeringId: blackoutOfferingId } = await seedWelper(
+      true,
+      category.id,
+    ));
+    ({ welper: regularWelper, offeringId: regularOfferingId } = await seedWelper(
+      false,
+      category.id,
+    ));
+
+    // Exceptions hang off a calendar row. An unavailable row keeps the welper
+    // "without weekly hours" while carrying their days off.
+    const calendarRepo = dataSource.getRepository(AvailabilityCalendar);
+    const offRow = await calendarRepo.save(
+      calendarRepo.create({
+        welperId: adHocWithBlackout.id,
+        dayOfWeek: DayOfWeek.TUESDAY,
+        startTime: '09:00',
+        endTime: '17:00',
+        recurringPattern: RecurringPattern.WEEKLY,
+        available: false,
+      }),
+    );
+    const exceptionRepo = dataSource.getRepository(AvailabilityException);
+    await exceptionRepo.save(
+      exceptionRepo.create({
+        calendarId: offRow.id,
+        // Plain 'YYYY-MM-DD' so the `date` column isn't shifted by the machine's timezone.
+        date: BLACKOUT_DATE as unknown as Date,
+        endDate: null,
+        available: false,
+        reason: 'e2e day off',
+      }),
+    );
+  }, 30000);
+
+  afterAll(async () => {
+    if (dataSource?.isInitialized) {
+      if (welperIds.length) {
+        await dataSource.getRepository(BookingRequest).delete({ welperId: In(welperIds) });
+        const calendars = await dataSource
+          .getRepository(AvailabilityCalendar)
+          .find({ where: { welperId: In(welperIds) }, select: ['id'] });
+        if (calendars.length) {
+          await dataSource
+            .getRepository(AvailabilityException)
+            .delete({ calendarId: In(calendars.map((c) => c.id)) });
+          await dataSource.getRepository(AvailabilityCalendar).delete(calendars.map((c) => c.id));
+        }
+      }
+      if (offeringIds.length) await dataSource.getRepository(ServiceOffering).delete(offeringIds);
+      if (welperIds.length) {
+        await dataSource.getRepository(WelperProfile).delete({ welperId: In(welperIds) });
+      }
+      if (customer) {
+        await dataSource.getRepository(CustomerProfile).delete({ customerId: customer.id });
+      }
+      for (const id of categoryIds) {
+        await dataSource.getRepository(ServiceCategory).delete(id);
+      }
+      if (userIds.length) {
+        await dataSource.getRepository(UserAccount).delete({ id: In(userIds) });
+      }
+    }
+    if (app) await app.close();
+  });
+
+  it('creates a pending booking for an ad-hoc-only welper with no calendar rows', async () => {
+    const res = await book(adHocWelper.id, adHocOfferingId, DATE, '10:00', '12:00').expect(201);
+
+    expect(res.body).toMatchObject({
+      welperId: adHocWelper.id,
+      customerId: customer.id,
+      status: 'pending',
+      scheduledDate: DATE,
+    });
+    const row = await dataSource
+      .getRepository(BookingRequest)
+      .findOne({ where: { id: res.body.id } });
+    expect(row).not.toBeNull();
+  });
+
+  it('still rejects an overlapping request against that welper’s pending booking', async () => {
+    const res = await book(adHocWelper.id, adHocOfferingId, DATE, '11:00', '13:00').expect(400);
+    expect(res.body.message).toMatch(/scheduling conflict/);
+  });
+
+  it('still rejects an ad-hoc-only welper on a blackout date', async () => {
+    const res = await book(
+      adHocWithBlackout.id,
+      blackoutOfferingId,
+      BLACKOUT_DATE,
+      '10:00',
+      '12:00',
+    ).expect(400);
+    expect(res.body.message).toMatch(/not available in the welper's schedule/);
+  });
+
+  it('books that same welper on a day without an exception (unavailable rows are not weekly hours)', async () => {
+    await book(adHocWithBlackout.id, blackoutOfferingId, DATE, '10:00', '12:00').expect(201);
+  });
+
+  it('still rejects a welper without rows who is not ad-hoc-only', async () => {
+    const res = await book(regularWelper.id, regularOfferingId, DATE, '10:00', '12:00').expect(400);
+    expect(res.body.message).toMatch(/not available in the welper's schedule/);
+  });
+});

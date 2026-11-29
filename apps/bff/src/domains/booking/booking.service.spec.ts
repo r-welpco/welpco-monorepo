@@ -40,6 +40,7 @@ describe('BookingService', () => {
 
   const mockServiceOfferingService = {
     findById: jest.fn(),
+    findCategoryLabelsByIds: jest.fn().mockResolvedValue(new Map()),
   };
 
   const mockServiceQuestionsService = {
@@ -113,6 +114,7 @@ describe('BookingService', () => {
 
   const mockWelperProfileService = {
     findByWelperId: jest.fn().mockResolvedValue({ firstName: 'Test', lastName: 'Welper' }),
+    findDisplayInfoByWelperIds: jest.fn().mockResolvedValue(new Map()),
   };
 
   const mockUsersService = {
@@ -409,6 +411,34 @@ describe('BookingService', () => {
           },
         }),
       );
+    });
+
+    it('still rejects a conflicting request when the slot check passes (ad-hoc-only welper, W1)', async () => {
+      // AvailabilityService skips the weekly-slot rule for ad-hoc-only welpers; the conflict
+      // check against their pending/accepted/in_progress bookings must still run.
+      mockServiceOfferingService.findById.mockResolvedValue({
+        id: offeringId,
+        welperId,
+        serviceCategoryId: 'cat-1',
+        active: true,
+        hourlyRate: 25,
+      });
+      mockServiceQuestionsService.findByServiceCategory.mockResolvedValue([]);
+      mockAvailabilityService.isSlotAvailable.mockResolvedValue(true);
+      txQueryBuilder.getCount.mockResolvedValue(1);
+
+      await expect(service.create(customerId, dto)).rejects.toThrow(
+        'The welper has a scheduling conflict for the requested time slot',
+      );
+      expect(txQueryBuilder.andWhere).toHaveBeenCalledWith('b.status IN (:...activeStatuses)', {
+        activeStatuses: [
+          BookingRequestStatus.PENDING,
+          BookingRequestStatus.ACCEPTED,
+          BookingRequestStatus.IN_PROGRESS,
+        ],
+      });
+      expect(txBookingRepo.create).not.toHaveBeenCalled();
+      expect(mockQueryRunner.rollbackTransaction).toHaveBeenCalled();
     });
 
     it('should throw when customer profile has no service address', async () => {
@@ -788,11 +818,12 @@ describe('BookingService', () => {
       expect(mockPaymentService.prepareAuthorizationForAcceptance).not.toHaveBeenCalled();
     });
 
-    it('accepts when the persisted payout flag marks Stripe onboarding complete', async () => {
+    it('trusts the stored payout choice when there is no Connect account to ask', async () => {
       mockWelperProfileService.findByWelperId.mockResolvedValue({
         firstName: 'Test',
         lastName: 'Welper',
         payoutMethodChoice: PayoutMethodChoice.STRIPE,
+        stripeConnectAccountId: null,
       });
       const booking = makePendingBooking();
       txQueryBuilder.getOne.mockResolvedValue(booking);
@@ -802,7 +833,6 @@ describe('BookingService', () => {
 
       expect(result.status).toBe(BookingRequestStatus.ACCEPTED);
       expect(mockPaymentService.prepareAuthorizationForAcceptance).toHaveBeenCalledWith('b1');
-      // Persisted flag short-circuits; no live Stripe lookup needed.
       expect(mockStripeConnectService.isOnboardingComplete).not.toHaveBeenCalled();
     });
 
@@ -811,6 +841,7 @@ describe('BookingService', () => {
         firstName: 'Test',
         lastName: 'Welper',
         payoutMethodChoice: null,
+        stripeConnectAccountId: 'acct_1',
       });
       mockStripeConnectService.isOnboardingComplete.mockResolvedValue(true);
       const booking = makePendingBooking();
@@ -821,6 +852,38 @@ describe('BookingService', () => {
 
       expect(result.status).toBe(BookingRequestStatus.ACCEPTED);
       expect(mockStripeConnectService.isOnboardingComplete).toHaveBeenCalledWith('w1');
+    });
+
+    it('rejects when Stripe says the account is no longer ready, even with the stored choice (B11)', async () => {
+      mockWelperProfileService.findByWelperId.mockResolvedValue({
+        firstName: 'Test',
+        lastName: 'Welper',
+        payoutMethodChoice: PayoutMethodChoice.STRIPE,
+        stripeConnectAccountId: 'acct_1',
+      });
+      mockStripeConnectService.isOnboardingComplete.mockResolvedValue(false);
+
+      await expect(service.accept('b1', 'w1', 'welper')).rejects.toMatchObject({
+        response: { code: 'PAYOUT_ACCOUNT_REQUIRED' },
+      });
+      expect(mockDataSource.transaction).not.toHaveBeenCalled();
+    });
+
+    it('falls back to the stored choice when Stripe cannot be reached', async () => {
+      mockWelperProfileService.findByWelperId.mockResolvedValue({
+        firstName: 'Test',
+        lastName: 'Welper',
+        payoutMethodChoice: PayoutMethodChoice.STRIPE,
+        stripeConnectAccountId: 'acct_1',
+      });
+      mockStripeConnectService.isOnboardingComplete.mockRejectedValue(new Error('Stripe down'));
+      const booking = makePendingBooking();
+      txQueryBuilder.getOne.mockResolvedValue(booking);
+      txBookingRepo.save.mockImplementation(async (b: unknown) => b);
+
+      const result = await service.accept('b1', 'w1', 'welper');
+
+      expect(result.status).toBe(BookingRequestStatus.ACCEPTED);
     });
   });
 
@@ -1010,6 +1073,111 @@ describe('BookingService', () => {
       await service.findAll('c1', 'Customer', { page: 1, limit: 20 });
 
       expect(mockServiceReceiptRepo.find).not.toHaveBeenCalled();
+    });
+  });
+  describe('welper and offering display info (customer views)', () => {
+    const baseBooking = {
+      id: 'b1',
+      customerId: 'c1',
+      welperId: 'w1',
+      serviceOfferingId: 'so1',
+      status: BookingRequestStatus.PENDING,
+      answers: {},
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+
+    beforeEach(() => {
+      mockWelperProfileService.findDisplayInfoByWelperIds.mockResolvedValue(
+        new Map([
+          ['w1', { displayName: 'Jane D.', photoUrl: 'https://cdn.example/jane.jpg' }],
+          ['w2', { displayName: 'Sam K.', photoUrl: null }],
+        ]),
+      );
+      mockServiceOfferingService.findCategoryLabelsByIds.mockResolvedValue(
+        new Map([
+          ['so1', 'Care · Babysitter'],
+          ['so2', 'Cleaning'],
+        ]),
+      );
+    });
+
+    afterEach(() => {
+      mockWelperProfileService.findDisplayInfoByWelperIds.mockResolvedValue(new Map());
+      mockServiceOfferingService.findCategoryLabelsByIds.mockResolvedValue(new Map());
+    });
+
+    const listQb = (rows: unknown[]) => ({
+      where: jest.fn().mockReturnThis(),
+      andWhere: jest.fn().mockReturnThis(),
+      orderBy: jest.fn().mockReturnThis(),
+      skip: jest.fn().mockReturnThis(),
+      take: jest.fn().mockReturnThis(),
+      getManyAndCount: jest.fn().mockResolvedValue([rows, rows.length]),
+    });
+
+    it('findById sets welperDisplayName, welperPhotoUrl and offeringLabel for the customer', async () => {
+      mockBookingRepo.findOne.mockResolvedValue(baseBooking);
+
+      const result = await service.findById('b1', 'c1', 'Customer');
+
+      expect(result.welperDisplayName).toBe('Jane D.');
+      expect(result.welperPhotoUrl).toBe('https://cdn.example/jane.jpg');
+      expect(result.offeringLabel).toBe('Care · Babysitter');
+      expect(mockWelperProfileService.findDisplayInfoByWelperIds).toHaveBeenCalledWith(['w1']);
+      expect(mockServiceOfferingService.findCategoryLabelsByIds).toHaveBeenCalledWith(['so1']);
+      // Existing customer display fields are unchanged.
+      expect(result.customerFirstName).toBe('Test Customer');
+    });
+
+    it('findById returns nulls when the welper profile or offering is unknown', async () => {
+      mockBookingRepo.findOne.mockResolvedValue({
+        ...baseBooking,
+        welperId: 'w-missing',
+        serviceOfferingId: 'so-missing',
+      });
+
+      const result = await service.findById('b1', 'c1', 'customer');
+
+      expect(result.welperDisplayName).toBeNull();
+      expect(result.welperPhotoUrl).toBeNull();
+      expect(result.offeringLabel).toBeNull();
+    });
+
+    it('findAll batch-loads display info once for all customer rows', async () => {
+      mockBookingRepo.createQueryBuilder.mockReturnValue(
+        listQb([
+          baseBooking,
+          { ...baseBooking, id: 'b2', welperId: 'w2', serviceOfferingId: 'so2' },
+          { ...baseBooking, id: 'b3' },
+        ]),
+      );
+
+      const result = await service.findAll('c1', 'Customer', { page: 1, limit: 20 });
+
+      expect(mockWelperProfileService.findDisplayInfoByWelperIds).toHaveBeenCalledTimes(1);
+      expect(mockServiceOfferingService.findCategoryLabelsByIds).toHaveBeenCalledTimes(1);
+      expect(mockWelperProfileService.findDisplayInfoByWelperIds).toHaveBeenCalledWith(['w1', 'w2', 'w1']);
+      expect(mockServiceOfferingService.findCategoryLabelsByIds).toHaveBeenCalledWith(['so1', 'so2', 'so1']);
+      expect(
+        result.data.map((d) => [d.id, d.welperDisplayName, d.welperPhotoUrl, d.offeringLabel]),
+      ).toEqual([
+        ['b1', 'Jane D.', 'https://cdn.example/jane.jpg', 'Care · Babysitter'],
+        ['b2', 'Sam K.', null, 'Cleaning'],
+        ['b3', 'Jane D.', 'https://cdn.example/jane.jpg', 'Care · Babysitter'],
+      ]);
+      // Customer lists still skip welper-only enrichments.
+      expect(mockCustomerProfileService.findDisplayInfoByCustomerIds).not.toHaveBeenCalled();
+      expect(mockServiceReceiptRepo.find).not.toHaveBeenCalled();
+    });
+
+    it('findAll skips the lookups for an empty page', async () => {
+      mockBookingRepo.createQueryBuilder.mockReturnValue(listQb([]));
+
+      await service.findAll('c1', 'Customer', { page: 1, limit: 20 });
+
+      expect(mockWelperProfileService.findDisplayInfoByWelperIds).not.toHaveBeenCalled();
+      expect(mockServiceOfferingService.findCategoryLabelsByIds).not.toHaveBeenCalled();
     });
   });
 });

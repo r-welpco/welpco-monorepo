@@ -1,0 +1,37 @@
+{
+  "title": "Payment methods",
+  "subtitle": "Your default card is held for one hour of service once a Welper accepts. You're charged after the job.",
+  "back": "Back",
+  "addCard": "Add card",
+  "adding": "Opening…",
+  "addFailed": "We couldn't save your card. Try again.",
+  "cardAdded": "Card saved",
+  "cardValue": "{brand} •••• {last4}",
+  "brandFallback": "Card",
+  "expires": "Expires {date}",
+  "expired": "Expired {date}",
+  "expiredHint": "Add a new card or choose another default.",
+  "defaultBadge": "Default",
+  "setDefault": "Make default",
+  "defaultSet": "Default card updated",
+  "remove": "Remove",
+  "removeTitle": "Remove this card?",
+  "removeMessage": "{card} will be removed from your account.",
+  "removeDefaultMessage": "{card} is your default card. Bookings need a default card, so choose another one or add a new card after removing it.",
+  "removeConfirm": "Remove card",
+  "removeCancel": "Keep card",
+  "removed": "Card removed",
+  "actionFailed": "That didn't work. Try again.",
+  "cardActionsLabel": "Actions for {card}",
+  "empty": {
+    "title": "No cards yet",
+    "message": "Add a card to request bookings. Nothing is charged until a job is done."
+  },
+  "loadFailed": "We couldn't load your cards. Check your connection and try again.",
+  "retry": "Try again",
+  "secureNote": "Card details are handled by Stripe. Welpco never sees your full card number.",
+  "notConfigured": {
+    "title": "Cards aren't available here",
+    "message": "Card payments aren't set up in this version of the app. Add your card on welpco.com, or contact support."
+  }
+}

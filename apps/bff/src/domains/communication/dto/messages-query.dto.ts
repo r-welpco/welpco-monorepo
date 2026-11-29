@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsInt, Min, Max } from 'class-validator';
+import { IsIn, IsOptional, IsInt, Min, Max } from 'class-validator';
 import { Type } from 'class-transformer';
 
 const DEFAULT_PAGE = 1;
@@ -21,6 +21,15 @@ export class MessagesQueryDto {
   @Min(1)
   @Max(MAX_LIMIT)
   limit?: number = DEFAULT_LIMIT;
+
+  @ApiPropertyOptional({
+    description: 'asc (default): page 1 holds the oldest messages. desc: page 1 holds the newest.',
+    enum: ['asc', 'desc'],
+    default: 'asc',
+  })
+  @IsOptional()
+  @IsIn(['asc', 'desc'])
+  order?: 'asc' | 'desc';
 }
 
 export function getMessagesQueryParams(dto: MessagesQueryDto): { page: number; limit: number; skip: number } {

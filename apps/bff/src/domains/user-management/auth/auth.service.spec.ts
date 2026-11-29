@@ -412,7 +412,7 @@ describe('AuthService', () => {
       await expect(service.changePassword(userId, changePasswordDto)).rejects.toThrow(NotFoundException);
     });
 
-    it('should throw UnauthorizedException if current password is incorrect', async () => {
+    it('should throw BadRequestException if current password is incorrect', async () => {
       const user = {
         id: userId,
         email: 'user@example.com',
@@ -422,7 +422,7 @@ describe('AuthService', () => {
 
       (bcrypt.compare as jest.Mock).mockResolvedValue(false);
 
-      await expect(service.changePassword(userId, changePasswordDto)).rejects.toThrow(UnauthorizedException);
+      await expect(service.changePassword(userId, changePasswordDto)).rejects.toThrow(BadRequestException);
       expect(mockUserRepository.save).not.toHaveBeenCalled();
     });
   });

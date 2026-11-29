@@ -18,6 +18,9 @@ export class NotificationPreferenceDto {
 
   @ApiProperty({ description: 'SMS channel toggle (default on; user can opt out).' })
   smsEnabled!: boolean;
+
+  @ApiProperty({ description: 'Push (mobile app) channel toggle (default on).' })
+  pushEnabled!: boolean;
 }
 
 export class UpdatePreferenceItemDto {
@@ -39,6 +42,11 @@ export class UpdatePreferenceItemDto {
   @IsOptional()
   @IsBoolean()
   smsEnabled?: boolean;
+
+  @ApiPropertyOptional({ description: 'Push (mobile app) channel toggle.' })
+  @IsOptional()
+  @IsBoolean()
+  pushEnabled?: boolean;
 }
 
 export class UpdatePreferencesDto {

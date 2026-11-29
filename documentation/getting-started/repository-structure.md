@@ -36,12 +36,14 @@ The BFF contains 13 domain modules under `apps/bff/src/domains/`: `booking`, `co
 
 | Package | Name | Purpose | Entry |
 |---|---|---|---|
+| `packages/api-client` | `@welpco/api-client` | Platform-neutral BFF client (`configureApiClient`, `apiClient`, error classes), API/domain types, and all service functions (`src/services/`). Shared by web and the upcoming mobile app. | `src/index.ts` (consumed as TS source) |
 | `packages/database` | `@welpco/database` | TypeORM connection/config, `database.module.ts`, base entity, migration utilities (`migrations.ts`). Consumed by the BFF. | compiled `dist/index.js` (needs `build`) |
 | `packages/email` | `@welpco/email` | Branded email templates, layout/styles, nodemailer SMTP transport + Resend HTTP client (`src/transport.ts`, `src/resend.ts`); MailHog smoke script (`smoke:mailhog`). | compiled `dist/index.js` (needs `build`) |
 | `packages/eslint-plugin-design` | `@welpco/eslint-plugin-design` | Plain-JS ESLint plugin enforcing the Welpco UI/UX design rules; rules tested with `node --test`. | `src/index.js` |
 | `packages/events` | `@welpco/events` | Event schemas plus publisher/consumer utilities (`schemas.ts`, `publisher.ts`, `consumer.ts`). | `src/index.ts` (consumed as TS source) |
 | `packages/shared` | `@welpco/shared` | Shared utilities/helpers (`src/utils/`). | `src/index.ts` |
 | `packages/types` | `@welpco/types` | Shared TypeScript types: `src/api/`, `src/domain/`, `src/events/`. | `src/index.ts` |
+| `packages/ui-native` | `@welpco/ui-native` | React Native kit for `apps/mobile` (theme from Radix scales, Text/Heading, Button, TextField, Card, Callout, Screen); rules in `ui-ux-bible.md` §26. | `src/index.ts` (consumed as TS source) |
 | `packages/ui` | `@welpco/ui` | Radix UI Themes component wrappers (button, dialog, table, …) plus `platform/` feature components (user-management forms, layout headers, feedback dialogs), each with its own subpath export. | compiled `dist/*` (needs `build`; `dev` = `tsc --watch`) |
 
 `packages/database`, `packages/email`, and `packages/ui` ship compiled output — the BFF's `prebuild` script builds `@welpco/email` and `@welpco/database` first (`apps/bff/package.json`), and Turbo's `dev`/`build` tasks depend on `^build` (`turbo.json`).

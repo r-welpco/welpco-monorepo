@@ -7,8 +7,10 @@ import {
   waitForFormReady,
 } from '../helpers/test-helpers';
 
-// Browser POSTs to NextAuth callback; BFF /api/auth/login is server-side
-const AUTH_CALLBACK_PATTERN = '**/api/auth/callback/credentials';
+// Browser POSTs to NextAuth callback; BFF /api/auth/login is server-side.
+// A regex, not a glob: next-auth appends an empty query ("…/credentials?"),
+// which a glob without a trailing wildcard does not match.
+const AUTH_CALLBACK_PATTERN = /\/api\/auth\/callback\/credentials/;
 
 test.describe('Error Handling', () => {
   test.beforeEach(async ({ page }) => {
@@ -24,29 +26,14 @@ test.describe('Error Handling', () => {
     await waitForFormReady(page);
 
     await fillLoginForm(page, generateTestEmail(), generateTestPassword());
-    await page.getByRole('button', { name: /sign in/i }).click();
-    await page.waitForLoadState('domcontentloaded');
-    
-    // Check current URL first
-    const currentUrl = page.url();
-    
-    // If we're on login page, check for error message
-    if (currentUrl.includes('/login')) {
-      const errorMessage = await getErrorMessage(page);
-      // Error message should be about network/connection, not "Check your email"
-      if (errorMessage && !errorMessage.includes('Check your email')) {
-        expect(errorMessage).toMatch(/network|failed|error|connection|try again/i);
-      } else {
-        // If no specific error message, verify form is still usable (error handled gracefully)
-        const button = page.getByRole('button', { name: /sign in/i });
-        const isDisabled = await button.isDisabled().catch(() => false);
-        // Button should not be permanently disabled
-        expect(isDisabled).toBe(false);
-      }
-    } else {
-      // If redirected, that's also acceptable - error was handled
-      expect(currentUrl).toMatch(/login|verification|dashboard/);
-    }
+    const submit = page.getByRole('button', { name: /sign in/i });
+    await submit.click();
+
+    // The generic message, never raw exception text ("Failed to fetch"),
+    // and the form is usable again.
+    await expect(page.getByText(/failed to sign in/i)).toBeVisible();
+    await expect(submit).toBeEnabled();
+    expect(page.url()).toContain('/login');
   });
 
   test('should handle 500 server errors', async ({ page }) => {
@@ -93,7 +80,8 @@ test.describe('Error Handling', () => {
     await page.route(AUTH_CALLBACK_PATTERN, async (route) => {
       await route.fulfill({
         status: 401,
-        body: JSON.stringify({ message: 'Invalid credentials', statusCode: 401 }),
+        // What NextAuth really answers for a rejected sign-in: a URL carrying the error.
+        body: JSON.stringify({ url: 'http://localhost:8081/login?error=CredentialsSignin&code=credentials' }),
         headers: { 'Content-Type': 'application/json' },
       });
     });
@@ -183,27 +171,14 @@ test.describe('Error Handling', () => {
     await waitForFormReady(page);
 
     await fillLoginForm(page, generateTestEmail(), generateTestPassword());
-    await page.getByRole('button', { name: /sign in/i }).click();
-    await page.waitForLoadState('domcontentloaded');
+    const submit = page.getByRole('button', { name: /sign in/i });
+    await submit.click();
 
-    // Should show error message or form should not be stuck
-    const errorMessage = await getErrorMessage(page);
-    const currentUrl = page.url();
-    
-    if (errorMessage) {
-      expect(errorMessage).toBeTruthy();
-    } else {
-      // If no error message, verify we're on login or verification page (error handled gracefully)
-      expect(currentUrl).toMatch(/login|verification/);
-      
-      // If on login page, form should be usable
-      if (currentUrl.includes('login')) {
-        const button = page.getByRole('button', { name: /sign in/i });
-        const isDisabled = await button.isDisabled().catch(() => false);
-        // Button should not be permanently disabled
-        expect(isDisabled).toBe(false);
-      }
-    }
+    // The generic message, never raw exception text ("Failed to fetch"),
+    // and the form is usable again.
+    await expect(page.getByText(/failed to sign in/i)).toBeVisible();
+    await expect(submit).toBeEnabled();
+    expect(page.url()).toContain('/login');
   });
 
   test('should handle 400 bad request errors', async ({ page }) => {

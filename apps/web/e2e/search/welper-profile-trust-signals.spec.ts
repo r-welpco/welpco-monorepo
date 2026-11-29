@@ -99,7 +99,7 @@ test.describe("Welper profile trust signals", () => {
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByText("4.92 · 12 reviews")).toBeVisible();
     await expect(dialog.getByText("37 jobs completed")).toBeVisible();
-    await expect(dialog.getByLabel("Background check passed")).toBeVisible();
+    await expect(dialog.getByText("Background check passed", { exact: true })).toBeVisible();
   });
 
   test("shows the same trust signals on the standalone public profile", async ({ page }) => {
@@ -108,7 +108,7 @@ test.describe("Welper profile trust signals", () => {
     await expect(page.getByRole("heading", { name: "Jean G." })).toBeVisible();
     await expect(page.getByText(/4\.92/)).toBeVisible();
     await expect(page.getByText("37 jobs completed")).toBeVisible();
-    await expect(page.getByLabel("Background check passed")).toBeVisible();
+    await expect(page.getByText("Background check passed", { exact: true })).toBeVisible();
   });
 
   test("shows a neutral state when the welper has no verification badge", async ({
@@ -125,6 +125,6 @@ test.describe("Welper profile trust signals", () => {
     await page.goto(`/welper/${WELPER_ID}`);
 
     await expect(page.getByRole("heading", { name: "Jean G." })).toBeVisible();
-    await expect(page.getByLabel("No verification badge")).toBeVisible();
+    await expect(page.getByText("No verification badge", { exact: true })).toBeVisible();
   });
 });

@@ -29,7 +29,7 @@ test.describe('Personalization', () => {
   }) => {
     await openAppearanceTab(page);
     await expect(page.getByText('Theme Mode')).toBeVisible();
-    await expect(page.getByText('Background Color')).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Background' })).toBeVisible();
   });
 
   test('saves theme mode to storage', async ({ page }) => {

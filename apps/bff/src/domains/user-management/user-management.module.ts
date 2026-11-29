@@ -10,7 +10,7 @@ import { ProfileManagementDomainModule } from '../profile-management/profile-man
 
 /**
  * User management domain module. Does not include DatabaseModule - the BFF provides a single DatabaseModule at app level.
- * AuthModule.forRoot({ registerController: false }) so BFF provides the auth API; domain only provides AuthService.
+ * Domain AuthModule / UsersModule are provider-only; the HTTP API lives in the BFF `modules/auth` and `modules/users`.
  * Imports ProfileManagementDomainModule so AuthService can call ProfileCreationService.createProfileForUser (sync registration).
  */
 @Module({
@@ -18,7 +18,7 @@ import { ProfileManagementDomainModule } from '../profile-management/profile-man
     ConfigModule,
     CacheModule,
     EmailModule,
-    AuthModule.forRoot({ registerController: false }),
+    AuthModule,
     UsersModule,
     ReferralModule,
     AdminModule,

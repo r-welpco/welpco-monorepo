@@ -1,14 +1,4 @@
-import { apiClient } from "@/lib/api/client";
-import type { WelperSetupTaskDto } from "@welpco/types";
+// Re-export of the shared service; importing the web client wires auth first.
+import "@/lib/api/client";
 
-export interface WelperSetupChecklistDto {
-  setupTasks: WelperSetupTaskDto[];
-  setupComplete: boolean;
-  allSetupComplete?: boolean;
-  discoverable: boolean;
-  isMinorWelper?: boolean;
-}
-
-export async function getWelperSetupChecklist(): Promise<WelperSetupChecklistDto> {
-  return apiClient.get<WelperSetupChecklistDto>("/api/profiles/me/setup-checklist");
-}
+export * from "@welpco/api-client/services/welper-setup-service";

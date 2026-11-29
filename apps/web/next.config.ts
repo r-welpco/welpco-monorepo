@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import os from "os";
 import path from "path";
 import createNextIntlPlugin from "next-intl/plugin";
 
@@ -79,7 +80,21 @@ const S3_PUBLIC_SOURCES = cspSources(
   IS_DEV ? "http://localhost:9000" : undefined,
 );
 
+/**
+ * The mobile app (simulators and phones on the same network) loads dev pages
+ * such as `/embed/turnstile` through this machine's LAN IP. `next dev` blocks
+ * its own scripts for non-localhost origins unless they're listed here.
+ * Development only; ignored by `next build`.
+ */
+function lanHosts(): string[] {
+  return Object.values(os.networkInterfaces())
+    .flat()
+    .filter((iface) => iface?.family === "IPv4" && !iface.internal)
+    .map((iface) => iface!.address);
+}
+
 const nextConfig: NextConfig = {
+  allowedDevOrigins: IS_DEV ? lanHosts() : undefined,
   turbopack: {
     // Monorepo root so Next.js uses pnpm-lock.yaml and avoids multiple-lockfile warning
     root: path.join(__dirname, "..", ".."),

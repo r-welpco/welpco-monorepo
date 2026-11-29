@@ -5,6 +5,7 @@ import {
   Logger,
   NotFoundException,
   Inject,
+  ServiceUnavailableException,
   forwardRef,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -23,6 +24,11 @@ import {
 } from './dto/service-receipt.dto';
 import { ServiceReceiptDto, ReceiptEvidenceFileDto } from './dto/service-receipt-summary.dto';
 import { S3UrlPresignerService } from '../../clients/s3';
+import { newReceiptEvidenceKey, receiptEvidenceFiles } from './receipt-evidence';
+import type {
+  ReceiptEvidencePresignRequestDto,
+  ReceiptEvidencePresignResponseDto,
+} from './dto/receipt-evidence-presign.dto';
 import { ServiceOfferingService } from '../profile-management/service-offering/service-offering.service';
 import { ServiceQuestionsService } from '../content-management/service-questions/service-questions.service';
 import { Question, QuestionType } from '../content-management/entities/question.entity';
@@ -566,6 +572,26 @@ export class BookingService {
     }
   }
 
+  /**
+   * Welper identity and offering label for customer-facing booking screens
+   * (also set for welper callers; harmless). Constant query count for any
+   * number of bookings: one welper-profile query, two offering/category
+   * queries.
+   */
+  private async attachWelperAndOfferingDisplay(dtos: BookingResponseDto[]): Promise<void> {
+    if (dtos.length === 0) return;
+    const [welperDisplayById, offeringLabelById] = await Promise.all([
+      this.welperProfileService.findDisplayInfoByWelperIds(dtos.map((d) => d.welperId)),
+      this.serviceOfferingService.findCategoryLabelsByIds(dtos.map((d) => d.serviceOfferingId)),
+    ]);
+    for (const dto of dtos) {
+      const welper = welperDisplayById.get(dto.welperId);
+      dto.welperDisplayName = welper?.displayName ?? null;
+      dto.welperPhotoUrl = welper?.photoUrl ?? null;
+      dto.offeringLabel = offeringLabelById.get(dto.serviceOfferingId) ?? null;
+    }
+  }
+
   private async attachPaymentAndReceipt(dto: BookingResponseDto, bookingId: string): Promise<void> {
     const pay = await this.paymentService.getBookingPaymentSummary(bookingId);
     if (pay) {
@@ -831,6 +857,7 @@ export class BookingService {
     const role = accountType.toLowerCase() === 'welper' ? 'welper' as const : 'customer' as const;
     const dto = this.toResponse(booking, userId, role);
     await this.attachCustomerDisplayInfo(dto);
+    await this.attachWelperAndOfferingDisplay([dto]);
     await this.attachPaymentAndReceipt(dto, bookingId);
     await this.attachDisputeReportWindow(dto, booking);
     if (role === 'customer' && dto.paymentPhase === 'requires_action') {
@@ -911,6 +938,7 @@ export class BookingService {
     const userRole = role as 'customer' | 'welper';
     const dtos = data.map((b) => this.toResponse(b, userId, userRole));
     await this.attachCustomerDisplayInfoForList(dtos, userRole);
+    await this.attachWelperAndOfferingDisplay(dtos);
     if (userRole === 'welper') {
       await this.attachWelperEarningsForList(dtos);
     }
@@ -1065,25 +1093,40 @@ export class BookingService {
    * money to go before they can accept a paid booking. Discovery stays open
    * without a payout account; only the PENDING→ACCEPTED transition (which
    * places the customer's payment hold) is gated.
-   *
-   * Mirrors the signup orchestrator's welperPayout completion check: the
-   * cheap DB flag (`payoutMethodChoice === STRIPE`, only ever persisted after
-   * verified Stripe Connect onboarding) short-circuits first, with the live
-   * StripeConnectService.isOnboardingComplete() lookup as the freshness
-   * fallback for welpers who just finished onboarding.
    */
   private async assertPayoutAccountReady(welperId: string): Promise<void> {
     const profile = await this.welperProfileService
       .findByWelperId(welperId)
       .catch(() => null);
-    const payoutReady =
-      profile?.payoutMethodChoice === PayoutMethodChoice.STRIPE ||
-      (await this.stripeConnectService.isOnboardingComplete(welperId).catch(() => false));
-    if (!payoutReady) {
+    if (!(await this.isPayoutAccountReady(welperId, profile))) {
       throw new BadRequestException({
         code: 'PAYOUT_ACCOUNT_REQUIRED',
         message: 'Connect your payout account to accept bookings.',
       });
+    }
+  }
+
+  /**
+   * With a Connect account, Stripe decides (live): the stored
+   * `payoutMethodChoice` is only ever set, never cleared, so it can't tell
+   * that an account was restricted after onboarding (B11). If Stripe can't be
+   * reached, the stored choice decides, so an outage doesn't stop welpers
+   * working. Without an account id there is nothing to ask; the stored
+   * choice decides as before.
+   */
+  private async isPayoutAccountReady(
+    welperId: string,
+    profile: { payoutMethodChoice?: PayoutMethodChoice | null; stripeConnectAccountId?: string | null } | null,
+  ): Promise<boolean> {
+    const storedChoice = profile?.payoutMethodChoice === PayoutMethodChoice.STRIPE;
+    if (!profile?.stripeConnectAccountId) return storedChoice;
+    try {
+      return await this.stripeConnectService.isOnboardingComplete(welperId);
+    } catch (err) {
+      this.logger.warn(
+        `Live payout check failed for welper ${welperId}; using the stored choice: ${(err as Error).message}`,
+      );
+      return storedChoice;
     }
   }
 
@@ -1324,6 +1367,36 @@ export class BookingService {
     };
   }
 
+  /**
+   * Presigned PUT for a receipt photo. Only the booking's welper, only while
+   * the job is in progress (the receipt can't change after it's submitted).
+   * The key is namespaced by welper and booking; `submitServiceReceipt`
+   * accepts nothing outside that namespace.
+   */
+  async presignReceiptEvidenceUpload(
+    bookingId: string,
+    welperId: string,
+    dto: ReceiptEvidencePresignRequestDto,
+  ): Promise<ReceiptEvidencePresignResponseDto> {
+    if (!this.s3Presigner.isConfigured()) {
+      throw new ServiceUnavailableException('Photo upload is not available right now. Try again in a few minutes.');
+    }
+    const booking = await this.bookingRepo.findOne({ where: { id: bookingId } });
+    if (!booking) throw new NotFoundException('Booking not found');
+    if (booking.welperId !== welperId) {
+      throw new ForbiddenException('You are not authorized to manage this booking');
+    }
+    if (booking.status !== BookingRequestStatus.IN_PROGRESS) {
+      throw new BadRequestException('You can only add photos while the job is in progress.');
+    }
+    const key = newReceiptEvidenceKey(welperId, bookingId, dto.contentType);
+    const uploadUrl = await this.s3Presigner.presignPut(key, dto.contentType);
+    if (!uploadUrl) {
+      throw new ServiceUnavailableException('Could not prepare the upload. Try again in a few minutes.');
+    }
+    return { uploadUrl, key, contentType: dto.contentType, ttlSeconds: this.s3Presigner.getTtlSeconds() };
+  }
+
   async submitServiceReceipt(
     bookingId: string,
     welperId: string,
@@ -1383,6 +1456,7 @@ export class BookingService {
       throw new BadRequestException('This booking has no hourly rate for billing');
     }
     this.assertReceiptBillingWindowReasonable(bookingForTax, billingCheckInAt, billingCheckOutAt);
+    const evidenceFiles = receiptEvidenceFiles(dto.evidenceKeys, welperId, bookingId);
     const receiptOriginalSubtotalCents = this.computeReceiptSubtotalCents(
       billingCheckInAt,
       billingCheckOutAt,
@@ -1422,6 +1496,7 @@ export class BookingService {
         stripeTaxCalculationId: taxQuote.stripeTaxCalculationId || null,
         currency: 'cad',
         notes: dto.notes?.trim() ? dto.notes.trim() : null,
+        evidenceFiles,
         confirmedAt: new Date(),
         sentToCustomerAt: null,
       });

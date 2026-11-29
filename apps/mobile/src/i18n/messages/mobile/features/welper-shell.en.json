@@ -1,0 +1,105 @@
+{
+  "tabs": {
+    "today": "Today",
+    "requests": "Requests",
+    "jobs": "Jobs",
+    "account": "Account"
+  },
+  "today": {
+    "greeting": {
+      "morning": "Good morning, {name}",
+      "afternoon": "Good afternoon, {name}",
+      "evening": "Good evening, {name}"
+    },
+    "greetingNoName": {
+      "morning": "Good morning",
+      "afternoon": "Good afternoon",
+      "evening": "Good evening"
+    },
+    "loading": "Loading your day",
+    "loadError": "We couldn't load your jobs. Pull down to try again.",
+    "customerFallback": "Customer",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "openJobHint": "Opens the job",
+    "now": {
+      "title": "Happening now",
+      "badge": "In progress",
+      "hint": "When you're done, finish the job to send the receipt."
+    },
+    "next": {
+      "title": "Next job",
+      "allJobs": "All jobs",
+      "later": "Coming up"
+    },
+    "countdown": {
+      "overdue": "Start time has passed",
+      "minutes": "{minutes, plural, one {Starts in # minute} other {Starts in # minutes}}",
+      "hours": "{hours, plural, one {Starts in # hour} other {Starts in # hours}}",
+      "hoursMinutes": "Starts in {hours} h {minutes} min",
+      "days": "{days, plural, one {Starts in # day} other {Starts in # days}}"
+    },
+    "checkIn": {
+      "open": "Check-in is open",
+      "opensAt": "Check-in opens at {time}"
+    },
+    "requests": {
+      "title": "{count, plural, one {# new request} other {# new requests}}",
+      "message": "Customers are waiting for your answer.",
+      "hint": "Opens your requests"
+    },
+    "empty": {
+      "title": "No upcoming jobs",
+      "discoverable": "You're visible in search. New requests will show up here.",
+      "notDiscoverable": "Finish setting up to appear in search and get requests."
+    },
+    "setup": {
+      "title": "Go live",
+      "subtitle": "Finish these steps to appear in search and receive jobs.",
+      "progressLabel": "Setup progress",
+      "recommendedTitle": "Recommended next",
+      "done": "Done",
+      "opensWeb": "Opens on welpco.com",
+      "loadError": "We couldn't load your setup steps.",
+      "retry": "Try again",
+      "tasks": {
+        "emailVerification": "Needed before you can take bookings",
+        "optionalProfile": "Customers book people they can see",
+        "welperServiceArea": "Where you're willing to travel",
+        "welperOffering": "What you offer and your hourly rate",
+        "welperAvailability": "When customers can book you",
+        "welperGuardian": "A parent or guardian approves your account",
+        "welperPayout": "Required to accept bookings and get paid",
+        "welperBackgroundCheck": "Adds a verified badge to your profile"
+      }
+    },
+    "stats": {
+      "noReviews": "No reviews yet",
+      "reviewCount": "{count, plural, one {# review} other {# reviews}}"
+    },
+    "manage": {
+      "title": "Manage",
+      "availabilitySubtitle": "Weekly hours and days off",
+      "payoutsSubtitle": "Where your earnings go"
+    }
+  },
+  "account": {
+    "workHeader": "Your work",
+    "availability": "Availability",
+    "availabilitySummary": "{count, plural, =0 {Set your weekly hours} one {# day a week} other {# days a week}}",
+    "payouts": "Payouts",
+    "profileHeader": "Profile & services",
+    "profileFooter": "These open welpco.com in a browser. Sign in there if asked.",
+    "photoAndBio": "Photo & bio",
+    "offerings": "Services & rates",
+    "serviceArea": "Service area",
+    "backgroundCheck": "Background check",
+    "opensWebHint": "Opens on welpco.com",
+    "modeHeader": "Booking for yourself?",
+    "switchToCustomer": "Switch to customer mode",
+    "switchToCustomerSubtitle": "Book a Welper. Your profile stays live.",
+    "verifyMessage": "You'll need a verified email to take bookings.",
+    "switchFailed": "We couldn't switch modes. Please try again.",
+    "openFailed": "We couldn't open that page. Please try again."
+  }
+}

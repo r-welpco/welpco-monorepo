@@ -1,0 +1,7 @@
+{
+  "opening": "Ouverture",
+  "switching": "Passage au mode {mode, select, welper {Welper} other {client}}",
+  "notFoundTitle": "Ce lien ne peut pas être ouvert",
+  "notFoundMessage": "Il concerne peut-être un autre compte, ou il n'est plus disponible.",
+  "goHome": "Aller à l'accueil"
+}

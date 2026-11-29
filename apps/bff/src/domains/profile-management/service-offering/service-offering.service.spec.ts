@@ -13,7 +13,13 @@ describe('ServiceOfferingService', () => {
   let welperProfileRepository: Repository<WelperProfile>;
   let eventPublisher: EventPublisherService;
 
+  const mockCategoryRepository = {
+    find: jest.fn(),
+  };
+
   const mockServiceOfferingRepository = {
+    find: jest.fn(),
+    manager: { getRepository: jest.fn(() => mockCategoryRepository) },
     findOne: jest.fn(),
     findAndCount: jest.fn(),
     create: jest.fn(),
@@ -585,5 +591,39 @@ describe('ServiceOfferingService', () => {
       );
     });
   });
-});
+  describe('findCategoryLabelsByIds', () => {
+    it('returns an empty map without querying when no ids are given', async () => {
+      const result = await service.findCategoryLabelsByIds([]);
 
+      expect(result.size).toBe(0);
+      expect(mockServiceOfferingRepository.find).not.toHaveBeenCalled();
+    });
+
+    it('batch-loads offerings and categories once and builds labels', async () => {
+      mockServiceOfferingRepository.find.mockResolvedValue([
+        { id: 'o1', serviceCategoryId: 'babysitter', subcategoryIds: [] },
+        { id: 'o2', serviceCategoryId: 'care', subcategoryIds: ['tutoring'] },
+        { id: 'o3', serviceCategoryId: 'care', subcategoryIds: ['babysitter', 'tutoring'] },
+        { id: 'o4', serviceCategoryId: 'deleted', subcategoryIds: [] },
+      ]);
+      mockCategoryRepository.find.mockResolvedValue([
+        { id: 'care', name: 'Care', parent: null },
+        { id: 'babysitter', name: 'Babysitter', parent: { name: 'Care' } },
+        { id: 'tutoring', name: 'Tutoring', parent: { name: 'Care' } },
+      ]);
+
+      const result = await service.findCategoryLabelsByIds(['o1', 'o2', 'o3', 'o4', 'o1']);
+
+      expect(mockServiceOfferingRepository.find).toHaveBeenCalledTimes(1);
+      expect(mockCategoryRepository.find).toHaveBeenCalledTimes(1);
+      expect(mockCategoryRepository.find).toHaveBeenCalledWith(
+        expect.objectContaining({ relations: { parent: true } }),
+      );
+      expect(Object.fromEntries(result)).toEqual({
+        o1: 'Care · Babysitter',
+        o2: 'Care · Tutoring',
+        o3: 'Care',
+      });
+    });
+  });
+});

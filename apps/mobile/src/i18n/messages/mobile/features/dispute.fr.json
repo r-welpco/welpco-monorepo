@@ -1,0 +1,63 @@
+{
+  "title": "Signaler un problème",
+  "close": "Fermer",
+  "intro": "Dites-nous ce qui n'a pas fonctionné avec {service}. Notre équipe examine chaque signalement dans les 48 heures.",
+  "categoryLabel": "Quel genre de problème?",
+  "categoryRequired": "Choisissez le genre de problème.",
+  "categories": {
+    "no_show": {
+      "title": "Le Welper ne s'est pas présenté",
+      "description": "Il n'est jamais arrivé, ou trop tard pour faire le travail."
+    },
+    "quality": {
+      "title": "Qualité du travail",
+      "description": "Le travail n'a pas été fait comme convenu, ou pas bien fait."
+    },
+    "overcharge": {
+      "title": "Paiement ou prix",
+      "description": "Le temps ou le montant facturé semble inexact."
+    },
+    "safety": {
+      "title": "Problème de sécurité",
+      "description": "Quelque chose vous a fait sentir en danger, vous ou votre famille."
+    },
+    "other": {
+      "title": "Autre chose",
+      "description": "Tout ce qui ne correspond pas aux choix ci-dessus."
+    }
+  },
+  "subjectHelper": "Un court résumé, par exemple « Parti avant d'avoir fini la cuisine ».",
+  "descriptionHelper": "Ce qui s'est passé, quand, et l'effet sur vous.",
+  "charactersLeft": "{count} caractères restants",
+  "photos": {
+    "title": "Photos (facultatif)",
+    "description": "Ajoutez jusqu'à {max} photos. Nous retirons la position et les détails de l'appareil avant l'envoi.",
+    "add": "Ajouter une photo",
+    "addCount": "Ajouter ({count}/{max})",
+    "sourceTitle": "Ajouter une photo",
+    "takePhoto": "Prendre une photo",
+    "chooseLibrary": "Choisir dans la photothèque",
+    "cancel": "Annuler",
+    "photoLabel": "Photo {index} sur {count}",
+    "uploadingLabel": "Photo {index} sur {count}, envoi en cours",
+    "remove": "Retirer la photo {index}",
+    "retry": "Touchez pour réessayer",
+    "failed": "Échec de l'envoi",
+    "cameraDeniedTitle": "L'accès à l'appareil photo est désactivé",
+    "cameraDeniedMessage": "Autorisez l'accès à l'appareil photo dans Réglages pour prendre une photo, ou choisissez-en une dans votre photothèque.",
+    "openSettings": "Ouvrir Réglages",
+    "pickFailed": "Impossible d'ajouter cette photo. Essayez-en une autre.",
+    "limitReached": "Vous avez ajouté le maximum de {max} photos."
+  },
+  "waitingForUploads": "En attente de la fin de l'envoi des photos…",
+  "fixFailedUploads": "Réessayez ou retirez les photos qui n'ont pas été envoyées.",
+  "submit": "Envoyer le signalement",
+  "sent": "Signalement envoyé. Nous vous répondrons dans les 48 heures.",
+  "failed": "Impossible d'envoyer votre signalement. Réessayez dans un instant.",
+  "notAllowed": "Les signalements sont possibles pendant le service et pour une courte période après sa fin.",
+  "alreadyReported": "Vous avez déjà signalé un problème pour cette réservation.",
+  "discardTitle": "Abandonner ce signalement?",
+  "discardMessage": "Ce que vous avez écrit et les photos ajoutées seront perdus.",
+  "discard": "Abandonner",
+  "keepEditing": "Continuer"
+}
