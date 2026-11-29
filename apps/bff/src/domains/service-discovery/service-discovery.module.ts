@@ -7,6 +7,7 @@ import { ProfileManagementDomainModule } from '../profile-management/profile-man
 import { ContentManagementDomainModule } from '../content-management/content-management.module';
 import { GeocodeModule } from '../geocode/geocode.module';
 import { SafetyVerificationModule } from '../safety-verification/safety-verification.module';
+import { ReviewModule } from '../review/review.module';
 import { ServiceDiscoveryController } from './service-discovery.controller';
 import { ServiceDiscoveryService } from './service-discovery.service';
 
@@ -17,6 +18,7 @@ import { ServiceDiscoveryService } from './service-discovery.service';
     ContentManagementDomainModule,
     GeocodeModule,
     SafetyVerificationModule,
+    ReviewModule,
   ],
   controllers: [ServiceDiscoveryController],
   providers: [ServiceDiscoveryService],

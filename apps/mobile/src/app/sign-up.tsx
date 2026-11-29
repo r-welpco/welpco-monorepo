@@ -18,6 +18,7 @@ import {
 import { createCredentialsSchema, fieldErrors, scorePassword } from "@welpco/validation";
 import { useAuth } from "@/auth/auth-context";
 import { useHumanCheck } from "@/human-check/human-check";
+import { BackHeader } from "@/features/welper-setup/back-header";
 import { useTranslations } from "@/i18n";
 import { useErrorMessage } from "@/lib/errors";
 
@@ -28,6 +29,7 @@ export default function SignUpScreen() {
   const tm = useTranslations("mobile");
   const tc = useTranslations("auth.common");
   const router = useRouter();
+  const tb = useTranslations("mobile.onboarding.guest");
   const { beginSignup } = useAuth();
   const humanCheck = useHumanCheck();
   const errorMessage = useErrorMessage();
@@ -89,7 +91,7 @@ export default function SignUpScreen() {
   }
 
   return (
-    <Screen centered>
+    <Screen centered header={<BackHeader label={tb("back")} />}>
       <View style={styles.header}>
         <Heading size="7">{t("title")}</Heading>
         <Text color="muted">{t("description")}</Text>

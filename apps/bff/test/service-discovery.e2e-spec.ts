@@ -3,6 +3,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { ServiceDiscoveryService } from '../src/domains/service-discovery/service-discovery.service';
+import { ReviewService } from '../src/domains/review/review.service';
 describe('BFF Service Discovery (e2e)', () => {
   let app: INestApplication;
   const mockServiceDiscoveryService = {
@@ -10,6 +11,7 @@ describe('BFF Service Discovery (e2e)', () => {
     getCategories: jest.fn(),
     getPublicWelperProfile: jest.fn(),
   };
+  const mockReviewService = { getReviewsForWelper: jest.fn() };
 
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -17,6 +19,8 @@ describe('BFF Service Discovery (e2e)', () => {
     })
       .overrideProvider(ServiceDiscoveryService)
       .useValue(mockServiceDiscoveryService)
+      .overrideProvider(ReviewService)
+      .useValue(mockReviewService)
       .compile();
 
     app = moduleFixture.createNestApplication();
@@ -233,6 +237,51 @@ describe('BFF Service Discovery (e2e)', () => {
       return request(app.getHttpServer())
         .get('/api/search/welpers/nonexistent-id')
         .expect(404);
+    });
+  });
+
+  describe('GET /api/search/welpers/:welperId/reviews', () => {
+    it('lists reviews without auth and leaves out booking and reviewer ids', async () => {
+      mockServiceDiscoveryService.getPublicWelperProfile.mockResolvedValueOnce({ welperId: 'w1' });
+      mockReviewService.getReviewsForWelper.mockResolvedValueOnce({
+        data: [
+          {
+            id: 'r1',
+            bookingId: 'b1',
+            reviewerId: 'c1',
+            revieweeId: 'w1',
+            reviewerType: 'customer',
+            rating: 5,
+            comment: 'Great',
+            createdAt: '2026-11-01T00:00:00.000Z',
+          },
+        ],
+        total: 1,
+        page: 1,
+        limit: 50,
+        totalPages: 1,
+      });
+
+      const res = await request(app.getHttpServer())
+        .get('/api/search/welpers/w1/reviews?limit=500')
+        .expect(200);
+
+      expect(res.body.data).toEqual([
+        { id: 'r1', reviewerType: 'customer', rating: 5, comment: 'Great', createdAt: '2026-11-01T00:00:00.000Z' },
+      ]);
+      expect(res.body.total).toBe(1);
+      // The page size is capped for the public route.
+      expect(mockReviewService.getReviewsForWelper).toHaveBeenCalledWith('w1', 1, 50);
+    });
+
+    it('returns 404 and no reviews when the profile is not public', async () => {
+      const { NotFoundException } = require('@nestjs/common');
+      mockServiceDiscoveryService.getPublicWelperProfile.mockRejectedValueOnce(
+        new NotFoundException('Welper profile not found'),
+      );
+
+      await request(app.getHttpServer()).get('/api/search/welpers/hidden/reviews').expect(404);
+      expect(mockReviewService.getReviewsForWelper).not.toHaveBeenCalled();
     });
   });
 });

@@ -1,4 +1,15 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  DefaultValuePipe,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseIntPipe,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery } from '@nestjs/swagger';
 import { ServiceDiscoveryService } from './service-discovery.service';
 import { ProfileViewsService } from '../profile-management/sharing/profile-views.service';
@@ -6,6 +17,10 @@ import { RecordProfileViewDto } from '../profile-management/sharing/dto';
 import { SearchServicesQueryDto } from './dto/search-services-query.dto';
 import { SearchResultItemDto, SearchServicesResponseDto } from './dto/search-result-item.dto';
 import { PublicWelperProfileDto } from './dto/public-welper-profile.dto';
+import { ReviewService } from '../review/review.service';
+
+/** Reviews shown on a public profile: no booking or reviewer ids. */
+const PUBLIC_REVIEWS_MAX_LIMIT = 50;
 
 @ApiTags('Service Discovery')
 @Controller('search')
@@ -13,6 +28,7 @@ export class ServiceDiscoveryController {
   constructor(
     private readonly serviceDiscoveryService: ServiceDiscoveryService,
     private readonly profileViewsService: ProfileViewsService,
+    private readonly reviewService: ReviewService,
   ) {}
 
   @Get('services')
@@ -69,6 +85,41 @@ export class ServiceDiscoveryController {
   @ApiResponse({ status: 404, description: 'Welper profile not found or not public' })
   async getPublicWelperProfile(@Param('welperId') welperId: string) {
     return this.serviceDiscoveryService.getPublicWelperProfile(welperId);
+  }
+
+  /**
+   * Reviews for a public profile, readable without an account (guest
+   * browsing in the mobile app). 404 when the profile isn't public, and the
+   * items carry no booking or reviewer ids.
+   */
+  @Get('welpers/:welperId/reviews')
+  @ApiOperation({ summary: 'List reviews for a public Welper profile' })
+  @ApiParam({ name: 'welperId', description: 'Welper user ID' })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiResponse({ status: 200, description: 'Paginated reviews' })
+  @ApiResponse({ status: 404, description: 'Welper profile not found or not public' })
+  async getPublicWelperReviews(
+    @Param('welperId') welperId: string,
+    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
+    @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit: number,
+  ) {
+    await this.serviceDiscoveryService.getPublicWelperProfile(welperId);
+    const result = await this.reviewService.getReviewsForWelper(
+      welperId,
+      page,
+      Math.min(limit, PUBLIC_REVIEWS_MAX_LIMIT),
+    );
+    return {
+      ...result,
+      data: result.data.map((review) => ({
+        id: review.id,
+        reviewerType: review.reviewerType,
+        rating: review.rating,
+        comment: review.comment,
+        createdAt: review.createdAt,
+      })),
+    };
   }
 
   /**

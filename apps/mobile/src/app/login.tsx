@@ -16,6 +16,7 @@ import {
 } from "@welpco/ui-native";
 import { createLoginSchema, fieldErrors } from "@welpco/validation";
 import { useAuth } from "@/auth/auth-context";
+import { BackHeader } from "@/features/welper-setup/back-header";
 import { useTranslations } from "@/i18n";
 import { useErrorMessage } from "@/lib/errors";
 
@@ -26,6 +27,7 @@ export default function LoginScreen() {
   const tm = useTranslations("mobile");
   const tc = useTranslations("auth.common");
   const router = useRouter();
+  const tb = useTranslations("mobile.onboarding.guest");
   const { signIn } = useAuth();
   const errorMessage = useErrorMessage();
   const passwordRef = useRef<TextFieldRef>(null);
@@ -61,7 +63,7 @@ export default function LoginScreen() {
   }
 
   return (
-    <Screen centered>
+    <Screen centered header={<BackHeader label={tb("back")} />}>
       <View style={styles.header}>
         <Heading size="7">{t("title")}</Heading>
         <Text color="muted">{t("subtitle")}</Text>

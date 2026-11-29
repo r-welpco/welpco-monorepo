@@ -1,0 +1,55 @@
+{
+  "welcome": {
+    "title": "Help is just around the corner.",
+    "body": "Find a trusted Welper nearby for cleaning, moving, yard work and more.",
+    "getStarted": "Get started",
+    "haveAccount": "I already have an account",
+    "earn": "Want to earn with Welpco?",
+    "becomeWelper": "Become a Welper"
+  },
+  "tour": {
+    "skip": "Skip",
+    "next": "Next",
+    "start": "Start exploring",
+    "haveAccount": "I already have an account",
+    "progress": "Step {current} of {total}",
+    "steps": {
+      "find": {
+        "title": "Find help close to home.",
+        "body": "Search by service and see Welpers who work in your area. No account needed to look around."
+      },
+      "trust": {
+        "title": "Choose with confidence.",
+        "body": "See each Welper's verified badge, rating and reviews before you decide."
+      },
+      "book": {
+        "title": "Book in a few taps.",
+        "body": "Pick a time, see the full price before you send a request, and chat with your Welper."
+      },
+      "start": {
+        "title": "Have a look around first.",
+        "body": "Browse Welpers and prices right away. We'll only ask for an account when you're ready to book."
+      }
+    }
+  },
+  "guest": {
+    "title": "What do you need a hand with?",
+    "signIn": "Sign in",
+    "bannerTitle": "You're browsing as a guest",
+    "bannerMessage": "Create an account to book and message Welpers.",
+    "bannerAction": "Create account",
+    "back": "Back",
+    "prompt": {
+      "sheetTitle": "Account needed",
+      "close": "Close",
+      "title": "Create an account to book {name}",
+      "body": "It takes about two minutes. We'll bring you back to this profile afterwards.",
+      "benefitMessage": "Message your Welper before the job",
+      "benefitPay": "Pay securely by card in the app",
+      "benefitBookings": "Keep all your bookings in one place",
+      "create": "Create account",
+      "signIn": "Sign in",
+      "keepBrowsing": "Keep browsing"
+    }
+  }
+}

@@ -55,3 +55,8 @@ export function setPendingLink(target: AppLinkTarget | null): void {
 export function peekPendingLink(): AppLinkTarget | null {
   return pending;
 }
+
+/** Links a signed-out visitor can open: a welper's public profile. */
+export function isGuestLink(target: AppLinkTarget): target is Extract<AppLinkTarget, { kind: "welper" | "welperHandle" }> {
+  return target.kind === "welper" || target.kind === "welperHandle";
+}

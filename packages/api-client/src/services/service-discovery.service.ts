@@ -90,3 +90,35 @@ export async function getPublicWelperProfileByHandle(
     { skipAuth: true }
   );
 }
+
+/** A review as shown on a public profile (no booking or reviewer ids). */
+export interface PublicWelperReview {
+  id: string;
+  reviewerType: "customer" | "welper";
+  rating: number;
+  comment?: string | null;
+  createdAt: string;
+}
+
+export interface PublicWelperReviewsResponse {
+  data: PublicWelperReview[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+/** Reviews for a public Welper profile. No account needed. */
+export async function getPublicWelperReviews(
+  welperId: string,
+  params: { page?: number; limit?: number } = {},
+): Promise<PublicWelperReviewsResponse> {
+  const search = new URLSearchParams();
+  if (params.page != null) search.set("page", String(params.page));
+  if (params.limit != null) search.set("limit", String(params.limit));
+  const query = search.toString();
+  return apiClient.get<PublicWelperReviewsResponse>(
+    `${SEARCH_BASE}/welpers/${encodeURIComponent(welperId)}/reviews${query ? `?${query}` : ""}`,
+    { skipAuth: true },
+  );
+}

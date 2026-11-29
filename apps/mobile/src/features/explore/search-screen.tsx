@@ -18,6 +18,7 @@ import {
 } from "@welpco/ui-native";
 import { useDiscoveryCategories, useSearchWelpers } from "@/data/discovery";
 import { useTranslations } from "@/i18n";
+import { useBrowsePaths } from "@/features/guest/browse-scope";
 import { useErrorMessage } from "@/lib/errors";
 import { useCategoryDisplayName } from "./category-display";
 import { FiltersSheet } from "./filters-sheet";
@@ -120,7 +121,8 @@ export function SearchScreen() {
     setCategoryId(null);
     setFilters(DEFAULT_FILTERS);
   };
-  const openWelper = useCallback((welperId: string) => router.push(`/welper/${welperId}`), [router]);
+  const paths = useBrowsePaths();
+  const openWelper = useCallback((welperId: string) => router.push(paths.welper(welperId)), [paths, router]);
 
   const locationLabel = searchLocationLabel(location);
   const locationChip = !location ? tl("set") : (locationLabel ?? tl("nearYouShort"));

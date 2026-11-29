@@ -12,6 +12,7 @@ import {
   type SemanticRole,
 } from "@welpco/ui-native";
 import { useDiscoveryCategories, type DiscoveryCategory } from "@/data/discovery";
+import { useBrowsePaths } from "@/features/guest/browse-scope";
 import { useTranslations } from "@/i18n";
 import { categoryIcon, useCategoryDisplayName } from "./category-display";
 
@@ -25,6 +26,7 @@ function pairs<T>(items: readonly T[]): T[][] {
 
 function CategoryTile({ category, index }: { category: DiscoveryCategory; index: number }) {
   const router = useRouter();
+  const paths = useBrowsePaths();
   const { colors } = useTheme();
   const t = useTranslations("dashboard.search.hero");
   const displayName = useCategoryDisplayName();
@@ -32,7 +34,7 @@ function CategoryTile({ category, index }: { category: DiscoveryCategory; index:
   const tint = colors.roles[TINTS[index % TINTS.length]];
   return (
     <Pressable
-      onPress={() => router.push({ pathname: "/search", params: { categoryId: category.id } })}
+      onPress={() => router.push(paths.search({ categoryId: category.id }))}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={t("searchInCategoryAria", { category: label })}
