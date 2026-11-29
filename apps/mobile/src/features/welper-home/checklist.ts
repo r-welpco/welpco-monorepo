@@ -7,7 +7,14 @@
 import type { WelperSetupTaskDto, WelperSetupTaskId } from "@welpco/types";
 
 /** Screens the app builds natively (W-D6). */
-export type NativeSetupHref = "/verify-email" | "/account/availability" | "/account/payout";
+export type NativeSetupHref =
+  | "/verify-email"
+  | "/account/availability"
+  | "/account/payout"
+  | "/account/welper-profile"
+  | "/account/services"
+  | "/account/service-area"
+  | "/account/background-check";
 
 export type SetupTaskTarget = { kind: "native"; href: NativeSetupHref } | { kind: "web"; path: string };
 
@@ -15,6 +22,10 @@ const NATIVE_TASKS: Partial<Record<WelperSetupTaskId, NativeSetupHref>> = {
   emailVerification: "/verify-email",
   welperAvailability: "/account/availability",
   welperPayout: "/account/payout",
+  welperServiceArea: "/account/service-area",
+  welperOffering: "/account/services",
+  welperBackgroundCheck: "/account/background-check",
+  optionalProfile: "/account/welper-profile",
 };
 
 /** Web dashboard tab per task, when the BFF's href is missing or not a dashboard route. */

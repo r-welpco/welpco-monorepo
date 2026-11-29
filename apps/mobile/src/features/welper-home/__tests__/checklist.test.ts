@@ -13,18 +13,33 @@ describe("setupTaskTarget", () => {
     expect(setupTaskTarget(task("welperPayout", false))).toEqual({ kind: "native", href: "/account/payout" });
   });
 
-  it("opens the BFF's dashboard href for the rest, with a per-task fallback", () => {
+  it("opens the native screen for profile, services, service area and background check", () => {
     expect(setupTaskTarget(task("welperOffering", false, true, "/dashboard/profile?tab=offerings"))).toEqual({
-      kind: "web",
-      path: "/dashboard/profile?tab=offerings",
+      kind: "native",
+      href: "/account/services",
     });
     expect(setupTaskTarget(task("optionalProfile", false, true, "profile"))).toEqual({
-      kind: "web",
-      path: "/dashboard/profile?tab=profile",
+      kind: "native",
+      href: "/account/welper-profile",
+    });
+    expect(setupTaskTarget(task("welperServiceArea", false, true))).toEqual({
+      kind: "native",
+      href: "/account/service-area",
     });
     expect(setupTaskTarget(task("welperBackgroundCheck", false, false))).toEqual({
+      kind: "native",
+      href: "/account/background-check",
+    });
+  });
+
+  it("still opens the web dashboard for tasks with no native screen", () => {
+    expect(setupTaskTarget(task("welperGuardian", false, true, "/dashboard/profile?tab=guardian"))).toEqual({
       kind: "web",
-      path: "/dashboard/profile?tab=backgroundCheck",
+      path: "/dashboard/profile?tab=guardian",
+    });
+    expect(setupTaskTarget(task("welperGuardian", false, true))).toEqual({
+      kind: "web",
+      path: "/dashboard/profile?tab=guardian",
     });
   });
 });
@@ -58,8 +73,8 @@ describe("Today's checklist (shared normalizing + app routing)", () => {
     const groups = buildWelperSetupGroupedView(normalized.setupTasks);
     expect(groups.goLive.tasks.map((t) => [t.id, setupTaskTarget(t)])).toEqual([
       ["emailVerification", { kind: "native", href: "/verify-email" }],
-      ["optionalProfile", { kind: "web", path: "/dashboard/profile?tab=profile" }],
-      ["welperOffering", { kind: "web", path: "/dashboard/profile?tab=offerings" }],
+      ["optionalProfile", { kind: "native", href: "/account/welper-profile" }],
+      ["welperOffering", { kind: "native", href: "/account/services" }],
       ["welperAvailability", { kind: "native", href: "/account/availability" }],
     ]);
     expect(groups.payout?.tasks.map((t) => setupTaskTarget(t))).toEqual([{ kind: "native", href: "/account/payout" }]);

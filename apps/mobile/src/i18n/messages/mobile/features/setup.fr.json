@@ -1,0 +1,147 @@
+{
+  "back": "Retour",
+  "save": "Enregistrer",
+  "cancel": "Annuler",
+  "retry": "Réessayer",
+  "saved": "Enregistré",
+  "saveFailed": "L’enregistrement a échoué. Veuillez réessayer.",
+  "loadFailed": "Le chargement a échoué. Vérifiez votre connexion et réessayez.",
+  "profile": {
+    "title": "Photo et bio",
+    "help": "Les clients les voient sur votre profil avant de réserver.",
+    "photoHeader": "Photo de profil",
+    "changePhoto": "Changer la photo",
+    "addPhoto": "Ajouter une photo",
+    "takePhoto": "Prendre une photo",
+    "chooseFromLibrary": "Choisir dans la photothèque",
+    "removePhoto": "Retirer la photo",
+    "photoHint": "Une photo nette de votre visage aide les clients à savoir qui vient chez eux.",
+    "uploading": "Téléversement…",
+    "photoSaved": "Photo mise à jour",
+    "photoRemoved": "Photo retirée",
+    "photoFailed": "Le téléversement de la photo a échoué. Veuillez réessayer.",
+    "cameraDeniedTitle": "L’accès à l’appareil photo est désactivé",
+    "cameraDeniedMessage": "Autorisez l’accès à l’appareil photo dans Réglages pour prendre une photo.",
+    "openSettings": "Ouvrir Réglages",
+    "bioLabel": "À propos de vous",
+    "bioPlaceholder": "Votre expérience, vos points forts et votre façon de travailler.",
+    "bioCounter": "{count} caractères sur {max}",
+    "bioMin": "Écrivez au moins {min} caractères.",
+    "bioMax": "Ne dépassez pas {max} caractères."
+  },
+  "services": {
+    "title": "Services",
+    "help": "Les services que les clients peuvent réserver, chacun avec son tarif horaire.",
+    "add": "Ajouter un service",
+    "emptyTitle": "Aucun service pour l’instant",
+    "emptyMessage": "Ajoutez votre premier service pour que les clients puissent vous trouver et réserver.",
+    "rate": "{rate}/heure",
+    "paused": "En pause",
+    "active": "Actif",
+    "newTitle": "Nouveau service",
+    "editTitle": "Modifier le service",
+    "category": "Catégorie",
+    "categoryPlaceholder": "Choisir une catégorie",
+    "subcategories": "Ce que vous faites dans cette catégorie",
+    "subcategoriesHelp": "Facultatif. Sélectionnez tout ce qui s’applique.",
+    "description": "Description",
+    "descriptionPlaceholder": "Ce qui est inclus, vos outils, tout ce que les clients doivent savoir.",
+    "descriptionCounter": "{count} caractères sur {max}",
+    "rateLabel": "Tarif horaire (CAD)",
+    "ratePlaceholder": "35",
+    "rateHelp": "Ce que vous gagnez par heure. Le prix payé par le client inclut les frais de service Welpco.",
+    "experience": "Années d’expérience",
+    "experiencePlaceholder": "3",
+    "activeLabel": "J’accepte les réservations pour ce service",
+    "delete": "Supprimer le service",
+    "deleteTitle": "Supprimer ce service?",
+    "deleteMessage": "Les clients ne pourront plus le réserver. Les réservations existantes ne sont pas touchées.",
+    "deleted": "Service supprimé",
+    "deleteFailed": "La suppression a échoué. Veuillez réessayer.",
+    "errors": {
+      "required": "Ce champ est requis.",
+      "tooShort": "Écrivez au moins {min} caractères.",
+      "tooLong": "Ne dépassez pas {max} caractères.",
+      "rateRange": "Entrez un tarif entre {min} $ et {max} $.",
+      "experienceRange": "Entrez un nombre entier d’années entre 0 et {max}."
+    }
+  },
+  "area": {
+    "title": "Zone de service",
+    "help": "Où vous êtes établi et jusqu’où vous vous déplacez. Les clients dans cette zone peuvent vous trouver.",
+    "city": "Ville",
+    "province": "Province",
+    "provincePlaceholder": "Choisir une province",
+    "postalCode": "Code postal",
+    "postalPlaceholder": "A1A 1A1",
+    "radius": "Distance de déplacement",
+    "radiusOption": "{km} km",
+    "radiusPlaceholder": "Choisir une distance",
+    "useLocation": "Utiliser ma position actuelle",
+    "locating": "Recherche de votre position…",
+    "locationDenied": "L’accès à la position est désactivé. Entrez plutôt votre ville et votre code postal.",
+    "locationFailed": "Impossible de trouver votre position. Entrez-la à la main.",
+    "errors": {
+      "cityRequired": "Entrez votre ville.",
+      "provinceRequired": "Choisissez votre province.",
+      "postalInvalid": "Entrez un code postal comme A1A 1A1."
+    }
+  },
+  "check": {
+    "title": "Vérification des antécédents",
+    "help": "Une vérification des antécédents est requise avant que les clients puissent vous réserver. Elle est effectuée par Certn, une entreprise canadienne de vérification.",
+    "price": "Prix",
+    "priceWas": "Prix courant {price}",
+    "pay": "Payer {price} et commencer",
+    "payNote": "Le paiement s’ouvre sur la page sécurisée de Stripe. Une fois terminé, fermez-la pour revenir ici.",
+    "steps": {
+      "pay": "Payer la vérification",
+      "form": "Remplir le formulaire de Certn avec vos renseignements d’identité",
+      "result": "Recevoir votre résultat, habituellement en quelques jours ouvrables"
+    },
+    "state": {
+      "notRequired": {
+        "title": "Aucune vérification requise",
+        "message": "Rien à faire ici pour votre compte."
+      },
+      "unpaid": {
+        "title": "Non commencée",
+        "message": "Payez pour lancer votre vérification des antécédents."
+      },
+      "continue": {
+        "title": "Remplissez le formulaire de Certn",
+        "message": "Votre paiement a été accepté. Remplissez le formulaire pour lancer la vérification.",
+        "action": "Ouvrir le formulaire de Certn"
+      },
+      "emailSent": {
+        "title": "Vérifiez vos courriels",
+        "message": "Certn vous a envoyé un lien vers son formulaire. Ouvrez-le pour lancer la vérification.",
+        "action": "Renvoyer le courriel"
+      },
+      "inviteProblem": {
+        "title": "Impossible de lancer la vérification",
+        "message": "Votre paiement a été accepté, mais l’invitation n’a pas été envoyée. Réessayez; vous ne serez pas facturé deux fois.",
+        "action": "Réessayer"
+      },
+      "inProgress": {
+        "title": "En cours",
+        "message": "Certn traite votre vérification. Nous vous aviserons dès que le résultat sera disponible."
+      },
+      "passed": {
+        "title": "Réussie",
+        "message": "Votre vérification des antécédents est terminée."
+      },
+      "failed": {
+        "title": "Non approuvée",
+        "message": "Votre vérification des antécédents n’a pas été approuvée. Communiquez avec le soutien si vous croyez qu’il s’agit d’une erreur."
+      },
+      "expired": {
+        "title": "Expirée",
+        "message": "Votre vérification des antécédents est expirée. Lancez-en une nouvelle pour continuer à recevoir des réservations."
+      }
+    },
+    "emailResent": "Courriel envoyé",
+    "actionFailed": "Cela n’a pas fonctionné. Veuillez réessayer.",
+    "openFailed": "Impossible d’ouvrir la page. Veuillez réessayer."
+  }
+}
