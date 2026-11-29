@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AdminController } from './admin.controller';
+import { AdminReportsController } from './admin-reports.controller';
 import { AdminService } from './admin.service';
 import { UserAccount, VerificationStatus } from '../entities';
 import { CustomerProfile } from '../../profile-management/entities/customer-profile.entity';
@@ -36,6 +37,7 @@ import { VercelModule } from '../../../clients/vercel/vercel.module';
 import { ResendModule } from '../../../clients/resend/resend.module';
 import { PromotionsModule } from '../../promotions/promotions.module';
 import { AdminWelperAnnualReportService } from './admin-welper-annual-report.service';
+import { AdminOperationsReportsService } from './admin-operations-reports.service';
 
 @Module({
   imports: [
@@ -73,9 +75,10 @@ import { AdminWelperAnnualReportService } from './admin-welper-annual-report.ser
     VercelModule,
     ResendModule,
   ],
-  controllers: [AdminController],
+  controllers: [AdminController, AdminReportsController],
   providers: [
     AdminWelperAnnualReportService,
+    AdminOperationsReportsService,
     AdminService,
     AdminDashboardService,
     AdminWebAnalyticsReportService,

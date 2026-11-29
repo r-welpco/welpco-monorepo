@@ -230,3 +230,94 @@ export async function getResendEmailDetail(
     `/api/admin/reports/emails/${encodeURIComponent(id)}`,
   );
 }
+
+// ─── Operations reports (revenue, funnel, onboarding, reliability, supply/demand) ───
+
+export const OPERATIONS_REPORTS = [
+  {
+    key: "revenue",
+    title: "Revenue and tax summary",
+    description:
+      "Monthly customer spend, discounts, tax collected, commission, Stripe fees and refunds, from the payout ledger.",
+  },
+  {
+    key: "booking-funnel",
+    title: "Booking funnel and outcomes",
+    description:
+      "Requests through to paid jobs, with decline, cancellation and no-show counts and time to accept. By week, category or city.",
+  },
+  {
+    key: "welper-onboarding",
+    title: "Welper onboarding funnel",
+    description:
+      "How many new welpers reach each setup step, and the list of those not yet ready to take bookings.",
+  },
+  {
+    key: "welper-reliability",
+    title: "Welper reliability scorecard",
+    description:
+      "Per welper: acceptance, response time, cancellations, no-shows, disputes, rating and earnings.",
+  },
+  {
+    key: "supply-demand",
+    title: "Supply versus demand",
+    description:
+      "Booking requests and job postings against available welpers, by city and category, to show where to recruit.",
+  },
+] as const;
+
+export type OperationsReportKey = (typeof OPERATIONS_REPORTS)[number]["key"];
+export type ReportCell = string | number | boolean | null;
+
+export interface ReportColumn {
+  key: string;
+  label: string;
+  /** `money` values are cents. */
+  format?: "text" | "int" | "money" | "percent" | "decimal";
+}
+
+export interface ReportTable {
+  title: string;
+  columns: ReportColumn[];
+  rows: Record<string, ReportCell>[];
+  totals?: Record<string, number>;
+  truncated?: boolean;
+}
+
+export interface OperationsReport {
+  report: OperationsReportKey;
+  title: string;
+  from: string;
+  to: string;
+  generatedAt: string;
+  notes: string[];
+  tables: ReportTable[];
+}
+
+export async function getOperationsReport(
+  report: OperationsReportKey,
+  params?: { from?: string; to?: string; groupBy?: string },
+): Promise<OperationsReport> {
+  return apiClient.get<OperationsReport>(`/api/admin/reports/operations/${report}`, {
+    params: { from: params?.from || undefined, to: params?.to || undefined, groupBy: params?.groupBy || undefined },
+  });
+}
+
+/** Display text for one cell; `forFile` keeps numbers plain so a spreadsheet can sum them. */
+export function formatReportCell(value: ReportCell | undefined, format: ReportColumn["format"], forFile = false): string {
+  if (value == null || value === "") return forFile ? "" : "—";
+  if (typeof value === "boolean") return value ? "Yes" : "No";
+  if (typeof value !== "number") return String(value);
+  switch (format) {
+    case "money":
+      return forFile
+        ? (value / 100).toFixed(2)
+        : (value / 100).toLocaleString("en-CA", { style: "currency", currency: "CAD" });
+    case "percent":
+      return forFile ? String(value) : `${value}%`;
+    case "int":
+      return forFile ? String(value) : value.toLocaleString("en-CA");
+    default:
+      return String(value);
+  }
+}

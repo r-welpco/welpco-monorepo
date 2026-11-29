@@ -10,6 +10,14 @@ export interface AdminReview {
   comment: string | null;
   createdAt: string;
   updatedAt: string;
+  reviewer: AdminReviewParty;
+  reviewee: AdminReviewParty;
+}
+
+export interface AdminReviewParty {
+  id: string;
+  name: string | null;
+  email: string | null;
 }
 
 export interface AdminReviewsResponse {
@@ -27,6 +35,7 @@ export async function listAdminReviews(params?: {
   reviewerType?: string;
   minRating?: number;
   maxRating?: number;
+  search?: string;
 }): Promise<AdminReviewsResponse> {
   return apiClient.get<AdminReviewsResponse>("/api/admin/reviews", { params: { ...params } });
 }

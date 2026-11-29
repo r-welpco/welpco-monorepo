@@ -1094,17 +1094,45 @@ export class AdminService {
     reviewerType?: string;
     minRating?: number;
     maxRating?: number;
+    search?: string;
   }) {
     const qb = this.reviewRepository.createQueryBuilder('r');
     if (filters.revieweeId) qb.andWhere('r.reviewee_id = :rid', { rid: filters.revieweeId });
     if (filters.reviewerType) qb.andWhere('r.reviewer_type = :rt', { rt: filters.reviewerType });
     if (filters.minRating) qb.andWhere('r.rating >= :min', { min: filters.minRating });
     if (filters.maxRating) qb.andWhere('r.rating <= :max', { max: filters.maxRating });
-    qb.orderBy('r.created_at', 'DESC');
+    const search = filters.search?.trim();
+    if (search) {
+      // Matches the comment text or either party's email.
+      qb.andWhere(
+        `(r.comment ILIKE :q
+          OR r.reviewer_id IN (SELECT id FROM user_accounts WHERE email ILIKE :q)
+          OR r.reviewee_id IN (SELECT id FROM user_accounts WHERE email ILIKE :q))`,
+        { q: `%${search.replace(/[%_\\]/g, '\\$&')}%` },
+      );
+    }
+    qb.orderBy('r.createdAt', 'DESC');
     const total = await qb.getCount();
     const limit = Math.min(filters.limit, 100);
     qb.skip((filters.page - 1) * limit).take(limit);
-    const items = await qb.getMany();
+    const reviews = await qb.getMany();
+
+    const userIds = [...new Set(reviews.flatMap((r) => [r.reviewerId, r.revieweeId]))];
+    const people: { id: string; email: string; name: string | null }[] = userIds.length
+      ? await this.reviewRepository.manager.query(
+          `SELECT u.id, u.email,
+             COALESCE(NULLIF(trim(concat_ws(' ', wp.first_name, wp.last_name)), ''),
+                      NULLIF(trim(concat_ws(' ', cp.first_name, cp.last_name)), '')) AS name
+           FROM user_accounts u
+           LEFT JOIN welper_profiles wp ON wp.welper_id = u.id
+           LEFT JOIN customer_profiles cp ON cp.customer_id = u.id
+           WHERE u.id = ANY($1::uuid[])`,
+          [userIds],
+        )
+      : [];
+    const byId = new Map(people.map((person) => [person.id, person]));
+    const party = (id: string) => ({ id, name: byId.get(id)?.name ?? null, email: byId.get(id)?.email ?? null });
+    const items = reviews.map((r) => ({ ...r, reviewer: party(r.reviewerId), reviewee: party(r.revieweeId) }));
     return { items, total, page: filters.page, limit, totalPages: Math.ceil(total / limit) };
   }
 

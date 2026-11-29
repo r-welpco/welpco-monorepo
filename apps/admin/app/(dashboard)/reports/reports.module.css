@@ -1,0 +1,37 @@
+.cardLink {
+  display: block;
+  height: 100%;
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--radius-4);
+}
+
+/* The admin stylesheet underlines every link on hover; on a card that puts a
+   line under all of its text. */
+.cardLink:hover {
+  text-decoration: none;
+}
+
+.cardLink:focus-visible {
+  outline: 2px solid var(--focus-8);
+  outline-offset: 2px;
+}
+
+.card {
+  height: 100%;
+  transition: box-shadow 120ms ease;
+}
+
+.cardLink:hover .card {
+  box-shadow: 0 0 0 1px var(--accent-a8);
+}
+
+.cardLink:hover .open {
+  color: var(--accent-11);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transition: none;
+  }
+}

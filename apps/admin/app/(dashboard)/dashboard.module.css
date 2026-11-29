@@ -1,0 +1,53 @@
+.statLink,
+.row {
+  color: inherit;
+  text-decoration: none;
+}
+
+.statLink {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-4);
+}
+
+.statLink:hover .statCard {
+  box-shadow: 0 0 0 1px var(--gray-a7);
+}
+
+.statCard {
+  height: 100%;
+  transition: box-shadow 120ms ease;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-3);
+  transition: background-color 120ms ease;
+}
+
+.row:hover {
+  background: var(--gray-a3);
+}
+
+.statLink:focus-visible,
+.row:focus-visible {
+  outline: 2px solid var(--focus-8);
+  outline-offset: 1px;
+}
+
+.rowText {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.count {
+  min-width: 2.5rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}

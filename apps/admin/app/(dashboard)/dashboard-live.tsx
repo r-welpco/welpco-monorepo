@@ -7,7 +7,6 @@ import {
   Flex,
   Grid,
   Heading,
-  Switch,
   Table,
   TableBody,
   TableCell,
@@ -18,62 +17,78 @@ import {
 } from "@welpco/ui";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { useCallback, useEffect, useState, Fragment } from "react";
+import { useCallback, useState, Fragment } from "react";
 import { AdminErrorCallout } from "@/components/admin-callout";
 import { AdminDateTime } from "@/components/admin-date-time";
 import { formatAdminMoneyCents } from "@/lib/admin-format";
 import { getAdminDashboardSnapshot, type AdminDashboardSnapshot } from "@/lib/services/admin-dashboard-service";
 import { listAdminAuditLogs, type AdminAuditEntry } from "@/lib/services/admin-audit-service";
 import { getPayoutUpcoming } from "@/lib/services/admin-payouts-service";
+import styles from "./dashboard.module.css";
 
-const LIVE_STORAGE_KEY = "welpco-admin-dashboard-live";
-
-function StatCard({ label, value }: { label: string; value: string | number }) {
+/** A headline number that links to the records behind it. */
+function StatLink({ href, label, value, hint }: { href: string; label: string; value: string | number; hint?: string }) {
   return (
-    <Card size="2">
-      <Text size="1" color="gray">
-        {label}
-      </Text>
-      <Heading size="6" weight="bold" mt="1">
-        {value}
-      </Heading>
-    </Card>
-  );
-}
-
-function QueueCard({
-  href,
-  label,
-  value,
-  hint,
-}: {
-  href: string;
-  label: string;
-  value: string | number;
-  hint: string;
-}) {
-  return (
-    <Link href={href} style={{ textDecoration: "none", color: "inherit" }}>
-      <Card size="2" style={{ height: "100%" }}>
+    <Link href={href} className={styles.statLink}>
+      <Card size="2" className={styles.statCard}>
         <Flex direction="column" gap="1">
-          <Text size="1" color="gray">
+          <Text size="2" color="gray">
             {label}
           </Text>
-          <Heading size="6" weight="bold">
+          <Heading size="7" weight="bold" style={{ fontVariantNumeric: "tabular-nums" }}>
             {value}
           </Heading>
-          <Text size="1" color="gray">
-            {hint}
-          </Text>
+          {hint ? (
+            <Text size="1" color="gray">
+              {hint}
+            </Text>
+          ) : null}
         </Flex>
       </Card>
     </Link>
   );
 }
 
+interface QueueRow {
+  href: string;
+  label: string;
+  hint?: string;
+  value: number;
+  /** Needs action today, as opposed to ordinary work in progress. */
+  urgent?: boolean;
+}
+
+/** One line per queue: count, what it is, and a link to the records. */
+function QueueList({ rows }: { rows: QueueRow[] }) {
+  return (
+    <Flex direction="column">
+      {rows.map((row) => (
+        <Link key={row.label} href={row.href} className={styles.row}>
+          <Badge color={row.urgent ? "red" : "gray"} variant="soft" size="2" className={styles.count}>
+            {row.value.toLocaleString("en-CA")}
+          </Badge>
+          <span className={styles.rowText}>
+            <Text size="2" weight="medium">
+              {row.label}
+            </Text>
+            {row.hint ? (
+              <Text size="1" color="gray">
+                {row.hint}
+              </Text>
+            ) : null}
+          </span>
+          <Text size="2" color="gray" aria-hidden>
+            →
+          </Text>
+        </Link>
+      ))}
+    </Flex>
+  );
+}
+
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
-    <Heading size="3" mt="5" mb="3">
+    <Heading as="h2" size="3" mt="4">
       {children}
     </Heading>
   );
@@ -230,86 +245,50 @@ function WelpersPerCategoryTable({
 }
 
 export function DashboardLive() {
-  const [live, setLive] = useState(false);
-  const [hydrated, setHydrated] = useState(false);
-
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => {
-      try {
-        const v = localStorage.getItem(LIVE_STORAGE_KEY);
-        setLive(v === "1" || v === "true");
-      } catch {
-        setLive(false);
-      }
-      setHydrated(true);
-    });
-    return () => cancelAnimationFrame(frame);
-  }, []);
-
-  const setLivePersist = useCallback((next: boolean) => {
-    setLive(next);
-    try {
-      localStorage.setItem(LIVE_STORAGE_KEY, next ? "1" : "0");
-    } catch {
-      /* ignore */
-    }
-  }, []);
-
-  const refetchInterval = useCallback(() => {
-    if (!live) return false;
-    if (typeof document !== "undefined" && document.visibilityState !== "visible") return false;
-    return 5000;
-  }, [live]);
-
   const dashboardQuery = useQuery({
-    queryKey: ["adminDashboard", live],
+    queryKey: ["adminDashboard"],
     queryFn: getAdminDashboardSnapshot,
-    refetchInterval,
-    refetchIntervalInBackground: false,
-    staleTime: live ? 0 : 60_000,
+    staleTime: 60_000,
   });
 
   const auditQuery = useQuery({
-    queryKey: ["adminAuditRecent", live],
+    queryKey: ["adminAuditRecent"],
     queryFn: () => listAdminAuditLogs({ page: 1, limit: 12 }),
-    refetchInterval,
-    refetchIntervalInBackground: false,
-    staleTime: live ? 0 : 60_000,
+    staleTime: 60_000,
   });
 
   const payoutQuery = useQuery({
-    queryKey: ["adminPayoutUpcoming", live],
+    queryKey: ["adminPayoutUpcoming"],
     queryFn: () => getPayoutUpcoming(),
-    refetchInterval,
-    refetchIntervalInBackground: false,
-    staleTime: live ? 0 : 60_000,
+    staleTime: 60_000,
   });
 
   const snap = dashboardQuery.data;
+  const payout = payoutQuery.data;
+  const attention: QueueRow[] = snap
+    ? [
+        { href: "/disputes?status=escalated", label: "Escalated disputes", hint: "Highest-priority cases", value: snap.disputes.escalated, urgent: true },
+        { href: "/disputes?status=open", label: "Open disputes", hint: "New cases awaiting review", value: snap.disputes.open, urgent: true },
+        { href: "/disputes?status=awaiting-refund", label: "Refunds to issue in Stripe", hint: "Issue the refund, then refresh the dispute", value: snap.paymentOperations.awaitingRefunds, urgent: true },
+        { href: "/bookings?paymentIssue=true", label: "Card authorization failures", hint: "Customer action or follow-up needed", value: snap.paymentOperations.authorizationFailures, urgent: true },
+        { href: "/payouts", label: "Transfers to reverse", hint: "Reverse the listed amounts in Stripe", value: snap.paymentOperations.transferRecoveries, urgent: true },
+        { href: "/payouts", label: "Payout exceptions", hint: "Stripe fee, tax or transfer state needs review", value: snap.paymentOperations.payoutExceptions, urgent: true },
+        { href: "/bookings", label: "Tax calculation failures", hint: "Payout stays blocked while Stripe Tax retries", value: snap.paymentOperations.taxFailures, urgent: true },
+        { href: "/users?accountType=Welper&backgroundCheckStatus=Failed", label: "Failed background checks", hint: "Review and decide on the account", value: snap.users.welpersBgFailed, urgent: true },
+        { href: "/disputes?status=in-review", label: "Disputes in review", hint: "Being investigated", value: snap.disputes.inReview },
+        { href: "/bookings?status=disputed", label: "Bookings on hold for a dispute", value: snap.bookings.currentlyDisputed },
+      ].filter((row) => row.value > 0)
+    : [];
   const err = dashboardQuery.error instanceof Error ? dashboardQuery.error.message : null;
 
   return (
     <Flex direction="column" gap="4">
-      <Text size="2" color="gray" style={{ maxWidth: 640 }}>
-        Launch and operations overview. Counts are linked to the relevant queue so staff can move
-        directly from a signal to the affected records.
-      </Text>
-
       <Flex align="center" gap="4" wrap="wrap">
-        <Text as="label" size="2">
-          <Flex gap="2" align="center">
-            <Switch
-              checked={live}
-              disabled={!hydrated}
-              onCheckedChange={(checked) => setLivePersist(checked === true)}
-            />
-            Live updates (every 5s when this tab is visible)
-          </Flex>
-        </Text>
         <Button
           type="button"
           size="1"
           variant="soft"
+          color="gray"
           onClick={() => {
             void dashboardQuery.refetch();
             void auditQuery.refetch();
@@ -317,11 +296,11 @@ export function DashboardLive() {
           }}
           disabled={dashboardQuery.isFetching}
         >
-          {dashboardQuery.isFetching ? "Refreshing…" : "Refresh now"}
+          {dashboardQuery.isFetching ? "Refreshing…" : "Refresh"}
         </Button>
         {snap ? (
           <Text size="1" color="gray">
-            Last snapshot: <AdminDateTime value={snap.generatedAt} />
+            Updated <AdminDateTime value={snap.generatedAt} />
           </Text>
         ) : null}
       </Flex>
@@ -334,185 +313,115 @@ export function DashboardLive() {
 
       {snap ? (
         <>
-          <SectionTitle>Platform overview</SectionTitle>
-          <Grid columns={{ initial: "1", sm: "2", md: "3" }} gap="3">
-            <Link href="/users?accountType=Customer" style={{ textDecoration: "none", color: "inherit" }}>
-              <StatCard label="Total customers" value={snap.users.customers} />
-            </Link>
-            <Link href="/users?accountType=Welper" style={{ textDecoration: "none", color: "inherit" }}>
-              <StatCard label="Total welpers" value={snap.users.welpers} />
-            </Link>
-            <Link
-              href="/users?accountType=Welper&discoverable=true"
-              style={{ textDecoration: "none", color: "inherit" }}
-            >
-              <StatCard
-                label="Welpers ready for jobs"
-                value={snap.users.welpersDiscoverable}
-              />
-            </Link>
-          </Grid>
+          <Card size="2">
+            <Flex direction="column" gap="2">
+              <Flex align="center" gap="2">
+                <Heading as="h2" size="3">
+                  Needs attention
+                </Heading>
+                {attention.length > 0 ? <Badge color="red">{attention.filter((row) => row.urgent).length || attention.length}</Badge> : null}
+              </Flex>
+              {attention.length === 0 ? (
+                <Text size="2" color="green">
+                  Nothing is waiting on you: no open disputes, payment problems or failed checks.
+                </Text>
+              ) : (
+                <QueueList rows={attention} />
+              )}
+            </Flex>
+          </Card>
 
-          <SectionTitle>Welper launch pipeline</SectionTitle>
-          <Grid columns={{ initial: "1", sm: "2", md: "4" }} gap="3">
-            <Link href="/users?accountType=Welper&status=Pending" style={{ textDecoration: "none", color: "inherit" }}>
-              <StatCard label="Welpers pending" value={snap.users.welpersPending} />
-            </Link>
-            <Link
-              href="/users?accountType=Welper&signupCompleted=false"
-              style={{ textDecoration: "none", color: "inherit" }}
-            >
-              <StatCard label="Signup incomplete" value={snap.users.welpersSignupIncomplete} />
-            </Link>
-            <Link
-              href="/users?accountType=Welper&backgroundCheckStatus=In+Progress"
-              style={{ textDecoration: "none", color: "inherit" }}
-            >
-              <StatCard label="BG in progress" value={snap.users.welpersBgInProgress} />
-            </Link>
-            <Link
-              href="/users?accountType=Welper&backgroundCheckStatus=Failed"
-              style={{ textDecoration: "none", color: "inherit" }}
-            >
-              <StatCard label="BG failed" value={snap.users.welpersBgFailed} />
-            </Link>
-          </Grid>
-
-          <SectionTitle>Account health</SectionTitle>
-          <Grid columns={{ initial: "1", sm: "2", md: "4" }} gap="3">
-            <QueueCard
-              href="/users?status=Active"
-              label="Active accounts"
-              value={snap.users.activeUsers}
-              hint="Currently able to use the platform"
-            />
-            <QueueCard
-              href="/users?status=Pending"
-              label="Pending accounts"
-              value={snap.users.pendingUsers}
-              hint="Awaiting setup or activation"
-            />
-            <QueueCard
-              href="/users?status=Suspended"
-              label="Suspended accounts"
-              value={snap.users.suspendedUsers}
-              hint="Review moderation reason and history"
-            />
-            <QueueCard
-              href="/users?status=Deactivated"
-              label="Deactivated accounts"
-              value={snap.users.deactivatedUsers}
-              hint="Closed or disabled accounts"
-            />
-          </Grid>
-
-          <SectionTitle>Operations queues</SectionTitle>
-          <Grid columns={{ initial: "1", sm: "2", md: "4" }} gap="3">
-            <QueueCard
-              href="/disputes?status=open"
-              label="Open disputes"
-              value={snap.disputes.open}
-              hint="New cases awaiting review"
-            />
-            <QueueCard
-              href="/disputes?status=in-review"
-              label="Disputes in review"
-              value={snap.disputes.inReview}
-              hint="Cases currently being investigated"
-            />
-            <QueueCard
-              href="/disputes?status=escalated"
-              label="Escalated disputes"
-              value={snap.disputes.escalated}
-              hint="Highest-priority resolution queue"
-            />
-            <QueueCard
-              href="/bookings?status=disputed"
-              label="Disputed bookings"
-              value={snap.bookings.currentlyDisputed}
-              hint={`${snap.bookings.createdLast24h} bookings created in the last 24h`}
-            />
-          </Grid>
-
-          <SectionTitle>Payment operations</SectionTitle>
-          <Grid columns={{ initial: "1", sm: "2", md: "4" }} gap="3">
-            <QueueCard
-              href="/bookings?paymentIssue=true"
-              label="Authorization failures"
-              value={snap.paymentOperations.authorizationFailures}
-              hint="Customer action or operator follow-up required"
-            />
-            <QueueCard
-              href="/disputes?status=awaiting-refund"
-              label="Awaiting Stripe refunds"
-              value={snap.paymentOperations.awaitingRefunds}
-              hint="Issue refunds in Stripe, then refresh the dispute"
-            />
-            <QueueCard
-              href="/payouts"
-              label="Transfer recoveries"
-              value={snap.paymentOperations.transferRecoveries}
-              hint="Reverse the listed transfer amounts in Stripe"
-            />
-            <QueueCard
+          <Grid columns={{ initial: "1", xs: "2", md: "4" }} gap="3">
+            <StatLink
               href="/bookings"
-              label="Tax failures"
-              value={snap.paymentOperations.taxFailures}
-              hint="Payout remains blocked while Stripe Tax retries"
+              label="New bookings, last 24 hours"
+              value={snap.bookings.createdLast24h.toLocaleString("en-CA")}
             />
-            <QueueCard
-              href="/payouts"
-              label="Payout exceptions"
-              value={snap.paymentOperations.payoutExceptions}
-              hint="Stripe fee, tax, or transfer state needs review"
+            <StatLink
+              href="/reports/operations/revenue"
+              label="Customer payments, last 7 days"
+              value={formatAdminMoneyCents(snap.payments.capturedCentsLast7d, snap.payments.currency)}
+            />
+            <StatLink
+              href="/users?accountType=Welper&discoverable=true"
+              label="Welpers ready for jobs"
+              value={snap.users.welpersDiscoverable.toLocaleString("en-CA")}
+              hint={`of ${snap.users.welpers.toLocaleString("en-CA")} welpers`}
+            />
+            <StatLink
+              href="/users?accountType=Customer"
+              label="Customers"
+              value={snap.users.customers.toLocaleString("en-CA")}
             />
           </Grid>
 
-          <SectionTitle>Payout readiness</SectionTitle>
-          {payoutQuery.error instanceof Error ? (
-            <AdminErrorCallout message={payoutQuery.error.message} />
-          ) : payoutQuery.data ? (
-            <Grid columns={{ initial: "1", sm: "2", md: "4" }} gap="3">
-              <QueueCard
-                href="/payouts"
-                label="Eligible bookings"
-                value={payoutQuery.data.eligiblePendingCount}
-                hint={`For Monday ${payoutQuery.data.payoutDate}`}
-              />
-              <QueueCard
-                href="/payouts"
-                label="Eligible welpers"
-                value={payoutQuery.data.eligibleWelperCount}
-                hint="Review Connect readiness before approval"
-              />
-              <QueueCard
-                href="/payouts"
-                label="Upcoming transfer"
-                value={formatAdminMoneyCents(
-                  payoutQuery.data.eligibleWelperNetCents,
-                  "CAD",
+          <Grid columns={{ initial: "1", md: "2" }} gap="3">
+            <Card size="2">
+              <Flex direction="column" gap="2">
+                <Heading as="h2" size="3">
+                  Welper pipeline
+                </Heading>
+                <QueueList
+                  rows={[
+                    { href: "/users?accountType=Welper&signupCompleted=false", label: "Signup not finished", value: snap.users.welpersSignupIncomplete },
+                    { href: "/users?accountType=Welper&status=Pending", label: "Pending activation", value: snap.users.welpersPending },
+                    { href: "/users?accountType=Welper&backgroundCheckStatus=In+Progress", label: "Background check in progress", value: snap.users.welpersBgInProgress },
+                    { href: "/users?accountType=Welper&discoverable=true", label: "Ready for jobs", value: snap.users.welpersDiscoverable },
+                  ]}
+                />
+                <Text size="2">
+                  <Link href="/reports/operations/welper-onboarding">Onboarding report →</Link>
+                </Text>
+              </Flex>
+            </Card>
+
+            <Card size="2">
+              <Flex direction="column" gap="2">
+                <Heading as="h2" size="3">
+                  Next payout
+                </Heading>
+                {payoutQuery.error instanceof Error ? (
+                  <AdminErrorCallout message={payoutQuery.error.message} />
+                ) : payout ? (
+                  <>
+                    <Heading size="7" weight="bold" style={{ fontVariantNumeric: "tabular-nums" }}>
+                      {formatAdminMoneyCents(payout.eligibleWelperNetCents, "CAD")}
+                    </Heading>
+                    <Text size="2" color="gray">
+                      {payout.eligiblePendingCount.toLocaleString("en-CA")} bookings for{" "}
+                      {payout.eligibleWelperCount.toLocaleString("en-CA")} welpers, on Monday {payout.payoutDate}.
+                    </Text>
+                    <Flex align="center" gap="2">
+                      <Badge color={payout.existingBatchStatus ? "blue" : "gray"}>
+                        {payout.existingBatchStatus ? `Batch: ${payout.existingBatchStatus}` : "No batch built yet"}
+                      </Badge>
+                    </Flex>
+                    <Text size="2">
+                      <Link href="/payouts">Open payouts →</Link>
+                    </Text>
+                  </>
+                ) : (
+                  <Text size="2" color="gray">
+                    Loading…
+                  </Text>
                 )}
-                hint={
-                  payoutQuery.data.existingBatchStatus
-                    ? `Current batch: ${payoutQuery.data.existingBatchStatus}`
-                    : "No batch built yet"
-                }
-              />
-              <QueueCard
-                href="/payouts"
-                label="Captured in last 7 days"
-                value={formatAdminMoneyCents(
-                  snap.payments.capturedCentsLast7d,
-                  snap.payments.currency,
-                )}
-                hint="Gross customer payments captured"
-              />
-            </Grid>
-          ) : (
-            <Text size="2" color="gray">
-              Loading payout readiness…
-            </Text>
-          )}
+              </Flex>
+            </Card>
+          </Grid>
+
+          <Card size="2">
+            <Flex direction="column" gap="2">
+              <Heading as="h2" size="3">
+                Accounts
+              </Heading>
+              <Grid columns={{ initial: "1", sm: "2", md: "4" }} gap="1">
+                <QueueList rows={[{ href: "/users?status=Active", label: "Active", value: snap.users.activeUsers }]} />
+                <QueueList rows={[{ href: "/users?status=Pending", label: "Pending", value: snap.users.pendingUsers }]} />
+                <QueueList rows={[{ href: "/users?status=Suspended", label: "Suspended", value: snap.users.suspendedUsers }]} />
+                <QueueList rows={[{ href: "/users?status=Deactivated", label: "Deactivated", value: snap.users.deactivatedUsers }]} />
+              </Grid>
+            </Flex>
+          </Card>
 
           <SectionTitle>Welpers by service category</SectionTitle>
           <Card size="2">
