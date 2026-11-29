@@ -77,6 +77,11 @@ export function JobCard({ booking, variant, now }: { booking: BookingItem; varia
       status = { text: t("countdown.overdue"), icon: "alert-circle-outline", color: "warning" };
     }
   }
+  // "now" is drawn on the solid brand block, so its text and icons switch to the on-brand colours.
+  const onBrand = variant === "now";
+  const fg = onBrand ? { color: colors.onBrandSurface } : null;
+  const soft = onBrand ? { color: colors.onBrandSurfaceMuted } : null;
+  const iconMuted = onBrand ? colors.onBrandSurfaceMuted : "muted";
   const countdownText = variant === "next" && start !== null && start > now ? countdownLabel(countdown(start, now), t) : null;
 
   return (
@@ -92,8 +97,9 @@ export function JobCard({ booking, variant, now }: { booking: BookingItem; varia
         <Card
           size="3"
           style={[
-            variant === "now" ? { borderColor: colors.roles.info[7], backgroundColor: colors.roles.info[2] } : null,
-            pressed ? { backgroundColor: colors.roles.neutral[3] } : null,
+            // The job under way is the screen's featured block: solid brand green.
+            onBrand ? { borderColor: colors.brandSurface, backgroundColor: colors.brandSurface } : null,
+            pressed ? (onBrand ? { opacity: 0.9 } : { backgroundColor: colors.roles.neutral[3] }) : null,
           ]}
         >
           {countdownText ? (
@@ -104,10 +110,10 @@ export function JobCard({ booking, variant, now }: { booking: BookingItem; varia
           <View style={styles.row}>
             <Avatar name={name} uri={booking.customerPhotoUrl} size="4" decorative />
             <View style={styles.body}>
-              <Text weight="medium" numberOfLines={1}>
+              <Text weight="medium" numberOfLines={1} style={fg}>
                 {name}
               </Text>
-              <Text size="2" color="muted" numberOfLines={1}>
+              <Text size="2" color="muted" numberOfLines={1} style={soft}>
                 {service}
               </Text>
             </View>
@@ -117,30 +123,30 @@ export function JobCard({ booking, variant, now }: { booking: BookingItem; varia
               </Badge>
             ) : null}
           </View>
-          <View style={[styles.details, { borderTopColor: colors.border }]}>
+          <View style={[styles.details, { borderTopColor: onBrand ? colors.onBrandSurfaceMuted : colors.border }]}>
             {when ? (
               <View style={styles.line}>
-                <Icon name="calendar-outline" size={16} color="muted" />
-                <Text size="2" style={styles.flex}>
+                <Icon name="calendar-outline" size={16} color={iconMuted} />
+                <Text size="2" style={[styles.flex, fg]}>
                   {when}
                 </Text>
               </View>
             ) : null}
             {address ? (
               <View style={styles.line}>
-                <Icon name="location-outline" size={16} color="muted" />
-                <Text size="2" style={styles.flex} numberOfLines={2}>
+                <Icon name="location-outline" size={16} color={iconMuted} />
+                <Text size="2" style={[styles.flex, fg]} numberOfLines={2}>
                   {address}
                 </Text>
               </View>
             ) : null}
             {status ? (
               <View style={styles.line}>
-                <Icon name={status.icon} size={16} color={status.color} />
-                <Text size="2" color={status.color === "muted" ? "muted" : status.color} style={styles.flex}>
+                <Icon name={status.icon} size={16} color={onBrand ? iconMuted : status.color} />
+                <Text size="2" color={status.color === "muted" ? "muted" : status.color} style={[styles.flex, soft]}>
                   {status.text}
                 </Text>
-                <Icon name="chevron-forward" size={18} color={colors.roles.neutral[8]} />
+                <Icon name="chevron-forward" size={18} color={onBrand ? iconMuted : colors.roles.neutral[8]} />
               </View>
             ) : null}
           </View>

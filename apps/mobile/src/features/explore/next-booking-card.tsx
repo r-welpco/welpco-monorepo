@@ -52,15 +52,22 @@ export function NextBookingCard({ booking }: { booking: BookingItem }) {
       accessibilityHint={t("openHint")}
     >
       {({ pressed }) => (
-        <Card style={pressed ? { backgroundColor: colors.roles.neutral[3] } : null}>
+        // The screen's one featured block: solid brand green with light text.
+        <Card
+          style={{
+            backgroundColor: colors.brandSurface,
+            borderColor: colors.brandSurface,
+            opacity: pressed ? 0.9 : 1,
+          }}
+        >
           <View style={styles.row}>
             <Avatar name={name} uri={booking.welperPhotoUrl} size="4" decorative />
             <View style={styles.body}>
-              <Text weight="medium" numberOfLines={1}>
+              <Text weight="medium" numberOfLines={1} style={{ color: colors.onBrandSurface }}>
                 {name}
               </Text>
               {service ? (
-                <Text size="2" color="muted" numberOfLines={1}>
+                <Text size="2" numberOfLines={1} style={{ color: colors.onBrandSurfaceMuted }}>
                   {service}
                 </Text>
               ) : null}
@@ -72,12 +79,12 @@ export function NextBookingCard({ booking }: { booking: BookingItem }) {
             ) : null}
           </View>
           {when ? (
-            <View style={[styles.when, { borderTopColor: colors.border }]}>
-              <Icon name="calendar-outline" size={16} color="muted" />
-              <Text size="2" style={styles.body}>
+            <View style={[styles.when, { borderTopColor: colors.onBrandSurfaceMuted }]}>
+              <Icon name="calendar-outline" size={16} color={colors.onBrandSurfaceMuted} />
+              <Text size="2" style={[styles.body, { color: colors.onBrandSurface }]}>
                 {when}
               </Text>
-              <Icon name="chevron-forward" size={18} color={colors.roles.neutral[8]} />
+              <Icon name="chevron-forward" size={18} color={colors.onBrandSurfaceMuted} />
             </View>
           ) : null}
         </Card>

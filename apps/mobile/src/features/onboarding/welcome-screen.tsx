@@ -1,7 +1,7 @@
 import { StyleSheet, View } from "react-native";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import { BottomBar, Button, Heading, Screen, SPACE, Text, TextLink } from "@welpco/ui-native";
+import { BottomBar, Button, Heading, Screen, SPACE, Text, TextLink, useTheme } from "@welpco/ui-native";
 import { useTranslations } from "@/i18n";
 import { markOnboardingSeen } from "./onboarding-store";
 
@@ -11,6 +11,8 @@ const LOGO = require("../../../assets/welpco-mark.png") as number;
 export function WelcomeScreen() {
   const t = useTranslations("mobile.onboarding.welcome");
   const router = useRouter();
+  // The mark is forest green: tint it on a dark background so it stays visible.
+  const { scheme, colors } = useTheme();
 
   // Anyone leaving for sign-in or sign-up has seen enough: don't show the tour again.
   const leaveFor = (path: "/login" | "/sign-up") => {
@@ -35,7 +37,7 @@ export function WelcomeScreen() {
         </BottomBar>
       }
     >
-      <Image source={LOGO} style={styles.logo} contentFit="contain" accessibilityLabel="Welpco" />
+      <Image source={LOGO} style={styles.logo} contentFit="contain" tintColor={scheme === "dark" ? colors.text : undefined} accessibilityLabel="Welpco" />
       <View style={styles.copy}>
         <Heading size="8">{t("title")}</Heading>
         <Text size="4" color="muted">

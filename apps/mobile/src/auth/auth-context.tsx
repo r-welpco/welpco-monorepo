@@ -8,6 +8,7 @@ import {
 } from "@welpco/api-client/services/auth-session-service";
 import { beginSignup as beginSignupRequest, getSignupState } from "@welpco/api-client/services/signup-service";
 import type { SignupStateDto } from "@welpco/types";
+import { forgetHomeSearchLocation } from "@/features/explore/location-store";
 import { useLocale } from "@/i18n";
 import { onSessionExpired } from "@/lib/api";
 import { onStaleSession, queryClient } from "@/lib/query-client";
@@ -74,6 +75,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const reset = useCallback(() => {
     // Drop every cached query so the next account never sees this one's data.
     queryClient.clear();
+    forgetHomeSearchLocation();
     void resetActingMode();
     setAccount(null);
     setSignupState(null);

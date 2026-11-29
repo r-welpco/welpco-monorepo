@@ -46,6 +46,10 @@ export interface HeadingProps extends Omit<TextProps, "weight"> {
 }
 
 /** Bold, announced as a header. Pick `size` for hierarchy (bible §6.4). */
-export function Heading({ size = "6", weight = "bold", ...rest }: HeadingProps) {
-  return <Text accessibilityRole="header" size={size} weight={weight} {...rest} />;
+export function Heading({ size = "6", weight = "bold", color, ...rest }: HeadingProps) {
+  const { scheme } = useTheme();
+  // Page titles carry the brand green in light mode; smaller headings stay neutral.
+  const pageTitle = size === "7" || size === "8" || size === "9";
+  const resolved = color ?? (pageTitle && scheme === "light" ? "primary" : "default");
+  return <Text accessibilityRole="header" size={size} weight={weight} color={resolved} {...rest} />;
 }

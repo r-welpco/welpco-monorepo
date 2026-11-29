@@ -23,10 +23,11 @@ const HEIGHT: Record<SearchFieldSize, number> = { "2": 40, "3": 48, "4": 56 };
 function usePillColors(focused: boolean) {
   const { colors } = useTheme();
   return {
-    backgroundColor: colors.roles.neutral[3],
-    borderColor: focused ? colors.roles.primary[8] : "transparent",
-    icon: colors.roles.neutral[10],
-    placeholder: colors.roles.neutral[10],
+    // A white pill with a hairline border reads as a field on the warm page ground.
+    backgroundColor: colors.surface,
+    borderColor: focused ? colors.roles.primary[8] : colors.border,
+    icon: colors.textMuted,
+    placeholder: colors.textMuted,
   };
 }
 

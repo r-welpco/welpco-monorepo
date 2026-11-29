@@ -2,7 +2,17 @@ import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import { Banner, Button, Heading, Screen, SearchFieldButton, SectionHeader, SPACE } from "@welpco/ui-native";
+import {
+  Button,
+  Heading,
+  RADIUS,
+  Screen,
+  SearchFieldButton,
+  SectionHeader,
+  SPACE,
+  Text,
+  useTheme,
+} from "@welpco/ui-native";
 import { CategoryGrid } from "@/features/explore/category-grid";
 import { LocationLine } from "@/features/explore/explore-screen";
 import { LocationSheet } from "@/features/explore/location-sheet";
@@ -16,13 +26,15 @@ export function GuestExploreScreen() {
   const t = useTranslations("mobile.onboarding.guest");
   const te = useTranslations("mobile.explore");
   const router = useRouter();
+  // The mark is forest green: tint it on a dark background so it stays visible.
+  const { scheme, colors } = useTheme();
   const paths = useBrowsePaths();
   const [locationOpen, setLocationOpen] = useState(false);
 
   return (
     <Screen contentStyle={styles.content}>
       <View style={styles.topBar}>
-        <Image source={LOGO} style={styles.logo} contentFit="contain" accessibilityLabel="Welpco" />
+        <Image source={LOGO} style={styles.logo} contentFit="contain" tintColor={scheme === "dark" ? colors.text : undefined} accessibilityLabel="Welpco" />
         <Button size="2" onPress={() => router.push("/login")}>
           {t("signIn")}
         </Button>
@@ -39,14 +51,19 @@ export function GuestExploreScreen() {
         <LocationLine onPress={() => setLocationOpen(true)} />
       </View>
 
-      <Banner
-        tone="info"
-        icon="person-circle-outline"
-        title={t("bannerTitle")}
-        message={t("bannerMessage")}
-        actionLabel={t("bannerAction")}
-        onAction={() => router.push("/sign-up")}
-      />
+      <View style={[styles.guest, { backgroundColor: colors.accentSurface }]}>
+        <View style={styles.guestCopy}>
+          <Text weight="medium" style={{ color: colors.onAccentSurface }}>
+            {t("bannerTitle")}
+          </Text>
+          <Text size="2" color="muted">
+            {t("bannerMessage")}
+          </Text>
+        </View>
+        <Button size="2" variant="outline" onPress={() => router.push("/sign-up")}>
+          {t("bannerAction")}
+        </Button>
+      </View>
 
       <View style={styles.section}>
         <SectionHeader title={te("categoriesTitle")} />
@@ -64,4 +81,6 @@ const styles = StyleSheet.create({
   logo: { width: 40, height: 40 },
   hero: { gap: SPACE["4"] },
   section: { gap: SPACE["3"] },
+  guest: { flexDirection: "row", alignItems: "center", gap: SPACE["3"], padding: SPACE["4"], borderRadius: RADIUS.large },
+  guestCopy: { flex: 1, gap: 2 },
 });

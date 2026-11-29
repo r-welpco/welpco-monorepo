@@ -176,7 +176,7 @@ export function ThreadScreen() {
             styles.bubble,
             mine
               ? [styles.mine, { backgroundColor: failed ? colors.roles.danger[3] : colors.roles.primary[9] }]
-              : [styles.theirs, { backgroundColor: colors.roles.neutral[3] }],
+              : [styles.theirs, { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: StyleSheet.hairlineWidth }],
             mine && !item.groupEnd && styles.mineJoinedBelow,
             mine && !item.groupStart && styles.mineJoinedAbove,
             !mine && !item.groupEnd && styles.theirsJoinedBelow,

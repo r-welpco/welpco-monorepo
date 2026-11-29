@@ -60,7 +60,15 @@ export function subscribeSearchLocation(listener: () => void): () => void {
   };
 }
 
-/** Test helper: forget everything, including whether a location was ever set. */
+/**
+ * On sign-out: a location that came from the account's home address must not
+ * stay behind for whoever uses the phone next. One the person picked stays.
+ */
+export function forgetHomeSearchLocation(): void {
+  if (current?.source === "postal" && current.fromHome) resetSearchLocationStore();
+}
+
+/** Forget everything, including whether a location was ever set. */
 export function resetSearchLocationStore(): void {
   current = null;
   touched = false;
