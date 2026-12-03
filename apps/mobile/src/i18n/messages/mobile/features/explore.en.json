@@ -74,6 +74,17 @@
     "pillUnset": "Set your area"
   },
   "filters": {
+    "whenTitle": "When",
+    "whenClear": "Any day",
+    "dateLabel": "Date",
+    "datePlaceholder": "Any day",
+    "startLabel": "From",
+    "endLabel": "To",
+    "timePlaceholder": "Any time",
+    "dateHint": "Pick a date to see who works that day.",
+    "timeHint": "Add a start and end time to see only Welpers free for all of it.",
+    "timeIncomplete": "Add both a start and an end time.",
+    "timeOrder": "The end time must be after the start time.",
     "priceTitle": "Hourly rate",
     "apply": "Show results",
     "price": {

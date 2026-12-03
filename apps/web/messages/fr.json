@@ -2824,6 +2824,16 @@
         "backgroundCheckHint": "Afficher uniquement les Welpers vérifiés",
         "backgroundCheckAria": "Afficher uniquement les Welpers avec une vérification des antécédents réussie"
       },
+      "when": {
+        "title": "Quand avez-vous besoin d'aide?",
+        "date": "Date",
+        "from": "De",
+        "to": "À",
+        "clear": "N'importe quel jour",
+        "hint": "Ajoutez une heure de début et de fin pour voir seulement les Welpers libres pendant toute la période.",
+        "incomplete": "Ajoutez une heure de début et une heure de fin.",
+        "order": "L'heure de fin doit être après l'heure de début."
+      },
       "toolbar": {
         "loading": "Chargement…",
         "noResults": "Aucun résultat",

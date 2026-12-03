@@ -2825,6 +2825,16 @@
         "backgroundCheckHint": "Only show Welpers who passed",
         "backgroundCheckAria": "Show only Welpers with a passed background check"
       },
+      "when": {
+        "title": "When do you need help?",
+        "date": "Date",
+        "from": "From",
+        "to": "To",
+        "clear": "Any day",
+        "hint": "Add a start and end time to see only Welpers free for all of it.",
+        "incomplete": "Add both a start and an end time.",
+        "order": "The end time must be after the start time."
+      },
       "toolbar": {
         "loading": "Loading…",
         "noResults": "No results",

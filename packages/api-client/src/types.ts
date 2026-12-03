@@ -428,6 +428,11 @@ export interface SearchServicesParams {
   minRating?: number;
   /** When true, only Welpers with a passed background check. */
   verifiedOnly?: boolean;
+  /** Only Welpers who work on this date (`YYYY-MM-DD`). */
+  date?: string;
+  /** With `date` and `endTime`: only Welpers free for the whole window (`HH:mm`). */
+  startTime?: string;
+  endTime?: string;
   page?: number;
   limit?: number;
   sort?: "relevance" | "price" | "distance";

@@ -25,6 +25,11 @@ export interface SearchFilters {
   price: PricePresetId;
   minRating: MinRating | null;
   verifiedOnly: boolean;
+  /** `YYYY-MM-DD`, or null for any day. */
+  date: string | null;
+  /** `HH:mm` window on that date; only sent when both ends are set. */
+  startTime: string | null;
+  endTime: string | null;
   sort: SearchSort;
 }
 
@@ -32,12 +37,30 @@ export const DEFAULT_FILTERS: SearchFilters = {
   price: "any",
   minRating: null,
   verifiedOnly: false,
+  date: null,
+  startTime: null,
+  endTime: null,
   sort: "relevance",
 };
 
 /** Filters in the Filters sheet that narrow results (sort only reorders, so it isn't counted). */
 export function countActiveFilters(filters: SearchFilters): number {
-  return (filters.price !== "any" ? 1 : 0) + (filters.minRating != null ? 1 : 0) + (filters.verifiedOnly ? 1 : 0);
+  return (
+    (filters.price !== "any" ? 1 : 0) +
+    (filters.minRating != null ? 1 : 0) +
+    (filters.verifiedOnly ? 1 : 0) +
+    (filters.date ? 1 : 0)
+  );
+}
+
+export type TimeWindowError = "incomplete" | "order";
+
+/** A time window needs both ends, in order. Null when there's nothing to fix. */
+export function timeWindowError(filters: Pick<SearchFilters, "startTime" | "endTime">): TimeWindowError | null {
+  const { startTime, endTime } = filters;
+  if (!startTime && !endTime) return null;
+  if (!startTime || !endTime) return "incomplete";
+  return endTime > startTime ? null : "order";
 }
 
 export function priceBounds(id: PricePresetId): { min?: number; max?: number } {
@@ -74,6 +97,14 @@ export function buildSearchParams(input: {
     maxPrice: max,
     minRating: filters.minRating ?? undefined,
     verifiedOnly: filters.verifiedOnly || undefined,
+    ...(filters.date
+      ? {
+          date: filters.date,
+          ...(filters.startTime && filters.endTime && timeWindowError(filters) === null
+            ? { startTime: filters.startTime, endTime: filters.endTime }
+            : {}),
+        }
+      : {}),
     sort: filters.sort,
     limit: SEARCH_PAGE_SIZE,
   };

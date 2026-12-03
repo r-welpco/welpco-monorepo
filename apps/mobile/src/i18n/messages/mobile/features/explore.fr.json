@@ -74,6 +74,17 @@
     "pillUnset": "Choisir un secteur"
   },
   "filters": {
+    "whenTitle": "Quand",
+    "whenClear": "N'importe quel jour",
+    "dateLabel": "Date",
+    "datePlaceholder": "N'importe quel jour",
+    "startLabel": "De",
+    "endLabel": "À",
+    "timePlaceholder": "N'importe quand",
+    "dateHint": "Choisissez une date pour voir qui travaille ce jour-là.",
+    "timeHint": "Ajoutez une heure de début et de fin pour voir seulement les Welpers libres pendant toute la période.",
+    "timeIncomplete": "Ajoutez une heure de début et une heure de fin.",
+    "timeOrder": "L'heure de fin doit être après l'heure de début.",
     "priceTitle": "Tarif horaire",
     "apply": "Voir les résultats",
     "price": {

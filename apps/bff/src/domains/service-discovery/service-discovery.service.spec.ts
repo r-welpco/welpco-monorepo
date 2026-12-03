@@ -2,7 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { NotFoundException, BadRequestException } from '@nestjs/common';
-import { ServiceDiscoveryService } from './service-discovery.service';
+import { ServiceDiscoveryService, resolveAvailabilityFilter } from './service-discovery.service';
 import { WelperProfile } from '../profile-management/entities/welper-profile.entity';
 import { ServiceOffering } from '../profile-management/entities/service-offering.entity';
 import { WelperProfileService } from '../profile-management/welper-profile/welper-profile.service';
@@ -883,5 +883,36 @@ describe('ServiceDiscoveryService', () => {
       expect(earthDistanceCalls.length).toBeGreaterThan(0);
       expect(result.items[0].distanceKm).toBe(3.2);
     });
+  });
+});
+
+describe('resolveAvailabilityFilter', () => {
+  it('returns null without a date', () => {
+    expect(resolveAvailabilityFilter({})).toBeNull();
+  });
+
+  it('resolves the weekday of the date', () => {
+    expect(resolveAvailabilityFilter({ date: '2026-12-07' })).toEqual({
+      date: '2026-12-07',
+      dayOfWeek: 'Monday',
+      startTime: null,
+      endTime: null,
+    });
+  });
+
+  it('keeps a full time window', () => {
+    expect(resolveAvailabilityFilter({ date: '2026-12-07', startTime: '09:00', endTime: '11:00' })).toMatchObject({
+      startTime: '09:00',
+      endTime: '11:00',
+    });
+  });
+
+  it.each([
+    [{ startTime: '09:00', endTime: '11:00' }],
+    [{ date: '2026-02-31' }],
+    [{ date: '2026-12-07', startTime: '09:00' }],
+    [{ date: '2026-12-07', startTime: '11:00', endTime: '09:00' }],
+  ])('rejects %j', (dto) => {
+    expect(() => resolveAvailabilityFilter(dto)).toThrow(BadRequestException);
   });
 });
