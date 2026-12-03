@@ -126,7 +126,7 @@ export const RequestCard = memo(function RequestCard({
 
         {total ? (
           <View style={styles.total}>
-            <Text size="2" color="muted">
+            <Text size="2" color="muted" style={styles.flex}>
               {earns ? t("earnCaption") : t("totalCaption")}
             </Text>
             <Text size="5" weight="semibold" color="primary" style={styles.amount}>

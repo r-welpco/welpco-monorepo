@@ -67,7 +67,7 @@ export const WelperResultCard = memo(function WelperResultCard({ item, onPress }
 
   const tags = unique(item.categories.map(categoryName)).slice(0, 2);
   const meta = [
-    rated ? `${rating.toFixed(1)} · ${t("reviewCount", { count: reviews })}` : t("new"),
+    rated ? `${rating.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ·${t("reviewCount", { count: reviews })}` : t("new"),
     distance,
     item.location,
   ]
@@ -94,7 +94,7 @@ export const WelperResultCard = memo(function WelperResultCard({ item, onPress }
               </View>
               <View style={styles.metaItem}>
                 {rated ? <Icon name="star" size={13} color="primary" /> : null}
-                <Text size="2" color="muted" numberOfLines={1} style={styles.shrink}>
+                <Text size="2" color="muted" numberOfLines={2} style={styles.shrink}>
                   {meta}
                 </Text>
               </View>
