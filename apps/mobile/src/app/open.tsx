@@ -98,6 +98,7 @@ export default function OpenLink() {
       return;
     }
     router.replace(homeFor(mode));
+    if (plan.under) router.push(plan.under);
     router.push(plan.path);
   }, [canSwitchMode, mode, needsSwitch, plan, router, switchMode, wantedMode]);
 

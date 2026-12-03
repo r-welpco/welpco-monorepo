@@ -15,18 +15,22 @@ export interface AccountPromptProps {
   onClose: () => void;
   welperId: string;
   welperName: string;
+  /** The service the guest tapped Book on. With it, booking resumes after sign-up; without, the profile reopens. */
+  offeringId?: string | null;
 }
 
 /**
- * Shown when a guest tries to book. The profile is remembered, so the entry
- * point reopens it once the account exists (see `app/index.tsx`).
+ * Shown when a guest tries to book. The welper and service are remembered
+ * (on the device, so closing the app during sign-up doesn't lose them) and
+ * the entry point resumes the booking once the account exists (see
+ * `app/index.tsx`).
  */
-export function AccountPrompt({ visible, onClose, welperId, welperName }: AccountPromptProps) {
+export function AccountPrompt({ visible, onClose, welperId, welperName, offeringId }: AccountPromptProps) {
   const t = useTranslations("mobile.onboarding.guest.prompt");
   const router = useRouter();
 
   const leaveFor = (path: "/sign-up" | "/login") => {
-    setPendingLink({ kind: "welper", welperId });
+    setPendingLink(offeringId ? { kind: "book", welperId, offeringId } : { kind: "welper", welperId });
     onClose();
     router.push(path);
   };

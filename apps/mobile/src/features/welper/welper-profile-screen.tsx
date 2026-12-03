@@ -164,12 +164,19 @@ function Profile({ profile }: { profile: PublicWelperProfile }) {
   const insets = useSafeAreaInsets();
   const scope = useBrowseScope();
   const paths = useBrowsePaths();
-  const [promptOpen, setPromptOpen] = useState(false);
+  // The service a guest tapped Book on; non-null while the account prompt is open.
+  const [promptOffering, setPromptOffering] = useState<string | null>(null);
+  const [lastOffering, setLastOffering] = useState<string | null>(null);
+  const promptOpen = promptOffering !== null;
   // Guests can read everything; booking needs an account.
-  const book = (offeringId: string) =>
-    scope === "guest"
-      ? setPromptOpen(true)
-      : router.push({ pathname: "/book", params: { welperId: profile.welperId, offeringId } });
+  const book = (offeringId: string) => {
+    if (scope === "guest") {
+      setLastOffering(offeringId);
+      setPromptOffering(offeringId);
+      return;
+    }
+    router.push({ pathname: "/book", params: { welperId: profile.welperId, offeringId } });
+  };
   const back = () => (router.canGoBack() ? router.back() : router.replace(paths.home));
 
   const footer =
@@ -297,9 +304,10 @@ function Profile({ profile }: { profile: PublicWelperProfile }) {
       {scope === "guest" ? (
         <AccountPrompt
           visible={promptOpen}
-          onClose={() => setPromptOpen(false)}
+          onClose={() => setPromptOffering(null)}
           welperId={profile.welperId}
           welperName={name}
+          offeringId={promptOffering ?? lastOffering}
         />
       ) : null}
     </Screen>
