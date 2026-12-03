@@ -27,7 +27,7 @@ export default function OpenLink() {
   const params = useLocalSearchParams<{ target?: string; to?: string }>();
   const router = useRouter();
   const { colors } = useTheme();
-  const { status, signupCompleted, account, mode, canSwitchMode, switchMode } = useAuth();
+  const { status, signupCompleted, account, mode, canSwitchMode, switchMode, refreshSession } = useAuth();
   const target = useMemo(() => decodeTarget(params), [params]);
   const [plan, setPlan] = useState<LinkPlan | null>(null);
   const [failed, setFailed] = useState(false);
@@ -57,6 +57,19 @@ export default function OpenLink() {
     setPendingLink(target);
     router.replace("/");
   }, [router, signupCompleted, status, target]);
+
+  // The account can be missing when the app started offline: load it now, or say so.
+  const signedInWithoutAccount = status === "signedIn" && signupCompleted && !account;
+  useEffect(() => {
+    if (!signedInWithoutAccount) return;
+    let cancelled = false;
+    void refreshSession().then((loaded) => {
+      if (!cancelled && !loaded) setFailed(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [refreshSession, signedInWithoutAccount]);
 
   // 2. Work out where it goes.
   useEffect(() => {
