@@ -6,7 +6,7 @@ import {
   resendVerificationEmail,
   verifyEmailCode,
 } from "@welpco/api-client/services/auth-session-service";
-import { Button, Callout, CodeInput, FORM_SPACING, Heading, Screen, SPACE, Text } from "@welpco/ui-native";
+import { Button, Callout, CodeInput, FORM_SPACING, Heading, IconTile, Screen, SPACE, Text } from "@welpco/ui-native";
 import { createVerificationCodeSchema } from "@welpco/validation";
 import { useAuth } from "@/auth/auth-context";
 import { useHumanCheck } from "@/human-check/human-check";
@@ -97,6 +97,7 @@ export default function VerifyEmailScreen() {
   return (
     <Screen centered>
       <View style={styles.header}>
+        <IconTile icon="mail-outline" size={56} style={styles.mark} />
         <Heading size="7">{t("title")}</Heading>
         <Text color="muted">
           {`${t("codeSentPrefix")} `}
@@ -137,5 +138,6 @@ export default function VerifyEmailScreen() {
 
 const styles = StyleSheet.create({
   header: { gap: FORM_SPACING.titleGap },
+  mark: { marginBottom: 12 },
   secondary: { gap: SPACE["1"] },
 });

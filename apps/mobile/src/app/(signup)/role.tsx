@@ -67,12 +67,14 @@ export default function RoleStep() {
     >
       <ChoiceGroup accessibilityLabel={t("radiogroupAriaLabel")} error={fieldError}>
         <ChoiceCard
+          icon="search-outline"
           title={t("customerTitle")}
           description={t("customerDescription")}
           selected={role === "customer"}
           onPress={() => choose("customer")}
         />
         <ChoiceCard
+          icon="briefcase-outline"
           title={t("welperTitle")}
           description={t("welperDescription")}
           selected={role === "welper"}
