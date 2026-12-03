@@ -39,7 +39,7 @@ export function Stat({
         </Text>
         <Text
           size={emphasis ? "4" : "2"}
-          weight={emphasis ? "bold" : "medium"}
+          weight={emphasis ? "semibold" : "medium"}
           color={valueColor}
           style={styles.tabular}
         >
@@ -54,7 +54,7 @@ export function Stat({
       <Text size="2" color="muted">
         {label}
       </Text>
-      <Text size={emphasis ? "7" : "6"} weight="bold" color={valueColor} style={styles.tabular}>
+      <Text size={emphasis ? "7" : "6"} weight="semibold" color={valueColor} style={styles.tabular}>
         {value}
       </Text>
       {hint ? (

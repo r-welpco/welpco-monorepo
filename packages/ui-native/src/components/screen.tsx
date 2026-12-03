@@ -26,6 +26,11 @@ export interface ScreenProps {
    */
   header?: ReactNode;
   /**
+   * Full-bleed block scrolled with the content and drawn under the status
+   * bar, e.g. a `HeroHeader`. Screen stops padding the top safe area.
+   */
+  hero?: ReactNode;
+  /**
    * Pinned below the content, e.g. a `BottomBar`. The footer owns the bottom
    * safe area, so Screen stops padding it.
    */
@@ -52,13 +57,15 @@ export function Screen({
   centered = false,
   contentStyle,
   header,
+  hero,
   footer,
   refreshControl,
   edges,
 }: ScreenProps) {
   const { colors } = useTheme();
   const content = [styles.content, centered ? styles.centered : null, contentStyle];
-  const resolvedEdges = edges ?? (footer ? NO_BOTTOM : ALL_EDGES);
+  const base = edges ?? (footer ? NO_BOTTOM : ALL_EDGES);
+  const resolvedEdges = hero ? base.filter((edge) => edge !== "top") : base;
 
   return (
     <SafeAreaView edges={resolvedEdges} style={[styles.flex, { backgroundColor: colors.background }]}>
@@ -70,14 +77,24 @@ export function Screen({
         {scroll ? (
           <ScrollView
             style={styles.flex}
-            contentContainerStyle={[styles.grow, content]}
+            contentContainerStyle={hero ? styles.grow : [styles.grow, content]}
             keyboardShouldPersistTaps="handled"
             refreshControl={refreshControl}
           >
-            {children}
+            {hero ? (
+              <>
+                {hero}
+                <View style={[styles.grow, content]}>{children}</View>
+              </>
+            ) : (
+              children
+            )}
           </ScrollView>
         ) : (
-          <View style={[styles.flex, content]}>{children}</View>
+          <>
+            {hero}
+            <View style={[styles.flex, content]}>{children}</View>
+          </>
         )}
         {footer}
       </KeyboardAvoidingView>

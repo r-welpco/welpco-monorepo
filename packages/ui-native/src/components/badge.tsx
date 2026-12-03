@@ -5,7 +5,11 @@ import { RADIUS, SPACE } from "../theme/tokens";
 import { Icon, type IconName } from "./icon";
 import { Text } from "./text";
 
-export type BadgeTone = Extract<SemanticRole, "neutral" | "info" | "success" | "warning" | "danger">;
+/** Status roles, plus "primary" (brand tint), "accent" (cream) and "onBrand" for a brand `Card`. */
+export type BadgeTone =
+  | Extract<SemanticRole, "primary" | "neutral" | "info" | "success" | "warning" | "danger">
+  | "accent"
+  | "onBrand";
 
 export interface BadgeProps {
   children: string;
@@ -27,7 +31,15 @@ export interface BadgeProps {
  */
 export function Badge({ children, tone = "neutral", icon, size = "2", style }: BadgeProps) {
   const { colors } = useTheme();
-  const scale = colors.roles[tone];
+  const special =
+    tone === "onBrand"
+      ? { bg: "rgba(255, 255, 255, 0.16)", fg: colors.onBrandSurface }
+      : tone === "accent"
+        ? { bg: colors.accentSurface, fg: colors.onAccentSurface }
+        : null;
+  const scale = colors.roles[special ? "neutral" : (tone as SemanticRole)];
+  const bg = special?.bg ?? scale[3];
+  const fg = special?.fg ?? scale[12];
   const compact = size === "1";
   return (
     <View
@@ -37,16 +49,15 @@ export function Badge({ children, tone = "neutral", icon, size = "2", style }: B
       style={[
         styles.badge,
         {
-          backgroundColor: scale[3],
-          borderColor: scale[6],
-          paddingHorizontal: compact ? SPACE["1"] + 2 : SPACE["2"],
-          paddingVertical: compact ? 1 : 2,
+          backgroundColor: bg,
+          paddingHorizontal: compact ? SPACE["2"] : SPACE["2"] + 2,
+          paddingVertical: compact ? 2 : 3,
         },
         style,
       ]}
     >
-      {icon ? <Icon name={icon} size={compact ? 12 : 14} color={scale[11]} /> : null}
-      <Text size={size} weight="medium" numberOfLines={1} style={{ color: scale[12] }}>
+      {icon ? <Icon name={icon} size={compact ? 12 : 14} color={special ? fg : scale[11]} /> : null}
+      <Text size={size} weight="medium" numberOfLines={1} style={{ color: fg }}>
         {children}
       </Text>
     </View>
@@ -59,7 +70,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     alignSelf: "flex-start",
     gap: SPACE["1"],
-    borderRadius: RADIUS.small,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: RADIUS.full,
   },
 });

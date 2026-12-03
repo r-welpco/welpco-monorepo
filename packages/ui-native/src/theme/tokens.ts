@@ -28,7 +28,7 @@ export const FORM_SPACING = {
 } as const;
 
 /** §8.2 — page gutter on phones. */
-export const PAGE_GUTTER = SPACE["4"];
+export const PAGE_GUTTER = 20;
 
 /** §12.1 */
 export const RADIUS = {
@@ -36,6 +36,7 @@ export const RADIUS = {
   small: 6,
   medium: 14,
   large: 18,
+  xlarge: 24,
   full: 9999,
 } as const;
 
@@ -62,6 +63,7 @@ export const FONT_FAMILY = {
   light: "Geist_300Light",
   regular: "Geist_400Regular",
   medium: "Geist_500Medium",
+  semibold: "Geist_600SemiBold",
   bold: "Geist_700Bold",
 } as const;
 export type TextWeight = keyof typeof FONT_FAMILY;

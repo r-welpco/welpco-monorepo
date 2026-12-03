@@ -145,7 +145,7 @@ export function PhoneField({
                 <Text>{flagEmoji(item.code)}</Text>
                 <Text style={styles.optionLabel}>{item.label}</Text>
                 {isSelected ? (
-                  <Text weight="bold" color="primary">
+                  <Text weight="semibold" color="primary">
                     ✓
                   </Text>
                 ) : null}

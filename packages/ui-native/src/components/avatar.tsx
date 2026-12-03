@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { Image } from "expo-image";
-import type { SemanticRole } from "../theme/colors";
 import { useTheme } from "../theme/theme-provider";
 import { FONT_FAMILY, RADIUS } from "../theme/tokens";
 import { Icon } from "./icon";
@@ -43,13 +42,11 @@ export function initialsFor(name: string): string {
   return (first + last).toLocaleUpperCase();
 }
 
-const TINTS: readonly SemanticRole[] = ["primary", "info", "warning", "success", "neutral"];
-
-/** Stable tint per name so the same person always gets the same color. */
-function tintFor(name: string): SemanticRole {
+/** Stable style per name, so the same person always looks the same: solid brand or soft tint. */
+function isSolid(name: string): boolean {
   let hash = 0;
   for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) | 0;
-  return TINTS[Math.abs(hash) % TINTS.length];
+  return Math.abs(hash) % 2 === 0;
 }
 
 export function Avatar({
@@ -66,7 +63,9 @@ export function Avatar({
   const [failedUri, setFailedUri] = useState<string | null>(null);
 
   const diameter = AVATAR_SIZE[size];
-  const tint = colors.roles[tintFor(name)];
+  const solid = isSolid(name);
+  const fill = solid ? colors.brandSurface : colors.roles.primary[4];
+  const ink = solid ? colors.accentSurface : colors.roles.primary[11];
   const showImage = !!uri && failedUri !== uri;
   const badge = Math.max(14, Math.round(diameter * 0.32));
   const label = verified && verifiedLabel ? `${name}, ${verifiedLabel}` : name;
@@ -83,7 +82,7 @@ export function Avatar({
       <View
         style={[
           styles.circle,
-          { width: diameter, height: diameter, backgroundColor: tint[4], borderColor: tint[6] },
+          { width: diameter, height: diameter, backgroundColor: fill, borderColor: fill },
         ]}
       >
         {showImage ? (
@@ -101,8 +100,8 @@ export function Avatar({
             // text scale, so they always fit.
             allowFontScaling={false}
             style={{
-              color: tint[11],
-              fontFamily: FONT_FAMILY.medium,
+              color: ink,
+              fontFamily: FONT_FAMILY.semibold,
               fontSize: Math.round(diameter * 0.38),
               lineHeight: Math.round(diameter * 0.5),
             }}

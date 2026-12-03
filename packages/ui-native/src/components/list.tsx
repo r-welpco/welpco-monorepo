@@ -8,7 +8,7 @@ import { Icon, type IconName } from "./icon";
 import { Text } from "./text";
 
 /** Side length of the tinted icon tile `ListItem` draws for `icon`. */
-export const LIST_ICON_TILE = 30;
+export const LIST_ICON_TILE = 40;
 /** Separator inset that lines up with row text when rows use `icon`. */
 export const LIST_ICON_INSET = SPACE["4"] + LIST_ICON_TILE + SPACE["3"];
 
@@ -71,7 +71,7 @@ export function ListItem({
     leading ??
     (icon ? (
       <View style={[styles.tile, { backgroundColor: tint[3] }]}>
-        <Icon name={icon} size={18} color={tint[11]} />
+        <Icon name={icon} size={20} color={tint[11]} />
       </View>
     ) : null);
 
@@ -201,13 +201,13 @@ const styles = StyleSheet.create({
     gap: SPACE["3"],
     minHeight: MIN_TOUCH_TARGET + SPACE["2"],
     paddingHorizontal: SPACE["4"],
-    paddingVertical: SPACE["3"] - 2,
+    paddingVertical: SPACE["3"],
   },
   leading: { alignSelf: "center" },
   tile: {
     width: LIST_ICON_TILE,
     height: LIST_ICON_TILE,
-    borderRadius: RADIUS.medium,
+    borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
   },

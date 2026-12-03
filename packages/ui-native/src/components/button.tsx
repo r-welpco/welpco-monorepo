@@ -9,6 +9,7 @@ import {
 import type { SemanticRole } from "../theme/colors";
 import { useTheme } from "../theme/theme-provider";
 import { MIN_TOUCH_TARGET, RADIUS, SPACE } from "../theme/tokens";
+import { Icon, type IconName } from "./icon";
 import { Text } from "./text";
 
 export type ButtonVariant = "solid" | "soft" | "outline" | "ghost";
@@ -18,14 +19,18 @@ export interface ButtonProps extends Omit<PressableProps, "children" | "style"> 
   children: string;
   variant?: ButtonVariant;
   color?: SemanticRole;
-  /** "3" (48pt, default) for primary actions; "2" (40pt + hit slop) for secondary ones. */
+  /** "3" (52pt, default) for primary actions; "2" (40pt + hit slop) for secondary ones. */
   size?: "2" | "3";
   /** Disables the button and swaps the label for a spinner, keeping its size. */
   loading?: boolean;
+  /** Optional leading icon. */
+  icon?: IconName;
+  /** For a button on a brand `Card`: solid turns cream, outline turns light. */
+  onBrand?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
-const HEIGHT = { "2": 40, "3": 48 } as const;
+const HEIGHT = { "2": 40, "3": 52 } as const;
 
 export function Button({
   children,
@@ -33,6 +38,8 @@ export function Button({
   color = "primary",
   size = "3",
   loading = false,
+  icon,
+  onBrand = false,
   disabled,
   style,
   accessibilityLabel,
@@ -48,9 +55,27 @@ export function Button({
   const palette = {
     solid: { bg: scale[9], pressed: scale[10], fg: colors.contrast[color], border: "transparent" },
     soft: { bg: scale[3], pressed: scale[4], fg: scale[11], border: "transparent" },
-    outline: { bg: "transparent", pressed: scale[2], fg: scale[11], border: scale[7] },
+    // Outline sits on the warm page ground, so it carries the card surface.
+    outline: {
+      bg: colors.surface,
+      pressed: scale[2],
+      fg: color === "neutral" ? colors.text : scale[11],
+      border: scale[7],
+    },
     ghost: { bg: "transparent", pressed: scale[3], fg: scale[11], border: "transparent" },
   }[variant];
+  if (onBrand) {
+    if (variant === "solid") {
+      Object.assign(palette, { bg: colors.accentSurface, pressed: colors.accentSurface, fg: colors.onAccentSurface });
+    } else {
+      Object.assign(palette, {
+        bg: "transparent",
+        pressed: "rgba(255, 255, 255, 0.12)",
+        fg: colors.onBrandSurface,
+        border: variant === "outline" ? "rgba(255, 255, 255, 0.4)" : "transparent",
+      });
+    }
+  }
 
   // Loading keeps the variant's colors (it's in progress, not unavailable).
   const showDisabled = disabled && !loading;
@@ -83,9 +108,12 @@ export function Button({
       {loading ? (
         <ActivityIndicator color={fg} />
       ) : (
-        <Text size={size === "3" ? "3" : "2"} weight="medium" style={{ color: fg }}>
-          {children}
-        </Text>
+        <>
+          {icon ? <Icon name={icon} size={size === "3" ? 20 : 18} color={fg} /> : null}
+          <Text size={size === "3" ? "3" : "2"} weight={variant === "solid" ? "semibold" : "medium"} style={{ color: fg }}>
+            {children}
+          </Text>
+        </>
       )}
     </Pressable>
   );
@@ -96,6 +124,8 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.medium,
     borderWidth: 1,
     paddingHorizontal: SPACE["4"],
+    flexDirection: "row",
+    gap: SPACE["2"],
     alignItems: "center",
     justifyContent: "center",
   },

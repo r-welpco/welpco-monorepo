@@ -10,6 +10,8 @@ export interface BottomBarProps {
   children: ReactNode;
   /** Short line above the actions, e.g. "Total $96.00 · 2 hours". Text or custom node. */
   summary?: ReactNode;
+  /** Content beside a single action (left half), e.g. a two-line price. Replaces `summary`. */
+  aside?: ReactNode;
   /** Lay several children out in a row (equal widths) instead of stacked. */
   row?: boolean;
   /** Pads for the home indicator (default true). Pass false when a parent already does. */
@@ -22,7 +24,7 @@ export interface BottomBarProps {
  * bottom safe-area inset. Pass it to `Screen`'s `footer` so it stays put
  * while content scrolls and rides above the keyboard.
  */
-export function BottomBar({ children, summary, row = false, safeArea = true, style }: BottomBarProps) {
+export function BottomBar({ children, summary, aside, row = false, safeArea = true, style }: BottomBarProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   return (
@@ -30,14 +32,20 @@ export function BottomBar({ children, summary, row = false, safeArea = true, sty
       style={[
         styles.bar,
         {
-          backgroundColor: colors.background,
+          backgroundColor: colors.surface,
           borderTopColor: colors.border,
           paddingBottom: safeArea ? Math.max(insets.bottom, SPACE["3"]) : SPACE["3"],
         },
         style,
       ]}
     >
-      {summary != null ? (
+      {aside != null ? (
+        <View style={styles.asideRow}>
+          <View style={styles.cell}>{aside}</View>
+          <View style={styles.cell}>{children}</View>
+        </View>
+      ) : null}
+      {aside == null && summary != null ? (
         typeof summary === "string" ? (
           <Text size="2" color="muted" align="center">
             {summary}
@@ -46,7 +54,7 @@ export function BottomBar({ children, summary, row = false, safeArea = true, sty
           summary
         )
       ) : null}
-      {row ? (
+      {aside != null ? null : row ? (
         <View style={styles.row}>
           {Children.map(children, (child) => (
             <View style={styles.cell}>{child}</View>
@@ -69,4 +77,5 @@ const styles = StyleSheet.create({
   stack: { gap: SPACE["2"] },
   row: { flexDirection: "row", gap: SPACE["3"] },
   cell: { flex: 1 },
+  asideRow: { flexDirection: "row", alignItems: "center", gap: SPACE["3"] },
 });

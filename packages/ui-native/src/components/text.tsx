@@ -1,9 +1,11 @@
 import { Text as RNText, type TextProps as RNTextProps } from "react-native";
 import type { SemanticRole } from "../theme/colors";
 import { useTheme } from "../theme/theme-provider";
+import { resolveForeground } from "./internal";
 import { FONT_FAMILY, TEXT_SIZE, type TextSize, type TextWeight } from "../theme/tokens";
 
-export type TextColor = "default" | "muted" | SemanticRole;
+/** "onBrand" / "onBrandMuted" sit on a brand `Card`; "onAccent" on the cream surface. */
+export type TextColor = "default" | "muted" | "onBrand" | "onBrandMuted" | "onAccent" | SemanticRole;
 
 export interface TextProps extends RNTextProps {
   /** Bible §6.2 scale. Native body default is "3" (16pt) — see §26. */
@@ -22,12 +24,7 @@ export function Text({
   ...rest
 }: TextProps) {
   const { colors } = useTheme();
-  const resolvedColor =
-    color === "default"
-      ? colors.text
-      : color === "muted"
-        ? colors.textMuted
-        : colors.roles[color][11];
+  const resolvedColor = resolveForeground(colors, color);
   return (
     <RNText
       {...rest}
@@ -46,10 +43,12 @@ export interface HeadingProps extends Omit<TextProps, "weight"> {
 }
 
 /** Bold, announced as a header. Pick `size` for hierarchy (bible §6.4). */
-export function Heading({ size = "6", weight = "bold", color, ...rest }: HeadingProps) {
+export function Heading({ size = "6", weight = "semibold", color, style, ...rest }: HeadingProps) {
   const { scheme } = useTheme();
   // Page titles carry the brand green in light mode; smaller headings stay neutral.
   const pageTitle = size === "7" || size === "8" || size === "9";
   const resolved = color ?? (pageTitle && scheme === "light" ? "primary" : "default");
-  return <Text accessibilityRole="header" size={size} weight={weight} color={resolved} {...rest} />;
+  // Large titles tighten slightly, as in the brand type.
+  const tight = TEXT_SIZE[size].fontSize >= 20 ? { letterSpacing: -TEXT_SIZE[size].fontSize * 0.02 } : null;
+  return <Text accessibilityRole="header" size={size} weight={weight} color={resolved} style={[tight, style]} {...rest} />;
 }

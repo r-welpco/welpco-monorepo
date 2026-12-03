@@ -83,7 +83,7 @@ export function Banner({
             hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
             style={({ pressed: p }) => [styles.action, { opacity: p ? 0.55 : 1 }]}
           >
-            <Text size="2" weight="bold" style={{ color: scale[11] }}>
+            <Text size="2" weight="semibold" style={{ color: scale[11] }}>
               {actionLabel}
             </Text>
             <Icon name="arrow-forward" size={14} color={scale[11]} />

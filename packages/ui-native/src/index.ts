@@ -22,6 +22,11 @@ export { Text, Heading, type TextProps, type HeadingProps, type TextColor } from
 export { Button, type ButtonProps, type ButtonVariant } from "./components/button";
 export { TextField, type TextFieldProps, type TextFieldRef } from "./components/text-field";
 export { Card, type CardProps } from "./components/card";
+export { Toggle, type ToggleProps } from "./components/toggle";
+export { IconTile, type IconTileProps } from "./components/icon-tile";
+export { NavBar, type NavBarProps } from "./components/nav-bar";
+export { HeroHeader, type HeroHeaderProps } from "./components/hero-header";
+export { Timeline, type TimelineProps, type TimelineItem } from "./components/timeline";
 export { Callout, type CalloutProps, type CalloutTone } from "./components/callout";
 export { Screen, type ScreenProps } from "./components/screen";
 

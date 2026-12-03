@@ -2,6 +2,7 @@ import {
   Geist_300Light,
   Geist_400Regular,
   Geist_500Medium,
+  Geist_600SemiBold,
   Geist_700Bold,
   useFonts,
 } from "@expo-google-fonts/geist";
@@ -15,6 +16,7 @@ export function useWelpcoFonts(): boolean {
     Geist_300Light,
     Geist_400Regular,
     Geist_500Medium,
+    Geist_600SemiBold,
     Geist_700Bold,
   });
   return loaded || !!error;
