@@ -118,7 +118,7 @@ export function JobCard({ booking, variant, now }: { booking: BookingItem; varia
               </Text>
             </View>
             {variant === "now" ? (
-              <Badge size="1" tone="info">
+              <Badge size="1" tone={onBrand ? "onBrand" : "info"}>
                 {t("now.badge")}
               </Badge>
             ) : null}

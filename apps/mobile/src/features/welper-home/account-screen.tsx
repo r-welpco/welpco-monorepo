@@ -8,6 +8,7 @@ import {
   Badge,
   type BadgeTone,
   Banner,
+  Card,
   Button,
   confirmAction,
   Heading,
@@ -93,7 +94,7 @@ export function WelperAccountScreen() {
 
   return (
     <Screen>
-      <View style={styles.header}>
+      <Card tone="accent" size="4" style={styles.header}>
         <Avatar
           name={displayName}
           uri={profile.data?.photoUrl}
@@ -102,16 +103,16 @@ export function WelperAccountScreen() {
           verifiedLabel={tAccount("verified")}
         />
         <View style={styles.headerText}>
-          <Heading size="6" numberOfLines={2}>
+          <Heading size="6" color="onAccent" numberOfLines={2}>
             {displayName}
           </Heading>
           {displayName !== account?.email && account?.email ? (
-            <Text size="2" color="muted" numberOfLines={1}>
+            <Text size="2" color="onAccent" numberOfLines={1}>
               {account.email}
             </Text>
           ) : null}
         </View>
-      </View>
+      </Card>
 
       {account && !account.emailVerified ? (
         <Banner
@@ -243,7 +244,7 @@ export function WelperAccountScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: "row", alignItems: "center", gap: SPACE["4"], paddingTop: SPACE["4"] },
+  header: { flexDirection: "row", alignItems: "center", gap: SPACE["4"], marginTop: SPACE["2"] },
   headerText: { flex: 1, gap: SPACE["1"] },
   meta: { marginTop: SPACE["2"] },
 });

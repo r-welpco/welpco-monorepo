@@ -1,7 +1,7 @@
 import { memo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import type { BookingItem } from "@welpco/api-client/services/booking-service";
-import { Avatar, Badge, Icon, RADIUS, Skeleton, SPACE, Text, useTheme } from "@welpco/ui-native";
+import { Avatar, Badge, Icon, Skeleton, SPACE, Text, useTheme } from "@welpco/ui-native";
 import { useTranslations } from "@/i18n";
 import type { BookingFormat } from "./use-booking-format";
 

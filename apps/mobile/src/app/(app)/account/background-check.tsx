@@ -12,6 +12,7 @@ import {
   Skeleton,
   SPACE,
   Text,
+  Timeline,
   useTheme,
   useToast,
   type BadgeTone,
@@ -136,18 +137,14 @@ export default function BackgroundCheckScreen() {
             <>
               <Card>
                 <View style={styles.block}>
-                  {(["pay", "form", "result"] as const).map((key, index) => (
-                    <View key={key} style={styles.stepRow}>
-                      <Text weight="medium" color="muted">
-                        {index + 1}.
-                      </Text>
-                      <Text style={styles.stepText}>{tc(`steps.${key}`)}</Text>
-                    </View>
-                  ))}
+                  <Timeline
+                    numbered
+                    items={(["pay", "form", "result"] as const).map((key) => ({ title: tc(`steps.${key}`) }))}
+                  />
                   <View style={styles.priceRow}>
                     <Text color="muted">{tc("price")}</Text>
                     <View style={styles.priceValue}>
-                      <Heading size="5">{price}</Heading>
+                      <Heading size="5" color="primary">{price}</Heading>
                       {listPrice ? (
                         <Text size="2" color="muted">
                           {tc("priceWas", { price: listPrice })}
@@ -177,7 +174,6 @@ export default function BackgroundCheckScreen() {
 
 const styles = StyleSheet.create({
   block: { gap: SPACE["3"] },
-  stepRow: { flexDirection: "row", gap: SPACE["2"] },
   stepText: { flex: 1 },
   priceRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", marginTop: SPACE["2"] },
   priceValue: { alignItems: "flex-end" },

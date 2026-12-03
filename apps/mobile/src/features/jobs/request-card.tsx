@@ -56,7 +56,12 @@ export const RequestCard = memo(function RequestCard({
   const when = format.when(booking);
   const duration = booking.durationMinutes ? format.duration(booking.durationMinutes) : null;
   const city = format.city(booking);
-  const total = booking.totalPrice != null && booking.totalPrice > 0 ? format.money(booking.totalPrice) : null;
+  const earns = booking.welperEarningsCents != null && booking.welperEarningsCents > 0;
+  const total = earns
+    ? format.moneyCents(booking.welperEarningsCents ?? 0)
+    : booking.totalPrice != null && booking.totalPrice > 0
+      ? format.money(booking.totalPrice)
+      : null;
   const answers = buildAnswerRows(booking.answers, questions, copy, tWebDetail("additionalDetail"));
   const notes = booking.notes?.trim();
 
@@ -83,7 +88,7 @@ export const RequestCard = memo(function RequestCard({
         <View style={styles.who}>
           <Avatar name={name} uri={booking.customerPhotoUrl} size="4" decorative />
           <View style={styles.flex}>
-            <Text weight="medium" numberOfLines={1}>
+            <Text weight="semibold" numberOfLines={1}>
               {name}
             </Text>
             <Text size="2" color="muted" numberOfLines={2}>
@@ -100,7 +105,7 @@ export const RequestCard = memo(function RequestCard({
         </View>
 
         {answers.length > 0 || notes ? (
-          <View style={[styles.answers, { backgroundColor: colors.roles.neutral[2] }]}>
+          <View style={[styles.answers, { backgroundColor: colors.roles.primary[2] }]}>
             {answers.slice(0, ANSWER_PREVIEW).map((row) => (
               <Text key={row.key} size="2" numberOfLines={2}>
                 {t("answerLine", { label: row.label, value: row.value })}
@@ -122,9 +127,9 @@ export const RequestCard = memo(function RequestCard({
         {total ? (
           <View style={styles.total}>
             <Text size="2" color="muted">
-              {t("totalCaption")}
+              {earns ? t("earnCaption") : t("totalCaption")}
             </Text>
-            <Text weight="medium" style={styles.amount}>
+            <Text size="5" weight="semibold" color="primary" style={styles.amount}>
               {total}
             </Text>
           </View>
@@ -181,7 +186,7 @@ export function RequestCardSkeleton() {
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: RADIUS.large, borderWidth: 1, overflow: "hidden" },
+  card: { borderRadius: 20, borderWidth: 1, overflow: "hidden" },
   raised: { boxShadow: "0 1px 2px rgba(0, 0, 0, 0.06)" },
   body: { padding: SPACE["4"], gap: SPACE["3"] },
   who: { flexDirection: "row", alignItems: "center", gap: SPACE["3"] },

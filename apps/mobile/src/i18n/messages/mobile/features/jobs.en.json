@@ -13,6 +13,7 @@
     "answerLine": "{label}: {value}",
     "moreAnswers": "{count, plural, one {+# more answer} other {+# more answers}}",
     "notesPreview": "“{notes}”",
+    "earnCaption": "You earn (est.)",
     "totalCaption": "Booking total (est., incl. tax)",
     "totalLabel": "booking total about {amount}",
     "accept": "Accept",

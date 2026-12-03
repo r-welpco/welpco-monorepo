@@ -13,6 +13,7 @@
     "answerLine": "{label} : {value}",
     "moreAnswers": "{count, plural, one {+# autre réponse} other {+# autres réponses}}",
     "notesPreview": "« {notes} »",
+    "earnCaption": "Vous gagnez (est.)",
     "totalCaption": "Total de la réservation (est., taxes incluses)",
     "totalLabel": "total de la réservation d’environ {amount}",
     "accept": "Accepter",

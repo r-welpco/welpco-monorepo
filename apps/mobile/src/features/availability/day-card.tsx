@@ -1,7 +1,7 @@
 import { memo, type Dispatch } from "react";
-import { Pressable, StyleSheet, Switch, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import * as Haptics from "expo-haptics";
-import { Button, Card, Icon, IconButton, SPACE, Text, TimeField, useTheme } from "@welpco/ui-native";
+import { Button, Card, Icon, IconButton, SPACE, Text, TimeField, Toggle } from "@welpco/ui-native";
 import { useTranslations } from "@/i18n";
 import { formatTimeRange } from "@/features/welper/format";
 import type { DayDraft, SlotError, WeekAction } from "./draft";
@@ -19,7 +19,6 @@ export interface DayCardProps {
 /** One weekday: available switch, its time slots, add and copy. */
 export const DayCard = memo(function DayCard({ day, name, draft, errors, intlLocale, dispatch, onCopy }: DayCardProps) {
   const t = useTranslations("mobile.availability");
-  const { colors } = useTheme();
   const open = draft.slots.length > 0;
   const summary = open
     ? draft.slots.map((slot) => formatTimeRange(slot.start, slot.end, intlLocale)).join(", ")
@@ -51,13 +50,12 @@ export const DayCard = memo(function DayCard({ day, name, draft, errors, intlLoc
             </Text>
           ) : null}
         </View>
-        <Switch
+        <Toggle
           value={open}
           onValueChange={toggle}
           importantForAccessibility="no-hide-descendants"
           accessibilityElementsHidden
-          trackColor={{ true: colors.roles.primary[9], false: colors.roles.neutral[6] }}
-          ios_backgroundColor={colors.roles.neutral[6]}
+          accessibilityLabel=""
         />
       </Pressable>
 

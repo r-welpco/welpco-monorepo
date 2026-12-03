@@ -100,7 +100,7 @@ export default function JobsTab() {
         {!online ? <Callout tone="info">{tShell("offline")}</Callout> : null}
         {showPinned ? (
           <>
-            <Text size="2" weight="medium" color="success" accessibilityRole="header">
+            <Text size="2" weight="semibold" color="primary" accessibilityRole="header">
               {t("inProgressHeader")}
             </Text>
             {groups.inProgress.map((booking) => (
@@ -141,7 +141,21 @@ export default function JobsTab() {
       <FlatList
         data={visible}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => <JobRow booking={item} format={format} onPress={open} note={noteFor(item)} />}
+        renderItem={({ item, index }) => {
+          const day = format.date(item);
+          const previous = index > 0 ? visible[index - 1] : undefined;
+          const newDay = !previous || format.date(previous) !== day;
+          return (
+            <View style={newDay && index > 0 ? styles.dayGap : null}>
+              {newDay && day ? (
+                <Text size="2" weight="semibold" color="primary" accessibilityRole="header" style={styles.day}>
+                  {day}
+                </Text>
+              ) : null}
+              <JobRow booking={item} format={format} onPress={open} note={noteFor(item)} />
+            </View>
+          );
+        }}
         extraData={now}
         ListHeaderComponent={listHeader}
         ItemSeparatorComponent={Separator}
@@ -193,5 +207,7 @@ const styles = StyleSheet.create({
   list: { gap: SPACE["3"], paddingTop: SPACE["3"] },
   listContent: { flexGrow: 1, paddingTop: SPACE["3"], paddingBottom: SPACE["6"] },
   separator: { height: SPACE["3"] },
+  day: { marginBottom: SPACE["2"] },
+  dayGap: { marginTop: SPACE["2"] },
   footer: { paddingVertical: SPACE["4"] },
 });
