@@ -38,8 +38,8 @@ const ICONS: Record<Category, IconName> = {
 };
 
 /**
- * Account → Notifications: the phone's permission, then per-category push and
- * text-message switches that save immediately.
+ * Account → Notifications: the phone's permission, then per-category push,
+ * text-message and email switches that save immediately.
  */
 export function NotificationSettingsScreen() {
   const t = useTranslations("mobile.notifications.settings");
@@ -120,6 +120,10 @@ export function NotificationSettingsScreen() {
           actionLabel={t("permission.openSettings")}
           onAction={() => void Linking.openSettings()}
         />
+      ) : permission === "granted" ? (
+        <ListSection>
+          <ListItem icon="checkmark-circle" title={t("permission.onTitle")} subtitle={t("permission.onMessage")} />
+        </ListSection>
       ) : null}
 
       {prefs.isPending ? (
@@ -137,12 +141,16 @@ export function NotificationSettingsScreen() {
         </View>
       ) : (
         <>
-          <ListSection header={t("pushHeader")} footer={t("pushFooter")} separatorInset={LIST_ICON_INSET}>
+          <ListSection header={t("pushHeader")} separatorInset={LIST_ICON_INSET}>
             {PUSH_CATEGORIES.map((category) => row(category, "pushEnabled"))}
           </ListSection>
           <ListSection header={t("smsHeader")} footer={t("smsFooter")} separatorInset={LIST_ICON_INSET}>
             {SMS_CATEGORIES.map((category) => row(category, "smsEnabled"))}
           </ListSection>
+          <ListSection header={t("emailHeader")} footer={t("emailFooter")} separatorInset={LIST_ICON_INSET}>
+            {PUSH_CATEGORIES.map((category) => row(category, "emailEnabled"))}
+          </ListSection>
+          <Callout tone="info">{t("alwaysSent")}</Callout>
         </>
       )}
     </Screen>

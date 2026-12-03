@@ -13,7 +13,7 @@ import {
 } from "@welpco/api-client/services/notification-service";
 import { queryKeys } from "./keys";
 
-export type PreferenceChannel = "pushEnabled" | "smsEnabled";
+export type PreferenceChannel = "pushEnabled" | "smsEnabled" | "emailEnabled";
 
 export function useNotificationPreferences() {
   return useQuery({ queryKey: queryKeys.notificationPreferences, queryFn: getNotificationPreferences });

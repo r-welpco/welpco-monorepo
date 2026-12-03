@@ -9,10 +9,11 @@
       "offMessage": "Turn them on to hear about bookings and messages right away.",
       "turnOn": "Turn on",
       "deniedMessage": "Notifications for Welpco are turned off in your phone's settings.",
-      "openSettings": "Open Settings"
+      "openSettings": "Open Settings",
+      "onTitle": "Push is on for this phone",
+      "onMessage": "Choose below what you want to hear about."
     },
     "pushHeader": "On this phone",
-    "pushFooter": "Account and security messages are always sent by email.",
     "smsHeader": "Text messages",
     "smsFooter": "Sent to the phone number on your profile. Your carrier's rates may apply.",
     "category": {
@@ -34,7 +35,10 @@
     "loading": "Loading your settings",
     "loadError": "Couldn't load your notification settings.",
     "retry": "Try again",
-    "saveFailed": "Couldn't save that change. Try again."
+    "saveFailed": "Couldn't save that change. Try again.",
+    "emailHeader": "Email",
+    "emailFooter": "Sent to the email address on your account.",
+    "alwaysSent": "Security codes, receipts and messages about your account are always sent."
   },
   "prompt": {
     "customerTitle": "Know when {name} answers",

@@ -17,7 +17,9 @@
     "unread": "Non lu",
     "rowLabel": "{name}, {when}. {preview}",
     "rowLabelUnread": "Non lu. {name}, {when}. {preview}",
-    "offline": "Vous êtes hors ligne. Voici vos derniers messages."
+    "offline": "Vous êtes hors ligne. Voici vos derniers messages.",
+    "bookingOn": "Réservation du {date}",
+    "keepInWelpco": "Gardez vos échanges et vos paiements dans Welpco pour rester protégé."
   },
   "thread": {
     "back": "Retour",
@@ -39,7 +41,16 @@
     "tooLong": "{count, plural, one {# caractère de trop} other {# caractères de trop}}",
     "closed": "La messagerie est fermée pour cette réservation.",
     "messageLabel": "{sender}, {time} : {content}",
-    "you": "Vous"
+    "you": "Vous",
+    "quickRepliesLabel": "Réponses suggérées",
+    "quick": {
+      "thanks": "Merci!",
+      "onMyWay": "Je suis en route.",
+      "arrived": "Je suis arrivé.",
+      "runningLate": "J'ai quelques minutes de retard.",
+      "onMyWayHome": "Je serai à la maison dans quelques minutes.",
+      "seeYouSoon": "À bientôt."
+    }
   },
   "button": {
     "message": "Écrire à {name}",

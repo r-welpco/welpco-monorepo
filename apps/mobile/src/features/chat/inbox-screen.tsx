@@ -33,6 +33,16 @@ export function inboxTime(iso: string, intlLocale: string, now = new Date()): st
   return new Intl.DateTimeFormat(intlLocale, { month: "short", day: "numeric" }).format(date);
 }
 
+/** "Sat, Dec 5" for a booking's `YYYY-MM-DD` day; empty when there is none. */
+export function bookingDay(day: string | null, intlLocale: string): string {
+  if (!day) return "";
+  const [y, m, d] = day.slice(0, 10).split("-").map(Number);
+  if (!y || !m || !d) return "";
+  return new Intl.DateTimeFormat(intlLocale, { weekday: "short", month: "short", day: "numeric" }).format(
+    new Date(y, m - 1, d),
+  );
+}
+
 /**
  * Messages tab, both modes (docs/mobile-phase-4-plan.md, P-D5): one row per
  * booking conversation, unread first in weight, newest on top.
@@ -74,6 +84,7 @@ export function InboxScreen() {
           : item.lastMessagePreview
         : t("noMessagesYet");
       const when = inboxTime(item.lastMessageAt ?? item.sortAt, intlLocale);
+      const bookingDate = bookingDay(item.scheduledDate, intlLocale);
       return (
         <Pressable
           onPress={() => open(item)}
@@ -106,6 +117,11 @@ export function InboxScreen() {
               </Text>
               {unread ? <View style={[styles.dot, { backgroundColor: colors.roles.primary[9] }]} /> : null}
             </View>
+            {bookingDate ? (
+              <Text size="1" color="muted" numberOfLines={1}>
+                {t("bookingOn", { date: bookingDate })}
+              </Text>
+            ) : null}
           </View>
         </Pressable>
       );
@@ -163,6 +179,13 @@ export function InboxScreen() {
             message={mode === "customer" ? t("emptyCustomer") : t("emptyWelper")}
           />
         }
+        ListFooterComponent={
+          inbox.items.length > 0 ? (
+            <Text size="1" color="muted" align="center" style={styles.footer}>
+              {t("keepInWelpco")}
+            </Text>
+          ) : undefined
+        }
         refreshControl={
           <RefreshControl
             refreshing={pulling}
@@ -197,5 +220,6 @@ const styles = StyleSheet.create({
   preview: { flex: 1 },
   dot: { width: 10, height: 10, borderRadius: 5 },
   separator: { height: SPACE[3] },
+  footer: { paddingVertical: SPACE[4] },
   emptyContainer: { flexGrow: 1, justifyContent: "center" },
 });
