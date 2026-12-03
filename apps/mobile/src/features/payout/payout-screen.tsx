@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { RefreshControl, StyleSheet, View } from "react-native";
-import { useRouter } from "expo-router";
+import { useRouter, type Href } from "expo-router";
 import * as Haptics from "expo-haptics";
 import {
   Badge,
@@ -188,6 +188,12 @@ export function PayoutScreen() {
             </View>
           ))}
         </Card>
+      ) : null}
+
+      {!loading && state === "connected" ? (
+        <Button variant="soft" onPress={() => router.push("/account/earnings" as Href)}>
+          {t("earnings.entry")}
+        </Button>
       ) : null}
 
       <Text size="2" color="muted">

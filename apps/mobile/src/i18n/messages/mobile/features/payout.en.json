@@ -45,5 +45,36 @@
   "updatedToast": "Payout status updated",
   "linkFailed": "We couldn't open Stripe. Please try again.",
   "loadError": "We couldn't load your payout status.",
-  "retry": "Try again"
+  "retry": "Try again",
+  "earnings": {
+    "title": "Earnings",
+    "subtitle": "What you've earned from completed jobs and when it reaches your bank.",
+    "nextPayout": "Next payout",
+    "expectedOn": "Expected {date}",
+    "nothingOnTheWay": "Nothing on the way yet",
+    "paidOut": "Paid out",
+    "onTheWay": "On the way",
+    "notConnected": "Connect your payout account so we can send your earnings.",
+    "setUpPayouts": "Set up payouts",
+    "onHoldNote": "{amount} is on hold while a job is being reviewed. It isn't included above.",
+    "historyHeader": "Jobs",
+    "jobOn": "Job on {date}",
+    "paidOn": "Paid {date}",
+    "expectedShort": "Expected {date}",
+    "openJobHint": "Opens the job",
+    "showMore": "Show more",
+    "schedule": "Payouts are sent every Monday for jobs whose payment was released at least 24 hours earlier. Your bank may take a few days to show the deposit.",
+    "emptyTitle": "No earnings yet",
+    "emptyMessage": "Once a job is completed and the customer's payment is released, it shows up here.",
+    "loadError": "We couldn't load your earnings.",
+    "entry": "Earnings",
+    "entryHint": "See what you've earned and your next payout",
+    "status": {
+      "paid": "Paid",
+      "scheduled": "Scheduled",
+      "pending": "Processing",
+      "delayed": "Delayed",
+      "on_hold": "On hold"
+    }
+  }
 }

@@ -70,4 +70,8 @@ export class WelperPayoutLedger extends BaseEntity {
 
   @Column({ name: 'stripe_transfer_id', type: 'varchar', length: 255, nullable: true })
   stripeTransferId!: string | null;
+
+  /** When the Stripe transfer for this row was created. Null until paid out. */
+  @Column({ name: 'transferred_at', type: 'timestamptz', nullable: true })
+  transferredAt!: Date | null;
 }

@@ -13,7 +13,8 @@ import { ApplicationSettingsService } from './application-settings.service';
 import { PaymentService } from './payment.service';
 import { PaymentController } from './payment.controller';
 import { StripeWebhookController } from './stripe-webhook.controller';
-import { PayoutController } from './payout.controller';
+import { PayoutController, WelperEarningsController } from './payout.controller';
+import { WelperEarningsService } from './welper-earnings.service';
 import { StripeConnectService } from './stripe-connect.service';
 import { PaymentCaptureScheduler } from './payment-capture.scheduler';
 import { BookingTaxService } from './booking-tax.service';
@@ -59,7 +60,7 @@ import { PromotionsModule } from '../promotions/promotions.module';
     NotificationModule,
     SafetyVerificationModule,
   ],
-  controllers: [PaymentController, StripeWebhookController, PayoutController],
+  controllers: [PaymentController, StripeWebhookController, PayoutController, WelperEarningsController],
   providers: [
     ApplicationSettingsService,
     PaymentService,
@@ -67,6 +68,7 @@ import { PromotionsModule } from '../promotions/promotions.module';
     StripeConnectService,
     BookingTaxService,
     WelperPayoutLedgerService,
+    WelperEarningsService,
     PayoutBatchService,
     StripeOperationsService,
   ],

@@ -3,7 +3,7 @@
  * setup checklist, own profile, weekly hours, days off, holidays, payout
  * account, Today's jobs and the customer-mode bootstrap.
  */
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@welpco/api-client";
 import { getBookings, type BookingItem } from "@welpco/api-client/services/booking-service";
 import {
@@ -18,6 +18,7 @@ import {
 import {
   createStripeConnectAccountLink,
   getStripeConnectStatus,
+  getWelperEarnings,
   syncStripeConnectAccount,
 } from "@welpco/api-client/services/stripe-connect-service";
 import { getWelperSetupChecklist } from "@welpco/api-client/services/welper-setup-service";
@@ -38,6 +39,7 @@ export const welperKeys = {
   holidays: (country: string, province: string | null, year: number) =>
     ["holidays", country, province ?? "", year] as const,
   payoutStatus: ["stripeConnectStatus"] as const,
+  earnings: ["welperEarnings"] as const,
   today: queryKeys.bookings({ view: "welperToday" }),
   stats: queryKeys.bookings({ view: "welperStats" }),
 };
@@ -144,6 +146,20 @@ export function useHolidays(province: string | null | undefined, year: number, o
 export function usePayoutStatus() {
   const enabled = useIsWelperMode();
   return useQuery({ queryKey: welperKeys.payoutStatus, queryFn: getStripeConnectStatus, enabled });
+}
+
+export const EARNINGS_PAGE_SIZE = 20;
+
+/** Payout totals and history (`GET /payment/earnings`), 20 lines per page. */
+export function useWelperEarnings() {
+  const enabled = useIsWelperMode();
+  return useInfiniteQuery({
+    queryKey: welperKeys.earnings,
+    queryFn: ({ pageParam }) => getWelperEarnings({ page: pageParam, limit: EARNINGS_PAGE_SIZE }),
+    initialPageParam: 1,
+    getNextPageParam: (last) => (last.page * last.limit < last.total ? last.page + 1 : undefined),
+    enabled,
+  });
 }
 
 /**

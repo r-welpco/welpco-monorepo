@@ -796,9 +796,11 @@ export class PayoutBatchService {
               )
             ).id;
 
+      const transferredAt = new Date();
       for (const line of lines) {
         line.status = WelperPayoutLedgerStatus.TRANSFERRED;
         line.stripeTransferId = transferId;
+        line.transferredAt = transferredAt;
         await ledgerRepo.save(line);
       }
 
@@ -817,6 +819,7 @@ export class PayoutBatchService {
       {
         status: WelperPayoutLedgerStatus.TRANSFERRED,
         stripeTransferId: transferId,
+        transferredAt: new Date(),
       },
     );
   }

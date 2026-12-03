@@ -52,6 +52,7 @@ export function WelperAccountScreen() {
   const tAccount = useTranslations("mobile.account");
   const tNotifications = useTranslations("mobile.notifications");
   const tPayout = useTranslations("mobile.payout.state");
+  const tEarnings = useTranslations("mobile.payout.earnings");
   const locale = useLocale();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -143,6 +144,11 @@ export function WelperAccountScreen() {
             ) : undefined
           }
           onPress={() => router.push("/account/payout" as Href)}
+        />
+        <ListItem
+          icon="cash-outline"
+          title={tEarnings("entry")}
+          onPress={() => router.push("/account/earnings" as Href)}
         />
       </ListSection>
 
