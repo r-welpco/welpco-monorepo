@@ -94,7 +94,20 @@ export default function WhenStep() {
       title={t("title")}
       subtitle={t("subtitle")}
       footer={
-        <BottomBar summary={estimate}>
+        <BottomBar
+          aside={
+            price?.estimatedSubtotal != null && price.durationMinutes != null ? (
+              <View accessible accessibilityLabel={estimate}>
+                <Text size="4" weight="semibold" color="primary">
+                  {formatCad(price.estimatedSubtotal, locale)}
+                </Text>
+                <Text size="2" color="muted">
+                  {t("estimateNote", { duration: formatDuration(price.durationMinutes) })}
+                </Text>
+              </View>
+            ) : undefined
+          }
+        >
           <Button onPress={onContinue}>{tf("continue")}</Button>
         </BottomBar>
       }
@@ -168,7 +181,7 @@ export default function WhenStep() {
             <Text color="muted">{t("byRequest", { name: welperName })}</Text>
           ) : (
             <>
-              <Text weight="medium">{t("hoursTitle", { name: welperName, weekday })}</Text>
+              <Text weight="semibold">{t("hoursTitle", { name: welperName, weekday })}</Text>
               {slots.length > 0 ? (
                 <>
                   <ChipRow bleed={false} accessibilityLabel={t("hoursTitle", { name: welperName, weekday })}>

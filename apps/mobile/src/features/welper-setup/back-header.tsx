@@ -9,6 +9,7 @@ export function BackHeader({ label }: { label: string }) {
     <View style={styles.bar}>
       <IconButton
         icon="chevron-back"
+        variant="surface"
         accessibilityLabel={label}
         onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
       />

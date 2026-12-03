@@ -1,4 +1,5 @@
 import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { AppState } from "react-native";
 import { ApiClientError } from "@welpco/api-client";
 import {
   getSessionAccount,
@@ -48,9 +49,9 @@ interface AuthState {
   /**
    * Re-reads the account (and wizard state if signup is unfinished). Used when
    * the BFF says the session's view is stale, e.g. 403 SIGNUP_COMPLETION_REQUIRED
-   * or after verifying the email elsewhere.
+   * or after verifying the email elsewhere. Resolves false when it couldn't load.
    */
-  refreshSession: () => Promise<void>;
+  refreshSession: () => Promise<boolean>;
   /**
    * Which side of the app is showing: always "customer" for customer
    * accounts; a Welper account's stored mode otherwise (Phase 3, W-D2).
@@ -168,14 +169,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const refreshSession = useCallback(async () => {
     try {
       await loadSession();
+      return true;
     } catch (error) {
       if (error instanceof ApiClientError && error.statusCode === 401) {
         await clearTokens();
         reset();
       }
       // Offline: keep what we have.
+      return false;
     }
   }, [loadSession, reset]);
+
+  // Started offline: the session is kept without its account. Load it when the app comes back.
+  const accountMissing = status === "signedIn" && !account;
+  useEffect(() => {
+    if (!accountMissing) return;
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") void refreshSession();
+    });
+    return () => sub.remove();
+  }, [accountMissing, refreshSession]);
 
   useEffect(() => onStaleSession(() => void refreshSession()), [refreshSession]);
 

@@ -30,6 +30,17 @@
         "title": "Jetez d'abord un coup d'œil.",
         "body": "Parcourez les Welpers et les prix dès maintenant. Nous vous demanderons un compte seulement au moment de réserver."
       }
+    },
+    "sample": {
+      "name": "Maya R.",
+      "service": "Ménage",
+      "verified": "Vérifiée",
+      "reviews": "4,9 · 38 avis",
+      "quote": "« Ponctuelle, soigneuse et aimable. »",
+      "when": "Sam., 10 h – 12 h",
+      "price": "Prix complet affiché avant l'envoi",
+      "chat": "Écrivez à votre Welper",
+      "sent": "Demande envoyée"
     }
   },
   "guest": {
@@ -49,7 +60,21 @@
       "benefitBookings": "Retrouvez toutes vos réservations au même endroit",
       "create": "Créer un compte",
       "signIn": "Se connecter",
-      "keepBrowsing": "Continuer à explorer"
+      "keepBrowsing": "Continuer à explorer",
+      "bodyBooking": "Cela prend environ deux minutes. Votre réservation vous attendra ensuite.",
+      "saved": "Enregistré"
+    }
+  },
+  "role": {
+    "customer": {
+      "one": "Ménage",
+      "two": "Promenade de chiens",
+      "three": "Bricolage"
+    },
+    "welper": {
+      "one": "Fixez vos tarifs",
+      "two": "Choisissez vos heures",
+      "three": "Paiement chaque semaine"
     }
   }
 }

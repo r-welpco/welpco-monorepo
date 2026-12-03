@@ -1,4 +1,4 @@
-import { Linking, Pressable, StyleSheet, Switch, View } from "react-native";
+import { Linking, Pressable, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import type { NotificationPreferenceItem } from "@welpco/api-client/services/notification-service";
 import {
@@ -14,7 +14,7 @@ import {
   SkeletonListItem,
   SPACE,
   Text,
-  useTheme,
+  Toggle,
   useToast,
   type IconName,
 } from "@welpco/ui-native";
@@ -38,14 +38,13 @@ const ICONS: Record<Category, IconName> = {
 };
 
 /**
- * Account → Notifications: the phone's permission, then per-category push and
- * text-message switches that save immediately.
+ * Account → Notifications: the phone's permission, then per-category push,
+ * text-message and email switches that save immediately.
  */
 export function NotificationSettingsScreen() {
   const t = useTranslations("mobile.notifications.settings");
   const router = useRouter();
   const toast = useToast();
-  const { colors } = useTheme();
   const prefs = useNotificationPreferences();
   const setPref = useSetNotificationPreference();
   const { permission, request } = usePushPermission();
@@ -80,11 +79,7 @@ export function NotificationSettingsScreen() {
             title={label}
             subtitle={t(`categoryHint.${category}`)}
             trailing={
-              <Switch
-                value={on}
-                trackColor={{ true: colors.roles.primary[9], false: colors.roles.neutral[6] }}
-                ios_backgroundColor={colors.roles.neutral[6]}
-              />
+<Toggle value={on} accessibilityLabel={label} />
             }
           />
         </View>
@@ -96,7 +91,7 @@ export function NotificationSettingsScreen() {
     <Screen
       header={
         <View style={styles.topBar}>
-          <IconButton icon="chevron-back" accessibilityLabel={t("back")} onPress={() => router.back()} />
+          <IconButton icon="chevron-back" variant="surface" accessibilityLabel={t("back")} onPress={() => router.back()} />
         </View>
       }
     >
@@ -125,6 +120,10 @@ export function NotificationSettingsScreen() {
           actionLabel={t("permission.openSettings")}
           onAction={() => void Linking.openSettings()}
         />
+      ) : permission === "granted" ? (
+        <ListSection>
+          <ListItem icon="checkmark-circle" title={t("permission.onTitle")} subtitle={t("permission.onMessage")} />
+        </ListSection>
       ) : null}
 
       {prefs.isPending ? (
@@ -142,12 +141,16 @@ export function NotificationSettingsScreen() {
         </View>
       ) : (
         <>
-          <ListSection header={t("pushHeader")} footer={t("pushFooter")} separatorInset={LIST_ICON_INSET}>
+          <ListSection header={t("pushHeader")} separatorInset={LIST_ICON_INSET}>
             {PUSH_CATEGORIES.map((category) => row(category, "pushEnabled"))}
           </ListSection>
           <ListSection header={t("smsHeader")} footer={t("smsFooter")} separatorInset={LIST_ICON_INSET}>
             {SMS_CATEGORIES.map((category) => row(category, "smsEnabled"))}
           </ListSection>
+          <ListSection header={t("emailHeader")} footer={t("emailFooter")} separatorInset={LIST_ICON_INSET}>
+            {PUSH_CATEGORIES.map((category) => row(category, "emailEnabled"))}
+          </ListSection>
+          <Callout tone="info">{t("alwaysSent")}</Callout>
         </>
       )}
     </Screen>

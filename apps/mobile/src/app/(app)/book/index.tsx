@@ -8,6 +8,8 @@ import {
   BottomBar,
   Button,
   Card,
+  ChoiceCard,
+  ChoiceGroup,
   EmptyState,
   FORM_SPACING,
   Heading,
@@ -29,6 +31,9 @@ import {
   type AnswerIssue,
 } from "@/features/booking/service-step";
 import { useLocale, useTranslations } from "@/i18n";
+
+/** Up to this many services show as cards; longer lists use a picker. */
+const MAX_OFFERING_CARDS = 4;
 
 function firstParam(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value || undefined;
@@ -153,16 +158,38 @@ export default function ServiceStep() {
         <EmptyState icon="briefcase-outline" title={t("noOfferings")} compact />
       ) : welper ? (
         <View style={styles.fields}>
-          <Select
-            label={t("offeringLabel")}
-            required
-            value={draft.offeringId}
-            onChange={(offeringId) => dispatch({ type: "selectOffering", offeringId })}
-            options={offeringOptions}
-            placeholder={t("offeringPlaceholder")}
-            closeLabel={tf("close")}
-            error={showErrors && errors.offering ? t("errors.offeringRequired") : null}
-          />
+          {offeringOptions.length <= MAX_OFFERING_CARDS ? (
+            <View style={styles.choices}>
+              <Text size="2" weight="medium">
+                {t("offeringLabel")}
+              </Text>
+              <ChoiceGroup
+                accessibilityLabel={t("offeringLabel")}
+                error={showErrors && errors.offering ? t("errors.offeringRequired") : null}
+              >
+                {offeringOptions.map((option) => (
+                  <ChoiceCard
+                    key={option.value}
+                    title={option.label}
+                    value={option.description}
+                    selected={draft.offeringId === option.value}
+                    onPress={() => dispatch({ type: "selectOffering", offeringId: option.value })}
+                  />
+                ))}
+              </ChoiceGroup>
+            </View>
+          ) : (
+            <Select
+              label={t("offeringLabel")}
+              required
+              value={draft.offeringId}
+              onChange={(offeringId) => dispatch({ type: "selectOffering", offeringId })}
+              options={offeringOptions}
+              placeholder={t("offeringPlaceholder")}
+              closeLabel={tf("close")}
+              error={showErrors && errors.offering ? t("errors.offeringRequired") : null}
+            />
+          )}
 
           {offering && (offering.subcategories?.length ?? 0) > 1 ? (
             <Select
@@ -242,6 +269,7 @@ export default function ServiceStep() {
 
 const styles = StyleSheet.create({
   fields: { gap: FORM_SPACING.fieldGap + SPACE["1"] },
+  choices: { gap: FORM_SPACING.labelGap + SPACE["1"] },
   section: { gap: SPACE["4"], marginTop: SPACE["2"] },
   sectionTitle: { gap: SPACE["1"] },
   label: { marginBottom: FORM_SPACING.labelGap },

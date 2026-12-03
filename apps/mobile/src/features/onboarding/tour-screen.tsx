@@ -11,15 +11,85 @@ import {
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
-import { Button, Heading, Icon, PAGE_GUTTER, RADIUS, SPACE, Text, useTheme } from "@welpco/ui-native";
+import { Avatar, Badge, Button, Card, Divider, Heading, Icon, PAGE_GUTTER, RADIUS, SPACE, Text, useTheme, type IconName } from "@welpco/ui-native";
 import { useTranslations } from "@/i18n";
 import { markOnboardingSeen } from "./onboarding-store";
 import { isLastStep, pageForOffset, TOUR_ART, TOUR_STEPS, type TourStep } from "./tour";
+
+/** Sample Welper card for "Choose with confidence": badge, rating and a review. */
+function TrustArt() {
+  const t = useTranslations("mobile.onboarding.tour.sample");
+  const { colors } = useTheme();
+  return (
+    <Card style={styles.sample}>
+      <View style={styles.sampleRow}>
+        <Avatar name={t("name")} size="4" decorative />
+        <View style={styles.sampleText}>
+          <Text weight="semibold">{t("name")}</Text>
+          <Text size="2" color="muted">
+            {t("service")}
+          </Text>
+        </View>
+        <Badge tone="success" icon="shield-checkmark" size="1">
+          {t("verified")}
+        </Badge>
+      </View>
+      <View style={styles.sampleLine}>
+        <Icon name="star" size={16} color={colors.roles.warning[9]} />
+        <Text size="2" weight="medium">
+          {t("reviews")}
+        </Text>
+      </View>
+      <Divider />
+      <Text size="2" color="muted">
+        {t("quote")}
+      </Text>
+    </Card>
+  );
+}
+
+/** Sample request for "Book in a few taps": time, price, chat, then sent. */
+function BookArt() {
+  const t = useTranslations("mobile.onboarding.tour.sample");
+  const { colors } = useTheme();
+  const lines: [IconName, string][] = [
+    ["calendar-outline", t("when")],
+    ["pricetag-outline", t("price")],
+    ["chatbubble-outline", t("chat")],
+  ];
+  return (
+    <Card style={styles.sample}>
+      {lines.map(([icon, label]) => (
+        <View key={icon} style={styles.sampleLine}>
+          <Icon name={icon} size={18} color={colors.roles.primary[11]} />
+          <Text size="2" style={styles.sampleText}>
+            {label}
+          </Text>
+        </View>
+      ))}
+      <Divider />
+      <Badge tone="success" icon="checkmark-circle">
+        {t("sent")}
+      </Badge>
+    </Card>
+  );
+}
 
 function TourArt({ step }: { step: TourStep }) {
   const { colors } = useTheme();
   const primary = colors.roles.primary;
   const art = TOUR_ART[step];
+  if (step === "trust" || step === "book") {
+    return (
+      <View
+        style={[styles.art, styles.artPadded, { backgroundColor: primary[3] }]}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        {step === "trust" ? <TrustArt /> : <BookArt />}
+      </View>
+    );
+  }
   return (
     <View style={[styles.art, { backgroundColor: primary[3] }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <View style={[styles.ring, { borderColor: primary[6] }]} />
@@ -131,6 +201,11 @@ const styles = StyleSheet.create({
   page: { paddingHorizontal: PAGE_GUTTER, paddingTop: SPACE["5"], gap: SPACE["6"] },
   copy: { gap: SPACE["3"] },
   art: { height: 280, borderRadius: RADIUS.large * 2, alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  artPadded: { paddingHorizontal: SPACE["5"], alignItems: "stretch" },
+  sample: { gap: SPACE["3"] },
+  sampleRow: { flexDirection: "row", alignItems: "center", gap: SPACE["3"] },
+  sampleLine: { flexDirection: "row", alignItems: "center", gap: SPACE["2"] },
+  sampleText: { flex: 1 },
   ring: { position: "absolute", width: 240, height: 240, borderRadius: RADIUS.full, borderWidth: 1 },
   halo: { position: "absolute", width: 150, height: 150, borderRadius: RADIUS.full },
   disc: { width: 96, height: 96, borderRadius: RADIUS.full, alignItems: "center", justifyContent: "center" },

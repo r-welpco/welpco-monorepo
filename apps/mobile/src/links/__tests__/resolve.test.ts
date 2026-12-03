@@ -1,5 +1,22 @@
 import { planLink, type LinkAccount, type LinkLookups } from "../resolve";
-import { decodeTarget, encodeTarget, peekPendingLink, setPendingLink } from "../targets";
+import * as SecureStore from "expo-secure-store";
+import {
+  decodeTarget,
+  encodeTarget,
+  peekPendingLink,
+  PENDING_BOOKING_TTL_MS,
+  resetPendingLinkForTests,
+  setPendingLink,
+} from "../targets";
+
+jest.mock("expo-secure-store", () => {
+  const store = new Map<string, string>();
+  return {
+    getItem: jest.fn((key: string) => store.get(key) ?? null),
+    setItemAsync: jest.fn(async (key: string, value: string) => void store.set(key, value)),
+    deleteItemAsync: jest.fn(async (key: string) => void store.delete(key)),
+  };
+});
 
 const BOOKING = "6f1c2a7e-3b0d-4c8e-9f21-0a1b2c3d4e5f";
 const welper: LinkAccount = { id: "w1", accountType: "Welper", emailVerified: true };
@@ -92,5 +109,64 @@ describe("targets", () => {
     expect(peekPendingLink()).toEqual({ kind: "inbox" });
     setPendingLink(null);
     expect(peekPendingLink()).toBeNull();
+  });
+});
+
+describe("a guest's booking", () => {
+  const OFFERING = "0c9d8e7f-1a2b-4c3d-8e9f-a1b2c3d4e5f6";
+  const book = { kind: "book", welperId: "w9", offeringId: OFFERING } as const;
+
+  beforeEach(() => {
+    setPendingLink(null);
+    resetPendingLinkForTests();
+  });
+
+  it("resumes on booking step 1, above the welper's profile, in customer mode", async () => {
+    await expect(planLink(book, customer, "customer", lookups())).resolves.toEqual({
+      type: "open",
+      mode: "customer",
+      under: { pathname: "/welper/[id]", params: { id: "w9" } },
+      path: { pathname: "/book", params: { welperId: "w9", offeringId: OFFERING } },
+    });
+    // A Welper account books as a customer, so its mode is switched.
+    await expect(planLink(book, welper, "welper", lookups())).resolves.toMatchObject({ type: "open", mode: "customer" });
+  });
+
+  it("never books the account's own profile", async () => {
+    await expect(planLink({ ...book, welperId: "w1" }, welper, "welper", lookups())).resolves.toEqual({
+      type: "tab",
+      mode: "welper",
+      path: null,
+    });
+  });
+
+  it("round-trips through the route param and rejects bad ids", () => {
+    expect(decodeTarget({ target: encodeTarget(book) })).toEqual(book);
+    expect(decodeTarget({ target: JSON.stringify({ ...book, offeringId: "../x" }) })).toBeNull();
+    expect(decodeTarget({ target: JSON.stringify({ kind: "book", welperId: "w9" }) })).toBeNull();
+  });
+
+  it("survives the app closing", () => {
+    setPendingLink(book, 1_000);
+    expect(SecureStore.setItemAsync).toHaveBeenCalled();
+    resetPendingLinkForTests(); // a fresh launch
+    expect(peekPendingLink(2_000)).toEqual(book);
+  });
+
+  it("is forgotten after a day, and once it has been opened", () => {
+    setPendingLink(book, 1_000);
+    resetPendingLinkForTests();
+    expect(peekPendingLink(1_000 + PENDING_BOOKING_TTL_MS)).toBeNull();
+
+    setPendingLink(book, 1_000);
+    setPendingLink(null, 2_000);
+    resetPendingLinkForTests();
+    expect(peekPendingLink(3_000)).toBeNull();
+  });
+
+  it("keeps other links in memory only", () => {
+    setPendingLink({ kind: "inbox" }, 1_000);
+    resetPendingLinkForTests();
+    expect(peekPendingLink(2_000)).toBeNull();
   });
 });

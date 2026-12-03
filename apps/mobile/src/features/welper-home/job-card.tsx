@@ -2,7 +2,10 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import type { BookingItem } from "@welpco/api-client/services/booking-service";
 import { todayLocalIso } from "@welpco/domain";
-import { Avatar, Badge, Card, Icon, Skeleton, SkeletonText, SPACE, Text, useTheme } from "@welpco/ui-native";
+import { useQueryClient } from "@tanstack/react-query";
+import { Avatar, Badge, Button, Card, Icon, Skeleton, SkeletonText, SPACE, Text, useTheme } from "@welpco/ui-native";
+import { welperKeys } from "@/data/welper";
+import { useCheckIn } from "@/features/jobs/use-check-in";
 import { bookingStartMs, formatBookingDate, formatTimeRange } from "@/features/bookings/schedule";
 import { useBookingFormat } from "@/features/bookings/use-booking-format";
 import { useTranslations } from "@/i18n";
@@ -53,6 +56,11 @@ export function JobCard({ booking, variant, now }: { booking: BookingItem; varia
   const router = useRouter();
   const { colors } = useTheme();
   const format = useBookingFormat();
+  const tWeb = useTranslations("dashboard.bookingsDetail");
+  const queryClient = useQueryClient();
+  const refreshToday = () => void queryClient.invalidateQueries({ queryKey: welperKeys.today });
+  const { checkIn, checkingIn } = useCheckIn(booking.id, { onCheckedIn: refreshToday, onTooEarly: refreshToday });
+  let canCheckIn = false;
   const name = booking.customerFirstName?.trim() || t("customerFallback");
   const service = format.serviceName(booking);
   const when = whenLabel(booking, format.intlLocale, t, now);
@@ -63,12 +71,13 @@ export function JobCard({ booking, variant, now }: { booking: BookingItem; varia
   if (variant === "now") {
     status = { text: t("now.hint"), icon: "time-outline", color: "muted" };
   } else {
-    const checkIn = checkInState(booking, now);
-    if (checkIn?.kind === "open") {
+    const window = checkInState(booking, now);
+    if (window?.kind === "open") {
+      canCheckIn = true;
       status = { text: t("checkIn.open"), icon: "checkmark-circle", color: "success" };
-    } else if (checkIn?.kind === "opensAt") {
+    } else if (window?.kind === "opensAt") {
       // In the job's zone, like the rest of the job's times.
-      const time = format.instant(new Date(checkIn.at).toISOString(), booking.timezoneName, {
+      const time = format.instant(new Date(window.at).toISOString(), booking.timezoneName, {
         hour: "numeric",
         minute: "2-digit",
       });
@@ -118,7 +127,7 @@ export function JobCard({ booking, variant, now }: { booking: BookingItem; varia
               </Text>
             </View>
             {variant === "now" ? (
-              <Badge size="1" tone="info">
+              <Badge size="1" tone={onBrand ? "onBrand" : "info"}>
                 {t("now.badge")}
               </Badge>
             ) : null}
@@ -150,6 +159,11 @@ export function JobCard({ booking, variant, now }: { booking: BookingItem; varia
               </View>
             ) : null}
           </View>
+          {canCheckIn ? (
+            <Button icon="log-in-outline" onPress={() => void checkIn()} loading={checkingIn} style={styles.checkIn}>
+              {tWeb("checkIn")}
+            </Button>
+          ) : null}
         </Card>
       )}
     </Pressable>
@@ -171,6 +185,7 @@ export function JobCardSkeleton() {
 
 const styles = StyleSheet.create({
   countdown: { marginBottom: SPACE["3"] },
+  checkIn: { marginTop: SPACE["4"] },
   row: { flexDirection: "row", alignItems: "center", gap: SPACE["3"] },
   body: { flex: 1, gap: 2 },
   flex: { flex: 1 },

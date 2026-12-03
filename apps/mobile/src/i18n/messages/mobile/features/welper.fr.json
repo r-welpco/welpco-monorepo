@@ -30,5 +30,8 @@
   },
   "reviews": {
     "stars": "{rating, plural, one {# étoile sur 5} other {# étoiles sur 5}}"
-  }
+  },
+  "share": "Partager le profil",
+  "shareMessage": "Jetez un œil au profil de {name} sur Welpco",
+  "distanceAway": "À {distance} km"
 }

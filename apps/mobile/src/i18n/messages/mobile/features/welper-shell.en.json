@@ -46,7 +46,8 @@
     "requests": {
       "title": "{count, plural, one {# new request} other {# new requests}}",
       "message": "Customers are waiting for your answer.",
-      "hint": "Opens your requests"
+      "hint": "Opens your requests",
+      "seeAll": "See all"
     },
     "empty": {
       "title": "No upcoming jobs",
@@ -81,6 +82,13 @@
       "title": "Manage",
       "availabilitySubtitle": "Weekly hours and days off",
       "payoutsSubtitle": "Where your earnings go"
+    },
+    "visibleInSearch": "Visible in search",
+    "payout": {
+      "title": "Next payout",
+      "expected": "Expected {date}",
+      "onItsWay": "On its way to your bank",
+      "hint": "Opens your earnings"
     }
   },
   "account": {
@@ -104,6 +112,7 @@
     "rowPhotoAdded": "Added",
     "rowPhotoMissing": "No photo",
     "rowServices": "{count, plural, =0 {None} one {# service} other {# services}}",
-    "rowNotSet": "Not set"
+    "rowNotSet": "Not set",
+    "rowArea": "{city} · {radius} km"
   }
 }

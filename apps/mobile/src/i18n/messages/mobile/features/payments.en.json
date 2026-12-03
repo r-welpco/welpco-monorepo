@@ -33,5 +33,6 @@
   "notConfigured": {
     "title": "Cards aren't available here",
     "message": "Card payments aren't set up in this version of the app. Add your card on welpco.com, or contact support."
-  }
+  },
+  "defaultSummary": "Used for your bookings"
 }

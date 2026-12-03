@@ -21,7 +21,7 @@ export function CustomerCard({ booking, format }: { booking: BookingItem; format
   const rating = data?.averageRating != null && data.reviewCount > 0 ? data.averageRating : null;
   const ratingLine =
     rating != null
-      ? tPreview("ratingLine", { rating: rating.toFixed(1), count: data?.reviewCount ?? 0 })
+      ? tPreview("ratingLine", { rating: rating.toLocaleString(format.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }), count: data?.reviewCount ?? 0 })
       : data
         ? tPreview("noReviews")
         : null;
@@ -44,7 +44,7 @@ export function CustomerCard({ booking, format }: { booking: BookingItem; format
         <View style={styles.who} accessible accessibilityLabel={[name, ratingLine].filter(Boolean).join(", ")}>
           <Avatar name={name} uri={booking.customerPhotoUrl ?? data?.photoUrl} size="5" decorative />
           <View style={styles.flex}>
-            <Text size="4" weight="bold">
+            <Text size="4" weight="semibold">
               {name}
             </Text>
             {summary.isPending ? (

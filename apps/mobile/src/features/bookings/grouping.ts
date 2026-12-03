@@ -70,3 +70,48 @@ export function groupBookings<T extends GroupBooking>(bookings: readonly T[]): G
 export function shouldLoadMoreForSegment(visibleCount: number, hasNextPage: boolean, minimum = 8): boolean {
   return hasNextPage && visibleCount < minimum;
 }
+
+export type Countdown = { kind: "today" } | { kind: "tomorrow" } | { kind: "days"; days: number };
+
+function dayNumber(dateIso: string | null | undefined): number | null {
+  const match = dateIso ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateIso) : null;
+  if (!match) return null;
+  return Math.round(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])) / 86_400_000);
+}
+
+/** Calendar days from `todayIso` to the booking's date. Null when unscheduled or already past. */
+export function daysUntil(scheduledDate: string | null | undefined, todayIso: string): number | null {
+  const day = dayNumber(scheduledDate);
+  const today = dayNumber(todayIso);
+  if (day === null || today === null || day < today) return null;
+  return day - today;
+}
+
+/** "Today", "Tomorrow" or "In N days" for a booking's date. */
+export function bookingCountdown(scheduledDate: string | null | undefined, todayIso: string): Countdown | null {
+  const days = daysUntil(scheduledDate, todayIso);
+  if (days === null) return null;
+  return days === 0 ? { kind: "today" } : days === 1 ? { kind: "tomorrow" } : { kind: "days", days };
+}
+
+/** Upcoming bookings further out than this many days go under "Later". */
+export const SOON_DAYS = 7;
+
+export type UpcomingRow<T> = { type: "header"; id: "soon" | "later" } | { type: "booking"; booking: T };
+
+/**
+ * Upcoming bookings as list rows, split into "this week" and "later" with a
+ * header each. No headers when everything falls on one side.
+ */
+export function upcomingRows<T extends Pick<BookingItem, "scheduledDate">>(upcoming: readonly T[], todayIso: string): UpcomingRow<T>[] {
+  const isSoon = (booking: T) => {
+    const days = daysUntil(booking.scheduledDate, todayIso);
+    // A date already past is still "upcoming" while the job runs: keep it on top.
+    return booking.scheduledDate ? days === null || days < SOON_DAYS : false;
+  };
+  const soon = upcoming.filter(isSoon);
+  const later = upcoming.filter((booking) => !isSoon(booking));
+  const rows = (list: readonly T[]): UpcomingRow<T>[] => list.map((booking) => ({ type: "booking", booking }));
+  if (soon.length === 0 || later.length === 0) return rows(upcoming);
+  return [{ type: "header", id: "soon" }, ...rows(soon), { type: "header", id: "later" }, ...rows(later)];
+}

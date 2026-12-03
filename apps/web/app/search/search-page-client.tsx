@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useLocale, useTranslations } from "next-intl";
+import { SearchWhenFilter } from "@/components/features/search/search-when-filter";
+import { readWhenFilter, whenFilterParams, type WhenFilter } from "@/lib/search/when-filter";
 import { Box } from "@welpco/ui/box";
 import { Flex } from "@welpco/ui/flex";
 import { Grid } from "@welpco/ui/grid";
@@ -116,6 +118,13 @@ function SearchPageContent() {
   const [locationLoading, setLocationLoading] = useState(false);
   // Local state for the postal input so we don't push to the URL on every keystroke.
   const [localPostalCode, setLocalPostalCode] = useState(postalCode ?? "");
+  const whenDate = searchParams.get("date");
+  const whenStart = searchParams.get("startTime");
+  const whenEnd = searchParams.get("endTime");
+  const when = useMemo(
+    () => readWhenFilter(new URLSearchParams({ date: whenDate ?? "", startTime: whenStart ?? "", endTime: whenEnd ?? "" })),
+    [whenDate, whenStart, whenEnd],
+  );
 
   const hasSearchCenter =
     (searchLat != null && searchLng != null) || !!postalCode?.trim();
@@ -128,11 +137,12 @@ function SearchPageContent() {
       postalCode: postalCode?.trim() || undefined,
       latitude: searchLat,
       longitude: searchLng,
+      ...whenFilterParams(when),
       page,
       limit: DEFAULT_LIMIT,
       sort,
     }),
-    [q, categoryId, postalCode, searchLat, searchLng, page, sort],
+    [q, categoryId, postalCode, searchLat, searchLng, when, page, sort],
   );
 
   const { data, isLoading, isFetching, isError, error, refetch } =
@@ -197,9 +207,24 @@ function SearchPageContent() {
     [updateParams],
   );
 
+  const handleWhenChange = useCallback(
+    (next: WhenFilter) => {
+      updateParams({
+        date: next.date || undefined,
+        startTime: next.date ? next.startTime || undefined : undefined,
+        endTime: next.date ? next.endTime || undefined : undefined,
+        page: undefined,
+      });
+    },
+    [updateParams],
+  );
+
   const handleResetFilters = useCallback(() => {
     setLocalPostalCode("");
     updateParams({
+      date: undefined,
+      startTime: undefined,
+      endTime: undefined,
       q: undefined,
       categoryId: undefined,
       latitude: undefined,
@@ -287,7 +312,10 @@ function SearchPageContent() {
       welperId: item.welperId,
       name: maskCustomerWelperName(item.name),
       title: categoryDisplayName(item.title),
-      location: item.location,
+      location:
+        typeof item.distanceKm === "number"
+          ? `${item.location} \u00B7 ${new Intl.NumberFormat(locale, { style: "unit", unit: "kilometer", maximumFractionDigits: 1 }).format(item.distanceKm)}`
+          : item.location,
       hourlyRate: item.hourlyRate,
       rating: item.rating ?? 0,
       reviews: item.reviewCount ?? 0,
@@ -296,7 +324,7 @@ function SearchPageContent() {
       isMinor: item.isMinor === true,
       weeklyAvailability: item.weeklyAvailability,
     }));
-  }, [data?.items, categoryDisplayName]);
+  }, [data?.items, categoryDisplayName, locale]);
 
   const total = data?.total ?? 0;
   const pageSize = data?.limit ?? DEFAULT_LIMIT;
@@ -455,6 +483,8 @@ function SearchPageContent() {
                 </Flex>
               </Card>
             )}
+
+            {hasSearchCenter && <SearchWhenFilter value={when} onChange={handleWhenChange} />}
 
             {isError && !postalError && !showResultsRegion && (
               <Callout.Root color={SEMANTIC_COLOR.danger} role="alert">

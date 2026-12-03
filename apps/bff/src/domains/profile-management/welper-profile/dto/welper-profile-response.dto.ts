@@ -31,6 +31,20 @@ export class WelperProfileResponseDto {
   })
   serviceAreaInfo: ServiceAreaInfo | null;
 
+  @ApiPropertyOptional({
+    description: 'Latitude of the service-area centre, geocoded from its postal code. Decimal string.',
+    nullable: true,
+    example: '45.5088400',
+  })
+  latitude: string | number | null;
+
+  @ApiPropertyOptional({
+    description: 'Longitude of the service-area centre, geocoded from its postal code. Decimal string.',
+    nullable: true,
+    example: '-73.5878100',
+  })
+  longitude: string | number | null;
+
   @ApiProperty({
     description: 'KYC-verified flag. False by default; only flipped after identity check.',
   })

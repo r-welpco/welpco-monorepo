@@ -14,6 +14,7 @@ import {
   Heading,
   Icon,
   IconButton,
+  IconTile,
   Screen,
   SkeletonListItem,
   SPACE,
@@ -21,7 +22,7 @@ import {
   useTheme,
   useToast,
 } from "@welpco/ui-native";
-import { cardBrandName, cardExpiry, isCardExpired, sortCards } from "@/features/payments/card-format";
+import { cardBrandName, cardExpiry, defaultCard, isCardExpired, sortCards } from "@/features/payments/card-format";
 import { useAddCard } from "@/features/payments/use-add-card";
 import { useTranslations } from "@/i18n";
 import { useAccountGuardHandler, useErrorMessage } from "@/lib/errors";
@@ -54,6 +55,7 @@ export default function PaymentMethodsScreen() {
   }
 
   const list = cards.data ? sortCards(cards.data) : [];
+  const primary = defaultCard(cards.data);
   const label = (card: SavedPaymentMethod) =>
     t("cardValue", { brand: cardBrandName(card.brand, t("brandFallback")), last4: card.last4 ?? "····" });
 
@@ -104,7 +106,7 @@ export default function PaymentMethodsScreen() {
     <Screen
       header={
         <View style={styles.topBar}>
-          <IconButton icon="chevron-back" accessibilityLabel={t("back")} onPress={() => router.back()} />
+          <IconButton icon="chevron-back" variant="surface" accessibilityLabel={t("back")} onPress={() => router.back()} />
         </View>
       }
       refreshControl={
@@ -156,6 +158,29 @@ export default function PaymentMethodsScreen() {
         />
       ) : (
         <View style={styles.list}>
+          {primary && list.length > 1 ? (
+            <Card
+              tone="brand"
+              size="4"
+              style={styles.primary}
+              accessible
+              accessibilityLabel={`${t("defaultSummary")}: ${label(primary)}`}
+            >
+              <Text size="2" color="onBrandMuted">
+                {t("defaultSummary")}
+              </Text>
+              <Text size="6" weight="semibold" color="onBrand">
+                {label(primary)}
+              </Text>
+              {cardExpiry(primary) ? (
+                <Text size="2" color="onBrandMuted">
+                  {isCardExpired(primary)
+                    ? t("expired", { date: cardExpiry(primary) ?? "" })
+                    : t("expires", { date: cardExpiry(primary) ?? "" })}
+                </Text>
+              ) : null}
+            </Card>
+          ) : null}
           {list.map((card) => {
             const expiry = cardExpiry(card);
             const expired = isCardExpired(card);
@@ -174,11 +199,9 @@ export default function PaymentMethodsScreen() {
                     .filter(Boolean)
                     .join(", ")}
                 >
-                  <View style={[styles.cardIcon, { backgroundColor: colors.roles.neutral[3], borderColor: colors.border }]}>
-                    <Icon name="card" size={22} color={expired ? "danger" : "muted"} />
-                  </View>
+                  <IconTile icon="card" tone={expired ? "neutral" : "tint"} />
                   <View style={styles.cardBody}>
-                    <Text weight="medium">{name}</Text>
+                    <Text weight="semibold">{name}</Text>
                     {expiry ? (
                       <Text size="2" color={expired ? "danger" : "muted"}>
                         {expired ? t("expired", { date: expiry }) : t("expires", { date: expiry })}
@@ -186,7 +209,7 @@ export default function PaymentMethodsScreen() {
                     ) : null}
                   </View>
                   {card.isDefault ? (
-                    <Badge tone="success" size="1" icon="checkmark">
+                    <Badge tone="primary" size="1" icon="checkmark">
                       {t("defaultBadge")}
                     </Badge>
                   ) : null}
@@ -240,20 +263,13 @@ export default function PaymentMethodsScreen() {
 }
 
 const styles = StyleSheet.create({
+  primary: { gap: SPACE["1"] },
   topBar: { flexDirection: "row", paddingVertical: SPACE["2"] },
   titles: { gap: SPACE["1"] },
   skeletons: { gap: SPACE["3"] },
   list: { gap: SPACE["3"] },
   card: { gap: SPACE["3"] },
   cardRow: { flexDirection: "row", alignItems: "center", gap: SPACE["3"] },
-  cardIcon: {
-    width: 44,
-    height: 32,
-    borderRadius: 6,
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   cardBody: { flex: 1, gap: 2 },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: SPACE["2"] },
   secure: { flexDirection: "row", alignItems: "flex-start", gap: SPACE["2"] },

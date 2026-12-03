@@ -166,6 +166,11 @@ export interface WelperProfile {
   bio: string;
   photoUrl?: string | null;
   serviceArea: ServiceArea;
+  /**
+   * Centre of the service area, geocoded from its postal code when the area
+   * is saved. Null until then or when the postal code could not be located.
+   */
+  serviceAreaCenter?: { latitude: number; longitude: number } | null;
   profileVisibility: "Public" | "Private";
   /**
    * Wave 1 trust aggregates hydrated by GET /api/profiles/me (welper role).
@@ -313,6 +318,8 @@ export interface SearchResultItem {
   verified?: boolean;
   /** Minor welper (14–17) — only true when explicitly set by BFF. */
   isMinor?: boolean;
+  /** Distance from the search point in km (one decimal); null when the search had no point. */
+  distanceKm?: number | null;
   weeklyAvailability?: WeeklyAvailabilitySummary;
 }
 
@@ -426,6 +433,11 @@ export interface SearchServicesParams {
   minRating?: number;
   /** When true, only Welpers with a passed background check. */
   verifiedOnly?: boolean;
+  /** Only Welpers who work on this date (`YYYY-MM-DD`). */
+  date?: string;
+  /** With `date` and `endTime`: only Welpers free for the whole window (`HH:mm`). */
+  startTime?: string;
+  endTime?: string;
   page?: number;
   limit?: number;
   sort?: "relevance" | "price" | "distance";

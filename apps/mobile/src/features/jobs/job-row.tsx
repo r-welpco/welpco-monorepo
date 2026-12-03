@@ -1,7 +1,7 @@
 import { memo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import type { BookingItem } from "@welpco/api-client/services/booking-service";
-import { Avatar, Badge, Icon, RADIUS, Skeleton, SPACE, Text, useTheme } from "@welpco/ui-native";
+import { Avatar, Badge, Icon, Skeleton, SPACE, Text, useTheme } from "@welpco/ui-native";
 import { useTranslations } from "@/i18n";
 import type { JobFormat } from "./use-job-format";
 
@@ -38,15 +38,15 @@ export const JobRow = memo(function JobRow({ booking, format, onPress, note, hig
       style={({ pressed }) => [
         styles.card,
         {
-          backgroundColor: pressed ? colors.roles.neutral[3] : highlight ? colors.roles.success[2] : colors.surface,
-          borderColor: highlight ? colors.roles.success[7] : colors.border,
+          backgroundColor: pressed ? colors.roles.neutral[3] : highlight ? colors.roles.primary[3] : colors.surface,
+          borderColor: highlight ? colors.roles.primary[9] : colors.border,
         },
         scheme === "light" ? styles.raised : null,
       ]}
     >
       <Avatar name={name} uri={booking.customerPhotoUrl} size="4" decorative />
       <View style={styles.body}>
-        <Text weight="medium" numberOfLines={2}>
+        <Text weight="semibold" numberOfLines={2}>
           {service}
         </Text>
         <Text size="2" color="muted" numberOfLines={1}>
@@ -59,7 +59,7 @@ export const JobRow = memo(function JobRow({ booking, format, onPress, note, hig
           </Text>
         </View>
         {note ? (
-          <Text size="2" weight="medium" color={highlight ? "success" : "primary"}>
+          <Text size="2" weight="medium" color="primary">
             {note}
           </Text>
         ) : null}
@@ -68,7 +68,7 @@ export const JobRow = memo(function JobRow({ booking, format, onPress, note, hig
             {status}
           </Badge>
           {earned ? (
-            <Text size="2" weight="medium" style={styles.amount}>
+            <Text size="2" weight="semibold" color="primary" style={styles.amount}>
               {earned}
             </Text>
           ) : null}
@@ -100,7 +100,7 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     gap: SPACE["3"],
     padding: SPACE["4"],
-    borderRadius: RADIUS.large,
+    borderRadius: 20,
     borderWidth: 1,
   },
   raised: { boxShadow: "0 1px 2px rgba(0, 0, 0, 0.06)" },

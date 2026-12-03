@@ -6,6 +6,8 @@ export interface SectionHeaderProps {
   title: string;
   /** Optional link on the right, e.g. "See all". */
   actionLabel?: string;
+  /** Muted note on the right when there is no action, e.g. "3 jobs". */
+  detail?: string;
   onAction?: () => void;
   accessibilityHint?: string;
   /** "4" (18pt, default) between page sections; "5" for a screen's lead section. */
@@ -17,6 +19,7 @@ export interface SectionHeaderProps {
 export function SectionHeader({
   title,
   actionLabel,
+  detail,
   onAction,
   accessibilityHint,
   size = "4",
@@ -24,7 +27,7 @@ export function SectionHeader({
 }: SectionHeaderProps) {
   return (
     <View style={[styles.row, style]}>
-      <Heading size={size} style={styles.title}>
+      <Heading size={size} color="primary" style={styles.title}>
         {title}
       </Heading>
       {actionLabel && onAction ? (
@@ -40,6 +43,10 @@ export function SectionHeader({
             {actionLabel}
           </Text>
         </Pressable>
+      ) : detail ? (
+        <Text size="2" color="muted">
+          {detail}
+        </Text>
       ) : null}
     </View>
   );

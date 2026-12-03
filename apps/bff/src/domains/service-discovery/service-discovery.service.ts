@@ -27,6 +27,7 @@ import { formatWelperDisplayNameForCustomer } from '../../common/display-name.ut
 import { customerHourlyChargeFromWelperRate } from '../booking/booking-pricing';
 import { isMinorWelper } from '../safety-verification/background-check-age.util';
 import { BackgroundCheckStatus } from '../user-management/entities/verification-status.entity';
+import { BookingRequestStatus } from '../booking/entities/booking-request.entity';
 import {
   applyMarketplaceAccountFilters,
   isWelperAccountMarketplaceEligible,
@@ -52,6 +53,39 @@ function locationSummary(profile: {
     }
   }
   return '—';
+}
+
+const SEARCH_DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
+
+interface AvailabilityFilter {
+  date: string;
+  dayOfWeek: string;
+  startTime: string | null;
+  endTime: string | null;
+}
+
+/** Validates the date/time search filter. Times only count together and with a date. */
+export function resolveAvailabilityFilter(
+  dto: Pick<SearchServicesQueryDto, 'date' | 'startTime' | 'endTime'>,
+): AvailabilityFilter | null {
+  const date = dto.date?.trim();
+  const startTime = dto.startTime?.trim() || null;
+  const endTime = dto.endTime?.trim() || null;
+  if (!date) {
+    if (startTime || endTime) throw new BadRequestException('startTime and endTime require a date');
+    return null;
+  }
+  const parsed = new Date(`${date}T12:00:00Z`);
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) {
+    throw new BadRequestException('date is not a valid calendar date');
+  }
+  if ((startTime == null) !== (endTime == null)) {
+    throw new BadRequestException('startTime and endTime must be sent together');
+  }
+  if (startTime != null && endTime != null && endTime <= startTime) {
+    throw new BadRequestException('endTime must be after startTime');
+  }
+  return { date, dayOfWeek: SEARCH_DAY_NAMES[parsed.getUTCDay()], startTime, endTime };
 }
 
 @Injectable()
@@ -92,6 +126,7 @@ export class ServiceDiscoveryService {
     categoryMap: Map<string, string>,
     backgroundCheckPassedByWelperId: Map<string, boolean>,
     weeklyAvailabilityByWelperId: Map<string, WeeklyAvailabilitySummaryDto>,
+    distanceKmByWelperId: Map<string, number> = new Map(),
   ): SearchResultItemDto[] {
     return pageIds.map((welperId) => {
       const profile = profileByWelperId.get(welperId);
@@ -127,6 +162,7 @@ export class ServiceDiscoveryService {
         reviewCount,
         verified: backgroundCheckPassedByWelperId.get(welperId) === true,
         isMinor: profile ? isMinorWelper(profile.dateOfBirth) : false,
+        distanceKm: distanceKmByWelperId.get(welperId) ?? null,
         weeklyAvailability:
           weeklyAvailabilityByWelperId.get(welperId) ??
           emptyWeeklyAvailabilitySummary(),
@@ -191,6 +227,8 @@ export class ServiceDiscoveryService {
     const minPrice = dto.minPrice;
     const maxPrice = dto.maxPrice;
     const minRating = dto.minRating;
+
+    const availability = resolveAvailabilityFilter(dto);
 
     const categoryIds = categoryId ? await this.resolveCategoryIds(categoryId) : [];
     if (categoryId && categoryIds.length === 0) {
@@ -274,6 +312,65 @@ export class ServiceDiscoveryService {
       );
     }
 
+    // Same rules as AvailabilityService.isSlotAvailable, in SQL: weekly hours on that weekday
+    // (covering the whole window when one is given), ad-hoc-only Welpers with no weekly hours
+    // stay in, a blackout on the date removes the Welper, and so does an overlapping booking.
+    if (availability) {
+      const window = availability.startTime != null;
+      qb.andWhere(
+        `(
+          EXISTS (
+            SELECT 1 FROM availability_calendars ac
+            WHERE ac.welper_id = p.welper_id
+            AND ac.available = true
+            AND ac.day_of_week::text = :availDay
+            AND (ac.effective_date_start IS NULL OR ac.effective_date_start <= :availDate::date)
+            AND (ac.effective_date_end IS NULL OR ac.effective_date_end >= :availDate::date)
+            ${window ? 'AND ac.start_time <= :availStart::time AND ac.end_time >= :availEnd::time' : ''}
+          )
+          OR (
+            p.availability_ad_hoc_only = true
+            AND NOT EXISTS (
+              SELECT 1 FROM availability_calendars ac_any
+              WHERE ac_any.welper_id = p.welper_id AND ac_any.available = true
+            )
+          )
+        )`,
+        { availDay: availability.dayOfWeek, availDate: availability.date },
+      );
+      qb.andWhere(
+        `NOT EXISTS (
+          SELECT 1 FROM availability_exceptions ae
+          INNER JOIN availability_calendars ac_ex ON ac_ex.id = ae.calendar_id
+          WHERE ac_ex.welper_id = p.welper_id
+          AND ae.available = false
+          AND ae.date <= :availDate::date
+          AND COALESCE(ae.end_date, ae.date) >= :availDate::date
+        )`,
+      );
+      if (window) {
+        qb.setParameter('availStart', availability.startTime);
+        qb.setParameter('availEnd', availability.endTime);
+        qb.andWhere(
+          `NOT EXISTS (
+            SELECT 1 FROM booking_requests br
+            WHERE br.welper_id = p.welper_id
+            AND br.scheduled_date = :availDate::date
+            AND br.status IN (:...availBusyStatuses)
+            AND br.scheduled_start_time < :availEnd::time
+            AND br.scheduled_end_time > :availStart::time
+          )`,
+          {
+            availBusyStatuses: [
+              BookingRequestStatus.PENDING,
+              BookingRequestStatus.ACCEPTED,
+              BookingRequestStatus.IN_PROGRESS,
+            ],
+          },
+        );
+      }
+    }
+
     if (minPrice != null && typeof minPrice === 'number') {
       qb.andWhere('(min_so.min_rate IS NOT NULL AND min_so.min_rate >= :minPrice)', { minPrice });
     }
@@ -306,9 +403,21 @@ export class ServiceDiscoveryService {
       // SQL offset/limit or every page returns the full result set.
       .offset((page - 1) * limit)
       .limit(limit);
+    if (hasSearchPoint) {
+      qb.addSelect(
+        'earth_distance(ll_to_earth(p.latitude::float8, p.longitude::float8), ll_to_earth(:searchLat::float8, :searchLng::float8))',
+        'distance_m',
+      );
+    }
 
-    const rows = await qb.getRawMany<{ welper_id: string }>();
+    const rows = await qb.getRawMany<{ welper_id: string; distance_m?: string | number | null }>();
     const pageIds = rows.map((r) => r.welper_id);
+    const distanceKmByWelperId = new Map<string, number>();
+    for (const row of rows) {
+      const metres = row.distance_m == null ? NaN : Number(row.distance_m);
+      // One decimal: the welper's point is their postal code, not their door.
+      if (Number.isFinite(metres)) distanceKmByWelperId.set(row.welper_id, Math.round(metres / 100) / 10);
+    }
 
     if (pageIds.length === 0) {
       return { items: [], total, page, limit };
@@ -349,6 +458,7 @@ export class ServiceDiscoveryService {
       categoryMap,
       backgroundCheckPassedByWelperId,
       weeklyAvailabilityByWelperId,
+      distanceKmByWelperId,
     );
     return { items, total, page, limit };
   }

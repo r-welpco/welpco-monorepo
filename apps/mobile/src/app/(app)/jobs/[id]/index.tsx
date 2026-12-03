@@ -1,14 +1,13 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { RefreshControl, StyleSheet, View } from "react-native";
 import { useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
-import * as Haptics from "expo-haptics";
 import { ApiClientError } from "@welpco/api-client";
 import {
   Badge,
   BottomBar,
   Button,
   Callout,
-  confirmAction,
+  Card,
   EmptyState,
   Heading,
   IconButton,
@@ -25,7 +24,7 @@ import {
   type CalloutTone,
 } from "@welpco/ui-native";
 import { useBookingQuestions } from "@/data/bookings";
-import { useCheckInJob, useJob } from "@/data/jobs";
+import { useJob } from "@/data/jobs";
 import { buildAnswerRows, createQuestionCopy, formatServiceAddress } from "@/features/bookings/answers";
 import { InfoCard } from "@/features/bookings/info-card";
 import { receiptBreakdown } from "@/features/bookings/receipt";
@@ -38,14 +37,13 @@ import { canMessageBookingParticipant } from "@welpco/domain";
 import { MessageRow } from "@/features/chat/message-row";
 import { CustomerCard } from "@/features/jobs/customer-card";
 import { DeclineSheet } from "@/features/jobs/decline-sheet";
-import { classifyCheckInError } from "@/features/jobs/errors";
+import { useCheckIn } from "@/features/jobs/use-check-in";
 import { openInMaps } from "@/features/jobs/maps";
 import { RespondNoticeBanner } from "@/features/jobs/respond-notice";
 import { useCheckInCopy, useJobFormat, useJobStepCopy } from "@/features/jobs/use-job-format";
 import { useNow } from "@/features/jobs/use-now";
 import { useRespondToRequest } from "@/features/jobs/use-respond";
 import { useTranslations } from "@/i18n";
-import { useAccountGuardHandler, useErrorMessage } from "@/lib/errors";
 
 const CALLOUT_TONE: Record<string, CalloutTone> = {
   neutral: "info",
@@ -69,8 +67,6 @@ export default function JobDetailScreen() {
   const router = useRouter();
   const { colors } = useTheme();
   const toast = useToast();
-  const errorMessage = useErrorMessage();
-  const handleGuard = useAccountGuardHandler();
   const format = useJobFormat();
   const stepCopy = useJobStepCopy(format);
   const checkInCopy = useCheckInCopy(format);
@@ -86,7 +82,7 @@ export default function JobDetailScreen() {
   const questions = useBookingQuestions(ready ? booking : undefined);
   const copy = useMemo(() => createQuestionCopy(format.locale), [format.locale]);
   const respond = useRespondToRequest();
-  const checkIn = useCheckInJob(bookingId);
+  const { checkIn: handleCheckIn, checkingIn } = useCheckIn(bookingId, { onTooEarly: () => void query.refetch() });
 
   // Tick while accepted so the check-in button flips live (and exactly when the window opens).
   const now = useNow(15_000, focused && booking?.status === "accepted", booking ? checkInOpensAt(booking) : null);
@@ -107,7 +103,7 @@ export default function JobDetailScreen() {
 
   const topBar = (
     <View style={styles.topBar}>
-      <IconButton icon="chevron-back" accessibilityLabel={t("back")} onPress={goBack} />
+      <IconButton icon="chevron-back" variant="surface" accessibilityLabel={t("back")} onPress={goBack} />
     </View>
   );
 
@@ -167,33 +163,6 @@ export default function JobDetailScreen() {
           ? t("estimateFooter")
           : undefined;
 
-  async function handleCheckIn() {
-    const ok = await confirmAction({
-      title: tWeb("confirmCheckInTitle"),
-      message: tWeb("confirmCheckInDescription"),
-      confirmLabel: tWeb("confirmCheckInConfirm"),
-      cancelLabel: tWeb("confirmCheckInCancel"),
-    });
-    if (!ok) return;
-    try {
-      await checkIn.mutateAsync();
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      toast.show({ message: t("checkedIn"), tone: "success", icon: "checkmark-circle" });
-    } catch (error) {
-      if (handleGuard(error)) return;
-      const kind = classifyCheckInError(error);
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-      if (kind === "tooEarly") {
-        toast.show({ message: tWeb("checkInTooEarly"), tone: "warning" });
-        void query.refetch();
-      } else if (kind === "noSchedule") {
-        toast.show({ message: t("checkInNoSchedule"), tone: "danger" });
-      } else {
-        toast.show({ message: errorMessage(error, tWeb("checkInFailed")), tone: "danger" });
-      }
-    }
-  }
-
   const openFinish = () => router.push({ pathname: "/jobs/[id]/finish", params: { id: booking.id } });
   const openMaps = async () => {
     if (!(await openInMaps(fullAddress))) toast.show({ message: t("mapsFailed"), tone: "danger" });
@@ -221,7 +190,7 @@ export default function JobDetailScreen() {
       <BottomBar summary={checkInHint.open ? undefined : checkInHint.text}>
         <Button
           onPress={handleCheckIn}
-          loading={checkIn.isPending}
+          loading={checkingIn}
           disabled={!checkInHint.open}
           accessibilityHint={checkInHint.open ? t("checkInHint") : checkInHint.text}
         >
@@ -245,13 +214,13 @@ export default function JobDetailScreen() {
       footer={footer}
       refreshControl={<RefreshControl refreshing={pulling} onRefresh={onRefresh} tintColor={colors.roles.primary[9]} />}
     >
-      <View style={styles.hero}>
-        <Badge tone={format.statusTone(booking.status)}>{format.statusLabel(booking.status)}</Badge>
-        <Heading size="7" accessibilityRole="header">
+      <Card tone="brand" size="4" style={styles.hero}>
+        <Badge tone="onBrand">{format.statusLabel(booking.status)}</Badge>
+        <Heading size="6" color="onBrand" accessibilityRole="header">
           {service}
         </Heading>
-        <Text color="muted">{format.when(booking)}</Text>
-      </View>
+        <Text color="onBrandMuted">{format.when(booking)}</Text>
+      </Card>
 
       <RespondNoticeBanner notice={respond.notice} onDismiss={respond.dismissNotice} />
 
@@ -320,7 +289,7 @@ export default function JobDetailScreen() {
           <ListItem
             title={t("youEarned")}
             trailing={
-              <Text weight="bold" color="success" style={styles.amount}>
+              <Text weight="semibold" color="success" style={styles.amount}>
                 {format.moneyCents(earned)}
               </Text>
             }
@@ -402,7 +371,7 @@ export default function JobDetailScreen() {
 const styles = StyleSheet.create({
   topBar: { flexDirection: "row", paddingVertical: SPACE["2"] },
   skeleton: { gap: SPACE["4"] },
-  hero: { gap: SPACE["2"] },
+  hero: { gap: SPACE["2"], alignItems: "flex-start" },
   amount: { fontVariant: ["tabular-nums"] },
   section: { gap: SPACE["2"] },
   sectionHeader: { paddingHorizontal: SPACE["4"] },

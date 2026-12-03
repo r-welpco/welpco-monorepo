@@ -92,7 +92,7 @@ export default function ReviewScreen() {
       <Heading size="5" style={styles.title} numberOfLines={1}>
         {isEdit ? t("titleEdit") : t("titleNew")}
       </Heading>
-      <IconButton icon="close" accessibilityLabel={t("close")} onPress={() => router.back()} />
+      <IconButton icon="close" variant="surface" accessibilityLabel={t("close")} onPress={() => router.back()} />
     </View>
   );
 

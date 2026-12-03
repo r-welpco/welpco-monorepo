@@ -21,7 +21,9 @@
     "today": "Today",
     "tomorrow": "Tomorrow",
     "welperFallback": "Your Welper",
-    "openHint": "Opens the booking details"
+    "openHint": "Opens the booking details",
+    "message": "Message",
+    "details": "Details"
   },
   "setup": {
     "title": "Finish setting up",
@@ -67,9 +69,22 @@
     "deniedMessage": "Allow location for Welpco in Settings, or enter a postal code instead.",
     "openSettings": "Open Settings",
     "unavailableTitle": "We couldn't find your location",
-    "unavailableMessage": "Check that location services are on, or enter a postal code."
+    "unavailableMessage": "Check that location services are on, or enter a postal code.",
+    "pillHint": "Changes your search area",
+    "pillUnset": "Set your area"
   },
   "filters": {
+    "whenTitle": "When",
+    "whenClear": "Any day",
+    "dateLabel": "Date",
+    "datePlaceholder": "Any day",
+    "startLabel": "From",
+    "endLabel": "To",
+    "timePlaceholder": "Any time",
+    "dateHint": "Pick a date to see who works that day.",
+    "timeHint": "Add a start and end time to see only Welpers free for all of it.",
+    "timeIncomplete": "Add both a start and an end time.",
+    "timeOrder": "The end time must be after the start time.",
     "priceTitle": "Hourly rate",
     "apply": "Show results",
     "price": {
@@ -87,7 +102,9 @@
     "availableOn": "available {days}",
     "openHint": "Opens their profile",
     "reviewCount": "{count, plural, one {# review} other {# reviews}}",
-    "new": "New on Welpco"
+    "new": "New on Welpco",
+    "distance": "{distance} km",
+    "perHourLabel": "per hour"
   },
   "search": {
     "loading": "Loading Welpers",
@@ -104,6 +121,19 @@
     "emptyNarrowedMessage": "Try another keyword or category, or loosen your filters.",
     "clearAll": "Clear search and filters",
     "moreError": "More results didn't load.",
-    "endOfList": "That's everyone for this search."
+    "endOfList": "That's everyone for this search.",
+    "removeFilter": "Remove filter: {filter}",
+    "foundNear": "{count, plural, one {# Welper near {place}} other {# Welpers near {place}}}",
+    "sortHint": "Opens filters to change the order",
+    "sorted": {
+      "relevance": "Best match first",
+      "price": "Lowest price first",
+      "distance": "Nearest first"
+    }
+  },
+  "headline": "Find help near you",
+  "nearby": {
+    "title": "Welpers near you",
+    "seeAll": "See all"
   }
 }

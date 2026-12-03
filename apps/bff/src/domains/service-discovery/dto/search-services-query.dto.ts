@@ -1,4 +1,4 @@
-import { IsOptional, IsString, IsInt, IsNumber, IsBoolean, Min, Max, IsIn, MaxLength } from 'class-validator';
+import { IsOptional, IsString, IsInt, IsNumber, IsBoolean, Min, Max, IsIn, MaxLength, Matches } from 'class-validator';
 import { Type, Transform } from 'class-transformer';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { parseQueryBoolean } from '../../../common/dto/parse-query-boolean';
@@ -92,6 +92,27 @@ export class SearchServicesQueryDto {
   @Transform(({ value }) => parseQueryBoolean(value))
   @IsBoolean()
   verifiedOnly?: boolean;
+
+  @ApiPropertyOptional({
+    description: 'Only Welpers who work on this date (YYYY-MM-DD) and have not blocked it.',
+    example: '2026-12-14',
+  })
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'date must be in YYYY-MM-DD format' })
+  date?: string;
+
+  @ApiPropertyOptional({
+    description: 'With date and endTime: only Welpers free for the whole window (HH:mm).',
+    example: '09:00',
+  })
+  @IsOptional()
+  @Matches(/^([01]\d|2[0-3]):[0-5]\d$/, { message: 'startTime must be in HH:mm format' })
+  startTime?: string;
+
+  @ApiPropertyOptional({ description: 'End of the window (HH:mm). Requires date and startTime.', example: '12:00' })
+  @IsOptional()
+  @Matches(/^([01]\d|2[0-3]):[0-5]\d$/, { message: 'endTime must be in HH:mm format' })
+  endTime?: string;
 
   @ApiPropertyOptional({ description: 'Page number (1-based)', default: 1 })
   @IsOptional()

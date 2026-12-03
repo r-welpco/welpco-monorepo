@@ -1,7 +1,7 @@
 import { StyleSheet, View } from "react-native";
 import { useTheme } from "../theme/theme-provider";
 import { RADIUS, SPACE } from "../theme/tokens";
-import { Button } from "./button";
+import { IconButton } from "./icon";
 import { Text } from "./text";
 
 export interface StepHeaderProps {
@@ -19,18 +19,13 @@ export function StepHeader({ current, total, stepLabel, onBack, backLabel }: Ste
   const { colors } = useTheme();
   return (
     <View style={styles.container}>
-      <View style={styles.row}>
-        {onBack ? (
-          <Button variant="ghost" color="neutral" size="2" onPress={onBack} style={styles.back}>
-            {`‹ ${backLabel}`}
-          </Button>
-        ) : (
-          <View />
-        )}
-        <Text size="2" color="muted">
+      {onBack ? (
+        <IconButton icon="chevron-back" variant="surface" accessibilityLabel={backLabel} onPress={onBack} />
+      ) : null}
+      <View style={styles.progress}>
+        <Text size="2" weight="medium" color="muted">
           {stepLabel}
         </Text>
-      </View>
       <View
         style={styles.segments}
         accessibilityRole="progressbar"
@@ -47,14 +42,14 @@ export function StepHeader({ current, total, stepLabel, onBack, backLabel }: Ste
           />
         ))}
       </View>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { gap: SPACE["2"] },
-  row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 40 },
-  back: { paddingHorizontal: SPACE["2"], marginLeft: -SPACE["2"] },
+  container: { flexDirection: "row", alignItems: "center", gap: SPACE["3"] + 2, minHeight: 44 },
+  progress: { flex: 1, gap: SPACE["2"] },
   segments: { flexDirection: "row", gap: SPACE["1"] },
   segment: { flex: 1, height: 4, borderRadius: RADIUS.full },
 });

@@ -55,6 +55,8 @@ import {
   useWelperAvailabilityDisplayLabels,
 } from "@/lib/i18n/use-dashboard-labels";
 import { useLocale } from "next-intl";
+import { SearchWhenFilter } from "@/components/features/search/search-when-filter";
+import { readWhenFilter, whenFilterParams, type WhenFilter } from "@/lib/search/when-filter";
 import { Button } from "@welpco/ui/button";
 import { IconButton } from "@welpco/ui/icon-button";
 import { Text } from "@welpco/ui/text";
@@ -175,6 +177,13 @@ export default function DashboardSearchPageClient() {
   const searchMaxPrice = validMaxPrice ? maxPrice : undefined;
   const searchMinRating = validMinRating ? minRating : undefined;
   const verifiedOnly = searchParams.get("verifiedOnly") === "true";
+  const whenDate = searchParams.get("date");
+  const whenStart = searchParams.get("startTime");
+  const whenEnd = searchParams.get("endTime");
+  const when = useMemo(
+    () => readWhenFilter(new URLSearchParams({ date: whenDate ?? "", startTime: whenStart ?? "", endTime: whenEnd ?? "" })),
+    [whenDate, whenStart, whenEnd],
+  );
   const parsedPage = parseInt(searchParams.get("page") ?? String(DEFAULT_PAGE), 10);
   const page = Number.isFinite(parsedPage) ? Math.max(1, parsedPage) : DEFAULT_PAGE;
   const sortParam = searchParams.get("sort");
@@ -229,11 +238,12 @@ export default function DashboardSearchPageClient() {
       maxPrice: searchMaxPrice,
       minRating: searchMinRating,
       verifiedOnly: verifiedOnly || undefined,
+      ...whenFilterParams(when),
       page,
       limit: DEFAULT_LIMIT,
       sort,
     }),
-    [q, categoryId, postalCode, searchLat, searchLng, searchMinPrice, searchMaxPrice, searchMinRating, verifiedOnly, page, sort]
+    [q, categoryId, postalCode, searchLat, searchLng, searchMinPrice, searchMaxPrice, searchMinRating, verifiedOnly, when, page, sort]
   );
 
   const { data, isLoading, isFetching, isError, error, refetch } = useSearchServices(
@@ -285,9 +295,24 @@ export default function DashboardSearchPageClient() {
     [updateParams]
   );
 
+  const handleWhenChange = useCallback(
+    (next: WhenFilter) => {
+      updateParams({
+        date: next.date || undefined,
+        startTime: next.date ? next.startTime || undefined : undefined,
+        endTime: next.date ? next.endTime || undefined : undefined,
+        page: undefined,
+      });
+    },
+    [updateParams],
+  );
+
   const handleResetFilters = useCallback(() => {
     setLocalPostalCode(""); // Reset local input state too
     updateParams({
+      date: undefined,
+      startTime: undefined,
+      endTime: undefined,
       q: undefined,
       categoryId: undefined,
       latitude: undefined,
@@ -507,7 +532,10 @@ export default function DashboardSearchPageClient() {
       welperId: item.welperId,
       name: maskCustomerWelperName(item.name),
       title: localizeSearchCategory(item.title),
-      location: item.location,
+      location:
+        typeof item.distanceKm === "number"
+          ? `${item.location} \u00B7 ${new Intl.NumberFormat(locale, { style: "unit", unit: "kilometer", maximumFractionDigits: 1 }).format(item.distanceKm)}`
+          : item.location,
       hourlyRate: item.hourlyRate,
       rating: item.rating ?? 0,
       reviews: item.reviewCount ?? 0,
@@ -589,7 +617,8 @@ export default function DashboardSearchPageClient() {
     ratingFromUrl !== "any" ||
     !!validCategoryId ||
     !!q?.trim() ||
-    verifiedOnly;
+    verifiedOnly ||
+    !!when.date;
 
   const filtersSidebar = (
     <SearchFiltersSidebar
@@ -701,6 +730,8 @@ export default function DashboardSearchPageClient() {
               }
               locationLoading={locationLoading}
             />
+
+            {hasSearchCenter && <SearchWhenFilter value={when} onChange={handleWhenChange} />}
 
             <Flex justify="end" style={{ width: "100%" }}>
               <Button

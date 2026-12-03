@@ -33,5 +33,6 @@
   "notConfigured": {
     "title": "Cartes non disponibles ici",
     "message": "Les paiements par carte ne sont pas configurés dans cette version de l’application. Ajoutez votre carte sur welpco.com ou contactez le soutien."
-  }
+  },
+  "defaultSummary": "Utilisée pour vos réservations"
 }

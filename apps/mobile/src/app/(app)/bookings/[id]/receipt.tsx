@@ -2,9 +2,12 @@ import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Image } from "expo-image";
+import { canReportDisputeForBooking, canReviewBooking } from "@welpco/domain";
 import {
   Avatar,
+  Button,
   Callout,
+  Card,
   Divider,
   EmptyState,
   Heading,
@@ -20,7 +23,9 @@ import {
   Text,
   useTheme,
 } from "@welpco/ui-native";
-import { useBooking } from "@/data/bookings";
+import { canHaveDispute, useBooking, useBookingDispute, useBookingReview } from "@/data/bookings";
+import { formatServiceAddress } from "@/features/bookings/answers";
+import { canFileNewDispute } from "@/features/dispute/status";
 import { PhotoViewer } from "@/features/bookings/photo-viewer";
 import { formatDiscount, formatTaxRate, receiptBreakdown } from "@/features/bookings/receipt";
 import { needsExtraChargeApproval } from "@/features/bookings/status";
@@ -33,13 +38,18 @@ const THUMB = 96;
 export default function ReceiptScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const t = useTranslations("mobile.bookings.receipt");
+  const tDetail = useTranslations("mobile.bookings.detail");
   const tShell = useTranslations("mobile.shell.common");
   const router = useRouter();
-  const { colors, scheme } = useTheme();
+  const { colors } = useTheme();
   const format = useBookingFormat();
   const query = useBooking(id);
   const booking = query.data;
   const receipt = booking?.serviceReceipt ?? null;
+  const reviewsOpen = !!booking && canReviewBooking(booking.status);
+  const review = useBookingReview(id ?? "", !!receipt && reviewsOpen);
+  const disputable = !!booking && canHaveDispute(booking.status);
+  const dispute = useBookingDispute(id ?? "", !!receipt && disputable);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   const breakdown = useMemo(() => (receipt ? receiptBreakdown(receipt) : null), [receipt]);
   const photos = useMemo(
@@ -49,7 +59,7 @@ export default function ReceiptScreen() {
 
   const topBar = (
     <View style={styles.topBar}>
-      <IconButton icon="chevron-back" accessibilityLabel={tShell("back")} onPress={() => router.back()} />
+      <IconButton icon="chevron-back" variant="surface" accessibilityLabel={tShell("back")} onPress={() => router.back()} />
     </View>
   );
 
@@ -87,6 +97,12 @@ export default function ReceiptScreen() {
   const when = (iso: string) =>
     format.instant(iso, zone, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
   const name = format.welperName(booking);
+  const scheduled = [format.date(booking, "long"), format.timeRange(booking)].filter(Boolean).join(" · ");
+  const address = formatServiceAddress(booking.address);
+  const addressText = [address.line1, address.line2].filter(Boolean).join(", ");
+  const canReview = reviewsOpen && review.isSuccess && review.data === null;
+  const canReport =
+    disputable && canReportDisputeForBooking(booking) && dispute.isSuccess && canFileNewDispute(dispute.data ?? null);
   const paymentNote =
     needsExtraChargeApproval(booking)
       ? t("extraNeeded")
@@ -104,15 +120,17 @@ export default function ReceiptScreen() {
         <Heading size="7" accessibilityRole="header">
           {t("title")}
         </Heading>
-        <View
-          style={[styles.totalCard, { backgroundColor: colors.surface, borderColor: colors.border }, scheme === "light" ? styles.raised : null]}
+        <Card
+          tone="brand"
+          size="4"
+          style={styles.totalCard}
           accessible
           accessibilityLabel={`${t("total")}, ${format.moneyCents(breakdown.totalCents)}${paymentNote ? `. ${paymentNote}` : ""}`}
         >
-          <Text size="2" color="muted">
+          <Text size="2" color="onBrandMuted">
             {t("total")}
           </Text>
-          <Text size="7" weight="bold" style={styles.tabular}>
+          <Text size="8" weight="semibold" color="onBrand" style={styles.tabular}>
             {format.moneyCents(breakdown.totalCents)}
           </Text>
           {paymentNote ? (
@@ -120,14 +138,14 @@ export default function ReceiptScreen() {
               <Icon
                 name={needsExtraChargeApproval(booking) ? "alert-circle" : "shield-checkmark-outline"}
                 size={16}
-                color={needsExtraChargeApproval(booking) ? "warning" : "success"}
+                color={colors.onBrandSurface}
               />
-              <Text size="2" color="muted" style={styles.flex}>
+              <Text size="2" color="onBrandMuted" style={styles.flex}>
                 {paymentNote}
               </Text>
             </View>
           ) : null}
-        </View>
+        </Card>
       </View>
 
       <ListSection>
@@ -136,6 +154,10 @@ export default function ReceiptScreen() {
           title={format.serviceName(booking)}
           subtitle={name}
         />
+        {scheduled ? <ListItem icon="calendar-outline" title={t("scheduled")} subtitle={scheduled} /> : null}
+        {addressText ? (
+          <ListItem icon="location-outline" title={tDetail("addressHeader")} subtitle={addressText} subtitleLines={3} />
+        ) : null}
       </ListSection>
 
       <ListSection header={t("billedHeader")}>
@@ -201,7 +223,30 @@ export default function ReceiptScreen() {
         </ListSection>
       ) : null}
 
-      <Callout tone="info">{t("wrongAmount")}</Callout>
+      {canReview || canReport ? (
+        <View style={styles.actions}>
+          {canReview ? (
+            <Button
+              icon="star-outline"
+              onPress={() => router.push({ pathname: "/bookings/[id]/review", params: { id: booking.id } })}
+            >
+              {tDetail("leaveReview")}
+            </Button>
+          ) : null}
+          {canReport ? (
+            <Button
+              variant="outline"
+              color="neutral"
+              icon="alert-circle-outline"
+              onPress={() => router.push({ pathname: "/bookings/[id]/report", params: { id: booking.id } })}
+            >
+              {tDetail("reportProblem")}
+            </Button>
+          ) : null}
+        </View>
+      ) : (
+        <Callout tone="info">{t("wrongAmount")}</Callout>
+      )}
       <Text size="1" color="muted" align="center">
         {t("secure")}
       </Text>
@@ -215,11 +260,11 @@ const styles = StyleSheet.create({
   topBar: { flexDirection: "row", paddingVertical: SPACE["2"] },
   skeleton: { gap: SPACE["4"] },
   hero: { gap: SPACE["3"] },
-  totalCard: { borderRadius: RADIUS.large, borderWidth: 1, padding: SPACE["4"], gap: SPACE["1"] },
-  raised: { boxShadow: "0 1px 2px rgba(0, 0, 0, 0.06)" },
+  totalCard: { gap: SPACE["1"] },
   tabular: { fontVariant: ["tabular-nums"] },
   note: { flexDirection: "row", alignItems: "flex-start", gap: SPACE["2"], marginTop: SPACE["2"] },
   flex: { flex: 1 },
+  actions: { gap: SPACE["3"] },
   summary: { padding: SPACE["4"], gap: SPACE["3"] },
   section: { gap: SPACE["2"] },
   sectionHeader: { paddingHorizontal: SPACE["4"] },

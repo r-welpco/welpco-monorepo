@@ -17,7 +17,9 @@
     "unread": "Unread",
     "rowLabel": "{name}, {when}. {preview}",
     "rowLabelUnread": "Unread. {name}, {when}. {preview}",
-    "offline": "You're offline. Showing your last messages."
+    "offline": "You're offline. Showing your last messages.",
+    "bookingOn": "Booking on {date}",
+    "keepInWelpco": "Keep chats and payments in Welpco so you're covered."
   },
   "thread": {
     "back": "Back",
@@ -39,7 +41,16 @@
     "tooLong": "{count, plural, one {# character over the limit} other {# characters over the limit}}",
     "closed": "Messaging is closed for this booking.",
     "messageLabel": "{sender}, {time}: {content}",
-    "you": "You"
+    "you": "You",
+    "quickRepliesLabel": "Suggested replies",
+    "quick": {
+      "thanks": "Thank you!",
+      "onMyWay": "I'm on my way.",
+      "arrived": "I've arrived.",
+      "runningLate": "I'm running a few minutes late.",
+      "onMyWayHome": "I'll be home in a few minutes.",
+      "seeYouSoon": "See you soon."
+    }
   },
   "button": {
     "message": "Message {name}",

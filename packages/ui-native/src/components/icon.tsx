@@ -46,7 +46,7 @@ export function Icon({ name, size = 20, color = "default", accessibilityLabel, s
   );
 }
 
-export type IconButtonVariant = "ghost" | "soft" | "solid" | "overlay";
+export type IconButtonVariant = "ghost" | "soft" | "solid" | "overlay" | "surface";
 
 export interface IconButtonProps extends Omit<PressableProps, "children" | "style"> {
   icon: IconName;
@@ -57,6 +57,7 @@ export interface IconButtonProps extends Omit<PressableProps, "children" | "styl
    * - soft: tinted round fill.
    * - solid: role step 9 fill, for the single primary icon action.
    * - overlay: dark scrim, for buttons on top of photos.
+   * - surface: white disc with a hairline border, for back and close buttons.
    */
   variant?: IconButtonVariant;
   color?: SemanticRole;
@@ -69,7 +70,7 @@ export interface IconButtonProps extends Omit<PressableProps, "children" | "styl
 }
 
 const DIAMETER = { "1": 28, "2": 36, "3": MIN_TOUCH_TARGET } as const;
-const GLYPH = { "1": 16, "2": 18, "3": 22 } as const;
+const GLYPH = { "1": 16, "2": 18, "3": 20 } as const;
 
 /** Round icon-only button with press scale. */
 export function IconButton({
@@ -95,6 +96,7 @@ export function IconButton({
     soft: { bg: scale[3], pressed: scale[5], fg: scale[11] },
     solid: { bg: scale[9], pressed: scale[10], fg: colors.contrast[color] },
     overlay: { bg: "rgba(0, 0, 0, 0.55)", pressed: "rgba(0, 0, 0, 0.7)", fg: "#ffffff" },
+    surface: { bg: colors.surface, pressed: colors.roles.neutral[3], fg: colors.roles.primary[11] },
   }[variant];
 
   return (
@@ -124,6 +126,8 @@ export function IconButton({
               height: diameter,
               backgroundColor: pressed ? palette.pressed : palette.bg,
               opacity: disabled ? 0.4 : 1,
+              borderWidth: variant === "surface" ? 1 : 0,
+              borderColor: colors.border,
             },
             press.style,
           ]}

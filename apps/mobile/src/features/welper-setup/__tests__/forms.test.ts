@@ -6,6 +6,7 @@ import {
   formToServiceArea,
   isPostalCode,
   nearestRadius,
+  regionForRadius,
   offeringPayload,
   offeringToForm,
   serviceAreaToForm,
@@ -113,5 +114,25 @@ describe("background check step", () => {
     expect(backgroundCheckStep(status({ paymentStatus: "paid", backgroundCheckStatus: "Passed" }))).toBe("passed");
     expect(backgroundCheckStep(status({ paymentStatus: "paid", backgroundCheckStatus: "Failed" }))).toBe("failed");
     expect(backgroundCheckStep(status({ backgroundCheckStatus: "Expired" }))).toBe("expired");
+  });
+});
+
+describe("regionForRadius", () => {
+  const montreal = { latitude: 45.5, longitude: -73.57 };
+
+  it("centres on the point and fits the whole circle with a margin", () => {
+    const region = regionForRadius(montreal, 25);
+    expect(region.latitude).toBe(45.5);
+    expect(region.longitude).toBe(-73.57);
+    // 50 km of diameter is about 0.45° of latitude; the region is wider than that.
+    expect(region.latitudeDelta).toBeGreaterThan(0.45);
+    expect(region.latitudeDelta).toBeLessThan(0.75);
+    // Longitude degrees are shorter at this latitude, so more of them are needed.
+    expect(region.longitudeDelta).toBeGreaterThan(region.latitudeDelta);
+  });
+
+  it("grows with the radius and falls back to the default for a bad one", () => {
+    expect(regionForRadius(montreal, 100).latitudeDelta).toBeGreaterThan(regionForRadius(montreal, 25).latitudeDelta);
+    expect(regionForRadius(montreal, Number.NaN)).toEqual(regionForRadius(montreal, 25));
   });
 });

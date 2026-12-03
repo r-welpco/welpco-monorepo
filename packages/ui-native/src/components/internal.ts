@@ -98,6 +98,9 @@ export function isRole(value: string): value is SemanticRole {
 export function resolveForeground(colors: ThemeColors, color: string): string {
   if (color === "default") return colors.text;
   if (color === "muted") return colors.textMuted;
+  if (color === "onBrand") return colors.onBrandSurface;
+  if (color === "onBrandMuted") return colors.onBrandSurfaceMuted;
+  if (color === "onAccent") return colors.onAccentSurface;
   if (isRole(color)) return colors.roles[color][11];
   return color;
 }

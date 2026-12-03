@@ -12,6 +12,8 @@ export interface ChipProps {
   selected?: boolean;
   onPress?: () => void;
   icon?: IconName;
+  /** Icon after the label, e.g. "close" on an applied filter that a tap removes. */
+  trailingIcon?: IconName;
   /** Optional trailing count, e.g. results per category. */
   count?: number;
   disabled?: boolean;
@@ -19,7 +21,7 @@ export interface ChipProps {
   accessibilityHint?: string;
 }
 
-const HEIGHT = 36;
+const HEIGHT = 40;
 
 /**
  * Pill for filters and quick choices. Selected chips gain a checkmark as well
@@ -30,6 +32,7 @@ export function Chip({
   selected,
   onPress,
   icon,
+  trailingIcon,
   count,
   disabled = false,
   accessibilityLabel,
@@ -40,7 +43,7 @@ export function Chip({
   const primary = colors.roles.primary;
   const isToggle = selected !== undefined;
   const on = !!selected;
-  const fg = on ? primary[12] : colors.text;
+  const fg = on ? colors.contrast.primary : colors.text;
   const leadingIcon: IconName | undefined = on ? "checkmark" : icon;
 
   return (
@@ -63,22 +66,23 @@ export function Chip({
           style={[
             styles.chip,
             {
-              backgroundColor: on ? primary[4] : pressed ? colors.roles.neutral[3] : colors.surface,
-              borderColor: on ? primary[8] : colors.borderStrong,
+              backgroundColor: on ? primary[9] : pressed ? colors.roles.neutral[3] : colors.surface,
+              borderColor: on ? primary[9] : colors.borderStrong,
               opacity: disabled ? 0.45 : 1,
             },
             press.style,
           ]}
         >
-          {leadingIcon ? <Icon name={leadingIcon} size={16} color={on ? primary[11] : colors.textMuted} /> : null}
+          {leadingIcon ? <Icon name={leadingIcon} size={16} color={on ? fg : colors.textMuted} /> : null}
           <Text size="2" weight="medium" numberOfLines={1} style={{ color: fg }}>
             {label}
           </Text>
           {count != null ? (
-            <Text size="2" style={{ color: on ? primary[11] : colors.textMuted }}>
+            <Text size="2" style={{ color: on ? fg : colors.textMuted }}>
               {String(count)}
             </Text>
           ) : null}
+          {trailingIcon ? <Icon name={trailingIcon} size={14} color={on ? fg : colors.textMuted} /> : null}
         </Animated.View>
       )}
     </Pressable>
@@ -118,7 +122,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: SPACE["1"] + 2,
     minHeight: HEIGHT,
-    paddingHorizontal: SPACE["3"] + 2,
+    paddingHorizontal: SPACE["4"],
     paddingVertical: SPACE["1"],
     borderRadius: RADIUS.full,
     borderWidth: 1,

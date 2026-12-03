@@ -3,7 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { HUMAN_CHECK_ACTIONS } from "@welpco/api-client";
 import { requestPasswordResetEmail } from "@welpco/api-client/services/auth-session-service";
-import { Button, Callout, FORM_SPACING, Heading, Screen, SPACE, Text, TextField } from "@welpco/ui-native";
+import { Button, Callout, FORM_SPACING, Heading, IconTile, Screen, SPACE, Text, TextField } from "@welpco/ui-native";
 import { createForgotPasswordSchema, fieldErrors } from "@welpco/validation";
 import { useHumanCheck } from "@/human-check/human-check";
 import { useLocale, useTranslations } from "@/i18n";
@@ -74,6 +74,7 @@ export default function ForgotPasswordScreen() {
   return (
     <Screen centered>
       <View style={styles.header}>
+        <IconTile icon="key-outline" size={56} style={styles.mark} />
         <Heading size="7">{t("title")}</Heading>
         <Text color="muted">{t("description")}</Text>
       </View>
@@ -108,5 +109,6 @@ export default function ForgotPasswordScreen() {
 
 const styles = StyleSheet.create({
   header: { gap: FORM_SPACING.titleGap },
+  mark: { marginBottom: 12 },
   back: { marginTop: -SPACE["2"] },
 });

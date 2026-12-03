@@ -3,8 +3,10 @@ import { useRouter, type Href } from "expo-router";
 import Constants from "expo-constants";
 import {
   Avatar,
+  Badge,
   Banner,
   Button,
+  Card,
   confirmAction,
   Heading,
   LIST_ICON_INSET,
@@ -15,6 +17,7 @@ import {
   Text,
 } from "@welpco/ui-native";
 import { useAuth } from "@/auth/auth-context";
+import { useBookingsInfinite } from "@/data/bookings";
 import { hasCompleteAddress, useCustomerProfile } from "@/data/profile";
 import { useRoleSwitch } from "@/features/role-switch/use-role-switch";
 import { useLocale, useTranslations } from "@/i18n";
@@ -31,6 +34,8 @@ export default function AccountScreen() {
   const roleSwitch = useRoleSwitch(t("switchFailed"));
   const profile = useCustomerProfile();
   const cards = usePaymentMethods();
+  // Already loaded by the Bookings tab and the home screen; the first page carries the total.
+  const bookingCount = useBookingsInfinite().data?.pages[0]?.total;
 
   const fullName = [profile.data?.firstName, profile.data?.lastName].filter(Boolean).join(" ").trim();
   const displayName = fullName || account?.email || "";
@@ -60,19 +65,29 @@ export default function AccountScreen() {
 
   return (
     <Screen>
-      <View style={styles.header}>
+      <Card tone="accent" size="4" style={styles.header}>
         <Avatar name={displayName} size="5" verified={account?.emailVerified} verifiedLabel={t("verified")} />
         <View style={styles.headerText}>
-          <Heading size="6" numberOfLines={2}>
+          <Heading size="6" color="onAccent" numberOfLines={2}>
             {displayName}
           </Heading>
           {fullName && account?.email ? (
-            <Text size="2" color="muted" numberOfLines={1}>
+            <Text size="2" color="onAccent" numberOfLines={1}>
               {account.email}
             </Text>
           ) : null}
+          <View style={styles.headerMeta}>
+            <Badge tone="primary" size="1">
+              {t("customerRole")}
+            </Badge>
+            {typeof bookingCount === "number" && bookingCount > 0 ? (
+              <Text size="2" color="onAccent">
+                {t("bookingCount", { count: bookingCount })}
+              </Text>
+            ) : null}
+          </View>
         </View>
-      </View>
+      </Card>
 
       {account && !account.emailVerified ? (
         <Banner
@@ -165,7 +180,8 @@ function capitalize(value: string): string {
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: "row", alignItems: "center", gap: SPACE["4"], paddingTop: SPACE["4"] },
+  header: { flexDirection: "row", alignItems: "center", gap: SPACE["4"], marginTop: SPACE["2"] },
   headerText: { flex: 1, gap: SPACE["1"] },
+  headerMeta: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: SPACE["2"], marginTop: SPACE["1"] },
   meta: { marginTop: SPACE["2"] },
 });

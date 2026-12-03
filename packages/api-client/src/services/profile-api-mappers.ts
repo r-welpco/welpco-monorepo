@@ -39,6 +39,9 @@ export interface CustomerProfileMeApi {
 
 /** Narrow shape for BFF `/api/profiles/me` welper payload */
 export interface WelperProfileMeApi {
+  /** Service-area centre; decimal columns arrive as strings. */
+  latitude?: string | number | null;
+  longitude?: string | number | null;
   id?: string;
   welperId?: string;
   userId?: string;
@@ -132,6 +135,16 @@ export function mapCustomerProfileAfterUpdate(
   return mapped;
 }
 
+/** The BFF sends decimal columns as strings; anything that isn't a real coordinate pair is null. */
+export function toCoordinates(latitude: unknown, longitude: unknown): { latitude: number; longitude: number } | null {
+  if (latitude == null || longitude == null || latitude === "" || longitude === "") return null;
+  const lat = Number(latitude);
+  const lng = Number(longitude);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+  return { latitude: lat, longitude: lng };
+}
+
 export function mapWelperProfileFromApi(
   response: unknown,
   opts?: { displayNameOverride?: string | null },
@@ -164,6 +177,7 @@ export function mapWelperProfileFromApi(
     bio: r.bio ?? "",
     photoUrl: r.profilePhotoUrl ?? null,
     serviceArea: r.serviceArea ?? { type: "radius", radiusKm: 25 },
+    serviceAreaCenter: toCoordinates(r.latitude, r.longitude),
     profileVisibility: normalizeProfileVisibility(
       typeof r.profileVisibility === "string" ? r.profileVisibility : undefined,
     ),

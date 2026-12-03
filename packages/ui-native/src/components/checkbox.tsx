@@ -43,7 +43,7 @@ export function Checkbox({ checked, onChange, label, accessibilityLabel, error, 
           ]}
         >
           {checked ? (
-            <Text size="2" weight="bold" style={{ color: colors.contrast.primary }}>
+            <Text size="2" weight="semibold" style={{ color: colors.contrast.primary }}>
               ✓
             </Text>
           ) : null}

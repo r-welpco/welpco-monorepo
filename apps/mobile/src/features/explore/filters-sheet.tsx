@@ -5,12 +5,15 @@ import {
   Button,
   Checkbox,
   Chip,
+  DateField,
   PAGE_GUTTER,
   SPACE,
   Sheet,
   Text,
+  TextLink,
+  TimeField,
 } from "@welpco/ui-native";
-import { useLocale, useTranslations } from "@/i18n";
+import { dateLocale, useLocale, useTranslations } from "@/i18n";
 import { formatCadWhole } from "@/features/welper/format";
 import {
   countActiveFilters,
@@ -18,6 +21,7 @@ import {
   MIN_RATINGS,
   PRICE_PRESETS,
   SEARCH_SORTS,
+  timeWindowError,
   type PricePresetId,
   type SearchFilters,
   type SearchSort,
@@ -34,7 +38,7 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function usePriceLabel() {
+export function usePriceLabel() {
   const t = useTranslations("mobile.explore.filters.price");
   const locale = useLocale();
   return (id: PricePresetId): string => {
@@ -86,10 +90,72 @@ export function FiltersSheet({ visible, value, onApply, onClose }: FiltersSheetP
   const set = <K extends keyof SearchFilters>(key: K, next: SearchFilters[K]) =>
     setDraft((prev) => ({ ...prev, [key]: next }));
   const active = countActiveFilters(draft);
+  const windowError = draft.date ? timeWindowError(draft) : null;
+  const today = new Date();
 
   return (
     <Sheet visible={visible} onClose={onClose} title={tf("title")} closeLabel={tc("cancel")}>
       <ScrollView contentContainerStyle={styles.content}>
+        <View style={styles.group}>
+          <View style={styles.groupHeader}>
+            <Text weight="medium" accessibilityRole="header">
+              {t("whenTitle")}
+            </Text>
+            {draft.date ? (
+              <Text size="2">
+                <TextLink onPress={() => setDraft((prev) => ({ ...prev, date: null, startTime: null, endTime: null }))}>
+                  {t("whenClear")}
+                </TextLink>
+              </Text>
+            ) : null}
+          </View>
+          <DateField
+            label={t("dateLabel")}
+            value={draft.date}
+            onChange={(date) => set("date", date)}
+            placeholder={t("datePlaceholder")}
+            locale={dateLocale(locale)}
+            doneLabel={tc("done")}
+            minimumDate={today}
+          />
+          <View style={styles.times}>
+            <View style={styles.time}>
+              <TimeField
+                label={t("startLabel")}
+                value={draft.startTime}
+                onChange={(time) => set("startTime", time)}
+                placeholder={t("timePlaceholder")}
+                locale={dateLocale(locale)}
+                doneLabel={tc("done")}
+                minuteInterval={30}
+                disabled={!draft.date}
+              />
+            </View>
+            <View style={styles.time}>
+              <TimeField
+                label={t("endLabel")}
+                value={draft.endTime}
+                onChange={(time) => set("endTime", time)}
+                placeholder={t("timePlaceholder")}
+                locale={dateLocale(locale)}
+                doneLabel={tc("done")}
+                minuteInterval={30}
+                initialPickerTime={draft.startTime ?? "12:00"}
+                disabled={!draft.date}
+              />
+            </View>
+          </View>
+          <Text size="2" color={windowError ? "danger" : "muted"} accessibilityLiveRegion="polite">
+            {windowError === "incomplete"
+              ? t("timeIncomplete")
+              : windowError === "order"
+                ? t("timeOrder")
+                : draft.date
+                  ? t("timeHint")
+                  : t("dateHint")}
+          </Text>
+        </View>
+
         <Group title={t("priceTitle")}>
           {PRICE_PRESETS.map((preset) => (
             <Chip
@@ -142,6 +208,7 @@ export function FiltersSheet({ visible, value, onApply, onClose }: FiltersSheetP
           {tf("clear")}
         </Button>
         <Button
+          disabled={windowError !== null}
           onPress={() => {
             onApply(draft);
             onClose();
@@ -157,5 +224,8 @@ export function FiltersSheet({ visible, value, onApply, onClose }: FiltersSheetP
 const styles = StyleSheet.create({
   content: { padding: PAGE_GUTTER, gap: SPACE["6"], paddingBottom: SPACE["8"] },
   group: { gap: SPACE["3"] },
+  groupHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  times: { flexDirection: "row", gap: SPACE["3"] },
+  time: { flex: 1 },
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: SPACE["2"] },
 });

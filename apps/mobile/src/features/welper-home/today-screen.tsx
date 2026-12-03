@@ -1,8 +1,11 @@
 import { useCallback, useMemo, useState } from "react";
 import { Pressable, RefreshControl, StyleSheet, View } from "react-native";
-import { useRouter, type Href } from "expo-router";
+import { useIsFocused, useRouter, type Href } from "expo-router";
+import type { BookingItem } from "@welpco/api-client/services/booking-service";
+import { parseDateOnly } from "@welpco/domain";
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  Badge,
   Callout,
   Card,
   EmptyState,
@@ -20,13 +23,21 @@ import {
   useTheme,
 } from "@welpco/ui-native";
 import { useAfterSignupRedirect } from "@/auth/use-after-signup";
+import { jobKeys, usePendingRequests } from "@/data/jobs";
 import {
+  useWelperEarnings,
   useWelperJobsDone,
   useWelperProfile,
   useWelperTodayJobs,
   welperKeys,
 } from "@/data/welper";
 import { useBookingFormat } from "@/features/bookings/use-booking-format";
+import { DeclineSheet } from "@/features/jobs/decline-sheet";
+import { sortRequests } from "@/features/jobs/grouping";
+import { RequestCard } from "@/features/jobs/request-card";
+import { RespondNoticeBanner } from "@/features/jobs/respond-notice";
+import { useJobFormat } from "@/features/jobs/use-job-format";
+import { useRespondToRequest } from "@/features/jobs/use-respond";
 import { dateLocale, useLocale, useTranslations } from "@/i18n";
 import { useNow, useRefetchOnFocus } from "./hooks";
 import { JobCard, JobCardSkeleton, whenLabel } from "./job-card";
@@ -36,6 +47,7 @@ import { dayPeriod, pickTodayCards } from "./today";
 
 const AVAILABILITY = "/account/availability" as Href;
 const PAYOUT = "/account/payout" as Href;
+const EARNINGS = "/account/earnings" as Href;
 
 /** "N new requests": opens the Requests tab. */
 function RequestsCard({ count }: { count: number }) {
@@ -69,6 +81,95 @@ function RequestsCard({ count }: { count: number }) {
             </View>
             <Icon name="chevron-forward" size={18} color={colors.roles.neutral[8]} />
           </View>
+        </Card>
+      )}
+    </Pressable>
+  );
+}
+
+/** The oldest pending request, ready to answer here, with a way to the rest. */
+function RequestPreview({ requests, count }: { requests: BookingItem[]; count: number }) {
+  const t = useTranslations("mobile.welperShell.today.requests");
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const format = useJobFormat();
+  const [declining, setDeclining] = useState<BookingItem | null>(null);
+  const refresh = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: welperKeys.today });
+    void queryClient.invalidateQueries({ queryKey: jobKeys.requests() });
+  }, [queryClient]);
+  const respond = useRespondToRequest({ onAccepted: refresh, onDeclined: refresh });
+  const first = requests[0];
+  const busyId = respond.acceptingId ?? respond.decliningId ?? null;
+  const open = useCallback(
+    (booking: BookingItem) => router.push({ pathname: "/jobs/[id]", params: { id: booking.id } }),
+    [router],
+  );
+  if (!first) return null;
+  return (
+    <View style={styles.section}>
+      <SectionHeader
+        title={t("title", { count })}
+        actionLabel={count > 1 ? t("seeAll") : undefined}
+        onAction={count > 1 ? () => router.navigate("/requests") : undefined}
+      />
+      <RespondNoticeBanner notice={respond.notice} onDismiss={respond.dismissNotice} />
+      <RequestCard
+        booking={first}
+        format={format}
+        onOpen={open}
+        onAccept={respond.accept}
+        onDecline={setDeclining}
+        accepting={respond.acceptingId === first.id}
+        disabled={busyId !== null && busyId !== first.id}
+      />
+      <DeclineSheet
+        booking={declining}
+        onClose={() => setDeclining(null)}
+        onDecline={respond.decline}
+        busy={!!declining && respond.decliningId === declining.id}
+      />
+    </View>
+  );
+}
+
+/** What is on its way to the bank, and when. Opens the earnings screen. */
+function NextPayoutCard() {
+  const t = useTranslations("mobile.welperShell.today.payout");
+  const router = useRouter();
+  const locale = useLocale();
+  const format = useBookingFormat();
+  const summary = useWelperEarnings().data?.pages[0]?.summary;
+  if (!summary) return null;
+  const next = summary.nextPayoutCents > 0;
+  const cents = next ? summary.nextPayoutCents : summary.upcomingCents;
+  if (cents <= 0) return null;
+  const date = next ? parseDateOnly(summary.nextPayoutDate) : null;
+  const when = date
+    ? t("expected", { date: new Intl.DateTimeFormat(dateLocale(locale), { weekday: "short", month: "short", day: "numeric" }).format(date) })
+    : t("onItsWay");
+  const amount = format.moneyCents(cents);
+  return (
+    <Pressable
+      onPress={() => router.push(EARNINGS)}
+      accessibilityRole="button"
+      accessibilityLabel={`${t("title")}: ${amount}. ${when}`}
+      accessibilityHint={t("hint")}
+    >
+      {({ pressed }) => (
+        <Card tone="accent" size="3" style={[styles.payout, pressed ? styles.pressed : null]}>
+          <View style={styles.flex}>
+            <Text size="2" color="onAccent">
+              {t("title")}
+            </Text>
+            <Heading size="6" color="onAccent" style={styles.tabular}>
+              {amount}
+            </Heading>
+            <Text size="2" color="onAccent">
+              {when}
+            </Text>
+          </View>
+          <Icon name="chevron-forward" size={18} color="primary" />
         </Card>
       )}
     </Pressable>
@@ -132,6 +233,9 @@ export function TodayScreen() {
   const format = useBookingFormat();
   const profile = useWelperProfile();
   const jobs = useWelperTodayJobs();
+  const focused = useIsFocused();
+  const pending = usePendingRequests({ poll: focused });
+  const requests = useMemo(() => sortRequests(pending.data?.data ?? []), [pending.data]);
   const setup = useWelperSetup();
   const { stats, title: statsTitle } = useStats();
   const now = useNow();
@@ -144,6 +248,8 @@ export function TodayScreen() {
         queryClient.invalidateQueries({ queryKey: welperKeys.checklist }),
         queryClient.invalidateQueries({ queryKey: welperKeys.profile }),
         queryClient.invalidateQueries({ queryKey: welperKeys.stats }),
+        queryClient.invalidateQueries({ queryKey: welperKeys.earnings }),
+        queryClient.invalidateQueries({ queryKey: jobKeys.requests() }),
       ]),
     [queryClient],
   );
@@ -189,6 +295,13 @@ export function TodayScreen() {
         <Heading size="7" accessibilityRole="header">
           {greeting}
         </Heading>
+        {setup.discoverable === true ? (
+          <View style={styles.visible}>
+            <Badge tone="success" icon="eye-outline" size="1">
+              {t("visibleInSearch")}
+            </Badge>
+          </View>
+        ) : null}
       </View>
 
       {jobs.isError && !jobs.data ? <Callout tone="danger">{t("loadError")}</Callout> : null}
@@ -200,7 +313,11 @@ export function TodayScreen() {
         </View>
       ) : null}
 
-      {jobs.data && jobs.data.pendingCount > 0 ? <RequestsCard count={jobs.data.pendingCount} /> : null}
+      {requests.length > 0 ? (
+        <RequestPreview requests={requests} count={requests.length} />
+      ) : jobs.data && jobs.data.pendingCount > 0 ? (
+        <RequestsCard count={jobs.data.pendingCount} />
+      ) : null}
 
       {!goLive ? <WelperSetupCard part="goLive" onReturn={refetchChecklist} /> : null}
 
@@ -246,6 +363,8 @@ export function TodayScreen() {
 
       {goLive ? <WelperSetupCard part="recommended" onReturn={refetchChecklist} /> : null}
 
+      <NextPayoutCard />
+
       <View style={styles.section}>
         <SectionHeader title={statsTitle} />
         <Card style={styles.stats}>
@@ -280,6 +399,10 @@ const styles = StyleSheet.create({
   flex: { flex: 1, gap: 2 },
   requestRow: { flexDirection: "row", alignItems: "center", gap: SPACE["3"], minHeight: MIN_TOUCH_TARGET },
   requestIcon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  visible: { flexDirection: "row", marginTop: SPACE["1"] },
+  payout: { flexDirection: "row", alignItems: "center", gap: SPACE["3"] },
+  pressed: { opacity: 0.9 },
+  tabular: { fontVariant: ["tabular-nums"] },
   stats: { flexDirection: "row", flexWrap: "wrap", gap: SPACE["4"] },
   stat: { flexGrow: 1, flexBasis: 88 },
 });

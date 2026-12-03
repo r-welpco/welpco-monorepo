@@ -63,7 +63,7 @@ export function SegmentedControl<T extends string = string>({
       accessibilityRole="tablist"
       accessibilityLabel={accessibilityLabel}
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-      style={[styles.track, { backgroundColor: colors.roles.neutral[3] }, style]}
+      style={[styles.track, { backgroundColor: scheme === "light" ? "#efece4" : colors.roles.neutral[3] }, style]}
     >
       {segmentWidth > 0 ? (
         <Animated.View
@@ -97,9 +97,9 @@ export function SegmentedControl<T extends string = string>({
           >
             <Text
               size="2"
-              weight={selected ? "bold" : "medium"}
+              weight={selected ? "semibold" : "medium"}
               numberOfLines={1}
-              style={{ color: selected ? colors.text : colors.textMuted }}
+              style={{ color: selected ? colors.roles.primary[11] : colors.textMuted }}
             >
               {segment.label}
             </Text>

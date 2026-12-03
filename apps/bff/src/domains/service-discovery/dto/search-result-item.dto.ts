@@ -43,6 +43,11 @@ export class SearchResultItemDto {
   })
   isMinor?: boolean;
 
+  @ApiPropertyOptional({
+    description: 'Distance in km from the search point to the welper, one decimal. Null when the search has no point.',
+  })
+  distanceKm?: number | null;
+
   @ApiProperty({ type: WeeklyAvailabilitySummaryDto })
   weeklyAvailability!: WeeklyAvailabilitySummaryDto;
 }

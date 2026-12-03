@@ -52,6 +52,8 @@ export function PushProvider({ children }: { children: ReactNode }) {
       sub = Notifications.addNotificationReceivedListener((notification) => {
         const data = notification.request.content.data as Data;
         const bookingId = typeof data?.bookingId === "string" ? data.bookingId : undefined;
+        void queryClient.invalidateQueries({ queryKey: queryKeys.unreadCount });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.notificationList });
         if (data?.category === "message") {
           void queryClient.invalidateQueries({ queryKey: queryKeys.chatInbox });
           if (bookingId) void queryClient.invalidateQueries({ queryKey: queryKeys.chatMessages(bookingId) });

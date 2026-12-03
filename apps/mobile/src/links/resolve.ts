@@ -20,8 +20,11 @@ export interface LinkLookups {
 }
 
 export type LinkPlan =
-  /** Open `path` above the home tab of `mode` (switching modes first if needed). */
-  | { type: "open"; mode: ActingMode | null; path: Href }
+  /**
+   * Open `path` above the home tab of `mode` (switching modes first if needed).
+   * `under` goes between the two, so closing `path` lands there.
+   */
+  | { type: "open"; mode: ActingMode | null; path: Href; under?: Href }
   /** Just the home tab (or a tab) of the current or given mode. */
   | { type: "tab"; mode: ActingMode | null; path: Href | null }
   | { type: "notFound" };
@@ -72,6 +75,16 @@ export async function planLink(
       // Your own share link: your profile isn't something you book.
       if (welperId === account.id) return { type: "tab", mode: "welper", path: null };
       return { type: "open", mode: "customer", path: { pathname: "/welper/[id]", params: { id: welperId } } };
+    }
+    case "book": {
+      // Nobody books themselves.
+      if (target.welperId === account.id) return { type: "tab", mode: "welper", path: null };
+      return {
+        type: "open",
+        mode: "customer",
+        under: { pathname: "/welper/[id]", params: { id: target.welperId } },
+        path: { pathname: "/book", params: { welperId: target.welperId, offeringId: target.offeringId } },
+      };
     }
     case "payout":
       if (!isWelperAccount) return { type: "tab", mode: null, path: null };

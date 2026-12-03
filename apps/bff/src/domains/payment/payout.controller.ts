@@ -6,9 +6,10 @@ import {
   HttpCode,
   HttpStatus,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../common/auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/auth/guards/roles.guard';
 import { Roles } from '../../common/auth/decorators/roles.decorator';
@@ -18,6 +19,8 @@ import {
 } from '../../common/auth/decorators/current-user.decorator';
 import { StripeConnectService } from './stripe-connect.service';
 import { CreateStripeConnectLinkDto } from './dto/create-stripe-connect-link.dto';
+import { WelperEarningsQueryDto, WelperEarningsResponseDto } from './dto/welper-earnings.dto';
+import { WelperEarningsService } from './welper-earnings.service';
 import {
   parseSignupE2eBypassHeader,
   SIGNUP_E2E_BYPASS_HEADER,
@@ -66,5 +69,24 @@ export class PayoutController {
     return this.stripeConnect.createAccountLink(user.userId, dto.locale ?? 'en', {
       e2eBypass,
     });
+  }
+}
+
+@ApiTags('Payment')
+@Controller('payment/earnings')
+export class WelperEarningsController {
+  constructor(private readonly earnings: WelperEarningsService) {}
+
+  @Get()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('welper')
+  @ApiBearerAuth('JWT-auth')
+  @ApiOperation({ summary: "Current welper's payouts: totals, next payout and one line per paid job" })
+  @ApiOkResponse({ type: WelperEarningsResponseDto })
+  async getEarnings(
+    @CurrentUser() user: CurrentUserData,
+    @Query() query: WelperEarningsQueryDto,
+  ): Promise<WelperEarningsResponseDto> {
+    return this.earnings.getEarnings(user.userId, query);
   }
 }

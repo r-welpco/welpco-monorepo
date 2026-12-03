@@ -3,6 +3,7 @@ import { useOnline } from "@/lib/use-online";
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import type { BookingItem } from "@welpco/api-client/services/booking-service";
+import { todayLocalIso } from "@welpco/domain";
 import {
   Banner,
   Callout,
@@ -16,7 +17,14 @@ import {
 } from "@welpco/ui-native";
 import { useBookingsInfinite } from "@/data/bookings";
 import { BookingRow, BookingRowSkeleton } from "@/features/bookings/booking-row";
-import { groupBookings, shouldLoadMoreForSegment, type BookingSegment } from "@/features/bookings/grouping";
+import {
+  bookingCountdown,
+  groupBookings,
+  shouldLoadMoreForSegment,
+  upcomingRows,
+  type BookingSegment,
+  type UpcomingRow,
+} from "@/features/bookings/grouping";
 import { needsHoldApproval } from "@/features/bookings/status";
 import { useBookingFormat } from "@/features/bookings/use-booking-format";
 import { useTranslations } from "@/i18n";
@@ -37,6 +45,19 @@ export default function BookingsTab() {
   const all = useMemo(() => query.data?.pages.flatMap((page) => page.data) ?? [], [query.data]);
   const groups = useMemo(() => groupBookings(all), [all]);
   const visible = segment === "upcoming" ? groups.upcoming : groups.past;
+  const today = todayLocalIso();
+  const rows = useMemo<UpcomingRow<BookingItem>[]>(
+    () =>
+      segment === "upcoming"
+        ? upcomingRows(groups.upcoming, today)
+        : groups.past.map((booking) => ({ type: "booking", booking })),
+    [groups, segment, today],
+  );
+  const countdownLabel = (booking: BookingItem) => {
+    const countdown = segment === "upcoming" ? bookingCountdown(booking.scheduledDate, today) : null;
+    if (!countdown) return null;
+    return countdown.kind === "days" ? t("inDays", { count: countdown.days }) : t(countdown.kind);
+  };
 
   // Pages come newest-created first, so a segment can look short while
   // older pages still hold its bookings: keep loading a screenful.
@@ -48,6 +69,11 @@ export default function BookingsTab() {
 
   const open = useCallback(
     (booking: Pick<BookingItem, "id">) => router.push({ pathname: "/bookings/[id]", params: { id: booking.id } }),
+    [router],
+  );
+
+  const message = useCallback(
+    (booking: Pick<BookingItem, "id">) => router.push({ pathname: "/chat/[bookingId]", params: { bookingId: booking.id } }),
     [router],
   );
 
@@ -124,9 +150,23 @@ export default function BookingsTab() {
   } else {
     body = (
       <FlatList
-        data={visible}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => <BookingRow booking={item} format={format} onPress={open} />}
+        data={rows}
+        keyExtractor={(item) => (item.type === "header" ? `header-${item.id}` : item.booking.id)}
+        renderItem={({ item }) =>
+          item.type === "header" ? (
+            <Text size="2" weight="medium" color="muted" accessibilityRole="header">
+              {t(item.id === "soon" ? "soonHeader" : "laterHeader")}
+            </Text>
+          ) : (
+            <BookingRow
+              booking={item.booking}
+              format={format}
+              onPress={open}
+              countdown={countdownLabel(item.booking)}
+              onMessage={segment === "upcoming" ? message : undefined}
+            />
+          )
+        }
         ListHeaderComponent={listHeader}
         ItemSeparatorComponent={Separator}
         contentContainerStyle={styles.listContent}

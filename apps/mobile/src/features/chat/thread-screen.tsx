@@ -15,6 +15,8 @@ import { canMessageBookingParticipant } from "@welpco/domain";
 import {
   Avatar,
   Callout,
+  Chip,
+  ChipRow,
   EmptyState,
   FONT_FAMILY,
   IconButton,
@@ -38,6 +40,11 @@ import { setOpenChat } from "@/push/foreground";
 import { buildThreadItems, dayKey, MESSAGE_MAX_LENGTH, type PendingMessage, type ThreadItem } from "./model";
 
 let localSeq = 0;
+
+/** Suggested texts above an empty message box; a tap fills the box, it doesn't send. */
+const CUSTOMER_REPLIES = ["thanks", "onMyWayHome", "runningLate", "seeYouSoon"] as const;
+const WELPER_REPLIES = ["onMyWay", "arrived", "runningLate", "thanks"] as const;
+type QuickReply = (typeof CUSTOMER_REPLIES)[number] | (typeof WELPER_REPLIES)[number];
 
 /**
  * One booking's conversation (docs/mobile-phase-4-plan.md, P-D5). Newest at
@@ -231,7 +238,7 @@ export function ThreadScreen() {
 
   const header = (
     <View style={styles.topBar}>
-      <IconButton icon="chevron-back" accessibilityLabel={t("back")} onPress={() => router.back()} />
+      <IconButton icon="chevron-back" variant="surface" accessibilityLabel={t("back")} onPress={() => router.back()} />
       <Pressable
         style={styles.who}
         onPress={openBooking}
@@ -241,7 +248,7 @@ export function ThreadScreen() {
       >
         <Avatar name={otherName} uri={otherPhoto} size="2" decorative />
         <View style={styles.whoText}>
-          <Text weight="bold" numberOfLines={1} accessibilityRole="header">
+          <Text weight="semibold" numberOfLines={1} accessibilityRole="header">
             {otherName}
           </Text>
           {subtitle ? (
@@ -263,6 +270,7 @@ export function ThreadScreen() {
       disabled={sendDisabled}
       overBy={over}
       otherName={otherName}
+      quickReplies={iAmWelper ? WELPER_REPLIES : CUSTOMER_REPLIES}
     />
   ) : (
     <ClosedNotice />
@@ -326,6 +334,7 @@ function Composer({
   disabled,
   overBy,
   otherName,
+  quickReplies,
 }: {
   value: string;
   onChange: (text: string) => void;
@@ -333,6 +342,7 @@ function Composer({
   disabled: boolean;
   overBy: number;
   otherName: string;
+  quickReplies: readonly QuickReply[];
 }) {
   const t = useTranslations("mobile.chat.thread");
   const { colors } = useTheme();
@@ -344,6 +354,13 @@ function Composer({
         { borderTopColor: colors.border, backgroundColor: colors.background, paddingBottom: Math.max(insets.bottom, SPACE[2]) },
       ]}
     >
+      {value.length === 0 ? (
+        <ChipRow accessibilityLabel={t("quickRepliesLabel")}>
+          {quickReplies.map((key) => (
+            <Chip key={key} label={t(`quick.${key}`)} onPress={() => onChange(t(`quick.${key}`))} />
+          ))}
+        </ChipRow>
+      ) : null}
       {overBy > 0 ? (
         <Text size="1" color="danger" accessibilityLiveRegion="polite">
           {t("tooLong", { count: overBy })}

@@ -12,6 +12,8 @@ export type AppLinkTarget =
   | { kind: "inbox" }
   | { kind: "welperHandle"; handle: string }
   | { kind: "welper"; welperId: string }
+  /** Start booking a welper's service. In-app only (a guest who signs up to book); no web path maps to it. */
+  | { kind: "book"; welperId: string; offeringId: string }
   | { kind: "payout" }
   | { kind: "notificationSettings" }
   | { kind: "verifyEmail" }

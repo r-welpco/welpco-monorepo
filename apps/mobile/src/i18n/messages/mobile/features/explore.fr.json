@@ -21,7 +21,9 @@
     "today": "Aujourd'hui",
     "tomorrow": "Demain",
     "welperFallback": "Votre Welper",
-    "openHint": "Ouvre les détails de la réservation"
+    "openHint": "Ouvre les détails de la réservation",
+    "message": "Message",
+    "details": "Détails"
   },
   "setup": {
     "title": "Terminez votre configuration",
@@ -67,9 +69,22 @@
     "deniedMessage": "Autorisez la position pour Welpco dans Réglages, ou entrez plutôt un code postal.",
     "openSettings": "Ouvrir Réglages",
     "unavailableTitle": "Impossible de trouver votre position",
-    "unavailableMessage": "Vérifiez que le service de localisation est activé, ou entrez un code postal."
+    "unavailableMessage": "Vérifiez que le service de localisation est activé, ou entrez un code postal.",
+    "pillHint": "Change votre secteur de recherche",
+    "pillUnset": "Choisir un secteur"
   },
   "filters": {
+    "whenTitle": "Quand",
+    "whenClear": "N'importe quel jour",
+    "dateLabel": "Date",
+    "datePlaceholder": "N'importe quel jour",
+    "startLabel": "De",
+    "endLabel": "À",
+    "timePlaceholder": "N'importe quand",
+    "dateHint": "Choisissez une date pour voir qui travaille ce jour-là.",
+    "timeHint": "Ajoutez une heure de début et de fin pour voir seulement les Welpers libres pendant toute la période.",
+    "timeIncomplete": "Ajoutez une heure de début et une heure de fin.",
+    "timeOrder": "L'heure de fin doit être après l'heure de début.",
     "priceTitle": "Tarif horaire",
     "apply": "Voir les résultats",
     "price": {
@@ -87,7 +102,9 @@
     "availableOn": "disponible {days}",
     "openHint": "Ouvre son profil",
     "reviewCount": "{count, plural, one {# avis} other {# avis}}",
-    "new": "Nouveau sur Welpco"
+    "new": "Nouveau sur Welpco",
+    "distance": "{distance} km",
+    "perHourLabel": "de l'heure"
   },
   "search": {
     "loading": "Chargement des Welpers",
@@ -104,6 +121,19 @@
     "emptyNarrowedMessage": "Essayez un autre mot-clé ou une autre catégorie, ou assouplissez vos filtres.",
     "clearAll": "Effacer la recherche et les filtres",
     "moreError": "Les résultats suivants n'ont pas chargé.",
-    "endOfList": "Ce sont tous les résultats de cette recherche."
+    "endOfList": "Ce sont tous les résultats de cette recherche.",
+    "removeFilter": "Retirer le filtre : {filter}",
+    "foundNear": "{count, plural, one {# Welper près de {place}} other {# Welpers près de {place}}}",
+    "sortHint": "Ouvre les filtres pour changer l'ordre",
+    "sorted": {
+      "relevance": "Meilleurs résultats d'abord",
+      "price": "Prix le plus bas d'abord",
+      "distance": "Les plus proches d'abord"
+    }
+  },
+  "headline": "Trouvez de l'aide près de chez vous",
+  "nearby": {
+    "title": "Welpers près de vous",
+    "seeAll": "Tout voir"
   }
 }

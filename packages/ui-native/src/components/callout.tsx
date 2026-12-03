@@ -36,7 +36,7 @@ export function Callout({ tone = "info", title, children, style, ...rest }: Call
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >
-        <Text size="1" weight="bold" style={{ color: colors.contrast[tone] }}>
+        <Text size="1" weight="semibold" style={{ color: colors.contrast[tone] }}>
           {GLYPH[tone]}
         </Text>
       </View>

@@ -67,6 +67,11 @@
     }
   },
   "area": {
+    "mapLabel": "Carte de votre zone de service : {km} km autour de {place}",
+    "mapPlaceFallback": "votre code postal",
+    "mapEmpty": "Entrez votre code postal pour voir votre zone sur la carte.",
+    "mapNotFound": "Impossible de situer ce code postal sur la carte.",
+    "mapCaption": "Les clients à moins de {km} km de {place} peuvent vous trouver.",
     "title": "Zone de service",
     "help": "Où vous êtes établi et jusqu’où vous vous déplacez. Les clients dans cette zone peuvent vous trouver.",
     "city": "Ville",
@@ -143,5 +148,7 @@
     "emailResent": "Courriel envoyé",
     "actionFailed": "Cela n’a pas fonctionné. Veuillez réessayer.",
     "openFailed": "Impossible d’ouvrir la page. Veuillez réessayer."
-  }
+  },
+  "supportPrompt": "Un problème?",
+  "contactSupport": "Contacter le soutien"
 }

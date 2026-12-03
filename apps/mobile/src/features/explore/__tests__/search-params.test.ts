@@ -1,5 +1,6 @@
 import { ApiClientError } from "@welpco/api-client";
 import {
+  appliedFilters,
   buildSearchParams,
   countActiveFilters,
   DEFAULT_FILTERS,
@@ -8,6 +9,8 @@ import {
   parseSearchRouteParams,
   priceBounds,
   SEARCH_PAGE_SIZE,
+  timeWindowError,
+  withoutFilter,
 } from "../search-params";
 import type { SearchLocation } from "../location-store";
 
@@ -39,7 +42,7 @@ describe("buildSearchParams", () => {
       location: postal,
       q: "  dog walk ",
       categoryId: "cat-1",
-      filters: { price: "30to50", minRating: 4.5, verifiedOnly: true, sort: "price" },
+      filters: { ...DEFAULT_FILTERS, price: "30to50", minRating: 4.5, verifiedOnly: true, sort: "price" },
     });
     expect(params).toEqual({
       postalCode: "H2X 1Y4",
@@ -67,7 +70,7 @@ describe("countActiveFilters", () => {
   it("counts price, rating and verified, not sort", () => {
     expect(countActiveFilters(DEFAULT_FILTERS)).toBe(0);
     expect(countActiveFilters({ ...DEFAULT_FILTERS, sort: "distance" })).toBe(0);
-    expect(countActiveFilters({ price: "under30", minRating: 4, verifiedOnly: true, sort: "price" })).toBe(3);
+    expect(countActiveFilters({ ...DEFAULT_FILTERS, price: "under30", minRating: 4, verifiedOnly: true, sort: "price" })).toBe(3);
     expect(countActiveFilters({ ...DEFAULT_FILTERS, minRating: 5 })).toBe(1);
   });
 });
@@ -95,5 +98,59 @@ describe("isPostalCodeError", () => {
     expect(isPostalCodeError(new ApiClientError("down", 503), postal)).toBe(false);
     expect(isPostalCodeError(new ApiClientError("bad", 400), device)).toBe(false);
     expect(isPostalCodeError(new Error("x"), postal)).toBe(false);
+  });
+});
+
+describe("date and time filters", () => {
+  const on = (extra: Partial<typeof DEFAULT_FILTERS>) =>
+    buildSearchParams({ location: postal, filters: { ...DEFAULT_FILTERS, ...extra } });
+
+  it("sends the date alone", () => {
+    const params = on({ date: "2026-12-07" });
+    expect(params).toMatchObject({ date: "2026-12-07" });
+    expect(params).not.toHaveProperty("startTime");
+  });
+
+  it("sends a complete window with its date", () => {
+    expect(on({ date: "2026-12-07", startTime: "09:00", endTime: "11:00" })).toMatchObject({
+      date: "2026-12-07",
+      startTime: "09:00",
+      endTime: "11:00",
+    });
+  });
+
+  it("drops times without a date, and half or reversed windows", () => {
+    expect(on({ startTime: "09:00", endTime: "11:00" })).not.toHaveProperty("startTime");
+    expect(on({ date: "2026-12-07", startTime: "09:00" })).not.toHaveProperty("startTime");
+    expect(on({ date: "2026-12-07", startTime: "11:00", endTime: "09:00" })).not.toHaveProperty("endTime");
+  });
+
+  it("counts the date as one active filter", () => {
+    expect(countActiveFilters({ ...DEFAULT_FILTERS, date: "2026-12-07", startTime: "09:00", endTime: "11:00" })).toBe(1);
+  });
+
+  it("explains a window that can't be searched", () => {
+    expect(timeWindowError({ startTime: null, endTime: null })).toBeNull();
+    expect(timeWindowError({ startTime: "09:00", endTime: null })).toBe("incomplete");
+    expect(timeWindowError({ startTime: "11:00", endTime: "09:00" })).toBe("order");
+    expect(timeWindowError({ startTime: "09:00", endTime: "11:00" })).toBeNull();
+  });
+});
+
+describe("applied filter chips", () => {
+  const on = { ...DEFAULT_FILTERS, date: "2026-12-10", startTime: "09:00", endTime: "11:00", price: "30to50", minRating: 4.5, verifiedOnly: true } as const;
+
+  it("lists the narrowing filters that are on, and never the sort", () => {
+    expect(appliedFilters(DEFAULT_FILTERS)).toEqual([]);
+    expect(appliedFilters({ ...DEFAULT_FILTERS, sort: "distance" })).toEqual([]);
+    expect(appliedFilters(on)).toEqual(["date", "price", "minRating", "verifiedOnly"]);
+  });
+
+  it("removes one filter at a time, the date with its time window", () => {
+    expect(withoutFilter(on, "date")).toMatchObject({ date: null, startTime: null, endTime: null, price: "30to50" });
+    expect(withoutFilter(on, "price").price).toBe("any");
+    expect(withoutFilter(on, "minRating").minRating).toBeNull();
+    expect(withoutFilter(on, "verifiedOnly").verifiedOnly).toBe(false);
+    expect(appliedFilters((["date", "price", "minRating", "verifiedOnly"] as const).reduce(withoutFilter, on))).toEqual([]);
   });
 });

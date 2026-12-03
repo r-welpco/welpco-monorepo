@@ -7,10 +7,10 @@ import {
   Card,
   Heading,
   Icon,
-  type IconName,
   Screen,
   SPACE,
   Text,
+  Timeline,
   useTheme,
 } from "@welpco/ui-native";
 import { useBookingFlow } from "@/features/booking/booking-flow";
@@ -35,11 +35,7 @@ export default function BookingSuccess() {
       ? { date: formatBookingDate(draft.date, dateLocale), time: formatTimeRange(draft.startTime, draft.endTime, dateLocale) }
       : null;
 
-  const steps: { icon: IconName; text: string }[] = [
-    { icon: "person-circle-outline", text: t("nextReview", { name: welperName }) },
-    { icon: "card-outline", text: t("nextHold") },
-    { icon: "notifications-outline", text: t("nextUpdates") },
-  ];
+  const steps = [{ text: t("nextReview", { name: welperName }) }, { text: t("nextHold") }, { text: t("nextUpdates") }];
 
   return (
     <Screen
@@ -49,24 +45,22 @@ export default function BookingSuccess() {
             // Replaces the whole modal in the app stack with the booking detail.
             <Button onPress={() => router.replace(`/bookings/${bookingId}`)}>{t("viewBooking")}</Button>
           ) : null}
-          <Button variant={bookingId ? "soft" : "solid"} onPress={() => router.dismissTo("/explore")}>
+          <Button variant={bookingId ? "outline" : "solid"} color={bookingId ? "neutral" : "primary"} onPress={() => router.dismissTo("/explore")}>
             {t("done")}
           </Button>
         </BottomBar>
       }
     >
-      <View style={styles.hero} accessible accessibilityRole="header" accessibilityLabel={`${t("title")}. ${t("message", { name: welperName })}`}>
-        <View style={[styles.badge, { backgroundColor: colors.roles.success[3], borderColor: colors.roles.success[6] }]}>
-          <Icon name="checkmark" size={40} color="success" />
+      <Card tone="brand" style={styles.art}>
+        <View style={[styles.disc, { backgroundColor: colors.accentSurface }]}>
+          <Icon name="checkmark" size={44} color={colors.onAccentSurface} />
         </View>
-        <Heading size="7" align="center">
-          {t("title")}
-        </Heading>
-        <Text color="muted" align="center">
-          {t("message", { name: welperName })}
-        </Text>
+      </Card>
+      <View style={styles.hero} accessible accessibilityRole="header" accessibilityLabel={`${t("title")}. ${t("message", { name: welperName })}`}>
+        <Heading size="7">{t("title")}</Heading>
+        <Text color="muted">{t("message", { name: welperName })}</Text>
         {service && when ? (
-          <Text size="2" weight="medium" align="center">
+          <Text size="2" weight="semibold">
             {t("summary", { service, date: when.date, time: when.time })}
           </Text>
         ) : null}
@@ -75,30 +69,18 @@ export default function BookingSuccess() {
       <PushPrompt variant="customer" name={welperName} />
 
       <Card style={styles.next}>
-        <Heading size="4">{t("nextTitle")}</Heading>
-        {steps.map((step) => (
-          <View key={step.icon} style={styles.step}>
-            <Icon name={step.icon} size={24} color="primary" />
-            <Text style={styles.stepText}>{step.text}</Text>
-          </View>
-        ))}
+        <Heading size="4" color="primary">
+          {t("nextTitle")}
+        </Heading>
+        <Timeline numbered items={steps.map((step) => ({ title: step.text }))} />
       </Card>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  hero: { alignItems: "center", gap: SPACE["3"], paddingTop: SPACE["6"], paddingBottom: SPACE["2"] },
-  badge: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: SPACE["2"],
-  },
+  art: { height: 190, alignItems: "center", justifyContent: "center", borderRadius: 28 },
+  disc: { width: 92, height: 92, borderRadius: 46, alignItems: "center", justifyContent: "center" },
+  hero: { gap: SPACE["2"] },
   next: { gap: SPACE["4"] },
-  step: { flexDirection: "row", alignItems: "flex-start", gap: SPACE["3"] },
-  stepText: { flex: 1 },
 });

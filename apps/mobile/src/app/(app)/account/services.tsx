@@ -1,7 +1,6 @@
 import { useCallback, useMemo } from "react";
 import { useRouter, type Href } from "expo-router";
 import {
-  Badge,
   Banner,
   BottomBar,
   Button,
@@ -12,9 +11,12 @@ import {
   Screen,
   Skeleton,
   Text,
+  Toggle,
+  useToast,
 } from "@welpco/ui-native";
+import { useAccountGuardHandler, useErrorMessage } from "@/lib/errors";
 import { useDiscoveryCategories } from "@/data/discovery";
-import { useMyOfferings } from "@/data/welper-setup";
+import { useMyOfferings, useSaveOffering } from "@/data/welper-setup";
 import { useCategoryDisplayName } from "@/features/booking/copy";
 import { BackHeader } from "@/features/welper-setup/back-header";
 import { formatCents } from "@/features/welper-setup/forms";
@@ -28,6 +30,10 @@ export default function ServicesScreen() {
   const locale = useLocale();
   const router = useRouter();
   const offerings = useMyOfferings();
+  const save = useSaveOffering();
+  const toast = useToast();
+  const errorMessage = useErrorMessage();
+  const handleGuard = useAccountGuardHandler();
   const categories = useDiscoveryCategories();
   const displayName = useCategoryDisplayName();
   const { refetch } = offerings;
@@ -45,6 +51,14 @@ export default function ServicesScreen() {
   const open = (id?: string) =>
     router.push((id ? `/account/service?id=${encodeURIComponent(id)}` : "/account/service") as Href);
   const list = offerings.data ?? [];
+
+  async function setActive(id: string, active: boolean) {
+    try {
+      await save.mutateAsync({ id, data: { active } });
+    } catch (error) {
+      if (!handleGuard(error)) toast.show({ message: errorMessage(error, t("saveFailed")), tone: "danger" });
+    }
+  }
 
   return (
     <Screen
@@ -73,10 +87,21 @@ export default function ServicesScreen() {
             <ListItem
               key={offering.id}
               title={categoryName(offering.categoryId) || offering.title}
-              subtitle={offering.description}
+              subtitle={[
+                ts("rate", { rate: formatCents(Math.round(offering.hourlyRate * 100), "CAD", locale) }),
+                offering.active ? null : ts("paused"),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
               subtitleLines={1}
-              value={ts("rate", { rate: formatCents(Math.round(offering.hourlyRate * 100), "CAD", locale) })}
-              trailing={offering.active ? undefined : <Badge tone="warning">{ts("paused")}</Badge>}
+              trailing={
+                <Toggle
+                  value={offering.active}
+                  disabled={save.isPending}
+                  onValueChange={(active) => void setActive(offering.id, active)}
+                  accessibilityLabel={ts("activeLabel")}
+                />
+              }
               onPress={() => open(offering.id)}
             />
           ))}

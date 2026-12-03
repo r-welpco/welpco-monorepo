@@ -160,7 +160,21 @@ export default function ReviewStep() {
       title={t("title")}
       subtitle={welperName ? t("subtitle", { name: welperName }) : undefined}
       footer={
-        <BottomBar summary={ready || readinessLoading ? totalSummary : t("readinessHint")}>
+        <BottomBar
+          summary={ready || readinessLoading ? undefined : t("readinessHint")}
+          aside={
+            (ready || readinessLoading) && price?.total != null && price.durationMinutes != null ? (
+              <View accessible accessibilityLabel={totalSummary}>
+                <Text size="4" weight="semibold" color="primary">
+                  {formatCad(price.total, locale)}
+                </Text>
+                <Text size="2" color="muted">
+                  {formatDuration(price.durationMinutes)}
+                </Text>
+              </View>
+            ) : undefined
+          }
+        >
           <Button
             onPress={onSubmit}
             loading={create.isPending}

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { Animated, Platform, StyleSheet, View, type ScrollViewInstance } from "react-native";
+import { Animated, Platform, Share, StyleSheet, View, type ScrollViewInstance } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ApiClientError, type PublicWelperProfile } from "@welpco/api-client";
-import { formatCad, publicWelperDisplayName } from "@welpco/domain";
+import { formatCad, formatOfferingCategoryLabel, publicWelperDisplayName } from "@welpco/domain";
 import {
   Avatar,
   Badge,
@@ -12,7 +13,7 @@ import {
   Divider,
   EmptyState,
   Heading,
-  Icon,
+  HeroHeader,
   IconButton,
   PAGE_GUTTER,
   RatingStars,
@@ -29,6 +30,8 @@ import { pingWelperProfileView, usePublicWelper } from "@/data/discovery";
 import { AccountPrompt } from "@/features/guest/account-prompt";
 import { useBrowsePaths, useBrowseScope } from "@/features/guest/browse-scope";
 import { useLocale, useTranslations } from "@/i18n";
+import { useCategoryDisplayName } from "@/features/booking/copy";
+import { WEB_URL } from "@/lib/config";
 import { useErrorMessage } from "@/lib/errors";
 import { lowestRate } from "./format";
 import { OfferingCard } from "./offering-card";
@@ -45,12 +48,24 @@ function firstParam(value: string | string[] | undefined): string | undefined {
 }
 
 /** Back button over the content; the name and a hairline fade in once the hero scrolls away. */
-function TopBar({ title, scrollY, onBack }: { title: string; scrollY: Animated.Value; onBack: () => void }) {
+function TopBar({
+  title,
+  scrollY,
+  onBack,
+  onShare,
+}: {
+  title: string;
+  scrollY: Animated.Value;
+  onBack: () => void;
+  onShare?: () => void;
+}) {
   const { colors } = useTheme();
   const tc = useTranslations("mobile.shell.common");
+  const t = useTranslations("mobile.welper");
+  const insets = useSafeAreaInsets();
   const reveal = scrollY.interpolate({ inputRange: [110, 160], outputRange: [0, 1], extrapolate: "clamp" });
   return (
-    <View style={styles.topBar} pointerEvents="box-none">
+    <View style={[styles.topBar, { height: TOP_BAR + insets.top, paddingTop: insets.top }]} pointerEvents="box-none">
       <Animated.View
         pointerEvents="none"
         style={[
@@ -61,15 +76,25 @@ function TopBar({ title, scrollY, onBack }: { title: string; scrollY: Animated.V
       />
       <IconButton
         icon={Platform.OS === "ios" ? "chevron-back" : "arrow-back"}
+        variant="surface"
         accessibilityLabel={tc("back")}
         onPress={onBack}
       />
       <Animated.View style={[styles.flex, { opacity: reveal }]} pointerEvents="none">
-        <Text weight="bold" numberOfLines={1} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Text weight="semibold" numberOfLines={1} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           {title}
         </Text>
       </Animated.View>
-      <View style={styles.topBarSpacer} />
+      {onShare ? (
+        <IconButton
+          icon={Platform.OS === "ios" ? "share-outline" : "share-social-outline"}
+          variant="surface"
+          accessibilityLabel={t("share")}
+          onPress={onShare}
+        />
+      ) : (
+        <View style={styles.topBarSpacer} />
+      )}
     </View>
   );
 }
@@ -133,7 +158,7 @@ function TrustStats({ profile }: { profile: PublicWelperProfile }) {
   );
 }
 
-function Profile({ profile }: { profile: PublicWelperProfile }) {
+function Profile({ profile, distanceKm }: { profile: PublicWelperProfile; distanceKm: number | null }) {
   const t = useTranslations("mobile.welper");
   const tp = useTranslations("publicWelperProfile");
   const locale = useLocale();
@@ -158,34 +183,56 @@ function Profile({ profile }: { profile: PublicWelperProfile }) {
       })
     : tp("noReviewsYet");
 
+  const displayName = useCategoryDisplayName();
+  const distance =
+    distanceKm !== null
+      ? t("distanceAway", { distance: distanceKm.toLocaleString(locale, { maximumFractionDigits: 1 }) })
+      : null;
+  const share = () => {
+    const url = `${WEB_URL}/welper/${profile.welperId}`;
+    const message = t("shareMessage", { name });
+    // Android has no separate URL field.
+    void Share.share(Platform.OS === "ios" ? { message, url } : { message: `${message} ${url}` }).catch(() => {});
+  };
+
+  const insets = useSafeAreaInsets();
   const scope = useBrowseScope();
   const paths = useBrowsePaths();
-  const [promptOpen, setPromptOpen] = useState(false);
+  // The service a guest tapped Book on; non-null while the account prompt is open.
+  const [promptOffering, setPromptOffering] = useState<string | null>(null);
+  const [lastOffering, setLastOffering] = useState<string | null>(null);
+  const promptOpen = promptOffering !== null;
+  const promptService = offerings.find((o) => o.id === (promptOffering ?? lastOffering)) ?? null;
   // Guests can read everything; booking needs an account.
-  const book = (offeringId: string) =>
-    scope === "guest"
-      ? setPromptOpen(true)
-      : router.push({ pathname: "/book", params: { welperId: profile.welperId, offeringId } });
+  const book = (offeringId: string) => {
+    if (scope === "guest") {
+      setLastOffering(offeringId);
+      setPromptOffering(offeringId);
+      return;
+    }
+    router.push({ pathname: "/book", params: { welperId: profile.welperId, offeringId } });
+  };
   const back = () => (router.canGoBack() ? router.back() : router.replace(paths.home));
 
   const footer =
     offerings.length > 0 ? (
-      <BottomBar>
-        <View style={styles.bar}>
-          <View style={styles.flex}>
-            {from !== null ? (
-              <>
-                <Text size="1" color="muted">
-                  {t("from")}
-                </Text>
-                <Text size="4" weight="bold" style={styles.tabular}>
-                  {t("perHour", { price: formatCad(from, locale) })}
-                </Text>
-              </>
-            ) : null}
-          </View>
+      <BottomBar
+        aside={
+          from !== null ? (
+            <View>
+              <Text size="1" color="muted">
+                {t("from")}
+              </Text>
+              <Text size="5" weight="semibold" color="primary" style={styles.tabular}>
+                {t("perHour", { price: formatCad(from, locale) })}
+              </Text>
+            </View>
+          ) : (
+            <View />
+          )
+        }
+      >
           <Button
-            style={styles.barButton}
             onPress={() =>
               single
                 ? book(single.id)
@@ -195,53 +242,58 @@ function Profile({ profile }: { profile: PublicWelperProfile }) {
           >
             {single ? tp("book") : tp("chooseService")}
           </Button>
-        </View>
       </BottomBar>
     ) : undefined;
 
   return (
-    <Screen scroll={false} contentStyle={styles.frame} footer={footer}>
+    <Screen scroll={false} contentStyle={styles.frame} footer={footer} edges={["left", "right"]}>
       <Animated.ScrollView
         ref={scrollRef}
         contentContainerStyle={styles.scroll}
         scrollEventThrottle={16}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true })}
       >
-        <View style={styles.hero}>
-          <Avatar name={name} uri={profile.profilePhotoUrl} size="6" decorative />
-          <View style={styles.heroText}>
-            <Heading size="6" align="center">
-              {name}
-            </Heading>
-            {profile.verified === true ? (
-              <Badge tone="success" icon="shield-checkmark" style={styles.center}>
-                {tp("verifiedBadgePassed")}
-              </Badge>
-            ) : null}
-            {rated ? (
-              <RatingStars
-                value={profile.averageRating ?? 0}
-                locale={locale}
-                countLabel={t("reviewCount", { count: profile.reviewCount })}
-                accessibilityLabel={ratingLabel}
-                style={styles.center}
-              />
-            ) : (
-              <Text size="2" color="muted" align="center">
-                {tp("noReviewsYet")}
-              </Text>
-            )}
-            {area ? (
-              <View style={[styles.area, styles.center]} accessible accessibilityLabel={t("serves", { area })}>
-                <Icon name="location-outline" size={14} color="muted" />
-                <Text size="2" color="muted">
+        <HeroHeader style={[styles.heroBlock, { paddingTop: insets.top + TOP_BAR + SPACE["2"] }]}>
+          <View style={styles.heroRow}>
+            <Avatar name={name} uri={profile.profilePhotoUrl} size="6" decorative />
+            <View style={styles.heroText}>
+              <Heading size="6" color="onAccent">
+                {name}
+              </Heading>
+              {area ? (
+                <Text size="2" color="muted" accessibilityLabel={t("serves", { area })}>
                   {t("serves", { area })}
                 </Text>
-              </View>
-            ) : null}
+              ) : null}
+              {distance ? (
+                <Text size="2" color="muted">
+                  {distance}
+                </Text>
+              ) : null}
+              {rated ? (
+                <RatingStars
+                  variant="compact"
+                  value={profile.averageRating ?? 0}
+                  locale={locale}
+                  countLabel={t("reviewCount", { count: profile.reviewCount })}
+                  accessibilityLabel={ratingLabel}
+                  size={14}
+                />
+              ) : (
+                <Text size="2" color="muted">
+                  {tp("noReviewsYet")}
+                </Text>
+              )}
+            </View>
           </View>
-        </View>
+          {profile.verified === true ? (
+            <Badge tone="success" icon="shield-checkmark">
+              {tp("verifiedBadgePassed")}
+            </Badge>
+          ) : null}
+        </HeroHeader>
 
+        <View style={styles.content}>
         <TrustStats profile={profile} />
 
         {profile.bio?.trim() ? (
@@ -286,14 +338,18 @@ function Profile({ profile }: { profile: PublicWelperProfile }) {
         ) : null}
 
         <ReviewsSection welperId={profile.welperId} />
+        </View>
       </Animated.ScrollView>
-      <TopBar title={name} scrollY={scrollY} onBack={back} />
+      <TopBar title={name} scrollY={scrollY} onBack={back} onShare={share} />
       {scope === "guest" ? (
         <AccountPrompt
           visible={promptOpen}
-          onClose={() => setPromptOpen(false)}
+          onClose={() => setPromptOffering(null)}
           welperId={profile.welperId}
           welperName={name}
+          welperPhotoUrl={profile.profilePhotoUrl}
+          serviceName={promptService ? formatOfferingCategoryLabel(promptService, displayName) : null}
+          offeringId={promptOffering ?? lastOffering}
         />
       ) : null}
     </Screen>
@@ -311,7 +367,10 @@ export function WelperProfileScreen() {
   const tc = useTranslations("mobile.shell.common");
   const router = useRouter();
   const errorMessage = useErrorMessage();
-  const params = useLocalSearchParams<{ id?: string }>();
+  const params = useLocalSearchParams<{ id?: string; distanceKm?: string }>();
+  const distanceRaw = firstParam(params.distanceKm);
+  const distanceParam = distanceRaw ? Number(distanceRaw) : NaN;
+  const distanceKm = Number.isFinite(distanceParam) && distanceParam >= 0 ? distanceParam : null;
   const welperId = firstParam(params.id);
   const query = usePublicWelper(welperId);
   const pinged = useRef<string | null>(null);
@@ -326,7 +385,7 @@ export function WelperProfileScreen() {
   const paths = useBrowsePaths();
   const back = () => (router.canGoBack() ? router.back() : router.replace(paths.home));
 
-  if (query.data) return <Profile profile={query.data} />;
+  if (query.data) return <Profile profile={query.data} distanceKm={distanceKm} />;
 
   const notFound = !welperId || (query.error instanceof ApiClientError && query.error.statusCode === 404);
   return (
@@ -335,6 +394,7 @@ export function WelperProfileScreen() {
       header={
         <IconButton
           icon={Platform.OS === "ios" ? "chevron-back" : "arrow-back"}
+          variant="surface"
           accessibilityLabel={tc("back")}
           onPress={back}
           style={styles.headerBack}
@@ -371,30 +431,26 @@ export function WelperProfileScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   frame: { paddingHorizontal: 0, paddingVertical: 0, gap: 0 },
-  scroll: {
-    paddingTop: TOP_BAR,
-    paddingHorizontal: PAGE_GUTTER,
-    paddingBottom: SPACE["8"],
-    gap: SPACE["6"],
-  },
+  scroll: { paddingBottom: SPACE["8"] },
+  content: { paddingHorizontal: PAGE_GUTTER, paddingTop: SPACE["5"], gap: SPACE["5"] + 4 },
+  // Leaves room for the floating back button above the identity row.
+  heroBlock: { gap: SPACE["3"] + 2 },
+  heroRow: { flexDirection: "row", alignItems: "center", gap: SPACE["4"] },
   topBar: {
     position: "absolute",
     top: 0,
     left: 0,
     right: 0,
-    height: TOP_BAR,
     flexDirection: "row",
     alignItems: "center",
-    gap: SPACE["2"],
-    paddingHorizontal: SPACE["2"],
+    gap: SPACE["3"],
+    paddingHorizontal: PAGE_GUTTER,
   },
   topBarFill: { borderBottomWidth: StyleSheet.hairlineWidth },
   topBarSpacer: { width: 44 },
-  headerBack: { marginLeft: -SPACE["2"], alignSelf: "flex-start" },
+  headerBack: { alignSelf: "flex-start" },
   hero: { alignItems: "center", gap: SPACE["3"] },
-  heroText: { alignItems: "stretch", gap: SPACE["2"] },
-  center: { alignSelf: "center" },
-  area: { flexDirection: "row", alignItems: "center", gap: SPACE["1"] },
+  heroText: { flex: 1, gap: SPACE["1"] },
   stats: { flexDirection: "row", paddingHorizontal: 0, paddingVertical: SPACE["3"], gap: 0 },
   statCell: { flex: 1, flexDirection: "row" },
   stat: { flex: 1, alignItems: "center", paddingHorizontal: SPACE["2"] },
@@ -402,7 +458,5 @@ const styles = StyleSheet.create({
   bio: { gap: SPACE["1"] },
   readMore: { alignSelf: "flex-start", marginLeft: -SPACE["3"] },
   skeleton: { gap: SPACE["5"], paddingTop: SPACE["2"] },
-  bar: { flexDirection: "row", alignItems: "center", gap: SPACE["4"] },
-  barButton: { minWidth: 160 },
   tabular: { fontVariant: ["tabular-nums"] },
 });

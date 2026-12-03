@@ -18,6 +18,7 @@ export const queryKeys = {
   bookingReview: (bookingId: string) => ["bookingReview", bookingId] as const,
   bookingDispute: (bookingId: string) => ["bookingDispute", bookingId] as const,
   unreadCount: ["notifications", "unreadCount"] as const,
+  notificationList: ["notifications", "list"] as const,
   notificationPreferences: ["notifications", "preferences"] as const,
   /** Web: ["chat-inbox"], ["booking-chat-messages", id, …]. */
   chatInbox: ["chat-inbox"] as const,

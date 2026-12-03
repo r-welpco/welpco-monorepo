@@ -45,5 +45,36 @@
   "updatedToast": "État des paiements mis à jour",
   "linkFailed": "Impossible d'ouvrir Stripe. Veuillez réessayer.",
   "loadError": "Impossible de charger l'état de vos paiements.",
-  "retry": "Réessayer"
+  "retry": "Réessayer",
+  "earnings": {
+    "title": "Revenus",
+    "subtitle": "Ce que vous avez gagné pour vos services terminés et le moment où l'argent arrive à votre banque.",
+    "nextPayout": "Prochain versement",
+    "expectedOn": "Prévu {date}",
+    "nothingOnTheWay": "Aucun versement à venir pour l'instant",
+    "paidOut": "Versé",
+    "onTheWay": "À venir",
+    "notConnected": "Connectez votre compte de versement pour que nous puissions vous envoyer vos revenus.",
+    "setUpPayouts": "Configurer les versements",
+    "onHoldNote": "{amount} est retenu pendant l'examen d'un service. Ce montant n'est pas inclus ci-dessus.",
+    "historyHeader": "Services",
+    "jobOn": "Service du {date}",
+    "paidOn": "Versé le {date}",
+    "expectedShort": "Prévu le {date}",
+    "openJobHint": "Ouvre le service",
+    "showMore": "Afficher plus",
+    "schedule": "Les versements sont envoyés chaque lundi pour les services dont le paiement a été libéré au moins 24 heures plus tôt. Votre banque peut prendre quelques jours pour afficher le dépôt.",
+    "emptyTitle": "Aucun revenu pour l'instant",
+    "emptyMessage": "Dès qu'un service est terminé et que le paiement du client est libéré, il apparaît ici.",
+    "loadError": "Impossible de charger vos revenus.",
+    "entry": "Revenus",
+    "entryHint": "Voyez ce que vous avez gagné et votre prochain versement",
+    "status": {
+      "paid": "Versé",
+      "scheduled": "Planifié",
+      "pending": "En traitement",
+      "delayed": "Retardé",
+      "on_hold": "Retenu"
+    }
+  }
 }
