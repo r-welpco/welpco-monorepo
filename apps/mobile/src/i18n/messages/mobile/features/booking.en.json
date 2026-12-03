@@ -62,7 +62,8 @@
       "startTimeRequired": "Choose a start time.",
       "endTimeRequired": "Choose an end time.",
       "timeInvalid": "Choose a valid time."
-    }
+    },
+    "estimateNote": "Estimate · {duration}"
   },
   "review": {
     "title": "Review and request",

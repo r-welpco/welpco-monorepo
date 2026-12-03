@@ -27,7 +27,7 @@ export function OfferingCard({ offering, onBook, primary = false }: OfferingCard
     <Card>
       <View style={styles.head}>
         <View style={styles.flex}>
-          <Text size="4" weight="bold">
+          <Text size="4" weight="semibold">
             {label}
           </Text>
           {experience ? (
@@ -36,7 +36,7 @@ export function OfferingCard({ offering, onBook, primary = false }: OfferingCard
             </Text>
           ) : null}
         </View>
-        <Text weight="bold" style={styles.tabular}>
+        <Text size="4" weight="semibold" color="primary" style={styles.tabular}>
           {price}
         </Text>
       </View>

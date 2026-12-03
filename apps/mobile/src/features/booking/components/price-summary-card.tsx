@@ -25,12 +25,13 @@ export function PriceSummaryCard({ price }: { price: PriceSummary }) {
           label={t("estimatedTotal", { duration: formatDuration(price.durationMinutes) })}
           value={money(price.estimatedSubtotal)}
           emphasis={price.discount === null}
+          valueColor={price.discount === null ? "primary" : "default"}
         />
       ) : null}
       {price.discount !== null && price.discountedSubtotal !== null ? (
         <>
           <Stat layout="inline" label={tp("discount")} value={`−${money(price.discount)}`} valueColor="success" />
-          <Stat layout="inline" label={tp("discountedSubtotal")} value={money(price.discountedSubtotal)} emphasis />
+          <Stat layout="inline" label={tp("discountedSubtotal")} value={money(price.discountedSubtotal)} emphasis valueColor="primary" />
         </>
       ) : null}
       <Divider />

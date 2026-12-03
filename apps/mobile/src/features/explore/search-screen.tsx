@@ -132,6 +132,7 @@ export function SearchScreen() {
       <View style={styles.searchRow}>
         <IconButton
           icon={Platform.OS === "ios" ? "chevron-back" : "arrow-back"}
+          variant="surface"
           accessibilityLabel={tc("back")}
           onPress={() => router.back()}
         />
@@ -267,7 +268,7 @@ export function SearchScreen() {
         }
         ListHeaderComponent={
           items.length > 0 ? (
-            <Text size="2" color="muted" accessibilityLiveRegion="polite">
+            <Text weight="semibold" color="primary" accessibilityLiveRegion="polite">
               {ts("resultsList.welpersFound", { count: total })}
             </Text>
           ) : undefined
@@ -324,7 +325,7 @@ export function SearchScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  searchRow: { flexDirection: "row", alignItems: "center", gap: SPACE["1"], marginLeft: -SPACE["2"] },
+  searchRow: { flexDirection: "row", alignItems: "center", gap: SPACE["2"] + 2 },
   body: { paddingHorizontal: 0, paddingVertical: 0 },
   list: { paddingHorizontal: PAGE_GUTTER, paddingTop: SPACE["2"], paddingBottom: SPACE["8"], gap: SPACE["3"] },
   stale: { opacity: 0.55 },

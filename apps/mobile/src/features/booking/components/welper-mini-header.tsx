@@ -30,7 +30,7 @@ export function WelperMiniHeader({ name, photoUrl, verified, detail, loading, ba
     <Frame style={styles.row} accessible accessibilityLabel={[name, detail].filter(Boolean).join(", ")}>
       <Avatar name={name} uri={photoUrl} size="4" verified={verified} decorative />
       <View style={styles.body}>
-        <Text weight="bold" numberOfLines={1}>
+        <Text weight="semibold" numberOfLines={1}>
           {name}
         </Text>
         {detail ? (

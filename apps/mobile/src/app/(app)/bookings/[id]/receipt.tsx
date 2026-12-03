@@ -49,7 +49,7 @@ export default function ReceiptScreen() {
 
   const topBar = (
     <View style={styles.topBar}>
-      <IconButton icon="chevron-back" accessibilityLabel={tShell("back")} onPress={() => router.back()} />
+      <IconButton icon="chevron-back" variant="surface" accessibilityLabel={tShell("back")} onPress={() => router.back()} />
     </View>
   );
 
@@ -112,7 +112,7 @@ export default function ReceiptScreen() {
           <Text size="2" color="muted">
             {t("total")}
           </Text>
-          <Text size="7" weight="bold" style={styles.tabular}>
+          <Text size="7" weight="semibold" style={styles.tabular}>
             {format.moneyCents(breakdown.totalCents)}
           </Text>
           {paymentNote ? (

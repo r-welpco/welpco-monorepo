@@ -107,7 +107,7 @@ export default function JobDetailScreen() {
 
   const topBar = (
     <View style={styles.topBar}>
-      <IconButton icon="chevron-back" accessibilityLabel={t("back")} onPress={goBack} />
+      <IconButton icon="chevron-back" variant="surface" accessibilityLabel={t("back")} onPress={goBack} />
     </View>
   );
 
@@ -320,7 +320,7 @@ export default function JobDetailScreen() {
           <ListItem
             title={t("youEarned")}
             trailing={
-              <Text weight="bold" color="success" style={styles.amount}>
+              <Text weight="semibold" color="success" style={styles.amount}>
                 {format.moneyCents(earned)}
               </Text>
             }

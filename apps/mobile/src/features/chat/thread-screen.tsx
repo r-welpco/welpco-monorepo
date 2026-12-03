@@ -231,7 +231,7 @@ export function ThreadScreen() {
 
   const header = (
     <View style={styles.topBar}>
-      <IconButton icon="chevron-back" accessibilityLabel={t("back")} onPress={() => router.back()} />
+      <IconButton icon="chevron-back" variant="surface" accessibilityLabel={t("back")} onPress={() => router.back()} />
       <Pressable
         style={styles.who}
         onPress={openBooking}
@@ -241,7 +241,7 @@ export function ThreadScreen() {
       >
         <Avatar name={otherName} uri={otherPhoto} size="2" decorative />
         <View style={styles.whoText}>
-          <Text weight="bold" numberOfLines={1} accessibilityRole="header">
+          <Text weight="semibold" numberOfLines={1} accessibilityRole="header">
             {otherName}
           </Text>
           {subtitle ? (

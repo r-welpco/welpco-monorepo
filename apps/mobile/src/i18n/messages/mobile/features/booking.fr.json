@@ -62,7 +62,8 @@
       "startTimeRequired": "Choisissez une heure de début.",
       "endTimeRequired": "Choisissez une heure de fin.",
       "timeInvalid": "Choisissez une heure valide."
-    }
+    },
+    "estimateNote": "Estimation · {duration}"
   },
   "review": {
     "title": "Vérifier et envoyer",

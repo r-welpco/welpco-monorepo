@@ -2,13 +2,13 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import type { BookingItem } from "@welpco/api-client/services/booking-service";
 import {
-  bookingStatusTone,
+  canMessageBookingParticipant,
   isBookingStatus,
   parseDateOnly,
   publicWelperDisplayName,
   todayLocalIso,
 } from "@welpco/domain";
-import { Avatar, Badge, Card, Icon, SPACE, Text, useTheme } from "@welpco/ui-native";
+import { Badge, Button, Card, Heading, SPACE, Text } from "@welpco/ui-native";
 import { dateLocale, useLocale, useTranslations } from "@/i18n";
 import { formatTimeRange } from "@/features/welper/format";
 import { useCategoryDisplayName } from "./category-display";
@@ -31,10 +31,9 @@ function useWhenLabel(booking: BookingItem): string | null {
   return start && end ? `${day} · ${formatTimeRange(start, end, dateLocale(locale))}` : day;
 }
 
-/** The customer's next booking, tappable through to its detail. */
+/** The customer's next booking: the screen's one featured block, with its two next steps. */
 export function NextBookingCard({ booking }: { booking: BookingItem }) {
   const router = useRouter();
-  const { colors } = useTheme();
   const t = useTranslations("mobile.explore.nextBooking");
   const ts = useTranslations("dashboard.bookings.status");
   const categoryName = useCategoryDisplayName();
@@ -42,51 +41,44 @@ export function NextBookingCard({ booking }: { booking: BookingItem }) {
   const service = booking.offeringLabel ? categoryName(booking.offeringLabel) : null;
   const status = isBookingStatus(booking.status) ? ts(booking.status) : null;
   const when = useWhenLabel(booking);
+  const canMessage = canMessageBookingParticipant(booking);
+  // Route owned by the bookings feature; typed routes catch up once it exists.
+  const open = () => router.push(`/bookings/${booking.id}` as Href);
 
   return (
     <Pressable
-      // Route owned by the bookings feature; typed routes catch up once it exists.
-      onPress={() => router.push(`/bookings/${booking.id}` as Href)}
+      onPress={open}
       accessibilityRole="button"
-      accessibilityLabel={[name, service, when, status].filter(Boolean).join(", ")}
+      accessibilityLabel={[when, service, name, status].filter(Boolean).join(", ")}
       accessibilityHint={t("openHint")}
     >
       {({ pressed }) => (
-        // The screen's one featured block: solid brand green with light text.
-        <Card
-          style={{
-            backgroundColor: colors.brandSurface,
-            borderColor: colors.brandSurface,
-            opacity: pressed ? 0.9 : 1,
-          }}
-        >
-          <View style={styles.row}>
-            <Avatar name={name} uri={booking.welperPhotoUrl} size="4" decorative />
-            <View style={styles.body}>
-              <Text weight="medium" numberOfLines={1} style={{ color: colors.onBrandSurface }}>
-                {name}
-              </Text>
-              {service ? (
-                <Text size="2" numberOfLines={1} style={{ color: colors.onBrandSurfaceMuted }}>
-                  {service}
-                </Text>
-              ) : null}
-            </View>
-            {status ? (
-              <Badge size="1" tone={bookingStatusTone(booking.status)}>
-                {status}
-              </Badge>
-            ) : null}
+        <Card tone="brand" style={[styles.card, { opacity: pressed ? 0.92 : 1 }]}>
+          {status ? <Badge tone="onBrand">{status}</Badge> : null}
+          <View style={styles.body}>
+            <Heading size="5" color="onBrand" numberOfLines={2}>
+              {when ?? name}
+            </Heading>
+            <Text size="2" color="onBrandMuted" numberOfLines={1}>
+              {[service, when ? name : null].filter(Boolean).join(" · ")}
+            </Text>
           </View>
-          {when ? (
-            <View style={[styles.when, { borderTopColor: colors.onBrandSurfaceMuted }]}>
-              <Icon name="calendar-outline" size={16} color={colors.onBrandSurfaceMuted} />
-              <Text size="2" style={[styles.body, { color: colors.onBrandSurface }]}>
-                {when}
-              </Text>
-              <Icon name="chevron-forward" size={18} color={colors.onBrandSurfaceMuted} />
-            </View>
-          ) : null}
+          <View style={styles.actions}>
+            {canMessage ? (
+              <Button
+                size="2"
+                onBrand
+                icon="chatbubble-outline"
+                style={styles.action}
+                onPress={() => router.push({ pathname: "/chat/[bookingId]", params: { bookingId: booking.id } })}
+              >
+                {t("message")}
+              </Button>
+            ) : null}
+            <Button size="2" variant="outline" onBrand style={styles.action} onPress={open}>
+              {t("details")}
+            </Button>
+          </View>
         </Card>
       )}
     </Pressable>
@@ -94,13 +86,8 @@ export function NextBookingCard({ booking }: { booking: BookingItem }) {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", gap: SPACE["3"] },
-  body: { flex: 1, gap: 2 },
-  when: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: SPACE["2"],
-    paddingTop: SPACE["3"],
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
+  card: { padding: SPACE["4"] + 2, gap: SPACE["3"] + 2 },
+  body: { gap: SPACE["1"] },
+  actions: { flexDirection: "row", gap: SPACE["2"] + 2 },
+  action: { flex: 1, minHeight: 44 },
 });

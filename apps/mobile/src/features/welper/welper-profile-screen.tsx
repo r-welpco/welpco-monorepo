@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Animated, Platform, StyleSheet, View, type ScrollViewInstance } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ApiClientError, type PublicWelperProfile } from "@welpco/api-client";
 import { formatCad, publicWelperDisplayName } from "@welpco/domain";
 import {
@@ -12,7 +13,7 @@ import {
   Divider,
   EmptyState,
   Heading,
-  Icon,
+  HeroHeader,
   IconButton,
   PAGE_GUTTER,
   RatingStars,
@@ -48,9 +49,10 @@ function firstParam(value: string | string[] | undefined): string | undefined {
 function TopBar({ title, scrollY, onBack }: { title: string; scrollY: Animated.Value; onBack: () => void }) {
   const { colors } = useTheme();
   const tc = useTranslations("mobile.shell.common");
+  const insets = useSafeAreaInsets();
   const reveal = scrollY.interpolate({ inputRange: [110, 160], outputRange: [0, 1], extrapolate: "clamp" });
   return (
-    <View style={styles.topBar} pointerEvents="box-none">
+    <View style={[styles.topBar, { height: TOP_BAR + insets.top, paddingTop: insets.top }]} pointerEvents="box-none">
       <Animated.View
         pointerEvents="none"
         style={[
@@ -61,11 +63,12 @@ function TopBar({ title, scrollY, onBack }: { title: string; scrollY: Animated.V
       />
       <IconButton
         icon={Platform.OS === "ios" ? "chevron-back" : "arrow-back"}
+        variant="surface"
         accessibilityLabel={tc("back")}
         onPress={onBack}
       />
       <Animated.View style={[styles.flex, { opacity: reveal }]} pointerEvents="none">
-        <Text weight="bold" numberOfLines={1} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Text weight="semibold" numberOfLines={1} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           {title}
         </Text>
       </Animated.View>
@@ -158,6 +161,7 @@ function Profile({ profile }: { profile: PublicWelperProfile }) {
       })
     : tp("noReviewsYet");
 
+  const insets = useSafeAreaInsets();
   const scope = useBrowseScope();
   const paths = useBrowsePaths();
   const [promptOpen, setPromptOpen] = useState(false);
@@ -170,22 +174,23 @@ function Profile({ profile }: { profile: PublicWelperProfile }) {
 
   const footer =
     offerings.length > 0 ? (
-      <BottomBar>
-        <View style={styles.bar}>
-          <View style={styles.flex}>
-            {from !== null ? (
-              <>
-                <Text size="1" color="muted">
-                  {t("from")}
-                </Text>
-                <Text size="4" weight="bold" style={styles.tabular}>
-                  {t("perHour", { price: formatCad(from, locale) })}
-                </Text>
-              </>
-            ) : null}
-          </View>
+      <BottomBar
+        aside={
+          from !== null ? (
+            <View>
+              <Text size="1" color="muted">
+                {t("from")}
+              </Text>
+              <Text size="5" weight="semibold" color="primary" style={styles.tabular}>
+                {t("perHour", { price: formatCad(from, locale) })}
+              </Text>
+            </View>
+          ) : (
+            <View />
+          )
+        }
+      >
           <Button
-            style={styles.barButton}
             onPress={() =>
               single
                 ? book(single.id)
@@ -195,53 +200,53 @@ function Profile({ profile }: { profile: PublicWelperProfile }) {
           >
             {single ? tp("book") : tp("chooseService")}
           </Button>
-        </View>
       </BottomBar>
     ) : undefined;
 
   return (
-    <Screen scroll={false} contentStyle={styles.frame} footer={footer}>
+    <Screen scroll={false} contentStyle={styles.frame} footer={footer} edges={["left", "right"]}>
       <Animated.ScrollView
         ref={scrollRef}
         contentContainerStyle={styles.scroll}
         scrollEventThrottle={16}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true })}
       >
-        <View style={styles.hero}>
-          <Avatar name={name} uri={profile.profilePhotoUrl} size="6" decorative />
-          <View style={styles.heroText}>
-            <Heading size="6" align="center">
-              {name}
-            </Heading>
-            {profile.verified === true ? (
-              <Badge tone="success" icon="shield-checkmark" style={styles.center}>
-                {tp("verifiedBadgePassed")}
-              </Badge>
-            ) : null}
-            {rated ? (
-              <RatingStars
-                value={profile.averageRating ?? 0}
-                locale={locale}
-                countLabel={t("reviewCount", { count: profile.reviewCount })}
-                accessibilityLabel={ratingLabel}
-                style={styles.center}
-              />
-            ) : (
-              <Text size="2" color="muted" align="center">
-                {tp("noReviewsYet")}
-              </Text>
-            )}
-            {area ? (
-              <View style={[styles.area, styles.center]} accessible accessibilityLabel={t("serves", { area })}>
-                <Icon name="location-outline" size={14} color="muted" />
-                <Text size="2" color="muted">
+        <HeroHeader style={[styles.heroBlock, { paddingTop: insets.top + TOP_BAR + SPACE["2"] }]}>
+          <View style={styles.heroRow}>
+            <Avatar name={name} uri={profile.profilePhotoUrl} size="6" decorative />
+            <View style={styles.heroText}>
+              <Heading size="6" color="onAccent">
+                {name}
+              </Heading>
+              {area ? (
+                <Text size="2" color="muted" accessibilityLabel={t("serves", { area })}>
                   {t("serves", { area })}
                 </Text>
-              </View>
-            ) : null}
+              ) : null}
+              {rated ? (
+                <RatingStars
+                  variant="compact"
+                  value={profile.averageRating ?? 0}
+                  locale={locale}
+                  countLabel={t("reviewCount", { count: profile.reviewCount })}
+                  accessibilityLabel={ratingLabel}
+                  size={14}
+                />
+              ) : (
+                <Text size="2" color="muted">
+                  {tp("noReviewsYet")}
+                </Text>
+              )}
+            </View>
           </View>
-        </View>
+          {profile.verified === true ? (
+            <Badge tone="success" icon="shield-checkmark">
+              {tp("verifiedBadgePassed")}
+            </Badge>
+          ) : null}
+        </HeroHeader>
 
+        <View style={styles.content}>
         <TrustStats profile={profile} />
 
         {profile.bio?.trim() ? (
@@ -286,6 +291,7 @@ function Profile({ profile }: { profile: PublicWelperProfile }) {
         ) : null}
 
         <ReviewsSection welperId={profile.welperId} />
+        </View>
       </Animated.ScrollView>
       <TopBar title={name} scrollY={scrollY} onBack={back} />
       {scope === "guest" ? (
@@ -335,6 +341,7 @@ export function WelperProfileScreen() {
       header={
         <IconButton
           icon={Platform.OS === "ios" ? "chevron-back" : "arrow-back"}
+          variant="surface"
           accessibilityLabel={tc("back")}
           onPress={back}
           style={styles.headerBack}
@@ -371,30 +378,26 @@ export function WelperProfileScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   frame: { paddingHorizontal: 0, paddingVertical: 0, gap: 0 },
-  scroll: {
-    paddingTop: TOP_BAR,
-    paddingHorizontal: PAGE_GUTTER,
-    paddingBottom: SPACE["8"],
-    gap: SPACE["6"],
-  },
+  scroll: { paddingBottom: SPACE["8"] },
+  content: { paddingHorizontal: PAGE_GUTTER, paddingTop: SPACE["5"], gap: SPACE["5"] + 4 },
+  // Leaves room for the floating back button above the identity row.
+  heroBlock: { gap: SPACE["3"] + 2 },
+  heroRow: { flexDirection: "row", alignItems: "center", gap: SPACE["4"] },
   topBar: {
     position: "absolute",
     top: 0,
     left: 0,
     right: 0,
-    height: TOP_BAR,
     flexDirection: "row",
     alignItems: "center",
-    gap: SPACE["2"],
-    paddingHorizontal: SPACE["2"],
+    gap: SPACE["3"],
+    paddingHorizontal: PAGE_GUTTER,
   },
   topBarFill: { borderBottomWidth: StyleSheet.hairlineWidth },
   topBarSpacer: { width: 44 },
-  headerBack: { marginLeft: -SPACE["2"], alignSelf: "flex-start" },
+  headerBack: { alignSelf: "flex-start" },
   hero: { alignItems: "center", gap: SPACE["3"] },
-  heroText: { alignItems: "stretch", gap: SPACE["2"] },
-  center: { alignSelf: "center" },
-  area: { flexDirection: "row", alignItems: "center", gap: SPACE["1"] },
+  heroText: { flex: 1, gap: SPACE["1"] },
   stats: { flexDirection: "row", paddingHorizontal: 0, paddingVertical: SPACE["3"], gap: 0 },
   statCell: { flex: 1, flexDirection: "row" },
   stat: { flex: 1, alignItems: "center", paddingHorizontal: SPACE["2"] },
@@ -402,7 +405,5 @@ const styles = StyleSheet.create({
   bio: { gap: SPACE["1"] },
   readMore: { alignSelf: "flex-start", marginLeft: -SPACE["3"] },
   skeleton: { gap: SPACE["5"], paddingTop: SPACE["2"] },
-  bar: { flexDirection: "row", alignItems: "center", gap: SPACE["4"] },
-  barButton: { minWidth: 160 },
   tabular: { fontVariant: ["tabular-nums"] },
 });

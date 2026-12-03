@@ -4,12 +4,11 @@ import type { SearchResultItem } from "@welpco/api-client";
 import { formatCad, maskCustomerWelperName } from "@welpco/domain";
 import {
   Avatar,
+  Badge,
   Card,
   Icon,
-  RatingStars,
   SPACE,
   Skeleton,
-  SkeletonText,
   Text,
   useTheme,
 } from "@welpco/ui-native";
@@ -61,6 +60,14 @@ export const WelperResultCard = memo(function WelperResultCard({ item, onPress }
     .filter(Boolean)
     .join(", ");
 
+  const tags = unique(item.categories.map(categoryName)).slice(0, 2);
+  const meta = [
+    rated ? `${rating.toFixed(1)} · ${t("reviewCount", { count: reviews })}` : t("new"),
+    item.location,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
   return (
     <Pressable
       onPress={() => onPress(item.welperId)}
@@ -71,62 +78,41 @@ export const WelperResultCard = memo(function WelperResultCard({ item, onPress }
       {({ pressed }) => (
         <Card style={pressed ? { backgroundColor: colors.roles.neutral[3] } : null}>
           <View style={styles.top}>
-            <Avatar name={name} uri={item.profilePhotoUrl} size="5" verified={verified} decorative />
+            <Avatar name={name} uri={item.profilePhotoUrl} size="4" decorative />
             <View style={styles.identity}>
-              <Text size="4" weight="bold" numberOfLines={1}>
-                {name}
-              </Text>
-              {categories ? (
-                <Text size="2" color="muted" numberOfLines={1}>
-                  {categories}
+              <View style={styles.nameRow}>
+                <Text weight="semibold" numberOfLines={1} style={styles.shrink}>
+                  {name}
                 </Text>
-              ) : null}
-              {rated ? (
-                <RatingStars
-                  variant="compact"
-                  value={rating}
-                  locale={locale}
-                  countLabel={t("reviewCount", { count: reviews })}
-                  accessibilityLabel={ratingText}
-                  size={14}
-                />
-              ) : (
-                <Text size="2" color="muted">
-                  {t("new")}
+                {verified ? <Icon name="shield-checkmark" size={16} color="success" /> : null}
+              </View>
+              <View style={styles.metaItem}>
+                {rated ? <Icon name="star" size={13} color="primary" /> : null}
+                <Text size="2" color="muted" numberOfLines={1} style={styles.shrink}>
+                  {meta}
                 </Text>
-              )}
+              </View>
             </View>
             <View style={styles.price}>
-              <Text size="1" color="muted">
-                {t("from")}
+              <Text size="4" weight="semibold" color="primary" style={styles.tabular}>
+                {formatCad(item.hourlyRate, locale)}
               </Text>
-              <Text weight="bold" style={styles.tabular}>
-                {price}
+              <Text size="1" color="muted">
+                {t("perHourLabel")}
               </Text>
             </View>
           </View>
-          {item.bioSnippet ? (
-            <Text size="2" numberOfLines={2}>
-              {item.bioSnippet}
-            </Text>
-          ) : null}
-          {days || item.location ? (
-            <View style={styles.meta}>
+          {tags.length > 0 || days ? (
+            <View style={styles.tags}>
+              {tags.map((tag) => (
+                <Badge key={tag} size="1" tone="primary">
+                  {tag}
+                </Badge>
+              ))}
               {days ? (
-                <View style={styles.metaItem}>
-                  <Icon name="calendar-outline" size={14} color="muted" />
-                  <Text size="1" color="muted" numberOfLines={1} style={styles.shrink}>
-                    {days}
-                  </Text>
-                </View>
-              ) : null}
-              {item.location ? (
-                <View style={styles.metaItem}>
-                  <Icon name="location-outline" size={14} color="muted" />
-                  <Text size="1" color="muted" numberOfLines={1} style={styles.shrink}>
-                    {item.location}
-                  </Text>
-                </View>
+                <Badge size="1" tone="accent" icon="calendar-outline">
+                  {days}
+                </Badge>
               ) : null}
             </View>
           ) : null}
@@ -141,15 +127,14 @@ export function WelperResultCardSkeleton() {
   return (
     <Card>
       <View style={styles.top}>
-        <Skeleton width={64} height={64} radius="full" />
+        <Skeleton width={48} height={48} radius="full" />
         <View style={styles.identity}>
           <Skeleton width="60%" height={16} radius="small" />
           <Skeleton width="45%" height={12} radius="small" />
-          <Skeleton width="35%" height={12} radius="small" />
         </View>
         <Skeleton width={64} height={28} radius="small" />
       </View>
-      <SkeletonText lines={2} size="2" />
+      <Skeleton width="55%" height={22} radius="full" />
     </Card>
   );
 }
@@ -157,9 +142,10 @@ export function WelperResultCardSkeleton() {
 const styles = StyleSheet.create({
   top: { flexDirection: "row", alignItems: "center", gap: SPACE["3"] },
   identity: { flex: 1, gap: 2 },
-  price: { alignItems: "flex-end", alignSelf: "flex-start", gap: 0 },
+  nameRow: { flexDirection: "row", alignItems: "center", gap: SPACE["1"] + 2 },
+  price: { alignItems: "flex-end", gap: 0 },
   tabular: { fontVariant: ["tabular-nums"] },
-  meta: { flexDirection: "row", flexWrap: "wrap", columnGap: SPACE["4"], rowGap: SPACE["1"] },
+  tags: { flexDirection: "row", flexWrap: "wrap", gap: SPACE["1"] + 2 },
   metaItem: { flexDirection: "row", alignItems: "center", gap: SPACE["1"], maxWidth: "100%" },
   shrink: { flexShrink: 1 },
 });

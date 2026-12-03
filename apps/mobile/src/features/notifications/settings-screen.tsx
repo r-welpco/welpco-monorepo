@@ -96,7 +96,7 @@ export function NotificationSettingsScreen() {
     <Screen
       header={
         <View style={styles.topBar}>
-          <IconButton icon="chevron-back" accessibilityLabel={t("back")} onPress={() => router.back()} />
+          <IconButton icon="chevron-back" variant="surface" accessibilityLabel={t("back")} onPress={() => router.back()} />
         </View>
       }
     >

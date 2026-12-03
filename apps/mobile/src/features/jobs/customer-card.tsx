@@ -44,7 +44,7 @@ export function CustomerCard({ booking, format }: { booking: BookingItem; format
         <View style={styles.who} accessible accessibilityLabel={[name, ratingLine].filter(Boolean).join(", ")}>
           <Avatar name={name} uri={booking.customerPhotoUrl ?? data?.photoUrl} size="5" decorative />
           <View style={styles.flex}>
-            <Text size="4" weight="bold">
+            <Text size="4" weight="semibold">
               {name}
             </Text>
             {summary.isPending ? (

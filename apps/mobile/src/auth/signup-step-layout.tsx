@@ -55,7 +55,7 @@ export function SignupStepLayout({
         backLabel={tc("back")}
       />
       <View style={styles.header}>
-        <Heading size="6">{title}</Heading>
+        <Heading size="7">{title}</Heading>
         <Text color="muted">{description}</Text>
       </View>
       {error ? <Callout tone="danger">{error}</Callout> : null}

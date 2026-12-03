@@ -40,7 +40,7 @@ export function BookingStepScreen({ step, title, subtitle, footer, refreshContro
               backLabel={t("back")}
             />
           </View>
-          <IconButton icon="close" accessibilityLabel={t("close")} onPress={close} size="2" variant="soft" />
+          <IconButton icon="close" variant="surface" accessibilityLabel={t("close")} onPress={close} />
         </View>
       }
       footer={footer}
@@ -56,7 +56,7 @@ export function BookingStepScreen({ step, title, subtitle, footer, refreshContro
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: "row", alignItems: "flex-start", gap: SPACE["3"] },
+  header: { flexDirection: "row", alignItems: "center", gap: SPACE["3"] },
   progress: { flex: 1 },
   titles: { gap: SPACE["1"] },
 });

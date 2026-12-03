@@ -1,11 +1,9 @@
 import { useEffect, useState } from "react";
-import { Pressable, RefreshControl, StyleSheet, View } from "react-native";
+import { RefreshControl, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Heading,
-  Icon,
-  MIN_TOUCH_TARGET,
   SPACE,
   Screen,
   SearchFieldButton,
@@ -17,12 +15,14 @@ import { useAfterSignupRedirect } from "@/auth/use-after-signup";
 import { useNextUpcomingBooking } from "@/data/discovery";
 import { queryKeys } from "@/data/keys";
 import { useCustomerProfile } from "@/data/profile";
-import { dateLocale, useLocale, useTranslations } from "@/i18n";
+import { useTranslations } from "@/i18n";
 import { CategoryGrid } from "./category-grid";
 import { LocationSheet } from "./location-sheet";
-import { normalizePostalCode, searchLocationLabel, seedSearchLocation, useSearchLocation } from "./location-store";
+import { normalizePostalCode, seedSearchLocation } from "./location-store";
+import { NearbyWelpers } from "./nearby-welpers";
 import { NextBookingCard } from "./next-booking-card";
 import { SetupProgress } from "./setup-progress";
+import { BrowseTopBar } from "./top-bar";
 
 export type DayPeriod = "morning" | "afternoon" | "evening";
 
@@ -32,36 +32,6 @@ export function dayPeriod(hour: number): DayPeriod {
   return "evening";
 }
 
-/** "Near H2X 1Y4 · Change": shows and changes the shared search location. */
-export function LocationLine({ onPress }: { onPress: () => void }) {
-  const t = useTranslations("mobile.explore.location");
-  const location = useSearchLocation();
-  const label = searchLocationLabel(location);
-  const text = !location ? t("notSet") : label ? t("near", { place: label }) : t("nearYou");
-  const action = location ? t("change") : t("set");
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`${text}. ${action}`}
-      accessibilityHint={t("changeHint")}
-      hitSlop={4}
-      style={({ pressed }) => [styles.locationLine, { opacity: pressed ? 0.6 : 1 }]}
-    >
-      <Icon name={location?.source === "device" ? "navigate" : "location"} size={16} color="primary" />
-      <Text size="2" color="muted" numberOfLines={1} style={styles.shrink}>
-        {text}
-      </Text>
-      <Text size="2" color="muted" aria-hidden>
-        ·
-      </Text>
-      <Text size="2" weight="medium" color="primary">
-        {action}
-      </Text>
-    </Pressable>
-  );
-}
-
 /**
  * Explore tab: the customer's search-first home (docs/mobile-phase-2-plan.md,
  * D11). Greeting, search, location, next booking, setup progress, categories.
@@ -69,8 +39,7 @@ export function LocationLine({ onPress }: { onPress: () => void }) {
 export function ExploreScreen() {
   useAfterSignupRedirect();
   const t = useTranslations("mobile.explore");
-  const locale = useLocale();
-  const router = useRouter();
+    const router = useRouter();
   const { colors } = useTheme();
   const queryClient = useQueryClient();
   const profile = useCustomerProfile();
@@ -84,11 +53,9 @@ export function ExploreScreen() {
     if (homePostal) seedSearchLocation({ source: "postal", postalCode: homePostal, fromHome: true });
   }, [homePostal]);
 
-  const now = new Date();
   const firstName = profile.data?.firstName?.trim().split(/\s+/)[0];
-  const period = dayPeriod(now.getHours());
+  const period = dayPeriod(new Date().getHours());
   const greeting = firstName ? t(`greeting.${period}`, { name: firstName }) : t(`greetingNoName.${period}`);
-  const today = new Intl.DateTimeFormat(dateLocale(locale), { weekday: "long", month: "long", day: "numeric" }).format(now);
 
   async function refresh() {
     setRefreshing(true);
@@ -115,12 +82,14 @@ export function ExploreScreen() {
         />
       }
     >
+      <BrowseTopBar onLocationPress={() => setLocationOpen(true)} />
+
       <View style={styles.hero}>
         <View style={styles.titles}>
-          <Text size="2" weight="medium" color="muted">
-            {today.charAt(0).toLocaleUpperCase(locale) + today.slice(1)}
+          <Text weight="medium" color="muted">
+            {greeting}
           </Text>
-          <Heading size="7">{greeting}</Heading>
+          <Heading size="7">{t("headline")}</Heading>
         </View>
         <SearchFieldButton
           size="4"
@@ -128,7 +97,6 @@ export function ExploreScreen() {
           accessibilityHint={t("searchHint")}
           onPress={() => router.push("/search")}
         />
-        <LocationLine onPress={() => setLocationOpen(true)} />
       </View>
 
       {nextBooking.data ? (
@@ -149,23 +117,16 @@ export function ExploreScreen() {
         <CategoryGrid />
       </View>
 
+      <NearbyWelpers />
+
       <LocationSheet visible={locationOpen} onClose={() => setLocationOpen(false)} />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { gap: SPACE["6"], paddingBottom: SPACE["8"] },
+  content: { gap: SPACE["5"], paddingTop: SPACE["3"], paddingBottom: SPACE["8"] },
   hero: { gap: SPACE["4"] },
   titles: { gap: SPACE["1"] },
   section: { gap: SPACE["3"] },
-  locationLine: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: SPACE["1"] + 2,
-    minHeight: MIN_TOUCH_TARGET,
-    alignSelf: "flex-start",
-    maxWidth: "100%",
-  },
-  shrink: { flexShrink: 1 },
 });

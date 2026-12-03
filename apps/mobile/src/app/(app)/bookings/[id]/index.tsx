@@ -100,7 +100,7 @@ export default function BookingDetailScreen() {
 
   const topBar = (
     <View style={styles.topBar}>
-      <IconButton icon="chevron-back" accessibilityLabel={t("back")} onPress={goBack} />
+      <IconButton icon="chevron-back" variant="surface" accessibilityLabel={t("back")} onPress={goBack} />
     </View>
   );
 
@@ -264,7 +264,7 @@ export default function BookingDetailScreen() {
           <ListItem
             title={t("estimatedTotal")}
             trailing={
-              <Text weight="bold" style={styles.amount}>
+              <Text weight="semibold" style={styles.amount}>
                 {format.money(booking.totalPrice)}
               </Text>
             }

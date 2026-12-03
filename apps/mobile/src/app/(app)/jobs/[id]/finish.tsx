@@ -138,7 +138,7 @@ export default function FinishJobScreen() {
       <Heading size="5" style={styles.title} numberOfLines={1}>
         {t("title")}
       </Heading>
-      <IconButton icon="close" accessibilityLabel={t("close")} onPress={close} />
+      <IconButton icon="close" variant="surface" accessibilityLabel={t("close")} onPress={close} />
     </View>
   );
 
