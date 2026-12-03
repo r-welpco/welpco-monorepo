@@ -5,6 +5,7 @@ import {
   Avatar,
   Banner,
   Button,
+  Card,
   confirmAction,
   Heading,
   LIST_ICON_INSET,
@@ -60,19 +61,19 @@ export default function AccountScreen() {
 
   return (
     <Screen>
-      <View style={styles.header}>
+      <Card tone="accent" size="4" style={styles.header}>
         <Avatar name={displayName} size="5" verified={account?.emailVerified} verifiedLabel={t("verified")} />
         <View style={styles.headerText}>
-          <Heading size="6" numberOfLines={2}>
+          <Heading size="6" color="onAccent" numberOfLines={2}>
             {displayName}
           </Heading>
           {fullName && account?.email ? (
-            <Text size="2" color="muted" numberOfLines={1}>
+            <Text size="2" color="onAccent" numberOfLines={1}>
               {account.email}
             </Text>
           ) : null}
         </View>
-      </View>
+      </Card>
 
       {account && !account.emailVerified ? (
         <Banner
@@ -165,7 +166,7 @@ function capitalize(value: string): string {
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: "row", alignItems: "center", gap: SPACE["4"], paddingTop: SPACE["4"] },
+  header: { flexDirection: "row", alignItems: "center", gap: SPACE["4"], marginTop: SPACE["2"] },
   headerText: { flex: 1, gap: SPACE["1"] },
   meta: { marginTop: SPACE["2"] },
 });

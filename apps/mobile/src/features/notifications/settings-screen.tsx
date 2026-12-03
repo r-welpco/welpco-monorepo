@@ -1,4 +1,4 @@
-import { Linking, Pressable, StyleSheet, Switch, View } from "react-native";
+import { Linking, Pressable, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import type { NotificationPreferenceItem } from "@welpco/api-client/services/notification-service";
 import {
@@ -14,7 +14,7 @@ import {
   SkeletonListItem,
   SPACE,
   Text,
-  useTheme,
+  Toggle,
   useToast,
   type IconName,
 } from "@welpco/ui-native";
@@ -45,7 +45,6 @@ export function NotificationSettingsScreen() {
   const t = useTranslations("mobile.notifications.settings");
   const router = useRouter();
   const toast = useToast();
-  const { colors } = useTheme();
   const prefs = useNotificationPreferences();
   const setPref = useSetNotificationPreference();
   const { permission, request } = usePushPermission();
@@ -80,11 +79,7 @@ export function NotificationSettingsScreen() {
             title={label}
             subtitle={t(`categoryHint.${category}`)}
             trailing={
-              <Switch
-                value={on}
-                trackColor={{ true: colors.roles.primary[9], false: colors.roles.neutral[6] }}
-                ios_backgroundColor={colors.roles.neutral[6]}
-              />
+<Toggle value={on} accessibilityLabel={label} />
             }
           />
         </View>

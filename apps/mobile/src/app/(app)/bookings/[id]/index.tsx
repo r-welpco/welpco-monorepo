@@ -8,6 +8,7 @@ import {
   BottomBar,
   Button,
   Callout,
+  Card,
   EmptyState,
   Heading,
   IconButton,
@@ -184,13 +185,13 @@ export default function BookingDetailScreen() {
       footer={footer}
       refreshControl={<RefreshControl refreshing={pulling} onRefresh={onRefresh} tintColor={colors.roles.primary[9]} />}
     >
-      <View style={styles.hero}>
-        <Badge tone={format.statusTone(booking.status)}>{format.statusLabel(booking.status)}</Badge>
-        <Heading size="7" accessibilityRole="header">
+      <Card tone="brand" size="4" style={styles.hero}>
+        <Badge tone="onBrand">{format.statusLabel(booking.status)}</Badge>
+        <Heading size="6" color="onBrand" accessibilityRole="header">
           {service}
         </Heading>
-        <Text color="muted">{[format.date(booking), timeRange].filter(Boolean).join(" · ")}</Text>
-      </View>
+        <Text color="onBrandMuted">{[format.date(booking), timeRange].filter(Boolean).join(" · ")}</Text>
+      </Card>
 
       <Callout tone={CALLOUT_TONE[status.tone] ?? "info"} title={status.title} accessibilityLiveRegion="polite">
         {status.body}
@@ -394,7 +395,7 @@ export default function BookingDetailScreen() {
 const styles = StyleSheet.create({
   topBar: { flexDirection: "row", paddingVertical: SPACE["2"] },
   skeleton: { gap: SPACE["4"] },
-  hero: { gap: SPACE["2"] },
+  hero: { gap: SPACE["2"], alignItems: "flex-start" },
   amount: { fontVariant: ["tabular-nums"] },
   section: { gap: SPACE["2"] },
   sectionHeader: { paddingHorizontal: SPACE["4"] },

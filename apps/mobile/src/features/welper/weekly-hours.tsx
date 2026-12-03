@@ -56,7 +56,7 @@ export function WeeklyHours({ availability }: { availability: WeeklyAvailability
             accessibilityLabel={`${name}${isToday ? `, ${t("today")}` : ""}: ${value}`}
           >
             <View style={styles.day}>
-              <Text weight={isToday ? "bold" : "medium"} color={open ? "default" : "muted"}>
+              <Text weight={isToday ? "semibold" : "medium"} color={open ? "default" : "muted"}>
                 {name}
               </Text>
               {isToday ? (

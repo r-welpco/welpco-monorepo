@@ -8,7 +8,6 @@ import {
   Callout,
   EmptyState,
   Heading,
-  PAGE_GUTTER,
   Screen,
   SkeletonListItem,
   SPACE,
@@ -80,12 +79,15 @@ export function InboxScreen() {
           onPress={() => open(item)}
           accessibilityRole="button"
           accessibilityLabel={t(unread ? "rowLabelUnread" : "rowLabel", { name, when, preview })}
-          style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.roles.neutral[3] }]}
+          style={({ pressed }) => [
+            styles.row,
+            { backgroundColor: pressed ? colors.roles.neutral[3] : colors.surface, borderColor: colors.border },
+          ]}
         >
           <Avatar name={name} uri={item.otherPartyPhotoUrl} size="4" decorative />
           <View style={styles.rowText}>
             <View style={styles.rowTop}>
-              <Text weight={unread ? "bold" : "medium"} numberOfLines={1} style={styles.name}>
+              <Text weight={unread ? "semibold" : "medium"} numberOfLines={1} style={styles.name}>
                 {name}
               </Text>
               <Text size="1" color={unread ? "primary" : "muted"} weight={unread ? "medium" : "regular"}>
@@ -152,7 +154,7 @@ export function InboxScreen() {
         data={inbox.items}
         keyExtractor={(item) => item.bookingId}
         renderItem={renderItem}
-        ItemSeparatorComponent={() => <View style={[styles.separator, { backgroundColor: colors.border }]} />}
+        ItemSeparatorComponent={Separator}
         contentContainerStyle={inbox.items.length === 0 ? styles.emptyContainer : undefined}
         ListEmptyComponent={
           <EmptyState
@@ -175,21 +177,25 @@ export function InboxScreen() {
   );
 }
 
+function Separator() {
+  return <View style={styles.separator} />;
+}
+
 const styles = StyleSheet.create({
   header: { gap: SPACE[2], paddingBottom: SPACE[2] },
   row: {
     flexDirection: "row",
     alignItems: "center",
     gap: SPACE[3],
-    paddingVertical: SPACE[3],
-    paddingHorizontal: PAGE_GUTTER,
-    marginHorizontal: -PAGE_GUTTER,
+    padding: SPACE[4],
+    borderRadius: 20,
+    borderWidth: 1,
   },
   rowText: { flex: 1, gap: 2 },
   rowTop: { flexDirection: "row", alignItems: "center", gap: SPACE[2] },
   name: { flex: 1 },
   preview: { flex: 1 },
   dot: { width: 10, height: 10, borderRadius: 5 },
-  separator: { height: StyleSheet.hairlineWidth, marginLeft: 56 },
+  separator: { height: SPACE[3] },
   emptyContainer: { flexGrow: 1, justifyContent: "center" },
 });

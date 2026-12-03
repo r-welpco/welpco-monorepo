@@ -14,6 +14,7 @@ import {
   Heading,
   Icon,
   IconButton,
+  IconTile,
   Screen,
   SkeletonListItem,
   SPACE,
@@ -174,11 +175,9 @@ export default function PaymentMethodsScreen() {
                     .filter(Boolean)
                     .join(", ")}
                 >
-                  <View style={[styles.cardIcon, { backgroundColor: colors.roles.neutral[3], borderColor: colors.border }]}>
-                    <Icon name="card" size={22} color={expired ? "danger" : "muted"} />
-                  </View>
+                  <IconTile icon="card" tone={expired ? "neutral" : "tint"} />
                   <View style={styles.cardBody}>
-                    <Text weight="medium">{name}</Text>
+                    <Text weight="semibold">{name}</Text>
                     {expiry ? (
                       <Text size="2" color={expired ? "danger" : "muted"}>
                         {expired ? t("expired", { date: expiry }) : t("expires", { date: expiry })}
@@ -186,7 +185,7 @@ export default function PaymentMethodsScreen() {
                     ) : null}
                   </View>
                   {card.isDefault ? (
-                    <Badge tone="success" size="1" icon="checkmark">
+                    <Badge tone="primary" size="1" icon="checkmark">
                       {t("defaultBadge")}
                     </Badge>
                   ) : null}
@@ -246,14 +245,6 @@ const styles = StyleSheet.create({
   list: { gap: SPACE["3"] },
   card: { gap: SPACE["3"] },
   cardRow: { flexDirection: "row", alignItems: "center", gap: SPACE["3"] },
-  cardIcon: {
-    width: 44,
-    height: 32,
-    borderRadius: 6,
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   cardBody: { flex: 1, gap: 2 },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: SPACE["2"] },
   secure: { flexDirection: "row", alignItems: "flex-start", gap: SPACE["2"] },

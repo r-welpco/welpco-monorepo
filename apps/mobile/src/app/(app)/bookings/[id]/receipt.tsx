@@ -5,6 +5,7 @@ import { Image } from "expo-image";
 import {
   Avatar,
   Callout,
+  Card,
   Divider,
   EmptyState,
   Heading,
@@ -35,7 +36,7 @@ export default function ReceiptScreen() {
   const t = useTranslations("mobile.bookings.receipt");
   const tShell = useTranslations("mobile.shell.common");
   const router = useRouter();
-  const { colors, scheme } = useTheme();
+  const { colors } = useTheme();
   const format = useBookingFormat();
   const query = useBooking(id);
   const booking = query.data;
@@ -104,15 +105,17 @@ export default function ReceiptScreen() {
         <Heading size="7" accessibilityRole="header">
           {t("title")}
         </Heading>
-        <View
-          style={[styles.totalCard, { backgroundColor: colors.surface, borderColor: colors.border }, scheme === "light" ? styles.raised : null]}
+        <Card
+          tone="brand"
+          size="4"
+          style={styles.totalCard}
           accessible
           accessibilityLabel={`${t("total")}, ${format.moneyCents(breakdown.totalCents)}${paymentNote ? `. ${paymentNote}` : ""}`}
         >
-          <Text size="2" color="muted">
+          <Text size="2" color="onBrandMuted">
             {t("total")}
           </Text>
-          <Text size="7" weight="semibold" style={styles.tabular}>
+          <Text size="8" weight="semibold" color="onBrand" style={styles.tabular}>
             {format.moneyCents(breakdown.totalCents)}
           </Text>
           {paymentNote ? (
@@ -120,14 +123,14 @@ export default function ReceiptScreen() {
               <Icon
                 name={needsExtraChargeApproval(booking) ? "alert-circle" : "shield-checkmark-outline"}
                 size={16}
-                color={needsExtraChargeApproval(booking) ? "warning" : "success"}
+                color={colors.onBrandSurface}
               />
-              <Text size="2" color="muted" style={styles.flex}>
+              <Text size="2" color="onBrandMuted" style={styles.flex}>
                 {paymentNote}
               </Text>
             </View>
           ) : null}
-        </View>
+        </Card>
       </View>
 
       <ListSection>
@@ -215,8 +218,7 @@ const styles = StyleSheet.create({
   topBar: { flexDirection: "row", paddingVertical: SPACE["2"] },
   skeleton: { gap: SPACE["4"] },
   hero: { gap: SPACE["3"] },
-  totalCard: { borderRadius: RADIUS.large, borderWidth: 1, padding: SPACE["4"], gap: SPACE["1"] },
-  raised: { boxShadow: "0 1px 2px rgba(0, 0, 0, 0.06)" },
+  totalCard: { gap: SPACE["1"] },
   tabular: { fontVariant: ["tabular-nums"] },
   note: { flexDirection: "row", alignItems: "flex-start", gap: SPACE["2"], marginTop: SPACE["2"] },
   flex: { flex: 1 },

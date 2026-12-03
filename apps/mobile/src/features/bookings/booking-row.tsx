@@ -39,7 +39,7 @@ export const BookingRow = memo(function BookingRow({ booking, format, onPress }:
     >
       <Avatar name={name} uri={booking.welperPhotoUrl} size="4" decorative />
       <View style={styles.body}>
-        <Text weight="medium" numberOfLines={2}>
+        <Text weight="semibold" numberOfLines={2}>
           {service}
         </Text>
         <Text size="2" color="muted" numberOfLines={1}>
@@ -56,7 +56,7 @@ export const BookingRow = memo(function BookingRow({ booking, format, onPress }:
             {status}
           </Badge>
           {price ? (
-            <Text size="2" weight="medium" style={styles.price}>
+            <Text size="2" weight="semibold" color="primary" style={styles.price}>
               {price}
             </Text>
           ) : null}
@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     gap: SPACE["3"],
     padding: SPACE["4"],
-    borderRadius: RADIUS.large,
+    borderRadius: 20,
     borderWidth: 1,
   },
   raised: { boxShadow: "0 1px 2px rgba(0, 0, 0, 0.06)" },
