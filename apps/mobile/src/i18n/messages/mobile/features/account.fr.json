@@ -38,5 +38,7 @@
   "welperModeHeader": "Votre travail de Welper",
   "switchToWelper": "Passer en mode Welper",
   "switchToWelperSubtitle": "Retour à vos mandats, demandes et paiements",
-  "switchFailed": "Impossible de changer de mode. Veuillez réessayer."
+  "switchFailed": "Impossible de changer de mode. Veuillez réessayer.",
+  "customerRole": "Client",
+  "bookingCount": "{count, plural, one {# réservation} other {# réservations}}"
 }

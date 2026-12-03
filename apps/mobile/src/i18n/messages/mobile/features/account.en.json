@@ -38,5 +38,7 @@
   "welperModeHeader": "Your Welper work",
   "switchToWelper": "Switch to Welper mode",
   "switchToWelperSubtitle": "Back to your jobs, requests and payouts",
-  "switchFailed": "We couldn't switch modes. Please try again."
+  "switchFailed": "We couldn't switch modes. Please try again.",
+  "customerRole": "Customer",
+  "bookingCount": "{count, plural, one {# booking} other {# bookings}}"
 }

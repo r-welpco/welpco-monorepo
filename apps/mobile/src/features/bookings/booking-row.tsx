@@ -1,7 +1,8 @@
 import { memo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import type { BookingItem } from "@welpco/api-client/services/booking-service";
-import { Avatar, Badge, Icon, Skeleton, SPACE, Text, useTheme } from "@welpco/ui-native";
+import { canMessageBookingParticipant } from "@welpco/domain";
+import { Avatar, Badge, Button, Icon, Skeleton, SPACE, Text, useTheme } from "@welpco/ui-native";
 import { useTranslations } from "@/i18n";
 import type { BookingFormat } from "./use-booking-format";
 
@@ -9,10 +10,14 @@ export interface BookingRowProps {
   booking: BookingItem;
   format: BookingFormat;
   onPress: (booking: BookingItem) => void;
+  /** "Today", "In 6 days": shown beside the status on upcoming bookings. */
+  countdown?: string | null;
+  /** With it, the row gets Message and Details buttons (upcoming bookings). */
+  onMessage?: (booking: BookingItem) => void;
 }
 
 /** One booking in the tab: who, what, when, status and price. Grows with Dynamic Type. */
-export const BookingRow = memo(function BookingRow({ booking, format, onPress }: BookingRowProps) {
+export const BookingRow = memo(function BookingRow({ booking, format, onPress, countdown, onMessage }: BookingRowProps) {
   const { colors, scheme } = useTheme();
   const t = useTranslations("mobile.bookings.list");
   const name = format.welperName(booking);
@@ -20,13 +25,18 @@ export const BookingRow = memo(function BookingRow({ booking, format, onPress }:
   const when = [format.date(booking), format.timeRange(booking)].filter(Boolean).join(" · ");
   const status = format.statusLabel(booking.status);
   const price = booking.totalPrice != null && booking.totalPrice > 0 ? format.money(booking.totalPrice) : null;
+  const canMessage = !!onMessage && canMessageBookingParticipant(booking);
 
   return (
     <Pressable
       onPress={() => onPress(booking)}
       accessibilityRole="button"
-      accessibilityLabel={[service, name, when, status, price].filter(Boolean).join(", ")}
+      accessibilityLabel={[service, name, when, countdown, status, price].filter(Boolean).join(", ")}
       accessibilityHint={t("rowHint")}
+      accessibilityActions={canMessage ? [{ name: "message", label: t("message") }] : undefined}
+      onAccessibilityAction={(event) => {
+        if (event.nativeEvent.actionName === "message") onMessage?.(booking);
+      }}
       unstable_pressDelay={60}
       style={({ pressed }) => [
         styles.card,
@@ -52,17 +62,38 @@ export const BookingRow = memo(function BookingRow({ booking, format, onPress }:
           </Text>
         </View>
         <View style={styles.footer}>
-          <Badge tone={format.statusTone(booking.status)} size="1">
-            {status}
-          </Badge>
+          <View style={styles.status}>
+            <Badge tone={format.statusTone(booking.status)} size="1">
+              {status}
+            </Badge>
+            {countdown ? (
+              <Text size="2" weight="medium" color="primary">
+                {countdown}
+              </Text>
+            ) : null}
+          </View>
           {price ? (
             <Text size="2" weight="semibold" color="primary" style={styles.price}>
               {price}
             </Text>
           ) : null}
         </View>
+        {onMessage ? (
+          <View style={styles.actions}>
+            {canMessage ? (
+              <Button size="2" variant="soft" icon="chatbubble-outline" style={styles.flex} onPress={() => onMessage(booking)}>
+                {t("message")}
+              </Button>
+            ) : null}
+            <Button size="2" variant="outline" color="neutral" style={styles.flex} onPress={() => onPress(booking)}>
+              {t("details")}
+            </Button>
+          </View>
+        ) : null}
       </View>
-      <Icon name="chevron-forward" size={18} color={colors.roles.neutral[8]} style={styles.chevron} />
+      {onMessage ? null : (
+        <Icon name="chevron-forward" size={18} color={colors.roles.neutral[8]} style={styles.chevron} />
+      )}
     </Pressable>
   );
 });
@@ -104,6 +135,8 @@ const styles = StyleSheet.create({
     gap: SPACE["2"],
     marginTop: SPACE["1"],
   },
+  status: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: SPACE["2"] },
+  actions: { flexDirection: "row", gap: SPACE["2"], marginTop: SPACE["3"] },
   price: { fontVariant: ["tabular-nums"] },
   chevron: { alignSelf: "center" },
 });

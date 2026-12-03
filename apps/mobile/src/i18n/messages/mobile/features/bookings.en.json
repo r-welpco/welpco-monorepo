@@ -15,7 +15,14 @@
     "findWelper": "Find a Welper",
     "loadError": "We couldn't load your bookings.",
     "loadingMore": "Loading more bookings",
-    "rowHint": "Opens the booking"
+    "rowHint": "Opens the booking",
+    "message": "Message",
+    "details": "Details",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "inDays": "{count, plural, one {In # day} other {In # days}}",
+    "soonHeader": "This week",
+    "laterHeader": "Later"
   },
   "serviceFallback": "Welpco service",
   "welperFallback": "Your Welper",
@@ -231,7 +238,8 @@
     "wrongAmount": "If the amount or the times look wrong, report a problem from the booking.",
     "secure": "Payment processed securely through Stripe.",
     "unavailableTitle": "No receipt yet",
-    "unavailableMessage": "Your Welper sends the receipt when they check out. It shows up here."
+    "unavailableMessage": "Your Welper sends the receipt when they check out. It shows up here.",
+    "scheduled": "Scheduled"
   },
   "photoViewer": {
     "close": "Close photo",

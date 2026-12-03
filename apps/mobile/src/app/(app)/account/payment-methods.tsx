@@ -22,7 +22,7 @@ import {
   useTheme,
   useToast,
 } from "@welpco/ui-native";
-import { cardBrandName, cardExpiry, isCardExpired, sortCards } from "@/features/payments/card-format";
+import { cardBrandName, cardExpiry, defaultCard, isCardExpired, sortCards } from "@/features/payments/card-format";
 import { useAddCard } from "@/features/payments/use-add-card";
 import { useTranslations } from "@/i18n";
 import { useAccountGuardHandler, useErrorMessage } from "@/lib/errors";
@@ -55,6 +55,7 @@ export default function PaymentMethodsScreen() {
   }
 
   const list = cards.data ? sortCards(cards.data) : [];
+  const primary = defaultCard(cards.data);
   const label = (card: SavedPaymentMethod) =>
     t("cardValue", { brand: cardBrandName(card.brand, t("brandFallback")), last4: card.last4 ?? "····" });
 
@@ -157,6 +158,29 @@ export default function PaymentMethodsScreen() {
         />
       ) : (
         <View style={styles.list}>
+          {primary && list.length > 1 ? (
+            <Card
+              tone="brand"
+              size="4"
+              style={styles.primary}
+              accessible
+              accessibilityLabel={`${t("defaultSummary")}: ${label(primary)}`}
+            >
+              <Text size="2" color="onBrandMuted">
+                {t("defaultSummary")}
+              </Text>
+              <Text size="6" weight="semibold" color="onBrand">
+                {label(primary)}
+              </Text>
+              {cardExpiry(primary) ? (
+                <Text size="2" color="onBrandMuted">
+                  {isCardExpired(primary)
+                    ? t("expired", { date: cardExpiry(primary) ?? "" })
+                    : t("expires", { date: cardExpiry(primary) ?? "" })}
+                </Text>
+              ) : null}
+            </Card>
+          ) : null}
           {list.map((card) => {
             const expiry = cardExpiry(card);
             const expired = isCardExpired(card);
@@ -239,6 +263,7 @@ export default function PaymentMethodsScreen() {
 }
 
 const styles = StyleSheet.create({
+  primary: { gap: SPACE["1"] },
   topBar: { flexDirection: "row", paddingVertical: SPACE["2"] },
   titles: { gap: SPACE["1"] },
   skeletons: { gap: SPACE["3"] },

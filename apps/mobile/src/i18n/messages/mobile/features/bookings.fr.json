@@ -15,7 +15,14 @@
     "findWelper": "Trouver un Welper",
     "loadError": "Impossible de charger vos réservations.",
     "loadingMore": "Chargement des réservations",
-    "rowHint": "Ouvre la réservation"
+    "rowHint": "Ouvre la réservation",
+    "message": "Message",
+    "details": "Détails",
+    "today": "Aujourd'hui",
+    "tomorrow": "Demain",
+    "inDays": "{count, plural, one {Dans # jour} other {Dans # jours}}",
+    "soonHeader": "Cette semaine",
+    "laterHeader": "Plus tard"
   },
   "serviceFallback": "Service Welpco",
   "welperFallback": "Votre Welper",
@@ -231,7 +238,8 @@
     "wrongAmount": "Si le montant ou les heures semblent inexacts, signalez un problème à partir de la réservation.",
     "secure": "Paiement traité de façon sécurisée par Stripe.",
     "unavailableTitle": "Pas encore de reçu",
-    "unavailableMessage": "Votre Welper envoie le reçu quand son départ est enregistré. Il apparaîtra ici."
+    "unavailableMessage": "Votre Welper envoie le reçu quand son départ est enregistré. Il apparaîtra ici.",
+    "scheduled": "Prévu"
   },
   "photoViewer": {
     "close": "Fermer la photo",
