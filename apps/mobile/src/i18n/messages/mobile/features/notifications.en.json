@@ -46,5 +46,16 @@
     "notNow": "Not now",
     "enabledToast": "Notifications are on",
     "blockedToast": "Notifications are off for Welpco. You can turn them on in Settings."
+  },
+  "inbox": {
+    "title": "Notifications",
+    "bell": "Notifications",
+    "bellUnread": "{count, plural, one {Notifications, # unread} other {Notifications, # unread}}",
+    "settings": "Notification settings",
+    "markAllRead": "Mark all as read",
+    "unread": "Unread",
+    "loading": "Loading your notifications",
+    "emptyTitle": "Nothing new",
+    "emptyMessage": "Updates about your bookings, messages and payments show up here."
   }
 }

@@ -38,7 +38,7 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function usePriceLabel() {
+export function usePriceLabel() {
   const t = useTranslations("mobile.explore.filters.price");
   const locale = useLocale();
   return (id: PricePresetId): string => {

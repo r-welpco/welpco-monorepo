@@ -1,5 +1,6 @@
 import { ApiClientError } from "@welpco/api-client";
 import {
+  appliedFilters,
   buildSearchParams,
   countActiveFilters,
   DEFAULT_FILTERS,
@@ -9,6 +10,7 @@ import {
   priceBounds,
   SEARCH_PAGE_SIZE,
   timeWindowError,
+  withoutFilter,
 } from "../search-params";
 import type { SearchLocation } from "../location-store";
 
@@ -132,5 +134,23 @@ describe("date and time filters", () => {
     expect(timeWindowError({ startTime: "09:00", endTime: null })).toBe("incomplete");
     expect(timeWindowError({ startTime: "11:00", endTime: "09:00" })).toBe("order");
     expect(timeWindowError({ startTime: "09:00", endTime: "11:00" })).toBeNull();
+  });
+});
+
+describe("applied filter chips", () => {
+  const on = { ...DEFAULT_FILTERS, date: "2026-12-10", startTime: "09:00", endTime: "11:00", price: "30to50", minRating: 4.5, verifiedOnly: true } as const;
+
+  it("lists the narrowing filters that are on, and never the sort", () => {
+    expect(appliedFilters(DEFAULT_FILTERS)).toEqual([]);
+    expect(appliedFilters({ ...DEFAULT_FILTERS, sort: "distance" })).toEqual([]);
+    expect(appliedFilters(on)).toEqual(["date", "price", "minRating", "verifiedOnly"]);
+  });
+
+  it("removes one filter at a time, the date with its time window", () => {
+    expect(withoutFilter(on, "date")).toMatchObject({ date: null, startTime: null, endTime: null, price: "30to50" });
+    expect(withoutFilter(on, "price").price).toBe("any");
+    expect(withoutFilter(on, "minRating").minRating).toBeNull();
+    expect(withoutFilter(on, "verifiedOnly").verifiedOnly).toBe(false);
+    expect(appliedFilters((["date", "price", "minRating", "verifiedOnly"] as const).reduce(withoutFilter, on))).toEqual([]);
   });
 });

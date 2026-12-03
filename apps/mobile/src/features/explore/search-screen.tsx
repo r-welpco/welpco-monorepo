@@ -14,22 +14,28 @@ import {
   Screen,
   SearchField,
   Text,
+  TextLink,
   useTheme,
 } from "@welpco/ui-native";
 import { useDiscoveryCategories, useSearchWelpers } from "@/data/discovery";
-import { useTranslations } from "@/i18n";
+import { dateLocale, useLocale, useTranslations } from "@/i18n";
+import { formatTimeRange } from "@/features/booking/format";
 import { useBrowsePaths } from "@/features/guest/browse-scope";
 import { useErrorMessage } from "@/lib/errors";
 import { useCategoryDisplayName } from "./category-display";
-import { FiltersSheet } from "./filters-sheet";
+import { FiltersSheet, usePriceLabel } from "./filters-sheet";
 import { LocationSheet, LocationStatusBanner } from "./location-sheet";
 import { searchLocationLabel, useSearchLocation } from "./location-store";
 import {
+  appliedFilters,
   buildSearchParams,
   countActiveFilters,
   DEFAULT_FILTERS,
   isPostalCodeError,
   parseSearchRouteParams,
+  timeWindowError,
+  withoutFilter,
+  type AppliedFilter,
   type SearchFilters,
 } from "./search-params";
 import { useDeviceLocation } from "./use-device-location";
@@ -122,7 +128,36 @@ export function SearchScreen() {
     setFilters(DEFAULT_FILTERS);
   };
   const paths = useBrowsePaths();
-  const openWelper = useCallback((welperId: string) => router.push(paths.welper(welperId)), [paths, router]);
+  const openWelper = useCallback(
+    (welperId: string, distanceKm?: number | null) => router.push(paths.welper(welperId, distanceKm)),
+    [paths, router],
+  );
+
+  const locale = useLocale();
+  const priceLabel = usePriceLabel();
+  const applied = appliedFilters(filters);
+  const filterLabel = (filter: AppliedFilter): string => {
+    switch (filter) {
+      case "date": {
+        const day = new Intl.DateTimeFormat(dateLocale(locale), { weekday: "short", month: "short", day: "numeric" }).format(
+          new Date(`${filters.date}T12:00:00`),
+        );
+        return filters.startTime && filters.endTime && timeWindowError(filters) === null
+          ? `${day}, ${formatTimeRange(filters.startTime, filters.endTime, dateLocale(locale))}`
+          : day;
+      }
+      case "price":
+        return priceLabel(filters.price);
+      case "minRating":
+        return ts("filters.starsPlus", { rating: new Intl.NumberFormat(locale).format(filters.minRating ?? 0) });
+      case "verifiedOnly":
+        return ts("filters.backgroundCheck");
+    }
+  };
+  const removeFilter = (filter: AppliedFilter) => {
+    setFilters((prev) => withoutFilter(prev, filter));
+    scrollToTop();
+  };
 
   const locationLabel = searchLocationLabel(location);
   const locationChip = !location ? tl("set") : (locationLabel ?? tl("nearYouShort"));
@@ -165,6 +200,18 @@ export function SearchScreen() {
           }
           onPress={() => setFiltersOpen(true)}
         />
+        {applied.map((filter) => {
+          const label = filterLabel(filter);
+          return (
+            <Chip
+              key={filter}
+              label={label}
+              trailingIcon="close"
+              accessibilityLabel={t("removeFilter", { filter: label })}
+              onPress={() => removeFilter(filter)}
+            />
+          );
+        })}
       </ChipRow>
       <ChipRow accessibilityLabel={ts("filters.serviceCategory")}>
         <Chip label={t("allCategories")} selected={!validCategoryId} onPress={() => pickCategory(null)} />
@@ -268,9 +315,18 @@ export function SearchScreen() {
         }
         ListHeaderComponent={
           items.length > 0 ? (
-            <Text weight="semibold" color="primary" accessibilityLiveRegion="polite">
-              {ts("resultsList.welpersFound", { count: total })}
-            </Text>
+            <View style={styles.summary}>
+              <Text weight="semibold" color="primary" accessibilityLiveRegion="polite" style={styles.flex}>
+                {locationLabel
+                  ? t("foundNear", { count: total, place: locationLabel })
+                  : ts("resultsList.welpersFound", { count: total })}
+              </Text>
+              <Text size="2">
+                <TextLink onPress={() => setFiltersOpen(true)} accessibilityHint={t("sortHint")}>
+                  {t(`sorted.${filters.sort}`)}
+                </TextLink>
+              </Text>
+            </View>
           ) : undefined
         }
         ListEmptyComponent={
@@ -329,6 +385,7 @@ const styles = StyleSheet.create({
   body: { paddingHorizontal: 0, paddingVertical: 0 },
   list: { paddingHorizontal: PAGE_GUTTER, paddingTop: SPACE["2"], paddingBottom: SPACE["8"], gap: SPACE["3"] },
   stale: { opacity: 0.55 },
+  summary: { flexDirection: "row", alignItems: "baseline", gap: SPACE["3"] },
   state: { paddingHorizontal: PAGE_GUTTER, gap: SPACE["4"] },
   stateScroll: { flexGrow: 1, paddingBottom: SPACE["8"] },
   footer: { paddingVertical: SPACE["4"], gap: SPACE["2"], alignItems: "center" },

@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { Animated, Platform, StyleSheet, View, type ScrollViewInstance } from "react-native";
+import { Animated, Platform, Share, StyleSheet, View, type ScrollViewInstance } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ApiClientError, type PublicWelperProfile } from "@welpco/api-client";
-import { formatCad, publicWelperDisplayName } from "@welpco/domain";
+import { formatCad, formatOfferingCategoryLabel, publicWelperDisplayName } from "@welpco/domain";
 import {
   Avatar,
   Badge,
@@ -30,6 +30,8 @@ import { pingWelperProfileView, usePublicWelper } from "@/data/discovery";
 import { AccountPrompt } from "@/features/guest/account-prompt";
 import { useBrowsePaths, useBrowseScope } from "@/features/guest/browse-scope";
 import { useLocale, useTranslations } from "@/i18n";
+import { useCategoryDisplayName } from "@/features/booking/copy";
+import { WEB_URL } from "@/lib/config";
 import { useErrorMessage } from "@/lib/errors";
 import { lowestRate } from "./format";
 import { OfferingCard } from "./offering-card";
@@ -46,9 +48,20 @@ function firstParam(value: string | string[] | undefined): string | undefined {
 }
 
 /** Back button over the content; the name and a hairline fade in once the hero scrolls away. */
-function TopBar({ title, scrollY, onBack }: { title: string; scrollY: Animated.Value; onBack: () => void }) {
+function TopBar({
+  title,
+  scrollY,
+  onBack,
+  onShare,
+}: {
+  title: string;
+  scrollY: Animated.Value;
+  onBack: () => void;
+  onShare?: () => void;
+}) {
   const { colors } = useTheme();
   const tc = useTranslations("mobile.shell.common");
+  const t = useTranslations("mobile.welper");
   const insets = useSafeAreaInsets();
   const reveal = scrollY.interpolate({ inputRange: [110, 160], outputRange: [0, 1], extrapolate: "clamp" });
   return (
@@ -72,7 +85,16 @@ function TopBar({ title, scrollY, onBack }: { title: string; scrollY: Animated.V
           {title}
         </Text>
       </Animated.View>
-      <View style={styles.topBarSpacer} />
+      {onShare ? (
+        <IconButton
+          icon={Platform.OS === "ios" ? "share-outline" : "share-social-outline"}
+          variant="surface"
+          accessibilityLabel={t("share")}
+          onPress={onShare}
+        />
+      ) : (
+        <View style={styles.topBarSpacer} />
+      )}
     </View>
   );
 }
@@ -136,7 +158,7 @@ function TrustStats({ profile }: { profile: PublicWelperProfile }) {
   );
 }
 
-function Profile({ profile }: { profile: PublicWelperProfile }) {
+function Profile({ profile, distanceKm }: { profile: PublicWelperProfile; distanceKm: number | null }) {
   const t = useTranslations("mobile.welper");
   const tp = useTranslations("publicWelperProfile");
   const locale = useLocale();
@@ -161,6 +183,18 @@ function Profile({ profile }: { profile: PublicWelperProfile }) {
       })
     : tp("noReviewsYet");
 
+  const displayName = useCategoryDisplayName();
+  const distance =
+    distanceKm !== null
+      ? t("distanceAway", { distance: distanceKm.toLocaleString(locale, { maximumFractionDigits: 1 }) })
+      : null;
+  const share = () => {
+    const url = `${WEB_URL}/welper/${profile.welperId}`;
+    const message = t("shareMessage", { name });
+    // Android has no separate URL field.
+    void Share.share(Platform.OS === "ios" ? { message, url } : { message: `${message} ${url}` }).catch(() => {});
+  };
+
   const insets = useSafeAreaInsets();
   const scope = useBrowseScope();
   const paths = useBrowsePaths();
@@ -168,6 +202,7 @@ function Profile({ profile }: { profile: PublicWelperProfile }) {
   const [promptOffering, setPromptOffering] = useState<string | null>(null);
   const [lastOffering, setLastOffering] = useState<string | null>(null);
   const promptOpen = promptOffering !== null;
+  const promptService = offerings.find((o) => o.id === (promptOffering ?? lastOffering)) ?? null;
   // Guests can read everything; booking needs an account.
   const book = (offeringId: string) => {
     if (scope === "guest") {
@@ -228,6 +263,11 @@ function Profile({ profile }: { profile: PublicWelperProfile }) {
               {area ? (
                 <Text size="2" color="muted" accessibilityLabel={t("serves", { area })}>
                   {t("serves", { area })}
+                </Text>
+              ) : null}
+              {distance ? (
+                <Text size="2" color="muted">
+                  {distance}
                 </Text>
               ) : null}
               {rated ? (
@@ -300,13 +340,15 @@ function Profile({ profile }: { profile: PublicWelperProfile }) {
         <ReviewsSection welperId={profile.welperId} />
         </View>
       </Animated.ScrollView>
-      <TopBar title={name} scrollY={scrollY} onBack={back} />
+      <TopBar title={name} scrollY={scrollY} onBack={back} onShare={share} />
       {scope === "guest" ? (
         <AccountPrompt
           visible={promptOpen}
           onClose={() => setPromptOffering(null)}
           welperId={profile.welperId}
           welperName={name}
+          welperPhotoUrl={profile.profilePhotoUrl}
+          serviceName={promptService ? formatOfferingCategoryLabel(promptService, displayName) : null}
           offeringId={promptOffering ?? lastOffering}
         />
       ) : null}
@@ -325,7 +367,10 @@ export function WelperProfileScreen() {
   const tc = useTranslations("mobile.shell.common");
   const router = useRouter();
   const errorMessage = useErrorMessage();
-  const params = useLocalSearchParams<{ id?: string }>();
+  const params = useLocalSearchParams<{ id?: string; distanceKm?: string }>();
+  const distanceRaw = firstParam(params.distanceKm);
+  const distanceParam = distanceRaw ? Number(distanceRaw) : NaN;
+  const distanceKm = Number.isFinite(distanceParam) && distanceParam >= 0 ? distanceParam : null;
   const welperId = firstParam(params.id);
   const query = usePublicWelper(welperId);
   const pinged = useRef<string | null>(null);
@@ -340,7 +385,7 @@ export function WelperProfileScreen() {
   const paths = useBrowsePaths();
   const back = () => (router.canGoBack() ? router.back() : router.replace(paths.home));
 
-  if (query.data) return <Profile profile={query.data} />;
+  if (query.data) return <Profile profile={query.data} distanceKm={distanceKm} />;
 
   const notFound = !welperId || (query.error instanceof ApiClientError && query.error.statusCode === 404);
   return (

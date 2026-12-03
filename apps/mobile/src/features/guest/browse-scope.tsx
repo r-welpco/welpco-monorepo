@@ -18,7 +18,8 @@ export function useBrowseScope(): BrowseScope {
 export interface BrowsePaths {
   home: Href;
   search: (params?: { categoryId?: string }) => Href;
-  welper: (welperId: string) => Href;
+  /** `distanceKm` is the distance the search result showed, carried along so the profile can show it too. */
+  welper: (welperId: string, distanceKm?: number | null) => Href;
 }
 
 export function browsePaths(scope: BrowseScope): BrowsePaths {
@@ -27,8 +28,11 @@ export function browsePaths(scope: BrowseScope): BrowsePaths {
     home: (guest ? "/guest" : "/explore") as Href,
     search: (params) =>
       ({ pathname: guest ? "/guest/search" : "/search", params: params?.categoryId ? { categoryId: params.categoryId } : {} }) as Href,
-    welper: (welperId) =>
-      ({ pathname: guest ? "/guest/welper/[id]" : "/welper/[id]", params: { id: welperId } }) as Href,
+    welper: (welperId, distanceKm) =>
+      ({
+        pathname: guest ? "/guest/welper/[id]" : "/welper/[id]",
+        params: typeof distanceKm === "number" ? { id: welperId, distanceKm: String(distanceKm) } : { id: welperId },
+      }) as Href,
   };
 }
 

@@ -22,7 +22,7 @@ function unique(values: string[]): string[] {
 
 export interface WelperResultCardProps {
   item: SearchResultItem;
-  onPress: (welperId: string) => void;
+  onPress: (welperId: string, distanceKm?: number | null) => void;
 }
 
 /** One search result: who, how they're rated, what they do, from what price, which days. */
@@ -76,7 +76,7 @@ export const WelperResultCard = memo(function WelperResultCard({ item, onPress }
 
   return (
     <Pressable
-      onPress={() => onPress(item.welperId)}
+      onPress={() => onPress(item.welperId, item.distanceKm)}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={t("openHint")}

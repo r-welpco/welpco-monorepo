@@ -39,6 +39,7 @@ export default function AppLayout() {
         </Stack.Protected>
         <Stack.Screen name="account" />
         <Stack.Screen name="verify-email" />
+        <Stack.Screen name="notifications" />
         {/* The conversation for a booking, in either mode. */}
         <Stack.Screen name="chat/[bookingId]" />
       </Stack>

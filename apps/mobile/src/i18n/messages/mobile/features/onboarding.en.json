@@ -49,7 +49,9 @@
       "benefitBookings": "Keep all your bookings in one place",
       "create": "Create account",
       "signIn": "Sign in",
-      "keepBrowsing": "Keep browsing"
+      "keepBrowsing": "Keep browsing",
+      "bodyBooking": "It takes about two minutes. Your booking will be waiting when you're done.",
+      "saved": "Saved"
     }
   }
 }

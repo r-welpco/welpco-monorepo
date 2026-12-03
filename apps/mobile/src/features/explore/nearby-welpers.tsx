@@ -23,7 +23,10 @@ export function NearbyWelpers() {
   const location = useSearchLocation();
   const params = useMemo(() => buildSearchParams({ location, filters: DEFAULT_FILTERS }), [location]);
   const search = useSearchWelpers(params);
-  const open = useCallback((welperId: string) => router.push(paths.welper(welperId)), [paths, router]);
+  const open = useCallback(
+    (welperId: string, distanceKm?: number | null) => router.push(paths.welper(welperId, distanceKm)),
+    [paths, router],
+  );
 
   if (!params) return null;
   const items = (search.data?.pages[0]?.items ?? []).slice(0, SHOWN);

@@ -53,6 +53,32 @@ export function countActiveFilters(filters: SearchFilters): number {
   );
 }
 
+export type AppliedFilter = "date" | "price" | "minRating" | "verifiedOnly";
+
+/** The narrowing filters that are on, in the order their chips are shown. */
+export function appliedFilters(filters: SearchFilters): AppliedFilter[] {
+  const applied: AppliedFilter[] = [];
+  if (filters.date) applied.push("date");
+  if (filters.price !== "any") applied.push("price");
+  if (filters.minRating != null) applied.push("minRating");
+  if (filters.verifiedOnly) applied.push("verifiedOnly");
+  return applied;
+}
+
+/** Filters with one of them back at its default (the date takes its time window with it). */
+export function withoutFilter(filters: SearchFilters, filter: AppliedFilter): SearchFilters {
+  switch (filter) {
+    case "date":
+      return { ...filters, date: null, startTime: null, endTime: null };
+    case "price":
+      return { ...filters, price: DEFAULT_FILTERS.price };
+    case "minRating":
+      return { ...filters, minRating: null };
+    case "verifiedOnly":
+      return { ...filters, verifiedOnly: false };
+  }
+}
+
 export type TimeWindowError = "incomplete" | "order";
 
 /** A time window needs both ends, in order. Null when there's nothing to fix. */

@@ -12,6 +12,8 @@ export interface ChipProps {
   selected?: boolean;
   onPress?: () => void;
   icon?: IconName;
+  /** Icon after the label, e.g. "close" on an applied filter that a tap removes. */
+  trailingIcon?: IconName;
   /** Optional trailing count, e.g. results per category. */
   count?: number;
   disabled?: boolean;
@@ -30,6 +32,7 @@ export function Chip({
   selected,
   onPress,
   icon,
+  trailingIcon,
   count,
   disabled = false,
   accessibilityLabel,
@@ -79,6 +82,7 @@ export function Chip({
               {String(count)}
             </Text>
           ) : null}
+          {trailingIcon ? <Icon name={trailingIcon} size={14} color={on ? fg : colors.textMuted} /> : null}
         </Animated.View>
       )}
     </Pressable>

@@ -121,7 +121,15 @@
     "emptyNarrowedMessage": "Try another keyword or category, or loosen your filters.",
     "clearAll": "Clear search and filters",
     "moreError": "More results didn't load.",
-    "endOfList": "That's everyone for this search."
+    "endOfList": "That's everyone for this search.",
+    "removeFilter": "Remove filter: {filter}",
+    "foundNear": "{count, plural, one {# Welper near {place}} other {# Welpers near {place}}}",
+    "sortHint": "Opens filters to change the order",
+    "sorted": {
+      "relevance": "Best match first",
+      "price": "Lowest price first",
+      "distance": "Nearest first"
+    }
   },
   "headline": "Find help near you",
   "nearby": {

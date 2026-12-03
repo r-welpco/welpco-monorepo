@@ -49,7 +49,9 @@
       "benefitBookings": "Retrouvez toutes vos réservations au même endroit",
       "create": "Créer un compte",
       "signIn": "Se connecter",
-      "keepBrowsing": "Continuer à explorer"
+      "keepBrowsing": "Continuer à explorer",
+      "bodyBooking": "Cela prend environ deux minutes. Votre réservation vous attendra ensuite.",
+      "saved": "Enregistré"
     }
   }
 }

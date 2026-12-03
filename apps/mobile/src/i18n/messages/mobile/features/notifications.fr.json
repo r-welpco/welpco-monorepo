@@ -46,5 +46,16 @@
     "notNow": "Plus tard",
     "enabledToast": "Les notifications sont activées",
     "blockedToast": "Les notifications de Welpco sont désactivées. Vous pouvez les activer dans les réglages."
+  },
+  "inbox": {
+    "title": "Notifications",
+    "bell": "Notifications",
+    "bellUnread": "{count, plural, one {Notifications, # non lue} other {Notifications, # non lues}}",
+    "settings": "Réglages des notifications",
+    "markAllRead": "Tout marquer comme lu",
+    "unread": "Non lue",
+    "loading": "Chargement de vos notifications",
+    "emptyTitle": "Rien de nouveau",
+    "emptyMessage": "Les nouvelles sur vos réservations, vos messages et vos paiements s'affichent ici."
   }
 }

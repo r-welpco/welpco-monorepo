@@ -15,6 +15,7 @@ import { useAfterSignupRedirect } from "@/auth/use-after-signup";
 import { useNextUpcomingBooking } from "@/data/discovery";
 import { queryKeys } from "@/data/keys";
 import { useCustomerProfile } from "@/data/profile";
+import { NotificationBell } from "@/features/notifications/bell";
 import { useTranslations } from "@/i18n";
 import { CategoryGrid } from "./category-grid";
 import { LocationSheet } from "./location-sheet";
@@ -64,6 +65,7 @@ export function ExploreScreen() {
       queryClient.invalidateQueries({ queryKey: queryKeys.setupChecklist }),
       queryClient.invalidateQueries({ queryKey: queryKeys.bookingsRoot }),
       queryClient.invalidateQueries({ queryKey: queryKeys.categories }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.unreadCount }),
     ]);
     setRefreshing(false);
   }
@@ -82,7 +84,7 @@ export function ExploreScreen() {
         />
       }
     >
-      <BrowseTopBar onLocationPress={() => setLocationOpen(true)} />
+      <BrowseTopBar onLocationPress={() => setLocationOpen(true)} trailing={<NotificationBell />} />
 
       <View style={styles.hero}>
         <View style={styles.titles}>
