@@ -30,6 +30,17 @@
         "title": "Have a look around first.",
         "body": "Browse Welpers and prices right away. We'll only ask for an account when you're ready to book."
       }
+    },
+    "sample": {
+      "name": "Maya R.",
+      "service": "Home cleaning",
+      "verified": "Verified",
+      "reviews": "4.9 · 38 reviews",
+      "quote": "“On time, careful and friendly.”",
+      "when": "Sat, 10:00 AM – 12:00 PM",
+      "price": "Full price shown before you send",
+      "chat": "Chat with your Welper",
+      "sent": "Request sent"
     }
   },
   "guest": {
@@ -52,6 +63,18 @@
       "keepBrowsing": "Keep browsing",
       "bodyBooking": "It takes about two minutes. Your booking will be waiting when you're done.",
       "saved": "Saved"
+    }
+  },
+  "role": {
+    "customer": {
+      "one": "Cleaning",
+      "two": "Dog walks",
+      "three": "Handyman"
+    },
+    "welper": {
+      "one": "Set your rates",
+      "two": "Choose your hours",
+      "three": "Get paid weekly"
     }
   }
 }

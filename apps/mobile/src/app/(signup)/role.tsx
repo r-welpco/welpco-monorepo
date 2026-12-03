@@ -14,6 +14,7 @@ export default function RoleStep() {
   const t = useTranslations("auth.register.steps.selectRole");
   const tm = useTranslations("mobile.errors");
   const tc = useTranslations("auth.common");
+  const tr = useTranslations("mobile.onboarding.role");
   const router = useRouter();
   const { signupState, applySignupState } = useAuth();
   const errorMessage = useErrorMessage();
@@ -70,6 +71,7 @@ export default function RoleStep() {
           icon="search-outline"
           title={t("customerTitle")}
           description={t("customerDescription")}
+          examples={[tr("customer.one"), tr("customer.two"), tr("customer.three")]}
           selected={role === "customer"}
           onPress={() => choose("customer")}
         />
@@ -77,6 +79,7 @@ export default function RoleStep() {
           icon="briefcase-outline"
           title={t("welperTitle")}
           description={t("welperDescription")}
+          examples={[tr("welper.one"), tr("welper.two"), tr("welper.three")]}
           selected={role === "welper"}
           onPress={() => choose("welper")}
         />

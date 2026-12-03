@@ -39,6 +39,8 @@ export interface ChoiceCardProps {
   description?: string;
   /** Leading icon tile, e.g. for the role cards. */
   icon?: IconName;
+  /** Short example pills under the description, e.g. "Cleaning", "Dog walks". */
+  examples?: readonly string[];
   /** Trailing value beside the title, e.g. "$32/h". */
   value?: string;
   selected: boolean;
@@ -51,7 +53,7 @@ export interface ChoiceCardProps {
  * selectable tiles (bible §12.2) plus a filled radio dot, so color isn't the
  * only signal (§5.5).
  */
-export function ChoiceCard({ title, description, icon, value, selected, onPress, disabled }: ChoiceCardProps) {
+export function ChoiceCard({ title, description, icon, examples, value, selected, onPress, disabled }: ChoiceCardProps) {
   const { colors } = useTheme();
   const primary = colors.roles.primary;
   const borderColor = selected ? primary[9] : colors.border;
@@ -89,6 +91,17 @@ export function ChoiceCard({ title, description, icon, value, selected, onPress,
             {description}
           </Text>
         ) : null}
+        {examples?.length ? (
+          <View style={styles.examples}>
+            {examples.map((example) => (
+              <View key={example} style={[styles.example, { backgroundColor: selected ? colors.surface : primary[3] }]}>
+                <Text size="1" weight="medium" color="primary">
+                  {example}
+                </Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
       </View>
       {value ? (
         <Text weight="semibold" color="primary">
@@ -111,6 +124,8 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.large,
   },
   body: { flex: 1, gap: 2 },
+  examples: { flexDirection: "row", flexWrap: "wrap", gap: SPACE["1"], marginTop: SPACE["2"] },
+  example: { paddingHorizontal: SPACE["2"], paddingVertical: 2, borderRadius: RADIUS.full },
   tile: { width: 44, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center" },
   radio: {
     width: 22,
