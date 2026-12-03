@@ -153,6 +153,29 @@ export function formToServiceArea(values: ServiceAreaFormValues, previous?: Serv
   };
 }
 
+export interface MapRegion {
+  latitude: number;
+  longitude: number;
+  latitudeDelta: number;
+  longitudeDelta: number;
+}
+
+const KM_PER_DEGREE_LATITUDE = 111.32;
+
+/** Map region that shows the whole travel circle with a margin around it. */
+export function regionForRadius(centre: { latitude: number; longitude: number }, radiusKm: number): MapRegion {
+  const km = Number.isFinite(radiusKm) && radiusKm > 0 ? radiusKm : RADIUS_DEFAULT_KM;
+  const latitudeDelta = ((km * 2) / KM_PER_DEGREE_LATITUDE) * 1.35;
+  // A degree of longitude shrinks towards the poles.
+  const shrink = Math.max(0.1, Math.cos((centre.latitude * Math.PI) / 180));
+  return {
+    latitude: centre.latitude,
+    longitude: centre.longitude,
+    latitudeDelta,
+    longitudeDelta: latitudeDelta / shrink,
+  };
+}
+
 export function isPostalCode(text: string): boolean {
   return /^[A-Z]\d[A-Z] \d[A-Z]\d$/.test(formatPostalCode(text));
 }

@@ -166,6 +166,11 @@ export interface WelperProfile {
   bio: string;
   photoUrl?: string | null;
   serviceArea: ServiceArea;
+  /**
+   * Centre of the service area, geocoded from its postal code when the area
+   * is saved. Null until then or when the postal code could not be located.
+   */
+  serviceAreaCenter?: { latitude: number; longitude: number } | null;
   profileVisibility: "Public" | "Private";
   /**
    * Wave 1 trust aggregates hydrated by GET /api/profiles/me (welper role).

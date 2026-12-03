@@ -67,6 +67,11 @@
     }
   },
   "area": {
+    "mapLabel": "Map of your service area: {km} km around {place}",
+    "mapPlaceFallback": "your postal code",
+    "mapEmpty": "Enter your postal code to see your area on the map.",
+    "mapNotFound": "We couldn't place this postal code on the map.",
+    "mapCaption": "Customers within {km} km of {place} can find you.",
     "title": "Service area",
     "help": "Where you are based and how far you travel. Customers inside this area can find you.",
     "city": "City",

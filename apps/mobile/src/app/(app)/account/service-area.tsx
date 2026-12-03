@@ -17,7 +17,8 @@ import {
   TextField,
   useToast,
 } from "@welpco/ui-native";
-import { reverseGeocode } from "@welpco/api-client/services/geocode.service";
+import { useQuery } from "@tanstack/react-query";
+import { forwardGeocode, reverseGeocode } from "@welpco/api-client/services/geocode.service";
 import { CANADIAN_PROVINCE_CODES, CANADIAN_PROVINCES } from "@welpco/validation";
 import { useWelperProfile } from "@/data/welper";
 import { useUpdateWelperProfile } from "@/data/welper-setup";
@@ -31,6 +32,7 @@ import {
   serviceAreaToForm,
   type ServiceAreaFormValues,
 } from "@/features/welper-setup/forms";
+import { ServiceAreaMap } from "@/features/welper-setup/service-area-map";
 import { useTranslations } from "@/i18n";
 import { useAccountGuardHandler, useErrorMessage } from "@/lib/errors";
 
@@ -65,6 +67,26 @@ export default function ServiceAreaScreen() {
     loaded.current = true;
     setValues(serviceAreaToForm(profile.data.serviceArea));
   }, [profile.data]);
+
+  // The map centre: the saved point while the postal code is unchanged, otherwise
+  // the typed postal code looked up once it is complete.
+  const savedPostal = formatPostalCode(profile.data?.serviceArea?.centerAddress?.zipPostalCode ?? "");
+  const typedPostal = formatPostalCode(values.postalCode);
+  const savedCentre = profile.data?.serviceAreaCenter ?? null;
+  const useSaved = !!savedCentre && typedPostal === savedPostal;
+  const lookup = useQuery({
+    queryKey: ["serviceAreaCentre", typedPostal],
+    queryFn: () => forwardGeocode(typedPostal, "CA"),
+    enabled: !useSaved && isPostalCode(typedPostal),
+    staleTime: 60 * 60_000,
+    retry: false,
+  });
+  const lookedUp =
+    lookup.data && typeof lookup.data.latitude === "number" && typeof lookup.data.longitude === "number"
+      ? { latitude: lookup.data.latitude, longitude: lookup.data.longitude }
+      : null;
+  const centre = useSaved ? savedCentre : isPostalCode(typedPostal) ? lookedUp : null;
+  const place = values.city.trim() || typedPostal || ta("mapPlaceFallback");
 
   const provinceOptions = useMemo(
     () => CANADIAN_PROVINCES.map((province) => ({ value: province.code, label: tProvinces(province.code) })),
@@ -153,6 +175,7 @@ export default function ServiceAreaScreen() {
 
       {profile.isLoading ? (
         <View style={styles.fields}>
+          <Skeleton height={220} radius="large" />
           <Skeleton height={48} />
           <Skeleton height={48} />
           <Skeleton height={48} />
@@ -161,6 +184,14 @@ export default function ServiceAreaScreen() {
         <Banner tone="danger" title={t("loadFailed")} actionLabel={t("retry")} onAction={() => void profile.refetch()} />
       ) : (
         <>
+          <ServiceAreaMap
+            centre={centre}
+            radiusKm={values.radiusKm}
+            loading={lookup.isFetching}
+            emptyMessage={lookup.isError || (lookup.isSuccess && !lookedUp) ? ta("mapNotFound") : ta("mapEmpty")}
+            accessibilityLabel={ta("mapLabel", { km: values.radiusKm, place })}
+            caption={ta("mapCaption", { km: values.radiusKm, place })}
+          />
           <Button variant="soft" onPress={useMyLocation} loading={locating}>
             {locating ? ta("locating") : ta("useLocation")}
           </Button>
