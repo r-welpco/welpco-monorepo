@@ -92,6 +92,7 @@ export class ServiceDiscoveryService {
     categoryMap: Map<string, string>,
     backgroundCheckPassedByWelperId: Map<string, boolean>,
     weeklyAvailabilityByWelperId: Map<string, WeeklyAvailabilitySummaryDto>,
+    distanceKmByWelperId: Map<string, number> = new Map(),
   ): SearchResultItemDto[] {
     return pageIds.map((welperId) => {
       const profile = profileByWelperId.get(welperId);
@@ -127,6 +128,7 @@ export class ServiceDiscoveryService {
         reviewCount,
         verified: backgroundCheckPassedByWelperId.get(welperId) === true,
         isMinor: profile ? isMinorWelper(profile.dateOfBirth) : false,
+        distanceKm: distanceKmByWelperId.get(welperId) ?? null,
         weeklyAvailability:
           weeklyAvailabilityByWelperId.get(welperId) ??
           emptyWeeklyAvailabilitySummary(),
@@ -306,9 +308,21 @@ export class ServiceDiscoveryService {
       // SQL offset/limit or every page returns the full result set.
       .offset((page - 1) * limit)
       .limit(limit);
+    if (hasSearchPoint) {
+      qb.addSelect(
+        'earth_distance(ll_to_earth(p.latitude::float8, p.longitude::float8), ll_to_earth(:searchLat::float8, :searchLng::float8))',
+        'distance_m',
+      );
+    }
 
-    const rows = await qb.getRawMany<{ welper_id: string }>();
+    const rows = await qb.getRawMany<{ welper_id: string; distance_m?: string | number | null }>();
     const pageIds = rows.map((r) => r.welper_id);
+    const distanceKmByWelperId = new Map<string, number>();
+    for (const row of rows) {
+      const metres = row.distance_m == null ? NaN : Number(row.distance_m);
+      // One decimal: the welper's point is their postal code, not their door.
+      if (Number.isFinite(metres)) distanceKmByWelperId.set(row.welper_id, Math.round(metres / 100) / 10);
+    }
 
     if (pageIds.length === 0) {
       return { items: [], total, page, limit };
@@ -349,6 +363,7 @@ export class ServiceDiscoveryService {
       categoryMap,
       backgroundCheckPassedByWelperId,
       weeklyAvailabilityByWelperId,
+      distanceKmByWelperId,
     );
     return { items, total, page, limit };
   }

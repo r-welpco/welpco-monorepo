@@ -313,6 +313,8 @@ export interface SearchResultItem {
   verified?: boolean;
   /** Minor welper (14–17) — only true when explicitly set by BFF. */
   isMinor?: boolean;
+  /** Distance from the search point in km (one decimal); null when the search had no point. */
+  distanceKm?: number | null;
   weeklyAvailability?: WeeklyAvailabilitySummary;
 }
 

@@ -845,7 +845,8 @@ describe('ServiceDiscoveryService', () => {
         select: jest.fn().mockReturnThis(),
         offset: jest.fn().mockReturnThis(),
         limit: jest.fn().mockReturnThis(),
-        getRawMany: jest.fn().mockResolvedValue([{ welper_id: 'w1' }]),
+        getRawMany: jest.fn().mockResolvedValue([{ welper_id: 'w1', distance_m: '3249.6' }]),
+        addSelect: jest.fn().mockReturnThis(),
         setParameter: jest.fn().mockReturnThis(),
       };
 
@@ -869,7 +870,7 @@ describe('ServiceDiscoveryService', () => {
       ]);
       mockCategoriesService.findAll.mockResolvedValue([{ id: 'cat1', name: 'Care' }]);
 
-      await service.searchServices({
+      const result = await service.searchServices({
         latitude: 45.5017,
         longitude: -73.5673,
         radiusKm: 10,
@@ -880,6 +881,7 @@ describe('ServiceDiscoveryService', () => {
         (call) => call[0] && call[0].includes('earth_distance'),
       );
       expect(earthDistanceCalls.length).toBeGreaterThan(0);
+      expect(result.items[0].distanceKm).toBe(3.2);
     });
   });
 });

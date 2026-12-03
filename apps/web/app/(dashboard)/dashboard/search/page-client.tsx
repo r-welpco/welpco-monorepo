@@ -507,7 +507,10 @@ export default function DashboardSearchPageClient() {
       welperId: item.welperId,
       name: maskCustomerWelperName(item.name),
       title: localizeSearchCategory(item.title),
-      location: item.location,
+      location:
+        typeof item.distanceKm === "number"
+          ? `${item.location} \u00B7 ${new Intl.NumberFormat(locale, { style: "unit", unit: "kilometer", maximumFractionDigits: 1 }).format(item.distanceKm)}`
+          : item.location,
       hourlyRate: item.hourlyRate,
       rating: item.rating ?? 0,
       reviews: item.reviewCount ?? 0,

@@ -92,6 +92,7 @@
     "openHint": "Opens their profile",
     "reviewCount": "{count, plural, one {# review} other {# reviews}}",
     "new": "New on Welpco",
+    "distance": "{distance} km",
     "perHourLabel": "per hour"
   },
   "search": {

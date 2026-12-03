@@ -48,12 +48,17 @@ export const WelperResultCard = memo(function WelperResultCard({ item, onPress }
     ? tav("adHocOnly")
     : availableDaysSummary(availability?.days, locale, t("everyDay"));
   const verified = item.verified === true;
+  const distance =
+    typeof item.distanceKm === "number"
+      ? t("distance", { distance: item.distanceKm.toLocaleString(locale, { maximumFractionDigits: 1 }) })
+      : null;
 
   const label = [
     name,
     verified ? tcard("verifiedBadgePassed") : null,
     categories,
     ratingText,
+    distance,
     `${t("from")} ${price}`,
     days ? t("availableOn", { days }) : null,
   ]
@@ -63,6 +68,7 @@ export const WelperResultCard = memo(function WelperResultCard({ item, onPress }
   const tags = unique(item.categories.map(categoryName)).slice(0, 2);
   const meta = [
     rated ? `${rating.toFixed(1)} · ${t("reviewCount", { count: reviews })}` : t("new"),
+    distance,
     item.location,
   ]
     .filter(Boolean)
