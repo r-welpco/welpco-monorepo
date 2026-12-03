@@ -58,7 +58,7 @@ export function Avatar({
   decorative = false,
   style,
 }: AvatarProps) {
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   // Remember which URL failed, so a new `uri` gets a fresh attempt.
   const [failedUri, setFailedUri] = useState<string | null>(null);
 
@@ -82,7 +82,7 @@ export function Avatar({
       <View
         style={[
           styles.circle,
-          { width: diameter, height: diameter, backgroundColor: fill, borderColor: fill },
+          { width: diameter, height: diameter, backgroundColor: fill, borderColor: scheme === "dark" ? colors.roles.primary[7] : fill },
         ]}
       >
         {showImage ? (
@@ -131,7 +131,7 @@ export function Avatar({
 const styles = StyleSheet.create({
   circle: {
     borderRadius: RADIUS.full,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     overflow: "hidden",
     alignItems: "center",
     justifyContent: "center",
