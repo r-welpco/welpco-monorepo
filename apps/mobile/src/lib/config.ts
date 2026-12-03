@@ -29,3 +29,6 @@ export const WEB_URL = resolveUrl(process.env.EXPO_PUBLIC_WEB_URL, WEB_PORT);
 
 export const APP_VARIANT =
   (Constants.expoConfig?.extra?.appVariant as string | undefined) ?? "development";
+
+/** Where "Contact support" links write to. */
+export const SUPPORT_EMAIL = "support@welpco.com";

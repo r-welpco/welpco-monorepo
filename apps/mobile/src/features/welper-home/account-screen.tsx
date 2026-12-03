@@ -21,6 +21,7 @@ import {
 } from "@welpco/ui-native";
 import { useAuth } from "@/auth/auth-context";
 import { useAvailability, usePayoutStatus, useWelperProfile, welperKeys } from "@/data/welper";
+import { useWelperSetup, WelperSetupCard } from "./setup-card";
 import { setupKeys, useBackgroundCheck, useMyOfferings } from "@/data/welper-setup";
 import { PAYOUT_TONE, payoutState } from "@/features/payout/status";
 import { backgroundCheckStep, type BackgroundCheckStep } from "@/features/welper-setup/forms";
@@ -66,6 +67,11 @@ export function WelperAccountScreen() {
   const check = useBackgroundCheck();
   const checkStep = check.data ? backgroundCheckStep(check.data) : null;
   const areaCity = profile.data?.serviceArea?.centerAddress?.city?.trim();
+  const areaRadius = profile.data?.serviceArea?.radiusKm;
+  const areaSummary =
+    areaCity && typeof areaRadius === "number" && areaRadius > 0
+      ? t("rowArea", { city: areaCity, radius: areaRadius })
+      : areaCity;
 
   useRefetchOnFocus(
     useCallback(() => {
@@ -76,6 +82,12 @@ export function WelperAccountScreen() {
       void queryClient.invalidateQueries({ queryKey: setupKeys.backgroundCheck });
     }, [queryClient]),
   );
+
+  const setup = useWelperSetup();
+  const refetchSetup = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: welperKeys.checklist });
+    void queryClient.invalidateQueries({ queryKey: welperKeys.profile });
+  }, [queryClient]);
 
   const fullName = [profile.data?.firstName, profile.data?.lastName].filter(Boolean).join(" ").trim();
   const displayName = fullName || profile.data?.displayName || account?.email || "";
@@ -126,6 +138,10 @@ export function WelperAccountScreen() {
         />
       ) : null}
 
+      {setup.groups && !setup.groups.sectionAComplete ? (
+        <WelperSetupCard part="goLive" onReturn={refetchSetup} />
+      ) : null}
+
       <ListSection header={t("workHeader")} separatorInset={LIST_ICON_INSET}>
         <ListItem
           icon="calendar-outline"
@@ -168,7 +184,7 @@ export function WelperAccountScreen() {
         <ListItem
           icon="map-outline"
           title={t("serviceArea")}
-          value={profile.data ? areaCity || t("rowNotSet") : undefined}
+          value={profile.data ? areaSummary || t("rowNotSet") : undefined}
           onPress={() => router.push("/account/service-area" as Href)}
         />
         <ListItem

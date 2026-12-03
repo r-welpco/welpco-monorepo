@@ -148,5 +148,7 @@
     "emailResent": "Email sent",
     "actionFailed": "That didn't work. Please try again.",
     "openFailed": "We couldn't open the page. Please try again."
-  }
+  },
+  "supportPrompt": "Something not right?",
+  "contactSupport": "Contact support"
 }

@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { StyleSheet, View } from "react-native";
+import { Linking, StyleSheet, View } from "react-native";
 import {
   Badge,
   Banner,
@@ -12,6 +12,7 @@ import {
   Skeleton,
   SPACE,
   Text,
+  TextLink,
   Timeline,
   useTheme,
   useToast,
@@ -23,6 +24,7 @@ import { backgroundCheckStep, formatCents, type BackgroundCheckStep } from "@/fe
 import { useRefetchOnFocus } from "@/features/welper-home/hooks";
 import { openInAppBrowser } from "@/features/welper-home/in-app-browser";
 import { useLocale, useTranslations } from "@/i18n";
+import { SUPPORT_EMAIL } from "@/lib/config";
 import { useAccountGuardHandler, useErrorMessage } from "@/lib/errors";
 
 const TONE: Record<BackgroundCheckStep, BadgeTone> = {
@@ -168,6 +170,10 @@ export default function BackgroundCheckScreen() {
           {step === "failed" ? <Callout tone="danger">{tc("state.failed.message")}</Callout> : null}
         </>
       )}
+      <Text size="2" color="muted" align="center">
+        {t("supportPrompt")}{" "}
+        <TextLink onPress={() => void Linking.openURL(`mailto:${SUPPORT_EMAIL}`)}>{t("contactSupport")}</TextLink>
+      </Text>
     </Screen>
   );
 }

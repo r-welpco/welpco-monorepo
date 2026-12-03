@@ -148,5 +148,7 @@
     "emailResent": "Courriel envoyé",
     "actionFailed": "Cela n’a pas fonctionné. Veuillez réessayer.",
     "openFailed": "Impossible d’ouvrir la page. Veuillez réessayer."
-  }
+  },
+  "supportPrompt": "Un problème?",
+  "contactSupport": "Contacter le soutien"
 }
