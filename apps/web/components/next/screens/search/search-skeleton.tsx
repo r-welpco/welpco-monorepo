@@ -23,7 +23,7 @@ export function SearchResultsSkeleton({ label, count = 3 }: { label?: string; co
 export function SearchScreenSkeleton() {
   return (
     <Page>
-      <Skeleton height={196} style={{ borderRadius: 16 }} />
+      <Skeleton height={106} style={{ borderRadius: 16 }} />
       <Skeleton width="min(320px, 80%)" height={32} />
       <SearchResultsSkeleton />
     </Page>

@@ -4,6 +4,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
   useTransition,
@@ -14,7 +15,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useLocale, useTranslations } from "next-intl";
-import { MapPin, SearchX, SlidersHorizontal } from "lucide-react";
+import { MapPin, SearchX, SlidersHorizontal, X } from "lucide-react";
 import { LabeledSlider } from "@welpco/ui/slider";
 import {
   SEARCH_PRICE_MAX,
@@ -22,7 +23,6 @@ import {
   SEARCH_PRICE_STEP,
   type SearchFiltersSidebarState,
   type SearchPriceRange,
-  type SearchResultsViewMode,
   type WelperProfileDialogOffering,
   type WelperProfileDialogProfile,
 } from "@welpco/ui/platform";
@@ -31,7 +31,6 @@ import {
   Btn,
   Callout,
   Card,
-  Chips,
   EmptyState,
   Field,
   FormLine,
@@ -41,7 +40,6 @@ import {
   Page,
   Pager,
   Switch,
-  TextLink,
 } from "@/components/next/ui";
 import { ApiClientError } from "@/lib/api/client";
 import { verificationHref } from "@/lib/auth/verification-href";
@@ -105,6 +103,28 @@ const DEFAULT_SEARCH_COUNTRY_CODE =
 type SortValue = "relevance" | "price" | "distance";
 type RatingValue = SearchFiltersSidebarState["rating"];
 const RATING_OPTIONS: RatingValue[] = ["any", "4", "4.5", "5"];
+
+type FilterKey = "keyword" | "when" | "price" | "rating" | "verified";
+
+/** URL params owned by the filters panel; "Clear all" drops exactly these. */
+const NO_FILTERS = {
+  q: undefined,
+  date: undefined,
+  startTime: undefined,
+  endTime: undefined,
+  minPrice: undefined,
+  maxPrice: undefined,
+  minRating: undefined,
+  verifiedOnly: undefined,
+  page: undefined,
+} as const;
+
+/** Parts of a `YYYY-MM-DD` / `HH:mm` pair as a local Date, for display only. */
+function localDate(date: string, time = "00:00"): Date {
+  const [year = 0, month = 1, day = 1] = date.split("-").map(Number);
+  const [hours = 0, minutes = 0] = time.split(":").map(Number);
+  return new Date(year, month - 1, day, hours, minutes);
+}
 
 type PublicProfileData = {
   welperId: string;
@@ -232,10 +252,10 @@ export function SearchScreen() {
 
   /* ----- local UI state ----- */
   const [isPending, startTransition] = useTransition();
-  const [viewMode, setViewMode] = useState<SearchResultsViewMode>("list");
   const [locationError, setLocationError] = useState<string | null>(null);
   const [locationLoading, setLocationLoading] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const filtersButtonRef = useRef<HTMLButtonElement>(null);
 
   // Typed values stay local until submitted (postal) or debounced (keyword), so
   // the URL does not change on every keystroke. They follow the URL when it changes.
@@ -392,14 +412,30 @@ export function SearchScreen() {
     });
   }, [updateParams]);
 
-  const handleResetPanelFilters = useCallback(() => {
-    updateParams({
-      minPrice: undefined,
-      maxPrice: undefined,
-      minRating: undefined,
-      verifiedOnly: undefined,
-      page: undefined,
-    });
+  // A removed chip takes focus with it, so hand focus back to the Filters button.
+  const handleRemoveFilter = useCallback(
+    (key: FilterKey) => {
+      filtersButtonRef.current?.focus();
+      if (key === "keyword") {
+        setLocalKeyword("");
+        updateParams({ q: undefined, page: undefined });
+      } else if (key === "when") {
+        updateParams({ date: undefined, startTime: undefined, endTime: undefined, page: undefined });
+      } else if (key === "price") {
+        updateParams({ minPrice: undefined, maxPrice: undefined, page: undefined });
+      } else if (key === "rating") {
+        updateParams({ minRating: undefined, page: undefined });
+      } else {
+        updateParams({ verifiedOnly: undefined, page: undefined });
+      }
+    },
+    [updateParams],
+  );
+
+  const handleClearFilters = useCallback(() => {
+    filtersButtonRef.current?.focus();
+    setLocalKeyword("");
+    updateParams(NO_FILTERS);
   }, [updateParams]);
 
   const handlePriceCommit = useCallback(
@@ -591,20 +627,9 @@ export function SearchScreen() {
     document.body.scrollTo({ top: 0, behavior: "smooth" });
   }, [page, hasSearchCenter, searchAllowed]);
 
-  const panelFilterCount =
-    (searchMinPrice != null || searchMaxPrice != null ? 1 : 0) +
-    (ratingFromUrl !== "any" ? 1 : 0) +
-    (verifiedOnly ? 1 : 0);
-  const hasAnythingToClear =
-    panelFilterCount > 0 ||
-    !!categoryId ||
-    !!q?.trim() ||
-    !!when.date ||
-    hasSearchCenter ||
-    localPostalCode !== "" ||
-    localKeyword !== "";
-
   const whenError = whenFilterError(when);
+  const whenErrorText =
+    whenError === "incomplete" ? tWhen("incomplete") : whenError === "order" ? tWhen("order") : null;
   const hasDate = !!when.date;
   // Server and first client render must agree, so "today" is only known after mount.
   const minDate = useSyncExternalStore(subscribeNever, todayIso, () => undefined);
@@ -619,6 +644,61 @@ export function SearchScreen() {
         localPrice[1] >= SEARCH_PRICE_MAX ? priceCapText : formatAmount(localPrice[1]),
       );
   const priceActive = searchMinPrice != null || searchMaxPrice != null;
+
+  /* ----- active filters, as chips (built from the URL, so deep links show up too) ----- */
+  const activeFilters = useMemo(() => {
+    const chips: Array<{ key: FilterKey; label: string }> = [];
+    const keyword = q?.trim();
+    if (keyword) chips.push({ key: "keyword", label: t("chipKeyword", { keyword }) });
+    if (when.date) {
+      const day = new Intl.DateTimeFormat(locale, { weekday: "short", month: "short", day: "numeric" }).format(
+        localDate(when.date),
+      );
+      // Only a complete, ordered window is sent to the API, so only that is shown.
+      const window = whenFilterParams(when);
+      if (window.startTime && window.endTime) {
+        const time = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" });
+        chips.push({
+          key: "when",
+          label: t("chipWhen", {
+            day,
+            from: time.format(localDate(when.date, window.startTime)),
+            to: time.format(localDate(when.date, window.endTime)),
+          }),
+        });
+      } else {
+        chips.push({ key: "when", label: day });
+      }
+    }
+    if (searchMinPrice != null || searchMaxPrice != null) {
+      const amount = searchLabels.filters.priceAmount;
+      chips.push({
+        key: "price",
+        label: searchLabels.filters.priceRangeValue(
+          amount(urlPriceMin),
+          urlPriceMax >= SEARCH_PRICE_MAX ? `${amount(SEARCH_PRICE_MAX)}+` : amount(urlPriceMax),
+        ),
+      });
+    }
+    if (ratingFromUrl !== "any") {
+      chips.push({ key: "rating", label: searchLabels.filters.starsPlus(ratingFromUrl) });
+    }
+    if (verifiedOnly) chips.push({ key: "verified", label: searchLabels.filters.backgroundCheck });
+    return chips;
+  }, [
+    q,
+    when,
+    locale,
+    searchMinPrice,
+    searchMaxPrice,
+    urlPriceMin,
+    urlPriceMax,
+    ratingFromUrl,
+    verifiedOnly,
+    searchLabels.filters,
+    t,
+  ]);
+  const filterCount = activeFilters.length;
 
   const postalFieldError = postalError
     ? isGeocodingUnavailable
@@ -703,139 +783,54 @@ export function SearchScreen() {
           inert={!searchAllowed}
         >
           <form className="nx-card nx-search-form" aria-label={t("formAria")} onSubmit={handleSubmit}>
-              <FormLine>
-                <Field label={searchLabels.filters.serviceCategory} flex="2 1 220px">
-                  {({ id }) => (
-                    <NativeSelect
-                      id={id}
-                      value={validCategoryId ?? ANY}
-                      onChange={(e) => handleCategoryChange(e.target.value || undefined)}
-                    >
-                      <option value={ANY}>{searchLabels.filters.anyCategory}</option>
-                      {categoryOptions.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </NativeSelect>
-                  )}
-                </Field>
-                <Field label={searchLabels.filters.keyword} flex="1 1 180px">
-                  {({ id }) => (
-                    <Input
-                      id={id}
-                      type="text"
-                      placeholder={searchLabels.filters.keywordPlaceholder}
-                      value={localKeyword}
-                      onChange={(e) => setLocalKeyword(e.target.value)}
-                    />
-                  )}
-                </Field>
-                <Field label={searchLabels.hero.postalAria} flex="1 1 140px">
-              {({ id }) => (
-                <Input
-                  id={id}
-                  type="text"
-                  autoComplete="postal-code"
-                  placeholder={t("postalPlaceholder")}
-                  value={localPostalCode}
-                  onChange={(e) => setLocalPostalCode(e.target.value)}
-                  aria-describedby={postalFieldError ? POSTAL_ERROR_ID : undefined}
-                  aria-invalid={postalFieldError ? true : undefined}
-                />
-              )}
-            </Field>
-                <div className="nx-search-form-actions nx-search-locate">
-                  <Btn variant="secondary" onClick={handleUseMyLocation} disabled={locationLoading}>
-                    <MapPin size={16} aria-hidden />
-                    {locationLoading ? searchLabels.hero.detecting : searchLabels.hero.useMyLocation}
-                  </Btn>
-                </div>
-              </FormLine>
+            <FormLine>
+              <Field label={searchLabels.hero.postalAria} flex="1 1 150px">
+                {({ id }) => (
+                  <Input
+                    id={id}
+                    type="text"
+                    autoComplete="postal-code"
+                    placeholder={t("postalPlaceholder")}
+                    value={localPostalCode}
+                    onChange={(e) => setLocalPostalCode(e.target.value)}
+                    aria-describedby={postalFieldError ? POSTAL_ERROR_ID : undefined}
+                    aria-invalid={postalFieldError ? true : undefined}
+                  />
+                )}
+              </Field>
+              <div className="nx-search-form-actions">
+                <Btn variant="secondary" onClick={handleUseMyLocation} disabled={locationLoading}>
+                  <MapPin size={16} aria-hidden />
+                  {locationLoading ? searchLabels.hero.detecting : searchLabels.hero.useMyLocation}
+                </Btn>
+              </div>
+              <Field label={searchLabels.filters.serviceCategory} flex="2 1 220px">
+                {({ id }) => (
+                  <NativeSelect
+                    id={id}
+                    value={validCategoryId ?? ANY}
+                    onChange={(e) => handleCategoryChange(e.target.value || undefined)}
+                  >
+                    <option value={ANY}>{searchLabels.filters.anyCategory}</option>
+                    {categoryOptions.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                )}
+              </Field>
+              <div className="nx-search-form-actions">
+                <Btn type="submit" disabled={isLoading || !localPostalCode.trim()}>
+                  {isLoading ? searchLabels.hero.searching : searchLabels.hero.search}
+                </Btn>
+              </div>
+            </FormLine>
             {postalFieldError ? (
               <span id={POSTAL_ERROR_ID} className="nx-error" role="alert">
                 {postalFieldError}
               </span>
             ) : null}
-              <div className="nx-form-line nx-search-when">
-                <Field label={tWhen("date")}>
-                  {({ id }) => (
-                    <Input
-                      id={id}
-                      type="date"
-                      min={minDate}
-                      value={when.date}
-                      onChange={(e) =>
-                        handleWhenChange(
-                          e.target.value
-                            ? { ...when, date: e.target.value }
-                            : { date: "", startTime: "", endTime: "" },
-                        )
-                      }
-                    />
-                  )}
-                </Field>
-                <Field label={tWhen("from")}>
-                  {({ id }) => (
-                    <Input
-                      id={id}
-                      type="time"
-                      step={900}
-                      disabled={!hasDate}
-                      value={when.startTime}
-                      aria-invalid={whenError ? true : undefined}
-                      aria-describedby={hasDate ? WHEN_HINT_ID : undefined}
-                      onChange={(e) => handleWhenChange({ ...when, startTime: e.target.value })}
-                    />
-                  )}
-                </Field>
-                <Field label={tWhen("to")}>
-                  {({ id }) => (
-                    <Input
-                      id={id}
-                      type="time"
-                      step={900}
-                      disabled={!hasDate}
-                      value={when.endTime}
-                      aria-invalid={whenError ? true : undefined}
-                      aria-describedby={hasDate ? WHEN_HINT_ID : undefined}
-                      onChange={(e) => handleWhenChange({ ...when, endTime: e.target.value })}
-                    />
-                  )}
-                </Field>
-                <div className="nx-search-form-actions">
-                  {hasAnythingToClear ? (
-                    <Btn
-                      variant="secondary"
-                      onClick={handleClearAll}
-                      aria-label={searchLabels.filters.clearAllAria}
-                    >
-                      {searchLabels.filters.clear}
-                    </Btn>
-                  ) : null}
-                  <Btn type="submit" disabled={isLoading || !localPostalCode.trim()}>
-                    {isLoading ? searchLabels.hero.searching : searchLabels.hero.search}
-                  </Btn>
-                </div>
-              </div>
-              {hasDate ? (
-                <div className="nx-row nx-gap-3 nx-between">
-                  <span
-                    id={WHEN_HINT_ID}
-                    className={whenError ? "nx-error" : "nx-hint"}
-                    role={whenError ? "alert" : undefined}
-                  >
-                    {whenError === "incomplete"
-                      ? tWhen("incomplete")
-                      : whenError === "order"
-                        ? tWhen("order")
-                        : tWhen("hint")}
-                  </span>
-                  <TextLink onClick={() => handleWhenChange({ date: "", startTime: "", endTime: "" })}>
-                    {tWhen("clear")}
-                  </TextLink>
-                </div>
-              ) : null}
           </form>
 
           <div className="nx-search-head">
@@ -844,49 +839,107 @@ export function SearchScreen() {
               {subheading ? <span className="nx-muted">{subheading}</span> : null}
             </div>
             <Btn
+              ref={filtersButtonRef}
               variant="secondary"
               onClick={() => setFiltersOpen((open) => !open)}
               aria-expanded={filtersOpen}
               aria-controls={FILTERS_PANEL_ID}
             >
               <SlidersHorizontal size={16} aria-hidden />
-              {filtersOpen ? searchLabels.toggleFiltersHide : searchLabels.toggleFiltersShow}
-              {panelFilterCount > 0 ? ` · ${t("activeCount", { count: panelFilterCount })}` : null}
+              {t("filtersButton", { count: filterCount })}
             </Btn>
             {showResultsRegion ? (
-              <>
-                <NativeSelect
-                  className="nx-search-sort"
-                  aria-label={searchLabels.toolbar.sortAria}
-                  value={sort}
-                  disabled={toolbarLoading}
-                  onChange={(e) => updateParams({ sort: e.target.value as SortValue, page: undefined })}
-                >
-                  <option value="relevance">
-                    {t("sortOption", { label: searchLabels.toolbar.sortRelevance })}
+              <NativeSelect
+                className="nx-search-sort"
+                aria-label={searchLabels.toolbar.sortAria}
+                value={sort}
+                disabled={toolbarLoading}
+                onChange={(e) => updateParams({ sort: e.target.value as SortValue, page: undefined })}
+              >
+                <option value="relevance">
+                  {t("sortOption", { label: searchLabels.toolbar.sortRelevance })}
+                </option>
+                <option value="price">{t("sortOption", { label: searchLabels.toolbar.sortPrice })}</option>
+                {hasSearchCenter ? (
+                  <option value="distance">
+                    {t("sortOption", { label: searchLabels.toolbar.sortDistance })}
                   </option>
-                  <option value="price">{t("sortOption", { label: searchLabels.toolbar.sortPrice })}</option>
-                  {hasSearchCenter ? (
-                    <option value="distance">
-                      {t("sortOption", { label: searchLabels.toolbar.sortDistance })}
-                    </option>
-                  ) : null}
-                </NativeSelect>
-                <Chips<SearchResultsViewMode>
-                  label={t("layout")}
-                  value={viewMode}
-                  onChange={(mode) => startTransition(() => setViewMode(mode))}
-                  options={[
-                    { value: "list", label: t("list") },
-                    { value: "grid", label: t("grid") },
-                  ]}
-                />
-              </>
+                ) : null}
+              </NativeSelect>
             ) : null}
           </div>
 
           {filtersOpen ? (
             <Card id={FILTERS_PANEL_ID} className="nx-search-filters" aria-label={t("filtersAria")}>
+              <Field label={searchLabels.filters.keyword} flex="1 1 100%">
+                {({ id }) => (
+                  <Input
+                    id={id}
+                    type="text"
+                    placeholder={searchLabels.filters.keywordPlaceholder}
+                    value={localKeyword}
+                    onChange={(e) => setLocalKeyword(e.target.value)}
+                  />
+                )}
+              </Field>
+              <div className="nx-search-when">
+                <div className="nx-form-line">
+                  <Field label={tWhen("date")}>
+                    {({ id }) => (
+                      <Input
+                        id={id}
+                        type="date"
+                        min={minDate}
+                        value={when.date}
+                        onChange={(e) =>
+                          handleWhenChange(
+                            e.target.value
+                              ? { ...when, date: e.target.value }
+                              : { date: "", startTime: "", endTime: "" },
+                          )
+                        }
+                      />
+                    )}
+                  </Field>
+                  <Field label={tWhen("from")}>
+                    {({ id }) => (
+                      <Input
+                        id={id}
+                        type="time"
+                        step={900}
+                        disabled={!hasDate}
+                        value={when.startTime}
+                        aria-invalid={whenError ? true : undefined}
+                        aria-describedby={hasDate ? WHEN_HINT_ID : undefined}
+                        onChange={(e) => handleWhenChange({ ...when, startTime: e.target.value })}
+                      />
+                    )}
+                  </Field>
+                  <Field label={tWhen("to")}>
+                    {({ id }) => (
+                      <Input
+                        id={id}
+                        type="time"
+                        step={900}
+                        disabled={!hasDate}
+                        value={when.endTime}
+                        aria-invalid={whenError ? true : undefined}
+                        aria-describedby={hasDate ? WHEN_HINT_ID : undefined}
+                        onChange={(e) => handleWhenChange({ ...when, endTime: e.target.value })}
+                      />
+                    )}
+                  </Field>
+                </div>
+                {hasDate ? (
+                  <span
+                    id={WHEN_HINT_ID}
+                    className={whenError ? "nx-error" : "nx-hint"}
+                    role={whenError ? "alert" : undefined}
+                  >
+                    {whenErrorText ?? tWhen("hint")}
+                  </span>
+                ) : null}
+              </div>
               <div className="nx-search-price" role="group" aria-labelledby="nx-search-price-label">
                 <div className="nx-row nx-between nx-gap-3">
                   <span id="nx-search-price-label" className="nx-label">
@@ -952,12 +1005,35 @@ export function SearchScreen() {
                   label={searchLabels.filters.backgroundCheckAria}
                 />
               </div>
-              {panelFilterCount > 0 ? (
-                <Btn variant="secondary" onClick={handleResetPanelFilters}>
-                  {t("resetFilters")}
-                </Btn>
-              ) : null}
             </Card>
+          ) : null}
+
+          {filterCount > 0 ? (
+            <div className="nx-search-active" role="group" aria-label={t("activeFilters")}>
+              <ul className="nx-search-active-list">
+                {activeFilters.map((filter) => (
+                  <li key={filter.key}>
+                    <button
+                      type="button"
+                      className="nx-search-active-chip"
+                      aria-label={t("removeFilter", { label: filter.label })}
+                      onClick={() => handleRemoveFilter(filter.key)}
+                    >
+                      <span className="nx-search-active-text">{filter.label}</span>
+                      <X size={16} aria-hidden />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <button type="button" className="nx-link" onClick={handleClearFilters}>
+                {t("clearAll")}
+              </button>
+            </div>
+          ) : null}
+          {whenErrorText && !filtersOpen ? (
+            <span className="nx-error" role="alert">
+              {whenErrorText}
+            </span>
           ) : null}
         </div>
 
@@ -1022,7 +1098,7 @@ export function SearchScreen() {
         {showResultsRegion ? (
           <>
             {showResultCards ? (
-              <ul className="nx-search-results" data-view={viewMode} aria-label={searchLabels.resultsHeading}>
+              <ul className="nx-search-results" aria-label={searchLabels.resultsHeading}>
                 {cardItems.map((item) => (
                   <li key={item.welperId}>
                     <SearchResultCard

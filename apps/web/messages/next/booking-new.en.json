@@ -10,6 +10,31 @@
   "durationHint": "Bookings are between 1 and 12 hours.",
   "notesCount": "{count} / {max}",
   "welperLabel": "Your welper",
+  "pickService": "Pick a service to see the price.",
+  "pickTime": "Choose a start and end time to see your estimate.",
+  "estimate": {
+    "title": "Estimated total",
+    "basis": "Before tax, for {duration}",
+    "was": "Price before promo:",
+    "now": "Price with promo:"
+  },
+  "details": {
+    "show": "See price details",
+    "service": "Service ({duration})",
+    "cardCheck": "Card check (1 hour)",
+    "cardCheckNote": "Three days before the service, we check your card for one hour of service, tax included. This is not a charge.",
+    "finalNote": "The final price is based on the actual time worked, up to the time you booked."
+  },
+  "promoNote": "Your discount applies to the final price, based on the actual time worked, before tax. The card check amount stays the same.",
+  "paymentNote": "You won't be charged until the job is done. Once your Welper accepts, we check your card three days before the service.",
+  "policy": {
+    "show": "How payment and cancellation work",
+    "minimum": "Each booking is for at least one hour of service.",
+    "cardCheck": "After your Welper accepts, we check your card for one hour of service, three days before the service. This is not a charge.",
+    "charge": "You only pay after the job is done.",
+    "cancelFree": "Cancel more than 24 hours before the start time and you pay nothing.",
+    "cancelFee": "Cancel within 24 hours of the start time and you may be charged one hour of service as a cancellation fee."
+  },
   "confirm": {
     "title": "Request sent",
     "message": "{name} has your request.",
@@ -17,7 +42,7 @@
     "timeLabel": "Time",
     "nextTitle": "What happens next",
     "nextReview": "{name} reviews your request and accepts or declines it.",
-    "nextHold": "Your card is only held once they accept, for one hour of service. You pay after the job is done.",
+    "nextHold": "Your card is only checked once they accept. You pay after the job is done.",
     "nextUpdates": "You'll see every update in Bookings.",
     "viewBooking": "View booking",
     "backToBookings": "Back to bookings"

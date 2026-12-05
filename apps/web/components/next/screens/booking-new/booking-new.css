@@ -124,10 +124,117 @@
   color: var(--nx-text-2);
 }
 
-.nx-bn-hold {
-  font-size: 18px;
+/* Headline price */
+.nx-bn-total,
+.nx-bn-total-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.nx-bn-total-label {
+  margin: 0;
+  font-size: 14px;
   font-weight: 600;
-  color: var(--nx-accent-text);
+  line-height: 1.4;
+  color: var(--nx-text-2);
+}
+
+.nx-bn-total-amount {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--nx-text);
+  overflow-wrap: anywhere;
+}
+
+.nx-bn-total-was {
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--nx-muted);
+}
+
+/* Show/hide blocks in the summary (price details, promo code, policy). */
+.nx-bn-disclosure {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.nx-bn-toggles {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.nx-root .nx-bn-toggle {
+  display: block;
+  align-self: flex-start;
+  min-height: 44px;
+  text-align: left;
+  font-size: 14px;
+  line-height: 1.4;
+  border-radius: 6px;
+}
+
+/* Inline so the arrow follows the last word when the label wraps. */
+.nx-bn-toggle-icon {
+  display: inline-block;
+  vertical-align: -3px;
+  margin-left: 6px;
+  transition: transform 0.15s ease;
+}
+
+.nx-bn-toggle[aria-expanded="true"] .nx-bn-toggle-icon {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nx-bn-toggle-icon {
+    transition: none;
+  }
+}
+
+.nx-bn-toggle-static {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--nx-text);
+}
+
+.nx-bn-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 8px;
+  min-width: 0;
+}
+
+/* Amounts stay on one line; the label wraps instead. */
+.nx-bn-panel .nx-kv > :last-child {
+  flex: none;
+  white-space: nowrap;
+}
+
+.nx-bn-panel[hidden] {
+  display: none;
+}
+
+.nx-bn-policy {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--nx-text-2);
 }
 
 .nx-bn-discount {
@@ -214,5 +321,13 @@
 @media (max-width: 520px) {
   .nx-bn-done-actions > * {
     flex: 1 1 100%;
+  }
+}
+
+/* With every block open the summary can outgrow the window: let it scroll in place. */
+@media (min-width: 900px) {
+  .nx-bn-cols .nx-bn-summary {
+    max-height: calc(100dvh - 104px);
+    overflow-y: auto;
   }
 }

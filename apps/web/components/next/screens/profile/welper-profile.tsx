@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -16,11 +16,11 @@ import {
 import type { WelperSetupTaskDto, WelperSetupTaskId } from "@welpco/types";
 import {
   Avatar,
-  Badge,
   Callout,
   Card,
   Divider,
   LinkBtn,
+  NativeSelect,
   Page,
   Skeleton,
 } from "@/components/next/ui";
@@ -94,15 +94,6 @@ type WelperTab = (typeof WELPER_PROFILE_TABS)[number];
 
 function isWelperTab(value: string | null): value is WelperTab {
   return value !== null && (WELPER_PROFILE_TABS as readonly string[]).includes(value);
-}
-
-const AREAS = ["public", "schedule", "trust"] as const;
-type Area = (typeof AREAS)[number];
-
-function areaOf(tab: WelperTab): Area {
-  if (tab === "profile" || tab === "offerings" || tab === "portfolio") return "public";
-  if (tab === "availability" || tab === "serviceArea") return "schedule";
-  return "trust";
 }
 
 /** Setup-checklist task that reports whether a section is done. */
@@ -479,38 +470,28 @@ export function WelperProfile({ userId }: { userId: string }) {
     for (const task of setup?.setupTasks ?? []) map.set(task.id, task);
     return map;
   }, [setup]);
-  const tasks = setup?.setupTasks ?? [];
-  const doneCount = tasks.filter((task) => task.completed).length;
-  const nextTask = tasks.find((task) => !task.completed && task.required) ??
-    tasks.find((task) => !task.completed);
+  // Progress counts the required steps only: they are what makes a profile bookable.
+  const requiredTasks = (setup?.setupTasks ?? []).filter((task) => task.required);
+  const doneCount = requiredTasks.filter((task) => task.completed).length;
+  const stepsLeft = requiredTasks.length - doneCount;
+  const nextTask = requiredTasks.find((task) => !task.completed);
 
   const tabLabel = (tab: WelperTab): string => profileLabels.tabs[tab];
 
-  const sectionsByArea: Record<Area, WelperTab[]> = {
-    public: ["profile", "offerings", "portfolio"],
-    schedule: ["availability", "serviceArea"],
-    trust: [
-      // Classic shows one of the two triggers; a direct `?tab=guardian` link still opens the panel.
-      ...(isMinorWelper
-        ? (["guardian"] as const)
-        : activeTab === "guardian"
-          ? (["backgroundCheck", "guardian"] as const)
-          : (["backgroundCheck"] as const)),
-      "payout",
-    ],
-  };
-  const activeArea = areaOf(activeTab);
-  const sections = sectionsByArea[activeArea];
+  // Classic shows one of background check / guardian; a direct `?tab=guardian`
+  // link still opens the panel for an adult welper.
+  const sections = WELPER_PROFILE_TABS.filter((tab) => {
+    if (tab === "backgroundCheck") return !isMinorWelper;
+    if (tab === "guardian") return isMinorWelper || activeTab === "guardian";
+    return true;
+  });
 
-  const onAreaKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
-    const index = AREAS.indexOf(activeArea);
-    const next = AREAS[(index + (event.key === "ArrowRight" ? 1 : AREAS.length - 1)) % AREAS.length];
-    if (!next) return;
-    event.preventDefault();
-    const first = sectionsByArea[next][0];
-    if (first) handleTabChange(first);
-    document.getElementById(`nx-profile-area-${next}`)?.focus();
+  /** Done / to-do mark, only for sections that are a required setup step. */
+  const sectionStatus = (tab: WelperTab): "done" | "todo" | null => {
+    const taskId = TASK_FOR_TAB[tab];
+    const task = taskId ? taskById.get(taskId) : undefined;
+    if (!task?.required) return null;
+    return task.completed ? "done" : "todo";
   };
 
   const fullName = `${profile?.firstName ?? ""} ${profile?.lastName ?? ""}`.trim();
@@ -538,22 +519,16 @@ export function WelperProfile({ userId }: { userId: string }) {
     );
   }
 
-  const statusBadge = (taskId: WelperSetupTaskId) => {
-    const task = taskById.get(taskId);
-    if (!task) return null;
-    return (
-      <Badge tone={task.completed ? "green" : "amber"}>
-        {t("header.taskBadge", {
-          task: tSetup(WELPER_SETUP_TASK_LABEL_KEYS[task.id]),
-          status: task.completed ? t("status.done") : t("status.todo"),
-        })}
-      </Badge>
-    );
-  };
+  const statusLine = !welperSetup
+    ? null
+    : welperSetup.discoverable
+      ? t("header.visible")
+      : stepsLeft > 0
+        ? t("header.hiddenSteps", { count: stepsLeft })
+        : t("header.hidden");
 
   return (
     <Page>
-      {/* Level 0: who you are and whether you are live */}
       <Card className="nx-profile-head" aria-labelledby="nx-profile-title">
         <div className="nx-profile-head-top">
           <HeaderAvatar src={profile?.photoUrl ?? null} name={fullName} />
@@ -561,15 +536,10 @@ export function WelperProfile({ userId }: { userId: string }) {
             <h1 id="nx-profile-title" className="nx-h1">
               {fullName || profileLabels.title}
             </h1>
-            <span className="nx-muted">{profileLabels.subtitle}</span>
-            {welperSetup ? (
-              <div className="nx-row nx-gap-2">
-                <Badge tone={welperSetup.discoverable ? "green" : "gray"}>
-                  {welperSetup.discoverable ? t("header.visible") : t("header.hidden")}
-                </Badge>
-                {statusBadge("welperPayout")}
-                {statusBadge(isMinorWelper ? "welperGuardian" : "welperBackgroundCheck")}
-              </div>
+            {statusLine ? (
+              <p className="nx-profile-status" data-live={welperSetup?.discoverable === true}>
+                {statusLine}
+              </p>
             ) : null}
           </div>
           <div className="nx-row nx-gap-2">
@@ -581,10 +551,7 @@ export function WelperProfile({ userId }: { userId: string }) {
             </LinkBtn>
           </div>
         </div>
-        {welperSetup && !welperSetup.discoverable ? (
-          <span className="nx-muted">{t("header.hiddenHint")}</span>
-        ) : null}
-        {tasks.length > 0 ? (
+        {setupIncomplete && requiredTasks.length > 0 ? (
           <>
             <Divider />
             <div className="nx-profile-head-foot">
@@ -593,14 +560,15 @@ export function WelperProfile({ userId }: { userId: string }) {
                 role="progressbar"
                 aria-label={t("header.progressLabel")}
                 aria-valuemin={0}
-                aria-valuemax={tasks.length}
+                aria-valuemax={requiredTasks.length}
                 aria-valuenow={doneCount}
+                aria-valuetext={t("header.progress", {
+                  done: doneCount,
+                  total: requiredTasks.length,
+                })}
               >
-                <span style={{ width: `${Math.round((doneCount / tasks.length) * 100)}%` }} />
+                <span style={{ width: `${Math.round((doneCount / requiredTasks.length) * 100)}%` }} />
               </div>
-              <span className="nx-muted">
-                {t("header.progress", { done: doneCount, total: tasks.length })}
-              </span>
               {nextTask ? (
                 <Link
                   href={welperTaskActionHref(nextTask, locale, session?.user?.email ?? undefined)}
@@ -620,59 +588,48 @@ export function WelperProfile({ userId }: { userId: string }) {
         </Callout>
       ) : null}
 
-      {/* Level 1: three areas */}
-      <div
-        role="tablist"
-        aria-label={t("areas.label")}
-        className="nx-profile-areas"
-        onKeyDown={onAreaKeyDown}
-      >
-        {AREAS.map((area) => (
-          <button
-            key={area}
-            id={`nx-profile-area-${area}`}
-            type="button"
-            role="tab"
-            className="nx-profile-area"
-            aria-selected={area === activeArea}
-            aria-controls="nx-profile-area-panel"
-            tabIndex={area === activeArea ? 0 : -1}
-            onClick={() => {
-              const first = sectionsByArea[area][0];
-              if (area !== activeArea && first) handleTabChange(first);
-            }}
-          >
-            <span className="nx-profile-area-title">{t(`areas.${area}.title`)}</span>
-            <span className="nx-profile-area-cap">{t(`areas.${area}.caption`)}</span>
-          </button>
-        ))}
-      </div>
+      {/* One flat list of sections: a rail on wide screens, a select on narrow ones. */}
+      <div className="nx-profile-body">
+        <NativeSelect
+          className="nx-profile-pick"
+          aria-label={t("sections.label")}
+          value={activeTab}
+          onChange={(event) => {
+            if (isWelperTab(event.target.value)) handleTabChange(event.target.value);
+          }}
+        >
+          {sections.map((tab) => {
+            const status = sectionStatus(tab);
+            return (
+              <option key={tab} value={tab}>
+                {status
+                  ? t("sections.withStatus", {
+                      section: tabLabel(tab),
+                      status: t(`status.${status}`),
+                    })
+                  : tabLabel(tab)}
+              </option>
+            );
+          })}
+        </NativeSelect>
 
-      {/* Level 2: sections of the chosen area + the open section */}
-      <div
-        id="nx-profile-area-panel"
-        role="tabpanel"
-        aria-labelledby={`nx-profile-area-${activeArea}`}
-        className="nx-profile-body"
-      >
         <Card as="div" className="nx-profile-nav">
           <nav aria-label={t("sections.label")} className="nx-col" style={{ gap: 2 }}>
             {sections.map((tab) => {
-              const taskId = TASK_FOR_TAB[tab];
-              const task = taskId ? taskById.get(taskId) : undefined;
+              const status = sectionStatus(tab);
               return (
                 <button
                   key={tab}
                   type="button"
                   className="nx-profile-nav-item"
-                  aria-current={tab === activeTab ? "true" : undefined}
+                  aria-current={tab === activeTab ? "page" : undefined}
                   data-tab={tab}
                   onClick={() => handleTabChange(tab)}
                 >
                   <span>{tabLabel(tab)}</span>
-                  {task ? (
-                    <span className="nx-profile-nav-note" data-todo={!task.completed}>
-                      {task.completed ? t("status.done") : t("status.todo")}
+                  {status ? (
+                    <span className="nx-profile-nav-note" data-todo={status === "todo"}>
+                      {t(`status.${status}`)}
                     </span>
                   ) : null}
                 </button>

@@ -47,59 +47,42 @@
   background: var(--nx-primary);
 }
 
-/* Level 1: areas */
-.nx-profile-areas {
+.nx-profile-status {
+  margin: 0;
   display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.nx-profile-area {
-  flex: 1 1 220px;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 14px 18px;
-  border: 2px solid var(--nx-border);
-  border-radius: 14px;
-  background: var(--nx-surface);
-  color: var(--nx-text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.nx-profile-area[aria-selected="true"] {
-  background: var(--nx-surface-2);
-  border-color: var(--nx-primary);
-}
-
-.nx-profile-area-title {
-  font-size: 17px;
-  font-weight: 600;
-}
-
-.nx-profile-area-cap {
-  font-size: 14px;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 16px;
   color: var(--nx-muted);
 }
 
-/* Level 2: sections of the chosen area + the open section */
+.nx-profile-status::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--nx-amber-text);
+}
+
+.nx-profile-status[data-live="true"]::before {
+  background: var(--nx-primary);
+}
+
+/* One flat list of sections (rail) + the open section */
 .nx-profile-body {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
   gap: 24px;
-  align-items: flex-start;
+  align-items: start;
+}
+
+.nx-profile-pick {
+  display: none;
 }
 
 .nx-profile-nav {
-  flex: 1 1 220px;
-  max-width: 100%;
   padding: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
 }
 
 .nx-profile-nav-item {
@@ -109,7 +92,7 @@
   gap: 12px;
   width: 100%;
   min-height: 48px;
-  padding: 0 12px;
+  padding: 6px 12px;
   border: 0;
   border-radius: 10px;
   background: transparent;
@@ -121,7 +104,7 @@
   cursor: pointer;
 }
 
-.nx-profile-nav-item[aria-current="true"] {
+.nx-profile-nav-item[aria-current="page"] {
   background: var(--nx-tint);
   color: var(--nx-tint-text);
   font-weight: 600;
@@ -129,17 +112,21 @@
 
 .nx-profile-nav-note {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--nx-muted);
   white-space: nowrap;
 }
 
 .nx-profile-nav-note[data-todo="true"] {
+  font-weight: 600;
   color: var(--nx-amber-text);
 }
 
+.nx-profile-nav-item[aria-current="page"] .nx-profile-nav-note {
+  color: inherit;
+}
+
 .nx-profile-content {
-  flex: 999 1 520px;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -163,27 +150,20 @@
   .nx-profile-head {
     padding: 20px 16px;
   }
+}
 
-  .nx-profile-areas {
-    gap: 8px;
-  }
-
-  .nx-profile-area {
-    flex: 1 1 0;
-    padding: 10px 12px;
-    justify-content: center;
-  }
-
-  .nx-profile-area-title {
-    font-size: 14px;
-    overflow-wrap: anywhere;
-  }
-
-  .nx-profile-area-cap {
-    display: none;
-  }
-
+/* Narrow screens: the rail becomes a single select above the section. */
+@media (max-width: 860px) {
   .nx-profile-body {
+    grid-template-columns: minmax(0, 1fr);
     gap: 16px;
+  }
+
+  .nx-profile-pick {
+    display: block;
+  }
+
+  .nx-profile-nav {
+    display: none;
   }
 }

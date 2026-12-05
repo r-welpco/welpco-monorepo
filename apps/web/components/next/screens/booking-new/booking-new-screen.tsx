@@ -106,6 +106,48 @@ function Step({
   );
 }
 
+/** Text button that shows or hides the block it controls. */
+function DisclosureButton({
+  open,
+  controls,
+  onToggle,
+  children,
+}: {
+  open: boolean;
+  controls: string;
+  onToggle: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      className="nx-link nx-bn-toggle"
+      aria-expanded={open}
+      aria-controls={controls}
+      onClick={onToggle}
+    >
+      <span>{children}</span>
+      <svg
+        className="nx-bn-toggle-icon"
+        width="16"
+        height="16"
+        viewBox="0 0 16 16"
+        fill="none"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path
+          d="M4 6l4 4 4-4"
+          stroke="currentColor"
+          strokeWidth="1.75"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </button>
+  );
+}
+
 // ─── Screen ──────────────────────────────────────────────────────────────
 
 export interface BookingNewScreenProps {
@@ -148,6 +190,10 @@ export function BookingNewScreen({
   const [confirmation, setConfirmation] = useState<BookingConfirmationData | null>(null);
   // Guards against a second submit while one is in flight or already done.
   const submitLockRef = useRef(false);
+  // Side summary disclosures.
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [promoOpen, setPromoOpen] = useState(false);
+  const [policyOpen, setPolicyOpen] = useState(false);
 
   // ── Queries & mutations ──────────────────────────────────────────────
   const {
@@ -870,120 +916,174 @@ export function BookingNewScreen({
     </>
   );
 
+  const hasEstimate = durationMinutes !== null && estimatedJobSubtotal !== null;
+  const promoEstimate = promo.active?.estimated;
+  const originalTotal =
+    hasEstimate && promoEstimate ? promoEstimate.originalSubtotalCents / 100 : estimatedJobSubtotal;
+  const estimatedTotal =
+    hasEstimate && promoEstimate ? promoEstimate.subtotalCents / 100 : estimatedJobSubtotal;
+  // Nothing to collapse into once a code is typed or applied: keep it open.
+  const promoExpanded = promoOpen || !!promo.code;
+
   const side = (
-    <>
-      <PromoSection promo={promo} disabled={!selectedOffering || createBooking.isPending} />
-
-      <section
-        className="nx-card nx-card-pad nx-bn-summary"
-        aria-labelledby="booking-summary-heading"
-      >
-        <div className="nx-bn-welper">
-          <Avatar
-            size="4"
-            radius="full"
-            src={profile.profilePhotoUrl ?? undefined}
-            fallback={displayName.slice(0, 2).toUpperCase()}
-          />
-          <div className="nx-bn-welper-text">
-            <span className="nx-small">{t("welperLabel")}</span>
-            <span className="nx-bn-welper-name">{displayName}</span>
-          </div>
+    <section className="nx-card nx-card-pad nx-bn-summary" aria-labelledby="booking-summary-heading">
+      <div className="nx-bn-welper">
+        <Avatar
+          size="3"
+          radius="full"
+          src={profile.profilePhotoUrl ?? undefined}
+          fallback={displayName.slice(0, 2).toUpperCase()}
+        />
+        <div className="nx-bn-welper-text">
+          <span className="nx-small">{t("welperLabel")}</span>
+          <span className="nx-bn-welper-name">{displayName}</span>
         </div>
-        {profile.bio ? (
-          <p className="nx-bn-note">
-            {profile.bio.length > 120 ? `${profile.bio.slice(0, 120)}…` : profile.bio}
-          </p>
-        ) : null}
-        <Divider />
+      </div>
+      <Divider />
 
-        <h2 id="booking-summary-heading" className="nx-h2">
-          {bookingLabels.summaryTitle}
+      {/* The one number that matters; everything else sits behind a disclosure. */}
+      <div className="nx-bn-total">
+        <h2 id="booking-summary-heading" className="nx-bn-total-label">
+          {t("estimate.title")}
         </h2>
-        {selectedOffering ? (
-          <>
-            <KeyValue label={bookingLabels.summaryRate} value={rate(selectedOffering.hourlyRate)} />
-            <KeyValue
-              label={bookingLabels.summaryHoldLabel}
-              value={
-                <span className="nx-bn-hold">
-                  {oneHourHoldSubtotal !== null
-                    ? bookingLabels.summaryHoldAmount(formatCurrency(oneHourHoldSubtotal, locale))
-                    : "—"}
-                </span>
-              }
-            />
-            <p className="nx-bn-note">{bookingLabels.summaryTaxNote}</p>
-            {durationMinutes !== null && estimatedJobSubtotal !== null ? (
-              <>
-                <Divider />
-                <KeyValue
-                  label={bookingLabels.summaryEstimatedJob(
-                    bookingLabels.formatDuration(durationMinutes),
-                  )}
-                  value={bookingLabels.summaryEstimatedBeforeTax(
-                    formatCurrency(
-                      promo.active?.estimated
-                        ? promo.active.estimated.originalSubtotalCents / 100
-                        : estimatedJobSubtotal,
-                      locale,
-                    ),
-                  )}
-                />
-                <p className="nx-bn-note">{bookingLabels.summaryFinalChargeNote}</p>
-                {promo.active?.estimated ? (
+        <div aria-live="polite" className="nx-bn-total-body">
+          {!selectedOffering ? (
+            <p className="nx-muted" style={{ margin: 0 }}>
+              {t("pickService")}
+            </p>
+          ) : !hasEstimate || estimatedTotal === null || originalTotal === null ? (
+            <p className="nx-muted" style={{ margin: 0 }}>
+              {t("pickTime")}
+            </p>
+          ) : (
+            <>
+              <p className="nx-bn-total-amount">
+                {promoEstimate ? (
                   <>
-                    <KeyValue
-                      label={tPromo("discount")}
-                      value={
-                        <span className="nx-bn-discount">
-                          −{formatCurrency(promo.active.estimated.discountCents / 100, locale)}
-                        </span>
-                      }
-                    />
-                    <KeyValue
-                      label={tPromo("discountedSubtotal")}
-                      value={
-                        <span className="nx-strong">
-                          {formatCurrency(promo.active.estimated.subtotalCents / 100, locale)}
-                        </span>
-                      }
-                    />
+                    <span className="nx-sr">{t("estimate.was")} </span>
+                    <s className="nx-bn-total-was">{formatCurrency(originalTotal, locale)}</s>{" "}
+                    <span className="nx-sr">{t("estimate.now")} </span>
                   </>
                 ) : null}
-              </>
-            ) : null}
-          </>
-        ) : (
-          <p className="nx-muted" style={{ margin: 0 }}>
-            {bookingLabels.summaryPickService}
-          </p>
-        )}
+                <span>{formatCurrency(estimatedTotal, locale)}</span>
+              </p>
+              <p className="nx-bn-note">
+                {t("estimate.basis", { duration: bookingLabels.formatDuration(durationMinutes) })}
+              </p>
+            </>
+          )}
+        </div>
+      </div>
 
-        {submitError ? (
-          <Callout tone="red" role="alert">
-            {submitError}
-          </Callout>
+      <div className="nx-bn-toggles">
+        {selectedOffering ? (
+          <div className="nx-bn-disclosure">
+            <DisclosureButton
+              open={detailsOpen}
+              controls="booking-price-details"
+              onToggle={() => setDetailsOpen((open) => !open)}
+            >
+              {t("details.show")}
+            </DisclosureButton>
+            <div id="booking-price-details" hidden={!detailsOpen} className="nx-bn-panel">
+              <KeyValue label={bookingLabels.summaryRate} value={rate(selectedOffering.hourlyRate)} />
+              {hasEstimate && originalTotal !== null ? (
+                <KeyValue
+                  label={t("details.service", {
+                    duration: bookingLabels.formatDuration(durationMinutes),
+                  })}
+                  value={formatCurrency(originalTotal, locale)}
+                />
+              ) : null}
+              {hasEstimate && promoEstimate ? (
+                <>
+                  <KeyValue
+                    label={tPromo("discount")}
+                    value={
+                      <span className="nx-bn-discount">
+                        −{formatCurrency(promoEstimate.discountCents / 100, locale)}
+                      </span>
+                    }
+                  />
+                  <KeyValue
+                    label={tPromo("discountedSubtotal")}
+                    value={
+                      <span className="nx-strong">
+                        {formatCurrency(promoEstimate.subtotalCents / 100, locale)}
+                      </span>
+                    }
+                  />
+                </>
+              ) : null}
+              {hasEstimate ? <p className="nx-bn-note">{t("details.finalNote")}</p> : null}
+              <KeyValue
+                label={t("details.cardCheck")}
+                value={
+                  oneHourHoldSubtotal !== null ? formatCurrency(oneHourHoldSubtotal, locale) : "—"
+                }
+              />
+              <p className="nx-bn-note">{t("details.cardCheckNote")}</p>
+            </div>
+          </div>
         ) : null}
 
-        <Btn
-          block
-          loading={createBooking.isPending}
-          disabled={!canSubmit || createBooking.isPending || missingPaymentMethod}
-          title={missingPaymentMethod ? bookingLabels.paymentRequired : undefined}
-          aria-describedby={missingPaymentMethod ? "booking-payment-hint" : undefined}
-          onClick={() => void handleSubmit()}
-        >
-          {submitLabel}
-        </Btn>
-
-        <Divider />
-        <div className="nx-col nx-gap-1">
-          <span className="nx-small nx-strong">{bookingLabels.beforeConfirmTitle}</span>
-          <p className="nx-bn-note">{bookingLabels.beforeConfirmPolicy}</p>
+        <div className="nx-bn-disclosure">
+          {promo.code ? (
+            <span className="nx-bn-toggle-static">{tPromo("title")}</span>
+          ) : (
+            <DisclosureButton
+              open={promoExpanded}
+              controls="booking-promo"
+              onToggle={() => setPromoOpen((open) => !open)}
+            >
+              {tPromo("title")}
+            </DisclosureButton>
+          )}
+          <PromoSection
+            id="booking-promo"
+            hidden={!promoExpanded}
+            promo={promo}
+            disabled={!selectedOffering || createBooking.isPending}
+          />
         </div>
-      </section>
-    </>
+      </div>
+
+      {submitError ? (
+        <Callout tone="red" role="alert">
+          {submitError}
+        </Callout>
+      ) : null}
+
+      <Btn
+        block
+        loading={createBooking.isPending}
+        disabled={!canSubmit || createBooking.isPending || missingPaymentMethod}
+        title={missingPaymentMethod ? bookingLabels.paymentRequired : undefined}
+        aria-describedby={missingPaymentMethod ? "booking-payment-hint" : undefined}
+        onClick={() => void handleSubmit()}
+      >
+        {submitLabel}
+      </Btn>
+
+      <p className="nx-bn-note">{t("paymentNote")}</p>
+
+      <div className="nx-bn-disclosure">
+        <DisclosureButton
+          open={policyOpen}
+          controls="booking-policy"
+          onToggle={() => setPolicyOpen((open) => !open)}
+        >
+          {t("policy.show")}
+        </DisclosureButton>
+        <ul id="booking-policy" hidden={!policyOpen} className="nx-bn-panel nx-bn-policy">
+          <li>{t("policy.minimum")}</li>
+          <li>{t("policy.cardCheck")}</li>
+          <li>{t("policy.charge")}</li>
+          <li>{t("policy.cancelFree")}</li>
+          <li>{t("policy.cancelFee")}</li>
+        </ul>
+      </div>
+    </section>
   );
 
   return (

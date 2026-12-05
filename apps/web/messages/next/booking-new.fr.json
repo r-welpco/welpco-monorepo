@@ -10,6 +10,31 @@
   "durationHint": "Une réservation dure de 1 à 12 heures.",
   "notesCount": "{count} / {max}",
   "welperLabel": "Votre welper",
+  "pickService": "Choisissez un service pour voir le prix.",
+  "pickTime": "Choisissez une heure de début et de fin pour voir votre estimation.",
+  "estimate": {
+    "title": "Total estimé",
+    "basis": "Avant taxes, pour {duration}",
+    "was": "Prix avant le code promo :",
+    "now": "Prix avec le code promo :"
+  },
+  "details": {
+    "show": "Voir le détail du prix",
+    "service": "Service ({duration})",
+    "cardCheck": "Vérification de la carte (1 heure)",
+    "cardCheckNote": "Trois jours avant le service, nous vérifions votre carte pour une heure de service, taxes comprises. Ce n'est pas un paiement.",
+    "finalNote": "Le prix final dépend du temps réellement travaillé, sans dépasser la durée réservée."
+  },
+  "promoNote": "Votre rabais s'applique au prix final, selon le temps réellement travaillé, avant les taxes. Le montant de la vérification de la carte ne change pas.",
+  "paymentNote": "Vous ne serez facturé qu'une fois le travail terminé. Une fois que votre Welper a accepté, nous vérifions votre carte trois jours avant le service.",
+  "policy": {
+    "show": "Paiement et annulation : comment ça fonctionne",
+    "minimum": "Chaque réservation couvre au moins une heure de service.",
+    "cardCheck": "Une fois que votre Welper a accepté, nous vérifions votre carte pour une heure de service, trois jours avant le service. Ce n'est pas un paiement.",
+    "charge": "Vous payez seulement une fois le travail terminé.",
+    "cancelFree": "Si vous annulez plus de 24 heures avant le début, vous ne payez rien.",
+    "cancelFee": "Si vous annulez dans les 24 heures précédant le début, une heure de service peut vous être facturée comme frais d'annulation."
+  },
   "confirm": {
     "title": "Demande envoyée",
     "message": "{name} a reçu votre demande.",
@@ -17,7 +42,7 @@
     "timeLabel": "Heure",
     "nextTitle": "Et ensuite?",
     "nextReview": "{name} examine votre demande, puis l'accepte ou la refuse.",
-    "nextHold": "Votre carte n'est autorisée qu'après l'acceptation, pour une heure de service. Vous payez une fois le service terminé.",
+    "nextHold": "Votre carte n’est vérifiée qu’après l’acceptation. Vous payez une fois le service terminé.",
     "nextUpdates": "Vous verrez chaque mise à jour dans Réservations.",
     "viewBooking": "Voir la réservation",
     "backToBookings": "Retour aux réservations"

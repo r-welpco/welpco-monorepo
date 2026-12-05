@@ -2,30 +2,36 @@
 
 import { useId } from "react";
 import { useTranslations } from "next-intl";
-import { Btn, Callout, Input, Section } from "@/components/next/ui";
+import { Btn, Callout, Input } from "@/components/next/ui";
 import type { useBookingPromo } from "@/lib/hooks/use-booking-promo";
 
 /**
  * Promo code entry for the booking form. Presentation only: every rule
  * (validation, preview, errors) stays in `useBookingPromo`. Mirrors the
  * behaviour of `CustomerPromoCard` / `PromoCodeInput` from the classic screen.
+ * Rendered inside the summary card, under the "Have a promo code?" toggle.
  */
 export function PromoSection({
   promo,
   disabled,
+  id,
+  hidden,
 }: {
   promo: ReturnType<typeof useBookingPromo>;
   disabled: boolean;
+  id: string;
+  hidden: boolean;
 }) {
   const t = useTranslations("dashboard.promo");
+  const tNext = useTranslations("next.bookingNew");
   const inputId = useId();
   const descriptionId = `${inputId}-description`;
   const loading = promo.pending;
 
   return (
-    <Section title={t("title")}>
-      <p id={descriptionId} className="nx-small" style={{ margin: 0 }}>
-        {t(disabled ? "pickService" : "holdNote")}
+    <div id={id} hidden={hidden} className="nx-bn-panel">
+      <p id={descriptionId} className="nx-bn-note">
+        {disabled ? t("pickService") : tNext("promoNote")}
       </p>
 
       {promo.error ? (
@@ -81,6 +87,6 @@ export function PromoSection({
           {t("remove")}
         </Btn>
       ) : null}
-    </Section>
+    </div>
   );
 }
