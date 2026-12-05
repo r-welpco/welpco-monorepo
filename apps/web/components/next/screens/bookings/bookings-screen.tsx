@@ -11,14 +11,10 @@ import { useAuthStore } from "@/stores/authStore";
 import {
   useAcceptBooking,
   useBookings,
-  useCancelBooking,
   useDeclineBooking,
 } from "@/lib/hooks/use-bookings";
-import type { BookingItem, BookingStatus } from "@/lib/services/booking-service";
-import {
-  useWelperBookingsLabels,
-  welperBookingTabLabel,
-} from "@/lib/i18n/use-dashboard-labels";
+import type { BookingItem } from "@/lib/services/booking-service";
+import { useWelperBookingsLabels } from "@/lib/i18n/use-dashboard-labels";
 import { useCategoryDisplayName } from "@/lib/i18n/category-display-name";
 import { useDateFnsLocale } from "@/lib/i18n/date-fns-locale";
 import { CustomerPreviewDialog } from "@/components/features/dashboard/customer-preview-dialog";
@@ -42,29 +38,42 @@ import {
 import "./bookings.css";
 
 const PAGE_SIZE = 10;
+/** One request covers the whole list so the three groups can be counted and sorted here. */
+const FETCH_LIMIT = 200;
 
-/** Same eight filters, in the same order, as the classic list. */
-const FILTERS = [
-  "all",
-  "pending",
-  "accepted",
-  "in_progress",
-  "completed",
-  "cancelled",
-  "declined",
-  "disputed",
-] as const;
-type Filter = (typeof FILTERS)[number];
+/** Three plain groups instead of one filter per backend status. */
+const GROUPS = ["upcoming", "past", "cancelled"] as const;
+type Group = (typeof GROUPS)[number];
 
-function filterStatus(filter: Filter): BookingStatus | undefined {
-  return filter === "all" ? undefined : filter;
-}
+const STATUS_GROUP: Record<string, Group> = {
+  pending: "upcoming",
+  accepted: "upcoming",
+  in_progress: "upcoming",
+  completed: "past",
+  payment_released: "past",
+  disputed: "past",
+  no_show: "past",
+  cancelled: "cancelled",
+  declined: "cancelled",
+};
+
+/** Plain-language badge per status; several backend statuses share one wording. */
+const STATUS_KEY: Record<string, string> = {
+  accepted: "confirmed",
+  in_progress: "inProgress",
+  completed: "completed",
+  payment_released: "completed",
+  disputed: "problem",
+  no_show: "noShow",
+  cancelled: "cancelled",
+  declined: "declined",
+};
 
 const STATUS_TONE: Record<string, Tone> = {
   pending: "amber",
   accepted: "green",
   in_progress: "green",
-  payment_released: "green",
+  payment_released: "gray",
   completed: "gray",
   cancelled: "gray",
   declined: "gray",
@@ -72,7 +81,7 @@ const STATUS_TONE: Record<string, Tone> = {
   no_show: "red",
 };
 
-type ConfirmKind = "accept" | "decline" | "cancel" | "modify";
+type ConfirmKind = "accept" | "decline";
 interface PendingConfirm {
   kind: ConfirmKind;
   bookingId: string;
@@ -112,17 +121,13 @@ export function BookingsScreen() {
   const tCommon = useTranslations("next.shell.common");
   const labels = useWelperBookingsLabels();
 
-  const [filter, setFilter] = useState<Filter>("all");
+  const [group, setGroup] = useState<Group>("upcoming");
   const [page, setPage] = useState(1);
-  const params = useMemo(
-    () => ({ status: filterStatus(filter), page, limit: PAGE_SIZE }),
-    [filter, page],
-  );
+  const params = useMemo(() => ({ page: 1, limit: FETCH_LIMIT }), []);
   const { data, isLoading, isError, error, refetch } = useBookings(params);
 
   const acceptMutation = useAcceptBooking();
   const declineMutation = useDeclineBooking();
-  const cancelMutation = useCancelBooking();
 
   const [mutationError, setMutationError] = useState<string | null>(null);
   // Accepting needs a finished payout account; the BFF answers with a stable code.
@@ -134,30 +139,43 @@ export function BookingsScreen() {
     photoUrl: string | null;
   } | null>(null);
 
-  // Keep the pager in place while the next page loads.
-  const [knownTotalPages, setKnownTotalPages] = useState(1);
-  if (data && data.totalPages !== knownTotalPages) {
-    setKnownTotalPages(data.totalPages);
-  }
-  const totalPages = data?.totalPages ?? knownTotalPages;
-
   const isWelper = user?.role === "welper";
   const isCustomer = user?.role === "customer";
-  const bookings = data?.data ?? [];
 
-  const filterOptions = useMemo(
+  const grouped = useMemo(() => {
+    const result: Record<Group, BookingItem[]> = { upcoming: [], past: [], cancelled: [] };
+    for (const booking of data?.data ?? []) {
+      result[STATUS_GROUP[booking.status] ?? "past"].push(booking);
+    }
+    const time = (booking: BookingItem) =>
+      parseDate(booking.scheduledDate)?.getTime() ?? Number.MAX_SAFE_INTEGER;
+    // Upcoming: soonest first. Past and cancelled: most recent first.
+    result.upcoming.sort((a, b) => time(a) - time(b));
+    result.past.sort((a, b) => time(b) - time(a));
+    result.cancelled.sort((a, b) => time(b) - time(a));
+    return result;
+  }, [data]);
+
+  const inGroup = grouped[group];
+  const totalPages = Math.max(1, Math.ceil(inGroup.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const bookings = inGroup.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  const truncated = data != null && data.total > data.data.length;
+
+  const groupOptions = useMemo(
     () =>
-      FILTERS.map((value) => ({
+      GROUPS.map((value) => ({
         value,
-        label: welperBookingTabLabel(labels, filterStatus(value)),
+        label: data
+          ? t("groupCount", { label: t(`groups.${value}`), count: grouped[value].length })
+          : t(`groups.${value}`),
       })),
-    [labels],
+    [data, grouped, t],
   );
 
-  const changeFilter = useCallback((next: Filter) => {
-    setFilter(next);
+  const changeGroup = useCallback((next: Group) => {
+    setGroup(next);
     setPage(1);
-    setKnownTotalPages(1);
   }, []);
 
   const openConfirm = useCallback((kind: ConfirmKind, bookingId: string) => {
@@ -194,23 +212,6 @@ export function BookingsScreen() {
     );
   };
 
-  const runCancel = (bookingId: string, reason?: string) => {
-    cancelMutation.mutate(
-      {
-        bookingId,
-        reason: reason || undefined,
-        timezoneOffsetMinutes: -new Date().getTimezoneOffset(),
-      },
-      {
-        onSuccess: () => setPendingConfirm(null),
-        onError: (err) => {
-          setMutationError(err instanceof Error ? err.message : labels.cancelFailed);
-          setPendingConfirm(null);
-        },
-      },
-    );
-  };
-
   if (!user) {
     return (
       <Page>
@@ -234,9 +235,9 @@ export function BookingsScreen() {
       <div className="nx-bookings-filters">
         <Chips
           label={t("filtersLabel")}
-          options={filterOptions}
-          value={filter}
-          onChange={changeFilter}
+          options={groupOptions}
+          value={group}
+          onChange={changeGroup}
         />
       </div>
 
@@ -286,7 +287,7 @@ export function BookingsScreen() {
               ) : undefined
             }
           >
-            {filter === "all" ? labels.emptyAll : labels.emptyFiltered(filter)}
+            {t(`empty.${group}`)}
           </EmptyState>
         </Card>
       ) : (
@@ -302,7 +303,6 @@ export function BookingsScreen() {
                 busy={{
                   accept: acceptMutation.isPending,
                   decline: declineMutation.isPending,
-                  cancel: cancelMutation.isPending,
                 }}
                 onConfirm={openConfirm}
                 onPreview={(name) =>
@@ -318,16 +318,18 @@ export function BookingsScreen() {
         </Card>
       )}
 
-      {!isError ? (
+      {truncated ? <p className="nx-muted nx-bookings-foot">{t("truncated", { count: FETCH_LIMIT })}</p> : null}
+
+      {!isError && totalPages > 1 ? (
         <Pager
-          page={page}
+          page={currentPage}
           totalPages={totalPages}
           onPage={(next) => setPage(Math.min(Math.max(1, next), totalPages))}
           labels={{
             nav: tCommon("pages"),
             previous: tCommon("previous"),
             next: tCommon("next"),
-            status: labels.pageOf(page, totalPages),
+            status: labels.pageOf(currentPage, totalPages),
           }}
         />
       ) : null}
@@ -372,45 +374,6 @@ export function BookingsScreen() {
           onConfirm={(reason) => runDecline(pendingConfirm.bookingId, reason)}
         />
       ) : null}
-      {pendingConfirm?.kind === "cancel" ? (
-        <ActionConfirmDialog
-          open
-          onOpenChange={(open) => !open && !cancelMutation.isPending && closeConfirm()}
-          title={labels.confirm.cancelTitle}
-          description={
-            isWelper
-              ? labels.confirm.cancelDescription
-              : labels.confirm.cancelDescriptionCustomer
-          }
-          confirmLabel={labels.confirm.cancelConfirm}
-          cancelLabel={labels.confirm.cancelCancel}
-          variant="danger"
-          pending={cancelMutation.isPending}
-          reasonField={{
-            label: labels.confirm.cancelReasonLabel,
-            placeholder: labels.confirm.cancelReasonPlaceholder,
-            required: true,
-          }}
-          onConfirm={(reason) => runCancel(pendingConfirm.bookingId, reason)}
-        />
-      ) : null}
-      {pendingConfirm?.kind === "modify" ? (
-        <ActionConfirmDialog
-          open
-          onOpenChange={(open) => !open && closeConfirm()}
-          title={labels.confirm.modifyTitle}
-          description={
-            isWelper
-              ? labels.confirm.modifyDescription
-              : labels.confirm.modifyDescriptionCustomer
-          }
-          confirmLabel={labels.confirm.modifyConfirm}
-          cancelLabel={labels.confirm.modifyCancel}
-          variant="primary"
-          onConfirm={closeConfirm}
-        />
-      ) : null}
-
       {isWelper ? (
         <CustomerPreviewDialog
           customerId={preview?.customerId ?? null}
@@ -439,7 +402,7 @@ function BookingRow({
   isWelper: boolean;
   isCustomer: boolean;
   labels: ReturnType<typeof useWelperBookingsLabels>;
-  busy: { accept: boolean; decline: boolean; cancel: boolean };
+  busy: { accept: boolean; decline: boolean };
   onConfirm: (kind: ConfirmKind, bookingId: string) => void;
   onPreview: (customerName: string) => void;
 }) {
@@ -456,8 +419,12 @@ function BookingRow({
   const actions = booking.availableActions ?? [];
   const canDecline = isWelper && actions.includes("decline");
   const canAccept = isWelper && actions.includes("accept");
-  // A welper who can decline does not also get "Cancel": decline is the right verb while pending.
-  const canCancel = actions.includes("cancel") && !canDecline;
+  const statusLabel =
+    booking.status === "pending"
+      ? t(isWelper ? "status.pendingWelper" : "status.pendingCustomer")
+      : STATUS_KEY[booking.status]
+        ? t(`status.${STATUS_KEY[booking.status]}`)
+        : labels.statusLabel(booking.status);
 
   // The API sends the English taxonomy label ("Care · Babysitter").
   const service =
@@ -510,7 +477,7 @@ function BookingRow({
             {isCustomer && welperName ? ` ${t("withWelper", { name: welperName })}` : null}
           </h2>
           <Badge tone={STATUS_TONE[booking.status] ?? "gray"}>
-            {labels.statusLabel(booking.status)}
+            {statusLabel}
           </Badge>
         </div>
 
@@ -542,17 +509,8 @@ function BookingRow({
           </span>
         ) : null}
 
-        {isCustomer && booking.status === "pending" ? (
-          <span className="nx-small">{labels.pendingWaitCustomer}</span>
-        ) : null}
-
         {notes ? <p className="nx-muted nx-bookings-notes">{notes}</p> : null}
 
-        <span className="nx-small">
-          {t("reference", { ref: booking.id.slice(-8).toUpperCase() })}
-          {" · "}
-          {labels.created(formatDateSafe(booking.createdAt, dateLocale))}
-        </span>
       </div>
 
       <div className="nx-bookings-actions">
@@ -576,27 +534,6 @@ function BookingRow({
           >
             {labels.decline}
           </Btn>
-        ) : null}
-        {canCancel ? (
-          <>
-            <Btn
-              size="sm"
-              variant="secondary"
-              aria-describedby={titleId}
-              onClick={() => onConfirm("modify", booking.id)}
-            >
-              {labels.modifyBooking}
-            </Btn>
-            <Btn
-              size="sm"
-              variant="danger"
-              aria-describedby={titleId}
-              disabled={busy.cancel}
-              onClick={() => onConfirm("cancel", booking.id)}
-            >
-              {labels.cancelBooking}
-            </Btn>
-          </>
         ) : null}
         <Link
           className="nx-btn nx-btn-secondary nx-btn-sm"

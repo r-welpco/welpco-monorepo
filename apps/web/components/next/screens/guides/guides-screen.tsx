@@ -54,7 +54,7 @@ export function GuidesScreen() {
   }, []);
 
   return (
-    <Page maxWidth={1120}>
+    <Page>
       <PageHeader title={t("title")} subtitle={t("subtitle")} />
 
       <Chips<GuideKind>

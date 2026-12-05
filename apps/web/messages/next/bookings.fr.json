@@ -1,15 +1,37 @@
 {
   "titleWelper": "Mes mandats",
   "findWelper": "Trouver un Welper",
-  "filtersLabel": "Filtrer par statut",
+  "filtersLabel": "Afficher les réservations",
   "listLabel": "Réservations",
   "serviceFallback": "Réservation",
   "withWelper": "avec {name}",
   "viewCustomer": "Voir le profil client de {name}",
   "timeRange": "{start} à {end}",
   "dateTbd": "Date à déterminer",
-  "reference": "Réservation nº {ref}",
   "reportsPrompt": "Vous avez signalé un problème?",
   "reportsLink": "Voir vos signalements",
-  "customerHint": "Sélectionnez le nom d'un client pour voir sa note et son historique."
+  "customerHint": "Sélectionnez le nom d'un client pour voir sa note et son historique.",
+  "groupCount": "{label} ({count})",
+  "groups": {
+    "upcoming": "À venir",
+    "past": "Passées",
+    "cancelled": "Annulées"
+  },
+  "status": {
+    "pendingCustomer": "En attente du Welper",
+    "pendingWelper": "Réponse requise",
+    "confirmed": "Confirmée",
+    "inProgress": "En cours",
+    "completed": "Terminée",
+    "problem": "Problème signalé",
+    "noShow": "Absence",
+    "cancelled": "Annulée",
+    "declined": "Refusée"
+  },
+  "empty": {
+    "upcoming": "Rien à venir. Vos nouvelles réservations apparaîtront ici.",
+    "past": "Aucune réservation passée pour l’instant.",
+    "cancelled": "Aucune réservation annulée ou refusée."
+  },
+  "truncated": "Affichage de vos {count} réservations les plus récentes."
 }

@@ -1,15 +1,37 @@
 {
   "titleWelper": "My jobs",
   "findWelper": "Find a Welper",
-  "filtersLabel": "Filter by status",
+  "filtersLabel": "Show bookings",
   "listLabel": "Bookings",
   "serviceFallback": "Booking",
   "withWelper": "with {name}",
   "viewCustomer": "View {name}'s customer profile",
   "timeRange": "{start} to {end}",
   "dateTbd": "Date to be set",
-  "reference": "Booking #{ref}",
   "reportsPrompt": "Reported a problem?",
   "reportsLink": "See your reports",
-  "customerHint": "Select a customer's name to see their rating and history."
+  "customerHint": "Select a customer's name to see their rating and history.",
+  "groupCount": "{label} ({count})",
+  "groups": {
+    "upcoming": "Upcoming",
+    "past": "Past",
+    "cancelled": "Cancelled"
+  },
+  "status": {
+    "pendingCustomer": "Waiting for Welper",
+    "pendingWelper": "Needs your answer",
+    "confirmed": "Confirmed",
+    "inProgress": "In progress",
+    "completed": "Completed",
+    "problem": "Problem reported",
+    "noShow": "No-show",
+    "cancelled": "Cancelled",
+    "declined": "Declined"
+  },
+  "empty": {
+    "upcoming": "Nothing coming up. New bookings will appear here.",
+    "past": "No past bookings yet.",
+    "cancelled": "No cancelled or declined bookings."
+  },
+  "truncated": "Showing your {count} most recent bookings."
 }

@@ -244,7 +244,7 @@ export function HomeScreen({ user: serverUser }: { user: DashboardServerUser }) 
   };
 
   return (
-    <Page maxWidth={1120}>
+    <Page>
       <header className="nx-home-head">
         <h1 className="nx-h1 nx-home-h1">
           {isWelper ? welperHome.greeting(greetingName) : customerHome.greeting(greetingName)}
