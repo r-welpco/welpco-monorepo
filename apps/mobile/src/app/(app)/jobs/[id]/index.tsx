@@ -164,6 +164,9 @@ export default function JobDetailScreen() {
           : undefined;
 
   const openFinish = () => router.push({ pathname: "/jobs/[id]/finish", params: { id: booking.id } });
+  // Directions only help while the job is still ahead or under way.
+  const canGetDirections =
+    booking.status === "pending" || booking.status === "accepted" || booking.status === "in_progress";
   const openMaps = async () => {
     if (!(await openInMaps(fullAddress))) toast.show({ message: t("mapsFailed"), tone: "danger" });
   };
@@ -270,12 +273,14 @@ export default function JobDetailScreen() {
             subtitle={address.line1 ? (address.line2 ?? undefined) : undefined}
             accessibilityLabel={`${t("addressHeader")}, ${fullAddress}`}
           />
-          <ListItem
-            icon="map-outline"
-            title={t("openInMaps")}
-            onPress={() => void openMaps()}
-            accessibilityHint={t("openInMapsHint")}
-          />
+          {canGetDirections ? (
+            <ListItem
+              icon="map-outline"
+              title={t("openInMaps")}
+              onPress={() => void openMaps()}
+              accessibilityHint={t("openInMapsHint")}
+            />
+          ) : null}
         </ListSection>
       ) : null}
 
