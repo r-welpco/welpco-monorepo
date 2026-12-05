@@ -71,8 +71,15 @@ test.describe('Next UI shell', () => {
     await loginCustomerNextUi(page);
     await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
 
-    await page.getByRole('button', { name: 'Account menu' }).click();
-    await page.getByRole('menuitem', { name: 'Settings' }).click();
+    // The first click can land before the menu is interactive, so retry it.
+    const settingsItem = page.getByRole('menuitem', { name: 'Settings' });
+    await expect(async () => {
+      if (!(await settingsItem.isVisible())) {
+        await page.getByRole('button', { name: 'Account menu' }).click();
+      }
+      await expect(settingsItem).toBeVisible({ timeout: 2000 });
+    }).toPass({ timeout: 20000 });
+    await settingsItem.click();
     await expect(page).toHaveURL(/\/dashboard\/settings/);
     await expect(page.locator('[data-ui="next"]').filter({ visible: true }).first()).toBeVisible();
 
