@@ -8,9 +8,10 @@
 import { useMemo, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { format, isSameDay, type Locale } from "date-fns";
+import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 
 import {
-  Btn,
   ErrorState,
   KeyValue,
   LinkBtn,
@@ -21,11 +22,7 @@ import {
   TextLink,
 } from "@/components/next/ui";
 import type { DashboardStatItem } from "@/lib/dashboard/booking-dashboard";
-import {
-  useClearAllNotifications,
-  useMarkAsRead,
-  useNotifications,
-} from "@/lib/hooks/use-notifications";
+import { useMarkAsRead, useNotifications } from "@/lib/hooks/use-notifications";
 import { useCategoryDisplayName } from "@/lib/i18n/category-display-name";
 import { normalizeDashboardActionUrl } from "@/lib/i18n/dashboard-navigation";
 import { useDateFnsLocale } from "@/lib/i18n/date-fns-locale";
@@ -208,7 +205,6 @@ export function HomeNotifications() {
   const notificationLabels = useDashboardNotificationLabels();
   const dateFnsLocale = useDateFnsLocale();
   const markAsRead = useMarkAsRead();
-  const clearAll = useClearAllNotifications();
 
   const { data, isLoading, isError, refetch } = useNotifications({
     page: 1,
@@ -235,21 +231,7 @@ export function HomeNotifications() {
   const hiddenCount = rows.length - visible.length;
 
   return (
-    <ListSection
-      title={labels.title}
-      right={
-        rows.length > 0 ? (
-          <Btn
-            variant="secondary"
-            size="sm"
-            onClick={() => clearAll.mutate()}
-            loading={clearAll.isPending}
-          >
-            {labels.clearAll}
-          </Btn>
-        ) : undefined
-      }
-    >
+    <ListSection title={labels.title}>
       {isLoading ? (
         <ListSkeleton rows={2} label={tCommon("loading")} />
       ) : isError ? (
@@ -271,37 +253,42 @@ export function HomeNotifications() {
         </div>
       ) : (
         <ul className="nx-home-plain-list">
-          {visible.map((row) => (
-            <li key={row.id} className="nx-list-row">
-              <span className="nx-home-unread-dot" aria-hidden />
-              <span className="nx-list-row-text">
-                <span className="nx-list-row-title">{row.title}</span>
-                <span className="nx-muted nx-home-clamp">{row.message}</span>
-                <span className="nx-small">{row.timestamp}</span>
-              </span>
-              <span className="nx-row nx-gap-2">
+          {visible.map((row) => {
+            const content = (
+              <>
+                <span className="nx-home-unread-dot" aria-hidden />
+                <span className="nx-list-row-text">
+                  <span className="nx-list-row-title">{row.title}</span>
+                  <span className="nx-muted nx-home-clamp">{row.message}</span>
+                  <span className="nx-small">{row.timestamp}</span>
+                </span>
+              </>
+            );
+            const markRead = () => markAsRead.mutate(row.id);
+            return (
+              <li key={row.id}>
                 {row.href ? (
-                  <LinkBtn
+                  <Link
                     href={row.href}
-                    variant="secondary"
-                    size="sm"
-                    aria-label={t("viewAria", { title: row.title })}
+                    className="nx-list-row nx-home-notification"
+                    onClick={markRead}
                   >
-                    {notificationLabels.view}
-                  </LinkBtn>
-                ) : null}
-                <Btn
-                  variant="secondary"
-                  size="sm"
-                  aria-label={t("markReadAria", { title: row.title })}
-                  disabled={markAsRead.isPending && markAsRead.variables === row.id}
-                  onClick={() => markAsRead.mutate(row.id)}
-                >
-                  {notificationLabels.markAsRead}
-                </Btn>
-              </span>
-            </li>
-          ))}
+                    {content}
+                    <ChevronRight size={18} className="nx-home-notification-chevron" aria-hidden />
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    className="nx-list-row nx-home-notification"
+                    aria-label={t("markReadAria", { title: row.title })}
+                    onClick={markRead}
+                  >
+                    {content}
+                  </button>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
       {!isLoading && !isError ? (

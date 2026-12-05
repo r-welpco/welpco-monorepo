@@ -254,6 +254,26 @@
   flex-shrink: 0;
 }
 
+/* The whole row is one target: a link, or a button that marks it as read. */
+.nx-home-notification {
+  flex-wrap: nowrap;
+  text-decoration: none;
+}
+
+.nx-home-notification .nx-list-row-text {
+  flex-basis: 0;
+}
+
+.nx-home-notification:focus-visible {
+  outline: 2px solid var(--nx-primary);
+  outline-offset: -2px;
+}
+
+.nx-home-notification-chevron {
+  flex-shrink: 0;
+  color: var(--nx-muted);
+}
+
 .nx-home-clamp {
   display: -webkit-box;
   -webkit-line-clamp: 2;

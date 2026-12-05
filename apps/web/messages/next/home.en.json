@@ -54,7 +54,6 @@
     "openJobAria": "Open job: {title}"
   },
   "notifications": {
-    "viewAria": "View: {title}",
     "markReadAria": "Mark as read: {title}",
     "more": "{count, plural, one {# more unread} other {# more unread}}"
   },

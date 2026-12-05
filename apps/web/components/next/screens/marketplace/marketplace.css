@@ -51,10 +51,6 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
-.nx-marketplace-jobs[data-layout="grid"] {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
-}
-
 .nx-marketplace-job {
   position: relative;
   display: flex;

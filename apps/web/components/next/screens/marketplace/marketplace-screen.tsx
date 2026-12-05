@@ -49,7 +49,6 @@ const PAGE_SIZE = 20;
  * per page) so the three groups can be counted and paged here.
  */
 const MY_POSTS_LIMIT = 100;
-type Layout = "list" | "grid";
 
 export function MarketplaceScreen() {
   const locale = useLocale();
@@ -66,7 +65,6 @@ export function MarketplaceScreen() {
   const [subcategoryId, setSubcategoryId] = useState("");
   const [eligibleOnly, setEligibleOnly] = useState(false);
   const [page, setPage] = useState(1);
-  const [layout, setLayout] = useState<Layout>("list");
   const [group, setGroup] = useState<JobGroup>("open");
   const [preview, setPreview] = useState<{
     id: string;
@@ -134,7 +132,6 @@ export function MarketplaceScreen() {
   const isLoading = query.isLoading;
   const isError = query.isError;
   const hasFilters = isWelper && (Boolean(categoryId) || Boolean(subcategoryId) || eligibleOnly);
-  const showLayoutToggle = !isLoading && !isError && jobs.length > 0;
   // A customer with posts but none in the chosen group keeps the chips and gets a short note.
   const emptyGroup = isCustomer && hasAnyPosts && jobs.length === 0;
 
@@ -252,9 +249,6 @@ export function MarketplaceScreen() {
           onEligibleChange={changeEligible}
           onClearAll={clearFilters}
           countText={countText}
-          trailing={
-            showLayoutToggle ? <LayoutToggle value={layout} onChange={setLayout} /> : null
-          }
         />
       ) : null}
 
@@ -268,7 +262,6 @@ export function MarketplaceScreen() {
               onChange={changeGroup}
             />
           </div>
-          {showLayoutToggle ? <LayoutToggle value={layout} onChange={setLayout} /> : null}
         </div>
       ) : null}
 
@@ -283,7 +276,6 @@ export function MarketplaceScreen() {
       {isLoading ? (
         <ul
           className="nx-marketplace-jobs"
-          data-layout={layout}
           role="status"
           aria-label={tCommon("loading")}
         >
@@ -341,7 +333,6 @@ export function MarketplaceScreen() {
       {!isLoading && !isError && jobs.length > 0 ? (
         <ul
           className="nx-marketplace-jobs"
-          data-layout={layout}
           aria-label={isCustomer ? t("list.listLabel") : undefined}
         >
           {jobs.map(renderJob)}
@@ -383,22 +374,6 @@ export function MarketplaceScreen() {
   );
 }
 
-function LayoutToggle({ value, onChange }: { value: Layout; onChange: (value: Layout) => void }) {
-  const t = useTranslations("next.marketplace");
-  const labels = useMarketplaceLabels();
-  return (
-    <Chips<Layout>
-      label={labels.viewToggle.label}
-      value={value}
-      onChange={onChange}
-      options={[
-        { value: "list", label: t("list.layoutList") },
-        { value: "grid", label: t("list.layoutGrid") },
-      ]}
-    />
-  );
-}
-
 function WelperFilters({
   categoryId,
   subcategoryId,
@@ -408,7 +383,6 @@ function WelperFilters({
   onEligibleChange,
   onClearAll,
   countText,
-  trailing,
 }: {
   categoryId: string;
   subcategoryId: string;
@@ -418,7 +392,6 @@ function WelperFilters({
   onEligibleChange: (value: boolean) => void;
   onClearAll: () => void;
   countText: string;
-  trailing: React.ReactNode;
 }) {
   const t = useTranslations("next.marketplace");
   const labels = useMarketplaceLabels();
@@ -529,7 +502,6 @@ function WelperFilters({
             </button>
           ))}
         </div>
-        {trailing}
       </div>
     </>
   );

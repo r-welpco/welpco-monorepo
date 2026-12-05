@@ -5,8 +5,6 @@
     "postedBy": "Posted by",
     "customerAria": "About {name}",
     "service": "Service",
-    "layoutList": "List",
-    "layoutGrid": "Grid",
     "groupsLabel": "Show job posts",
     "groupCount": "{label} ({count})",
     "listLabel": "Job posts",

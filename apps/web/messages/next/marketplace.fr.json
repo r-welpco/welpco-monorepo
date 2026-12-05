@@ -5,8 +5,6 @@
     "postedBy": "Publié par",
     "customerAria": "À propos de {name}",
     "service": "Service",
-    "layoutList": "Liste",
-    "layoutGrid": "Grille",
     "groupsLabel": "Afficher les offres",
     "groupCount": "{label} ({count})",
     "listLabel": "Offres",
