@@ -178,6 +178,8 @@ export class CommunicationService {
     page: number;
     limit: number;
     totalPages: number;
+    /** When the other participant last opened the chat, for "Seen". */
+    otherLastReadAt: string | null;
   }> {
     await this.assertParticipant(bookingId, userId, accountType);
 
@@ -191,8 +193,13 @@ export class CommunicationService {
         page,
         limit,
         totalPages: 0,
+        otherLastReadAt: null,
       };
     }
+
+    const booking = await this.bookingRepo.findOne({ where: { id: bookingId } });
+    const otherSide =
+      booking?.customerId === userId ? 'welper' : booking?.welperId === userId ? 'customer' : null;
 
     const [messages, total] = await this.messageRepo.findAndCount({
       where: { chatThreadId: thread.id },
@@ -215,6 +222,7 @@ export class CommunicationService {
       page,
       limit,
       totalPages,
+      otherLastReadAt: otherSide ? pickLastReadAt(thread, otherSide) : null,
     };
   }
 

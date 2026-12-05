@@ -32,6 +32,8 @@ export interface ChatMessagesResponse {
   page: number;
   limit: number;
   totalPages: number;
+  /** When the other participant last opened the chat; absent on an older BFF. */
+  otherLastReadAt?: string | null;
 }
 
 export interface ChatMessagesParams {

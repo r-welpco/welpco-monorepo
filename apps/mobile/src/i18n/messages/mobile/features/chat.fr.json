@@ -36,6 +36,7 @@
     "placeholder": "Message",
     "composerLabel": "Message à {name}",
     "send": "Envoyer",
+    "seen": "Vu",
     "sending": "Envoi en cours",
     "failed": "Non envoyé. Touchez pour réessayer.",
     "tooLong": "{count, plural, one {# caractère de trop} other {# caractères de trop}}",

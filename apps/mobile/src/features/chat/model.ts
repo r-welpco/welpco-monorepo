@@ -64,6 +64,8 @@ export type ThreadItem =
       groupStart: boolean;
       /** Last (bottom) bubble of a run: shows the time. */
       groupEnd: boolean;
+      /** My newest message the other person has read: shows "Seen". */
+      seen: boolean;
     }
   | { type: "day"; key: string; day: string };
 
@@ -83,6 +85,7 @@ export function buildThreadItems(
   messages: readonly ChatMessage[],
   pending: readonly PendingMessage[],
   myId: string | undefined,
+  otherLastReadAt?: string | null,
 ): ThreadItem[] {
   type Row = { id: string; key: string; content: string; createdAt: string; mine: boolean; status: "sent" | "sending" | "failed" };
   const rows: Row[] = [
@@ -99,6 +102,9 @@ export function buildThreadItems(
     dayKey(a.createdAt) === dayKey(b.createdAt) &&
     Math.abs(Date.parse(a.createdAt) - Date.parse(b.createdAt)) < GROUP_GAP_MS;
 
+  const readAt = otherLastReadAt ? Date.parse(otherLastReadAt) : NaN;
+  const seenKey = rows.find((row) => row.mine && row.status === "sent" && Date.parse(row.createdAt) <= readAt)?.key;
+
   const items: ThreadItem[] = [];
   rows.forEach((row, i) => {
     const newer = rows[i - 1];
@@ -108,6 +114,7 @@ export function buildThreadItems(
       ...row,
       groupEnd: !sameGroup(row, newer),
       groupStart: !sameGroup(row, older),
+      seen: row.key === seenKey,
     });
     if (!older || dayKey(older.createdAt) !== dayKey(row.createdAt)) {
       items.push({ type: "day", key: `day-${dayKey(row.createdAt)}`, day: dayKey(row.createdAt) });
