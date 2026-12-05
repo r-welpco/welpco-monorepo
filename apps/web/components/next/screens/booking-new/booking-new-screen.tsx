@@ -1,7 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Avatar } from "@welpco/ui/avatar";
 import { WeeklyAvailabilityTable } from "@welpco/ui/platform";
@@ -55,6 +54,7 @@ import {
 } from "@/lib/services/service-questions-utils";
 import { formatOfferingCategoryLabel } from "@/lib/utils/category-utils";
 import { useAuthStore } from "@/stores/authStore";
+import { BookingConfirmation, type BookingConfirmationData } from "./booking-confirmation";
 import { PromoSection } from "./promo-section";
 import "./booking-new.css";
 
@@ -121,7 +121,6 @@ export function BookingNewScreen({
   jobId,
   applicationId,
 }: BookingNewScreenProps) {
-  const router = useRouter();
   const t = useTranslations("next.bookingNew");
   const marketplaceLabels = useMarketplaceLabels();
   const bookingLabels = useBookingNewLabels();
@@ -145,6 +144,10 @@ export function BookingNewScreen({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [answers, setAnswers] = useState<Record<string, string | number | boolean>>({});
   const [selectedQuestionCategoryId, setSelectedQuestionCategoryId] = useState("");
+  // Set once the request went through; the form is then replaced by the confirmation.
+  const [confirmation, setConfirmation] = useState<BookingConfirmationData | null>(null);
+  // Guards against a second submit while one is in flight or already done.
+  const submitLockRef = useRef(false);
 
   // ── Queries & mutations ──────────────────────────────────────────────
   const {
@@ -345,6 +348,8 @@ export function BookingNewScreen({
     setSubmitError(null);
 
     const submitBooking = async () => {
+      if (submitLockRef.current) return;
+      submitLockRef.current = true;
       try {
         const filteredAnswers =
           serviceQuestions && scheduledDate && startTime
@@ -376,9 +381,25 @@ export function BookingNewScreen({
           }),
         );
         if (result) {
-          router.push("/dashboard/bookings");
+          // Stay locked: a request that went through can never be sent twice.
+          const estimated = promo.active?.estimated
+            ? promo.active.estimated.subtotalCents / 100
+            : estimatedJobSubtotal;
+          setConfirmation({
+            bookingId: result.id,
+            welperName: displayName,
+            service: formatOfferingCategoryLabel(selectedOffering, categoryDisplayName),
+            scheduledDate,
+            startTime,
+            endTime,
+            durationMinutes,
+            estimatedTotal: estimated !== null ? formatCurrency(estimated, locale) : null,
+          });
+          return;
         }
+        submitLockRef.current = false;
       } catch (e) {
+        submitLockRef.current = false;
         if (e instanceof ApiClientError && e.code?.startsWith("PROMO_")) {
           promo.reject(e);
           setSubmitError(
@@ -423,7 +444,10 @@ export function BookingNewScreen({
     applicationId,
     createBooking,
     bookable,
-    router,
+    displayName,
+    categoryDisplayName,
+    estimatedJobSubtotal,
+    locale,
     user?.role,
     bookingGate,
   ]);
@@ -439,6 +463,11 @@ export function BookingNewScreen({
     );
 
   // ── Early returns ────────────────────────────────────────────────────
+
+  // Request sent: same route, the form is gone so it cannot be submitted again.
+  if (confirmation) {
+    return <BookingConfirmation data={confirmation} />;
+  }
 
   // No welper selected
   if (!welperId) {

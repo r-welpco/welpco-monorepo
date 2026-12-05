@@ -1,6 +1,5 @@
 import { format } from "date-fns";
 import type { Locale } from "date-fns";
-import type { Tone } from "@/components/next/ui";
 import type { useMessagesLabels } from "@/lib/i18n/use-dashboard-labels";
 import type { ChatInboxItem } from "@/lib/services/communication-service";
 
@@ -26,22 +25,6 @@ export function counterpartyName(
   return viewerRole === "welper"
     ? labels.counterpartyCustomer(item.otherPartyId)
     : labels.counterpartyWelper(item.otherPartyId);
-}
-
-const STATUS_TONE: Record<string, Tone> = {
-  pending: "amber",
-  accepted: "green",
-  in_progress: "green",
-  completed: "gray",
-  payment_released: "green",
-  cancelled: "red",
-  declined: "red",
-  disputed: "amber",
-  no_show: "red",
-};
-
-export function bookingStatusTone(status: string): Tone {
-  return STATUS_TONE[status] ?? "gray";
 }
 
 /** Booking start time as stored (`HH:mm` or `HH:mm:ss`), without the seconds. */

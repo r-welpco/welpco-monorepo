@@ -9,5 +9,17 @@
   "noQuestions": "Aucune question supplémentaire pour ce service.",
   "durationHint": "Une réservation dure de 1 à 12 heures.",
   "notesCount": "{count} / {max}",
-  "welperLabel": "Votre welper"
+  "welperLabel": "Votre welper",
+  "confirm": {
+    "title": "Demande envoyée",
+    "message": "{name} a reçu votre demande.",
+    "summaryTitle": "Votre demande",
+    "timeLabel": "Heure",
+    "nextTitle": "Et ensuite?",
+    "nextReview": "{name} examine votre demande, puis l'accepte ou la refuse.",
+    "nextHold": "Votre carte n'est autorisée qu'après l'acceptation, pour une heure de service. Vous payez une fois le service terminé.",
+    "nextUpdates": "Vous verrez chaque mise à jour dans Réservations.",
+    "viewBooking": "Voir la réservation",
+    "backToBookings": "Retour aux réservations"
+  }
 }

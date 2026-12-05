@@ -26,7 +26,8 @@
     "problem": "Problem reported",
     "noShow": "No-show",
     "cancelled": "Cancelled",
-    "declined": "Declined"
+    "declined": "Declined",
+    "unknown": "Updated"
   },
   "empty": {
     "upcoming": "Nothing coming up. New bookings will appear here.",

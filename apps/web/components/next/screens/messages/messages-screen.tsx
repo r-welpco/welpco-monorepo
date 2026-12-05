@@ -20,14 +20,14 @@ import {
   Page,
   PageHeader,
 } from "@/components/next/ui";
-import { useChatInbox } from "@/lib/hooks/use-booking-chat";
-import { useBookingStatusLabel, useMessagesLabels } from "@/lib/i18n/use-dashboard-labels";
+import { bookingStatusTone, useBookingStatusText } from "@/components/next/lib/booking-status";
+import { isConversationUnread, useNextChatInbox } from "@/components/next/lib/chat";
+import { useMessagesLabels } from "@/lib/i18n/use-dashboard-labels";
 import { useDateFnsLocale } from "@/lib/i18n/date-fns-locale";
 import type { ChatInboxItem } from "@/lib/services/communication-service";
 import { useAuthStore } from "@/stores/authStore";
 import {
   bookingLine,
-  bookingStatusTone,
   counterpartyName,
   formatBookingDate,
   type MessagesLabels,
@@ -35,22 +35,6 @@ import {
 } from "./messages-shared";
 import { MessagesThread } from "./messages-thread";
 import "./messages.css";
-
-
-/**
- * Unread rule (same as the classic inbox): the last message was sent by the
- * other person and is newer than the viewer's read cursor, or the viewer has
- * never opened the thread.
- */
-function isInboxRowUnread(item: ChatInboxItem, currentUserId: string): boolean {
-  if (!item.lastMessageAt || !item.lastMessageSenderId) return false;
-  if (item.lastMessageSenderId === currentUserId) return false;
-  if (item.lastReadAt == null) return true;
-  const lastMs = new Date(item.lastMessageAt).getTime();
-  const readMs = new Date(item.lastReadAt).getTime();
-  if (!Number.isFinite(lastMs) || !Number.isFinite(readMs)) return false;
-  return lastMs > readMs;
-}
 
 const SPLIT_MQ = "(min-width: 768px)";
 
@@ -114,10 +98,15 @@ function InboxRow({
   viewerRole: ViewerRole;
   labels: MessagesLabels;
   unreadLabel: string;
-  statusLabel: (status: string) => string;
+  statusLabel: (status: string, isWelper: boolean) => string;
   dateLocale: Locale;
 }) {
-  const unread = isInboxRowUnread(item, currentUserId);
+  const unread = isConversationUnread(item, currentUserId);
+  // An account can be on either side of different bookings.
+  const status = statusLabel(
+    item.status,
+    item.myRole ? item.myRole === "welper" : viewerRole === "welper",
+  );
   const name = counterpartyName(item, viewerRole, labels);
   const bookingDate = formatBookingDate(item.scheduledDate, dateLocale);
   const activity = formatActivityTime(item.lastMessageAt, dateLocale);
@@ -127,7 +116,7 @@ function InboxRow({
     name,
     labels.bookingRef(item.bookingId),
     bookingDate,
-    statusLabel(item.status),
+    status,
     unread ? unreadLabel : null,
     item.lastMessagePreview ? labels.lastMessage(item.lastMessagePreview) : null,
   ]
@@ -160,7 +149,7 @@ function InboxRow({
             </span>
           ) : null}
           <span className="nx-messages-row-foot">
-            <Badge tone={bookingStatusTone(item.status)}>{statusLabel(item.status)}</Badge>
+            <Badge tone={bookingStatusTone(item.status)}>{status}</Badge>
           </span>
         </span>
         {unread ? <span className="nx-messages-unread" aria-hidden /> : null}
@@ -175,7 +164,7 @@ export function MessagesScreen() {
   const splitWide = useSplitPaneWide();
   const { status: sessionStatus } = useSession();
   const user = useAuthStore((s) => s.user);
-  const { data: inbox = [], isLoading, isError, error, refetch } = useChatInbox();
+  const { data: inbox = [], isLoading, isError, error, refetch } = useNextChatInbox();
   const t = useTranslations("next.messages");
   const tCommon = useTranslations("next.shell.common");
 
@@ -186,7 +175,7 @@ export function MessagesScreen() {
 
   const viewerRole: ViewerRole = user?.role === "welper" ? "welper" : "customer";
   const labels = useMessagesLabels(viewerRole === "welper");
-  const statusLabel = useBookingStatusLabel();
+  const statusLabel = useBookingStatusText();
   const dateLocale = useDateFnsLocale();
 
   // Side by side, the first conversation opens by itself (as in the classic
@@ -284,6 +273,7 @@ export function MessagesScreen() {
             key={selectedBookingId}
             bookingId={selectedBookingId}
             currentUserId={user.id}
+            viewerRole={viewerRole}
             counterparty={
               selectedItem ? counterpartyName(selectedItem, viewerRole, labels) : null
             }

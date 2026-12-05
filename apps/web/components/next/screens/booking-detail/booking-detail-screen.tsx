@@ -4,15 +4,16 @@
  * Booking detail for customers and welpers (v2 layout).
  *
  * The rules, API calls and copy are the classic booking detail screen's; only
- * the page structure changes: the one thing the user has to do next sits at
- * the top, details and receipt in the main column, price, people and the
- * secondary actions in the side column.
+ * the page structure changes. The first screenful is the status, the one
+ * thing to do next, the details and the other person. History, price, receipt
+ * and payment detail sit behind "More details"; secondary actions sit in a
+ * "More actions" menu.
  */
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { loadStripe } from "@stripe/stripe-js";
-import { MessageCircle } from "lucide-react";
+import { ChevronDown, MessageCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   ActionConfirmDialog,
@@ -22,6 +23,13 @@ import {
   DisputeStatusBadge,
   RatingForm,
 } from "@welpco/ui";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@welpco/ui/dropdown-menu";
 import { ApiClientError, EmailVerificationRequiredError } from "@/lib/api/client";
 import {
   canMessageBookingParticipant,
@@ -45,7 +53,6 @@ import {
 } from "@/lib/hooks/use-bookings";
 import { useBookingDispute, useCreateDispute } from "@/lib/hooks/use-disputes";
 import { useCreateBookingPaymentIntent } from "@/lib/hooks/use-payments";
-import { useCustomerProfile } from "@/lib/hooks/use-profile";
 import { usePublicWelperProfile } from "@/lib/hooks/use-service-discovery";
 import { useCategoryDisplayName } from "@/lib/i18n/category-display-name";
 import { useDateFnsLocale } from "@/lib/i18n/date-fns-locale";
@@ -55,7 +62,6 @@ import {
 } from "@/lib/i18n/dispute-labels";
 import { useServiceQuestionCopy } from "@/lib/i18n/service-question-copy";
 import {
-  useBookingStatusLabel,
   useCustomerBookingDetailLabels,
   useCustomerPreviewLabels,
   useDashboardCommonLabels,
@@ -69,6 +75,9 @@ import { useAuthStore } from "@/stores/authStore";
 import { BookingPromoDetails } from "@/components/features/booking/booking-promo-details";
 import { CustomerPreviewDialog } from "@/components/features/dashboard/customer-preview-dialog";
 import { EmailVerificationRequiredDialog } from "@/components/features/dashboard/email-verification-required-dialog";
+import { isLateCancellation } from "@/components/next/lib/booking-schedule";
+import { bookingStatusTone, useBookingStatusText } from "@/components/next/lib/booking-status";
+import { useBookingAutoRefresh } from "@/components/next/lib/use-booking-auto-refresh";
 import {
   Avatar,
   BackLink,
@@ -88,7 +97,6 @@ import {
 import {
   DISPUTABLE_STATUSES,
   formatDate,
-  statusTone,
   type ConfirmKind,
   type TimelineEvent,
   type TimelineKey,
@@ -103,7 +111,7 @@ const BOOKINGS_HREF = "/dashboard/bookings";
 
 interface ConfirmConfig {
   title: string;
-  description: string;
+  description: ReactNode;
   confirmLabel: string;
   cancelLabel: string;
   variant: "primary" | "danger";
@@ -137,6 +145,22 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
   const [paymentActionError, setPaymentActionError] = useState<string | null>(null);
   const [receiptDialogOpen, setReceiptDialogOpen] = useState(false);
   const [confirmKind, setConfirmKind] = useState<ConfirmKind | null>(null);
+  // Decided when the cancel dialog opens, i.e. when the customer is deciding.
+  const [cancelIsLate, setCancelIsLate] = useState(false);
+  // null = follow the default (open only when something inside needs a look).
+  const [moreOpenChoice, setMoreOpenChoice] = useState<boolean | null>(null);
+  const moreDetailsId = useId();
+  // A menu item opens its dialog only once the menu has closed and focus is
+  // back on the menu button, so closing the dialog returns focus there.
+  const pendingMenuAction = useRef<(() => void) | null>(null);
+  const queueMenuAction = useCallback((action: () => void) => {
+    pendingMenuAction.current = action;
+  }, []);
+  const runMenuAction = useCallback(() => {
+    const action = pendingMenuAction.current;
+    pendingMenuAction.current = null;
+    if (action) setTimeout(action, 0);
+  }, []);
   const [checkInWindowReachedForBooking, setCheckInWindowReachedForBooking] = useState<
     string | null
   >(null);
@@ -201,9 +225,17 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
   const customerPreviewLabels = useCustomerPreviewLabels();
   const serviceQuestionCopy = useServiceQuestionCopy();
   const commonLabels = useDashboardCommonLabels();
-  const bookingStatusLabel = useBookingStatusLabel();
+  const bookingStatusText = useBookingStatusText();
   const dateLocale = useDateFnsLocale();
   const categoryDisplayName = useCategoryDisplayName();
+
+  // Follow the other person's actions without a manual reload; held back
+  // while a dialog is open so nothing changes under the user's hands.
+  useBookingAutoRefresh(
+    booking?.status,
+    refetchBooking,
+    confirmKind != null || reviewDialogOpen || disputeDialogOpen || receiptDialogOpen,
+  );
 
   const timelineLabel = useCallback(
     (key: TimelineKey) => welperDetail.timelineLabels[key],
@@ -341,36 +373,8 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
   const { data: serviceQuestionsForAnswers } =
     useServiceQuestionsForCategories(questionCategoryIds);
 
-  const { data: myCustomerProfile } = useCustomerProfile(
-    user?.id ?? "",
-    isCustomer && user?.id === booking?.customerId,
-  );
-
-  const customerDisplayFirstName = useMemo(() => {
-    if (isCustomer && user?.id === booking?.customerId) {
-      return myCustomerProfile?.firstName?.trim() || booking?.customerFirstName?.trim() || null;
-    }
-    return booking?.customerFirstName?.trim() || null;
-  }, [
-    isCustomer,
-    user?.id,
-    booking?.customerId,
-    booking?.customerFirstName,
-    myCustomerProfile?.firstName,
-  ]);
-
-  const customerDisplayPhotoUrl = useMemo(() => {
-    if (isCustomer && user?.id === booking?.customerId) {
-      return myCustomerProfile?.photoUrl ?? booking?.customerPhotoUrl ?? null;
-    }
-    return booking?.customerPhotoUrl ?? null;
-  }, [
-    isCustomer,
-    user?.id,
-    booking?.customerId,
-    booking?.customerPhotoUrl,
-    myCustomerProfile?.photoUrl,
-  ]);
+  const customerDisplayFirstName = booking?.customerFirstName?.trim() || null;
+  const customerDisplayPhotoUrl = booking?.customerPhotoUrl ?? null;
 
   const bookingAnswerRows = useMemo(() => {
     if (!booking?.answers) return [];
@@ -570,9 +574,16 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
     },
     cancel: {
       title: welperBookings.confirm.cancelTitle,
-      description: isWelper
-        ? welperBookings.confirm.cancelDescription
-        : welperBookings.confirm.cancelDescriptionCustomer,
+      description: isWelper ? (
+        welperBookings.confirm.cancelDescription
+      ) : cancelIsLate ? (
+        <>
+          <strong className="nx-booking-detail-warn">{t("lateCancelWarning")}</strong>
+          {welperBookings.confirm.cancelDescriptionCustomer}
+        </>
+      ) : (
+        welperBookings.confirm.cancelDescriptionCustomer
+      ),
       confirmLabel: welperBookings.confirm.cancelConfirm,
       cancelLabel: welperBookings.confirm.cancelCancel,
       variant: "danger",
@@ -621,9 +632,7 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
     booking.totalPrice != null ? welperDetail.formatCurrency(booking.totalPrice) : null;
   const formattedRate =
     booking.hourlyRate != null ? welperDetail.formatCurrency(booking.hourlyRate) : null;
-  const serviceTitle =
-    serviceOfferingName ??
-    welperDetail.serviceFallback(booking.serviceOfferingId.slice(-8).toUpperCase());
+  const serviceTitle = serviceOfferingName ?? t("bookingFallback");
   const whenLine = [
     booking.scheduledDate ? formatDate(booking.scheduledDate, dateLocale) : welperDetail.scheduleTbd,
     booking.scheduledStartTime
@@ -638,18 +647,8 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
       ? Object.values(booking.address).filter(Boolean).join(", ")
       : null;
 
-  const customerFallbackName = `#${booking.customerId.slice(-8).toUpperCase()}`;
-  const customerName =
-    !isWelper && user?.id === booking.customerId
-      ? welperDetail.you
-      : (customerDisplayFirstName ?? customerFallbackName);
-  const customerAvatarName =
-    customerDisplayFirstName ??
-    (user?.id === booking.customerId ? user?.name?.trim() || user?.email || null : null);
-  const welperName =
-    isWelper && user?.id === booking.welperId
-      ? welperDetail.you
-      : (welperDisplayName ?? `#${booking.welperId.slice(-8).toUpperCase()}`);
+  const customerName = customerDisplayFirstName ?? t("yourCustomer");
+  const welperName = welperDisplayName ?? t("yourWelper");
 
   const welperCanAccept = isWelper && actions.includes("accept");
   const welperCanDecline = isWelper && actions.includes("decline");
@@ -657,7 +656,36 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
   const showWelperStep = welperCanAccept || welperCanDecline || showCheckIn || welperCanCheckOut;
   const showCancelActions = actions.includes("cancel") && !(isWelper && actions.includes("decline"));
   const canMessage = !!user?.id && canMessageBookingParticipant(booking);
-  const showActionsSection = canMessage || showCancelActions || canDispute;
+  const canReportProblem = canDispute && !hasDispute;
+  // One next-step card at a time: the welper's step, then payment, then the review.
+  const nextStep: "welper" | "payment" | "review" | null = showWelperStep
+    ? "welper"
+    : paymentNeedsAction
+      ? "payment"
+      : showLeaveReviewAction
+        ? "review"
+        : null;
+  const reviewInMenu = showLeaveReviewAction && nextStep !== "review";
+  const showMoreActions = showCancelActions || canReportProblem || reviewInMenu;
+
+  const openCancelDialog = () => {
+    setCancelIsLate(isOwnCustomer && isLateCancellation(booking));
+    setConfirmKind("cancel");
+  };
+
+  // "More details" opens by itself when the customer has a receipt to check.
+  const moreNeedsAttention =
+    isOwnCustomer && booking.status === "completed" && !!booking.serviceReceipt;
+  const moreOpen = moreOpenChoice ?? moreNeedsAttention;
+
+  // At most one callout; anything else is a quiet line under the title.
+  const callout: "payout" | "error" | "dispute" | null = payoutRequired
+    ? "payout"
+    : mutationError
+      ? "error"
+      : booking.status === "disputed"
+        ? "dispute"
+        : null;
 
   const paymentCard = showPaymentCard ? (
     <PaymentCard
@@ -671,16 +699,6 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
       onPayBalance={() => void handleCompleteReceiptBalance()}
     />
   ) : null;
-
-  const customerPerson = (
-    <>
-      <Avatar src={customerDisplayPhotoUrl} name={customerAvatarName} size={44} tone="cream" />
-      <span className="nx-col">
-        <span className="nx-booking-detail-person-name">{customerName}</span>
-        <span className="nx-small">{welperDetail.customer}</span>
-      </span>
-    </>
-  );
 
   // ── Main content ───────────────────────────────────────────────────────
 
@@ -699,22 +717,106 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
       {/* aria-live so status changes after an action are announced. */}
       <div className="nx-col nx-gap-2" aria-live="polite">
         <div>
-          <Badge tone={statusTone(booking.status)}>{bookingStatusLabel(booking.status)}</Badge>
+          <Badge tone={bookingStatusTone(booking.status)}>
+            {bookingStatusText(booking.status, isWelper)}
+          </Badge>
         </div>
         <h1 className="nx-h1">{serviceTitle}</h1>
-        <p className="nx-lead">
-          {whenLine} · {welperDetail.bookingTitle(shortId)}
-        </p>
+        <p className="nx-lead">{whenLine}</p>
         {isCustomer && booking.status === "pending" ? (
           <p className="nx-muted nx-booking-detail-p">
-            {customerDetail.pendingWhatNext(
-              welperProfile?.firstName?.trim() || customerDetail.yourWelper,
-            )}
+            {t("pendingWhatNext", {
+              name: welperProfile?.firstName?.trim() || customerDetail.yourWelper,
+            })}
           </p>
+        ) : null}
+        {booking.cancellationReason ? (
+          <p className="nx-muted nx-booking-detail-p nx-booking-detail-note">
+            {booking.cancellationSource === "payment_authorization_deadline"
+              ? t("cancelledCardNotConfirmed")
+              : t("reason", { reason: booking.cancellationReason })}
+          </p>
+        ) : null}
+        {booking.declineReason ? (
+          <p className="nx-muted nx-booking-detail-p nx-booking-detail-note">
+            {t("reason", { reason: booking.declineReason })}
+          </p>
+        ) : null}
+        {booking.status === "disputed" && callout !== "dispute" ? (
+          <p className="nx-muted nx-booking-detail-p">{welperDetail.disputeBlocked}</p>
+        ) : null}
+        {isWelper && booking.status === "payment_released" ? (
+          <p className="nx-muted nx-booking-detail-p">{welperDetail.paymentReleasedPayoutNote}</p>
+        ) : null}
+        {canDispute && hasDispute && bookingDispute ? (
+          <div className="nx-row nx-gap-2">
+            <span className="nx-muted">{welperDetail.reportInProgress}</span>
+            <DisputeStatusBadge
+              status={bookingDispute.status}
+              label={disputeStatusLabel(bookingDispute.status)}
+            />
+          </div>
         ) : null}
       </div>
 
-      {payoutRequired ? (
+      {canMessage || showMoreActions ? (
+        <div className="nx-row nx-gap-2 nx-booking-detail-btns">
+          {canMessage ? (
+            <LinkBtn href={`/dashboard/messages/${bookingId}`} variant="secondary">
+              <MessageCircle size={16} aria-hidden />
+              {isWelper ? welperDetail.messageCustomer : customerDetail.messageWelper}
+            </LinkBtn>
+          ) : null}
+          {showMoreActions ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger>
+                <Btn variant="secondary">
+                  {t("moreActions")}
+                  <ChevronDown size={16} aria-hidden />
+                </Btn>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="start"
+                size="2"
+                style={{ minWidth: 220 }}
+                onCloseAutoFocus={runMenuAction}
+              >
+                {reviewInMenu ? (
+                  <DropdownMenuItem onSelect={() => queueMenuAction(openNewReviewDialog)}>
+                    {isWelper ? welperDetail.reviewCustomer : customerDetail.reviewWelper}
+                  </DropdownMenuItem>
+                ) : null}
+                {showCancelActions ? (
+                  <DropdownMenuItem onSelect={() => queueMenuAction(() => setConfirmKind("modify"))}>
+                    {welperBookings.modifyBooking}
+                  </DropdownMenuItem>
+                ) : null}
+                {canReportProblem ? (
+                  <DropdownMenuItem
+                    onSelect={() => queueMenuAction(() => setDisputeDialogOpen(true))}
+                  >
+                    {welperDetail.reportProblem}
+                  </DropdownMenuItem>
+                ) : null}
+                {showCancelActions ? (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      color="red"
+                      disabled={cancelMutation.isPending}
+                      onSelect={() => queueMenuAction(openCancelDialog)}
+                    >
+                      {welperBookings.cancelBooking}
+                    </DropdownMenuItem>
+                  </>
+                ) : null}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : null}
+        </div>
+      ) : null}
+
+      {callout === "payout" ? (
         <Callout
           tone="amber"
           role="alert"
@@ -726,38 +828,16 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
         >
           {welperBookings.payoutRequired}
         </Callout>
-      ) : null}
-
-      {mutationError ? (
+      ) : callout === "error" ? (
         <Callout tone="red" role="alert">
           {mutationError}
         </Callout>
-      ) : null}
-
-      {booking.status === "disputed" ? (
+      ) : callout === "dispute" ? (
         <Callout tone="amber">{welperDetail.disputeBlocked}</Callout>
       ) : null}
 
-      {isWelper && booking.status === "payment_released" ? (
-        <Callout tone="green">{welperDetail.paymentReleasedPayoutNote}</Callout>
-      ) : null}
-
-      {booking.cancellationReason ? (
-        <Callout tone="red" title={customerDetail.cancellationReason}>
-          {booking.cancellationSource === "payment_authorization_deadline"
-            ? customerDetail.payment.deadlineCanceledHint
-            : booking.cancellationReason}
-        </Callout>
-      ) : null}
-
-      {booking.declineReason ? (
-        <Callout tone="red" title={customerDetail.declineReason}>
-          {booking.declineReason}
-        </Callout>
-      ) : null}
-
       {/* The one thing to do next. */}
-      {showWelperStep ? (
+      {nextStep === "welper" ? (
         <Section
           className="nx-booking-detail-action"
           title={
@@ -775,7 +855,7 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
                 ? t("step.checkOutHint")
                 : t("step.requestHint")}
           </p>
-          <div className="nx-row nx-gap-2">
+          <div className="nx-row nx-gap-2 nx-booking-detail-btns">
             {welperCanAccept ? (
               <Btn onClick={() => setConfirmKind("accept")} disabled={acceptMutation.isPending}>
                 {welperDetail.acceptBooking}
@@ -815,11 +895,9 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
             ) : null}
           </div>
         </Section>
-      ) : null}
-
-      {paymentNeedsAction ? paymentCard : null}
-
-      {showLeaveReviewAction ? (
+      ) : nextStep === "payment" ? (
+        paymentCard
+      ) : nextStep === "review" ? (
         <Section className="nx-booking-detail-action" title={t("step.reviewTitle")}>
           <p className="nx-muted nx-booking-detail-p">
             {isWelper
@@ -831,13 +909,6 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
           </Btn>
         </Section>
       ) : null}
-
-      <BookingTimeline
-        events={timelineEvents}
-        label={welperDetail.timeline}
-        stepLabel={timelineLabel}
-        locale={dateLocale}
-      />
 
       <Columns
         main={
@@ -880,17 +951,6 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
               </dl>
             </Card>
 
-            {booking.serviceReceipt ? (
-              <ReceiptCard
-                booking={booking}
-                receipt={booking.serviceReceipt}
-                canDownload={canDownloadReceipt}
-                isOwnCustomer={isOwnCustomer}
-              />
-            ) : null}
-
-            {paymentNeedsAction ? null : paymentCard}
-
             {showExistingReview && bookingReview ? (
               <Section
                 title={welperDetail.yourReview}
@@ -913,105 +973,99 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
                 ) : null}
               </Section>
             ) : null}
+
+            <div className="nx-col nx-gap-4">
+              <h2 className="nx-booking-detail-more-heading">
+                <button
+                  type="button"
+                  className="nx-booking-detail-more-toggle"
+                  aria-expanded={moreOpen}
+                  aria-controls={moreDetailsId}
+                  onClick={() => setMoreOpenChoice(!moreOpen)}
+                >
+                  {t("moreDetails")}
+                  <ChevronDown size={18} aria-hidden className="nx-booking-detail-chevron" />
+                </button>
+              </h2>
+              <div id={moreDetailsId} hidden={!moreOpen} className="nx-booking-detail-more">
+                {booking.serviceReceipt ? (
+                  <ReceiptCard
+                    booking={booking}
+                    receipt={booking.serviceReceipt}
+                    canDownload={canDownloadReceipt}
+                    isOwnCustomer={isOwnCustomer}
+                  />
+                ) : null}
+
+                {nextStep === "payment" ? null : paymentCard}
+
+                <Section title={welperDetail.pricingTitle}>
+                  {booking.durationMinutes != null ? (
+                    <KeyValue
+                      label={welperDetail.durationLabel}
+                      value={welperDetail.formatDuration(booking.durationMinutes)}
+                    />
+                  ) : null}
+                  {formattedRate ? (
+                    <KeyValue
+                      label={welperDetail.hourlyRate}
+                      value={welperDetail.ratePerHour(formattedRate)}
+                    />
+                  ) : null}
+                  {formattedTotal ? (
+                    <>
+                      <Divider />
+                      <KeyValue big label={welperDetail.agreedTotal} value={formattedTotal} />
+                    </>
+                  ) : null}
+                </Section>
+
+                <BookingPromoDetails booking={booking} />
+
+                <BookingTimeline
+                  events={timelineEvents}
+                  label={welperDetail.timeline}
+                  stepLabel={timelineLabel}
+                  locale={dateLocale}
+                />
+
+                <p className="nx-small nx-booking-detail-p">{t("reference", { id: shortId })}</p>
+              </div>
+            </div>
           </>
         }
         side={
-          <>
-            <Section title={welperDetail.pricingTitle}>
-              {booking.durationMinutes != null ? (
-                <KeyValue
-                  label={welperDetail.durationLabel}
-                  value={welperDetail.formatDuration(booking.durationMinutes)}
+          isWelper ? (
+            <Section title={welperDetail.customer} gap={14}>
+              <button
+                type="button"
+                className="nx-booking-detail-person"
+                aria-label={customerPreviewLabels.viewCustomerAria}
+                onClick={() => {
+                  setPreviewCustomerFallback({
+                    name: customerName,
+                    photoUrl: customerDisplayPhotoUrl,
+                  });
+                  setPreviewCustomerId(booking.customerId);
+                }}
+              >
+                <Avatar
+                  src={customerDisplayPhotoUrl}
+                  name={customerDisplayFirstName}
+                  size={44}
+                  tone="cream"
                 />
-              ) : null}
-              {formattedRate ? (
-                <KeyValue
-                  label={welperDetail.hourlyRate}
-                  value={welperDetail.ratePerHour(formattedRate)}
-                />
-              ) : null}
-              {formattedTotal ? (
-                <>
-                  <Divider />
-                  <KeyValue big label={welperDetail.agreedTotal} value={formattedTotal} />
-                </>
-              ) : null}
+                <span className="nx-booking-detail-person-name">{customerName}</span>
+              </button>
             </Section>
-
-            <BookingPromoDetails booking={booking} />
-
-            <Section title={welperDetail.peopleTitle} gap={14}>
-              {isWelper ? (
-                <button
-                  type="button"
-                  className="nx-booking-detail-person"
-                  aria-label={customerPreviewLabels.viewCustomerAria}
-                  onClick={() => {
-                    setPreviewCustomerFallback({
-                      name: customerDisplayFirstName?.trim() || customerFallbackName,
-                      photoUrl: customerDisplayPhotoUrl ?? null,
-                    });
-                    setPreviewCustomerId(booking.customerId);
-                  }}
-                >
-                  {customerPerson}
-                </button>
-              ) : (
-                <div className="nx-booking-detail-person">{customerPerson}</div>
-              )}
+          ) : (
+            <Section title={welperDetail.welper} gap={14}>
               <div className="nx-booking-detail-person">
                 <Avatar src={welperProfile?.profilePhotoUrl} name={welperDisplayName} size={44} />
-                <span className="nx-col">
-                  <span className="nx-booking-detail-person-name">{welperName}</span>
-                  <span className="nx-small">{welperDetail.welper}</span>
-                </span>
+                <span className="nx-booking-detail-person-name">{welperName}</span>
               </div>
             </Section>
-
-            {showActionsSection ? (
-              <Section title={welperDetail.actionsTitle}>
-                <p className="nx-small nx-booking-detail-p">
-                  {isWelper ? welperDetail.actionsHint : customerDetail.actionsHint}
-                </p>
-                <div className="nx-col nx-gap-2 nx-booking-detail-stack">
-                  {canMessage ? (
-                    <LinkBtn href={`/dashboard/messages/${bookingId}`} variant="secondary">
-                      <MessageCircle size={16} aria-hidden />
-                      {isWelper ? welperDetail.messageCustomer : customerDetail.messageWelper}
-                    </LinkBtn>
-                  ) : null}
-                  {showCancelActions ? (
-                    <Btn variant="secondary" onClick={() => setConfirmKind("modify")}>
-                      {welperBookings.modifyBooking}
-                    </Btn>
-                  ) : null}
-                  {canDispute && !hasDispute ? (
-                    <Btn variant="secondary" onClick={() => setDisputeDialogOpen(true)}>
-                      {welperDetail.reportProblem}
-                    </Btn>
-                  ) : null}
-                  {canDispute && hasDispute && bookingDispute ? (
-                    <div className="nx-row nx-gap-2">
-                      <span className="nx-muted">{welperDetail.reportInProgress}</span>
-                      <DisputeStatusBadge
-                        status={bookingDispute.status}
-                        label={disputeStatusLabel(bookingDispute.status)}
-                      />
-                    </div>
-                  ) : null}
-                  {showCancelActions ? (
-                    <Btn
-                      variant="danger"
-                      onClick={() => setConfirmKind("cancel")}
-                      disabled={cancelMutation.isPending}
-                    >
-                      {welperBookings.cancelBooking}
-                    </Btn>
-                  ) : null}
-                </div>
-              </Section>
-            ) : null}
-          </>
+          )
         }
       />
 

@@ -4,6 +4,7 @@
   "mainNav": "Main",
   "bell": "Notifications",
   "bellUnread": "Notifications, {count} unread",
+  "navUnread": "{label}, {count} unread",
   "accountMenu": "Account menu",
   "role": {
     "customer": "Customer account",

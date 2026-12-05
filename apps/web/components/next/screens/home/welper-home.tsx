@@ -22,6 +22,7 @@ import { useAcceptBooking, useDeclineBooking } from "@/lib/hooks/use-bookings";
 import { useDateFnsLocale } from "@/lib/i18n/date-fns-locale";
 import { useWelperBookingsLabels } from "@/lib/i18n/use-dashboard-labels";
 import type { BookingItem } from "@/lib/services/booking-service";
+import { bookingStatusTone, useBookingStatusText } from "@/components/next/lib/booking-status";
 
 import {
   HomeGroup,
@@ -357,7 +358,7 @@ function PendingRequests({
 function TodayJobs({ state }: { state: HomeBookingsState }) {
   const t = useTranslations("next.home.today");
   const tHome = useTranslations("next.home");
-  const labels = useWelperBookingsLabels();
+  const statusText = useBookingStatusText();
   const jobTitle = useJobTitle();
 
   // Accepted jobs scheduled today, plus anything already checked in.
@@ -406,7 +407,9 @@ function TodayJobs({ state }: { state: HomeBookingsState }) {
                   <div className="nx-home-card-text">
                     <div className="nx-row nx-gap-2">
                       <h3 className="nx-h3 nx-home-h3">{title}</h3>
-                      <Badge tone="green">{labels.statusLabel(booking.status)}</Badge>
+                      <Badge tone={bookingStatusTone(booking.status)}>
+                        {statusText(booking.status, true)}
+                      </Badge>
                     </div>
                     {details ? <span className="nx-muted">{details}</span> : null}
                   </div>

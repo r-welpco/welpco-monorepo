@@ -16,13 +16,12 @@ import {
   LinkBtn,
   Skeleton,
   TextLink,
-  type Tone,
 } from "@/components/next/ui";
 import { CustomerSetupChecklist } from "@/components/features/dashboard/customer-setup-checklist";
 import { useDiscoveryCategories } from "@/lib/hooks/use-service-discovery";
 import { useCategoryDisplayName } from "@/lib/i18n/category-display-name";
 import { useDateFnsLocale } from "@/lib/i18n/date-fns-locale";
-import { useBookingStatusLabel } from "@/lib/i18n/use-dashboard-labels";
+import { bookingStatusTone, useBookingStatusText } from "@/components/next/lib/booking-status";
 import type { BookingItem } from "@/lib/services/booking-service";
 import type { FavoriteWelper } from "@/types";
 
@@ -47,12 +46,6 @@ const VISIBLE_CATEGORIES = 6;
 
 /** Statuses that can still happen; finished or called-off bookings are not "coming up". */
 const UPCOMING_STATUSES = new Set(["pending", "accepted", "in_progress"]);
-
-const STATUS_TONE: Record<string, Tone> = {
-  pending: "amber",
-  accepted: "green",
-  in_progress: "green",
-};
 
 interface CustomerQuickActionLabels {
   title: string;
@@ -282,7 +275,7 @@ function ComingUp({ state, viewAllLabel }: { state: HomeBookingsState; viewAllLa
 function UpcomingCard({ booking }: { booking: BookingItem }) {
   const t = useTranslations("next.home");
   const dateLocale = useDateFnsLocale();
-  const statusLabel = useBookingStatusLabel();
+  const statusText = useBookingStatusText();
   const serviceLabel = useServiceLabel();
 
   const date = parseScheduledDate(booking.scheduledDate);
@@ -317,7 +310,9 @@ function UpcomingCard({ booking }: { booking: BookingItem }) {
       <div className="nx-home-card-text">
         <div className="nx-row nx-gap-2">
           <h3 className="nx-h3 nx-home-h3">{title}</h3>
-          <Badge tone={STATUS_TONE[booking.status] ?? "gray"}>{statusLabel(booking.status)}</Badge>
+          <Badge tone={bookingStatusTone(booking.status)}>
+            {statusText(booking.status, false)}
+          </Badge>
         </div>
         {details.length > 0 ? <span className="nx-muted">{details.join(" · ")}</span> : null}
       </div>

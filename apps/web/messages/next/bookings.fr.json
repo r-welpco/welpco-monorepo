@@ -26,7 +26,8 @@
     "problem": "Problème signalé",
     "noShow": "Absence",
     "cancelled": "Annulée",
-    "declined": "Refusée"
+    "declined": "Refusée",
+    "unknown": "Mise à jour"
   },
   "empty": {
     "upcoming": "Rien à venir. Vos nouvelles réservations apparaîtront ici.",

@@ -3,15 +3,13 @@
 import { useId, useMemo, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { Bell } from "lucide-react";
+import { Bell, ChevronRight } from "lucide-react";
 import {
-  Badge,
   Btn,
   Callout,
   Card,
   EmptyState,
   ErrorState,
-  LinkBtn,
   ListSkeleton,
   Page,
   PageHeader,
@@ -69,7 +67,11 @@ export function NotificationsScreen() {
     <Page maxWidth={760}>
       <PageHeader
         title={labels.title}
-        subtitle={labels.subtitle}
+        subtitle={
+          <span role="status">
+            {unreadCount > 0 ? t("subtitleUnread", { count: unreadCount }) : labels.subtitle}
+          </span>
+        }
         actions={
           unreadCount > 0 || items.length > 0 ? (
             <>
@@ -98,14 +100,9 @@ export function NotificationsScreen() {
         }
       />
 
-      <div className="nx-notifications-bar">
-        <div className="nx-notifications-toggle">
-          <label htmlFor={switchId}>{labels.showAll}</label>
-          <Switch id={switchId} checked={showAll} onChange={setShowAll} label={labels.showAll} />
-        </div>
-        <span role="status">
-          {unreadCount > 0 ? <Badge tone="green">{labels.unreadCount(unreadCount)}</Badge> : null}
-        </span>
+      <div className="nx-notifications-toggle">
+        <label htmlFor={switchId}>{labels.showAll}</label>
+        <Switch id={switchId} checked={showAll} onChange={setShowAll} label={labels.showAll} />
       </div>
 
       {actionFailed ? (
@@ -134,45 +131,41 @@ export function NotificationsScreen() {
           </EmptyState>
         ) : (
           <ul className="nx-notifications-items">
-            {visible.map((item) => (
-              <li key={item.id} className="nx-notifications-item" data-unread={!item.isRead}>
-                <div className="nx-notifications-main">
+            {visible.map((item) => {
+              const content = (
+                <>
                   <span className="nx-notifications-dot" aria-hidden />
-                  <div className="nx-notifications-text">
-                    <div className="nx-notifications-title-line">
-                      <h2 className="nx-notifications-title">{item.title}</h2>
-                      {!item.isRead ? <Badge tone="green">{labels.newBadge}</Badge> : null}
-                    </div>
-                    <p className="nx-notifications-body">{item.message}</p>
+                  <span className="nx-notifications-text">
+                    <span className="nx-notifications-title">
+                      {!item.isRead ? <span className="nx-sr">{t("unread")} </span> : null}
+                      {item.title}
+                    </span>
+                    <span className="nx-notifications-body">{item.message}</span>
                     <span className="nx-notifications-time">{item.timestamp}</span>
-                  </div>
-                </div>
-                {item.href || !item.isRead ? (
-                  <div className="nx-notifications-actions">
-                    {!item.isRead ? (
-                      <Btn
-                        variant="secondary"
-                        size="sm"
-                        aria-label={`${labels.markAsRead}: ${item.title}`}
-                        onClick={() => markAsRead.mutate(item.id)}
-                      >
-                        {labels.markAsRead}
-                      </Btn>
-                    ) : null}
-                    {item.href ? (
-                      <LinkBtn
-                        href={item.href}
-                        variant="secondary"
-                        size="sm"
-                        aria-label={`${item.actionLabel ?? labels.view}: ${item.title}`}
-                      >
-                        {item.actionLabel ?? labels.view}
-                      </LinkBtn>
-                    ) : null}
-                  </div>
-                ) : null}
-              </li>
-            ))}
+                  </span>
+                </>
+              );
+              const markRead = () => {
+                if (!item.isRead) markAsRead.mutate(item.id);
+              };
+              return (
+                <li key={item.id} className="nx-notifications-item" data-unread={!item.isRead}>
+                  {item.href ? (
+                    // Opening a notification marks it read; the request outlives the navigation.
+                    <Link href={item.href} className="nx-notifications-row" onClick={markRead}>
+                      {content}
+                      <ChevronRight size={18} className="nx-notifications-chevron" aria-hidden />
+                    </Link>
+                  ) : item.isRead ? (
+                    <div className="nx-notifications-row">{content}</div>
+                  ) : (
+                    <button type="button" className="nx-notifications-row" onClick={markRead}>
+                      {content}
+                    </button>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         )}
       </Card>

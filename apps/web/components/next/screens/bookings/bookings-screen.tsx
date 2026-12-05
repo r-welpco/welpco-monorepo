@@ -33,8 +33,8 @@ import {
   PageHeader,
   Pager,
   TextLink,
-  type Tone,
 } from "@/components/next/ui";
+import { bookingStatusTone, useBookingStatusText } from "@/components/next/lib/booking-status";
 import "./bookings.css";
 
 const PAGE_SIZE = 10;
@@ -55,30 +55,6 @@ const STATUS_GROUP: Record<string, Group> = {
   no_show: "past",
   cancelled: "cancelled",
   declined: "cancelled",
-};
-
-/** Plain-language badge per status; several backend statuses share one wording. */
-const STATUS_KEY: Record<string, string> = {
-  accepted: "confirmed",
-  in_progress: "inProgress",
-  completed: "completed",
-  payment_released: "completed",
-  disputed: "problem",
-  no_show: "noShow",
-  cancelled: "cancelled",
-  declined: "declined",
-};
-
-const STATUS_TONE: Record<string, Tone> = {
-  pending: "amber",
-  accepted: "green",
-  in_progress: "green",
-  payment_released: "gray",
-  completed: "gray",
-  cancelled: "gray",
-  declined: "gray",
-  disputed: "red",
-  no_show: "red",
 };
 
 type ConfirmKind = "accept" | "decline";
@@ -419,12 +395,7 @@ function BookingRow({
   const actions = booking.availableActions ?? [];
   const canDecline = isWelper && actions.includes("decline");
   const canAccept = isWelper && actions.includes("accept");
-  const statusLabel =
-    booking.status === "pending"
-      ? t(isWelper ? "status.pendingWelper" : "status.pendingCustomer")
-      : STATUS_KEY[booking.status]
-        ? t(`status.${STATUS_KEY[booking.status]}`)
-        : labels.statusLabel(booking.status);
+  const statusText = useBookingStatusText();
 
   // The API sends the English taxonomy label ("Care · Babysitter").
   const service =
@@ -476,8 +447,8 @@ function BookingRow({
             {service}
             {isCustomer && welperName ? ` ${t("withWelper", { name: welperName })}` : null}
           </h2>
-          <Badge tone={STATUS_TONE[booking.status] ?? "gray"}>
-            {statusLabel}
+          <Badge tone={bookingStatusTone(booking.status)}>
+            {statusText(booking.status, isWelper)}
           </Badge>
         </div>
 

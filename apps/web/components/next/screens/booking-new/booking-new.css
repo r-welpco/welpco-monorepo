@@ -154,3 +154,65 @@
     top: 88px;
   }
 }
+
+/* "Request sent" confirmation shown in place of the form. */
+.nx-bn-done-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.nx-bn-done-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 4px;
+  border-radius: 999px;
+  background: var(--nx-primary);
+  color: var(--nx-on-primary);
+}
+
+/* Focused by script after submit; the heading is not an interactive control. */
+.nx-bn-done-title:focus {
+  outline: none;
+}
+
+.nx-bn-done-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.nx-bn-done-steps > li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 15px;
+  line-height: 1.5;
+  min-width: 0;
+}
+
+.nx-bn-done-steps > li > :last-child {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-top: 4px;
+  overflow-wrap: anywhere;
+}
+
+.nx-bn-done-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+@media (max-width: 520px) {
+  .nx-bn-done-actions > * {
+    flex: 1 1 100%;
+  }
+}

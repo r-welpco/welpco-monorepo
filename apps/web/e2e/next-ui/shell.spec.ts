@@ -37,7 +37,10 @@ test.describe('Next UI shell', () => {
     await loginCustomerNextUi(page);
     await page.goto('/next-ui/dashboard/bookings', { waitUntil: 'domcontentloaded' });
     await expect(page).toHaveURL(/\/dashboard\/bookings$/);
-    await expect(page.locator('[data-ui="next"]')).toBeVisible();
+    // History navigation can keep the previous page mounted but hidden.
+    await expect(
+      page.locator('[data-ui="next"]').filter({ visible: true }).first(),
+    ).toBeVisible();
   });
 
   test('navigation, back and forward stay inside the redesign', async ({ page }) => {
@@ -58,7 +61,10 @@ test.describe('Next UI shell', () => {
     await expect(page.locator('[data-ui="next"]')).toBeVisible();
     await page.goForward();
     await expect(page).toHaveURL(/\/dashboard\/bookings$/);
-    await expect(page.locator('[data-ui="next"]')).toBeVisible();
+    // History navigation can keep the previous page mounted but hidden.
+    await expect(
+      page.locator('[data-ui="next"]').filter({ visible: true }).first(),
+    ).toBeVisible();
   });
 
   test('account menu reaches profile and settings', async ({ page }) => {
@@ -99,6 +105,6 @@ test.describe('Next UI shell', () => {
     await page.getByRole('button', { name: 'Back to the previous design' }).click();
     await page.waitForURL(/\/dashboard$/);
     await expect(page.locator('[data-ui="next"]')).toHaveCount(0);
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
   });
 });

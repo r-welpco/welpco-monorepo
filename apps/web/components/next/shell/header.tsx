@@ -32,6 +32,8 @@ export interface NextHeaderProps {
   email: string;
   photoUrl?: string;
   unreadCount: number;
+  /** Conversations with unread messages, shown on the Messages item. */
+  unreadConversations: number;
   locale: "en" | "fr";
   onLocaleChange: (locale: "en" | "fr") => void;
   onNavigate: (href: string) => void;
@@ -46,6 +48,7 @@ export function NextHeader({
   email,
   photoUrl,
   unreadCount,
+  unreadConversations,
   locale,
   onLocaleChange,
   onNavigate,
@@ -56,6 +59,17 @@ export function NextHeader({
   const t = useTranslations("next.shell");
   const items = navItemsFor(role);
   const onNotifications = pathname.startsWith("/dashboard/notifications");
+  /** Badge for a navigation item, or null when it has nothing to flag. */
+  const badgeFor = (key: string) =>
+    key === "messages" && unreadConversations > 0
+      ? unreadConversations > 99
+        ? "99+"
+        : String(unreadConversations)
+      : null;
+  const navLabel = (key: string) => {
+    const label = t(`nav.${role}.${key}`);
+    return badgeFor(key) ? t("navUnread", { label, count: unreadConversations }) : undefined;
+  };
   const bellLabel =
     unreadCount > 0 ? t("bellUnread", { count: unreadCount }) : t("bell");
 
@@ -78,8 +92,14 @@ export function NextHeader({
                 href={item.href}
                 className="nx-nav-link"
                 aria-current={isNavItemActive(item, pathname) ? "page" : undefined}
+                aria-label={navLabel(item.key)}
               >
                 {t(`nav.${role}.${item.key}`)}
+                {badgeFor(item.key) ? (
+                  <span className="nx-nav-badge" aria-hidden>
+                    {badgeFor(item.key)}
+                  </span>
+                ) : null}
               </Link>
             ))}
           </nav>
@@ -161,8 +181,16 @@ export function NextHeader({
               href={item.href}
               className="nx-mobile-nav-link"
               aria-current={isNavItemActive(item, pathname) ? "page" : undefined}
+              aria-label={navLabel(item.key)}
             >
-              <Icon size={20} aria-hidden />
+              <span className="nx-nav-icon">
+                <Icon size={20} aria-hidden />
+                {badgeFor(item.key) ? (
+                  <span className="nx-nav-badge" aria-hidden>
+                    {badgeFor(item.key)}
+                  </span>
+                ) : null}
+              </span>
               {t(`nav.${role}.${item.key}`)}
             </Link>
           );

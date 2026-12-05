@@ -163,6 +163,37 @@
   background: var(--nx-tint);
 }
 
+/* Unread count on a navigation item (Messages). */
+.nx-nav-badge {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--nx-primary);
+  color: var(--nx-on-primary);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.nx-nav-icon {
+  position: relative;
+  display: inline-flex;
+}
+
+.nx-nav-icon .nx-nav-badge {
+  position: absolute;
+  top: -7px;
+  left: 11px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  font-size: 11px;
+  line-height: 18px;
+}
+
 .nx-header-actions {
   display: flex;
   align-items: center;

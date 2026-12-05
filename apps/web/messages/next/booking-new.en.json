@@ -9,5 +9,17 @@
   "noQuestions": "No extra questions for this service.",
   "durationHint": "Bookings are between 1 and 12 hours.",
   "notesCount": "{count} / {max}",
-  "welperLabel": "Your welper"
+  "welperLabel": "Your welper",
+  "confirm": {
+    "title": "Request sent",
+    "message": "{name} has your request.",
+    "summaryTitle": "Your request",
+    "timeLabel": "Time",
+    "nextTitle": "What happens next",
+    "nextReview": "{name} reviews your request and accepts or declines it.",
+    "nextHold": "Your card is only held once they accept, for one hour of service. You pay after the job is done.",
+    "nextUpdates": "You'll see every update in Bookings.",
+    "viewBooking": "View booking",
+    "backToBookings": "Back to bookings"
+  }
 }

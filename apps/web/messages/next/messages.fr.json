@@ -13,5 +13,19 @@
   "charactersLeft": "{count, plural, one {# caractère restant} other {# caractères restants}}",
   "tooLong": "{count, plural, one {Ce message dépasse la limite de # caractère.} other {Ce message dépasse la limite de # caractères.}}",
   "seen": "Vu",
-  "delivered": "Remis"
+  "delivered": "Remis",
+  "loadEarlier": "Afficher les messages précédents",
+  "loadingEarlier": "Chargement des messages précédents…",
+  "notSent": "Non envoyé.",
+  "retrySend": "Réessayer",
+  "retrySendAria": "Réessayer l'envoi : {message}",
+  "quickRepliesLabel": "Réponses suggérées",
+  "quick": {
+    "thanks": "Merci!",
+    "onMyWay": "Je suis en route.",
+    "arrived": "Je suis arrivé.",
+    "runningLate": "J'ai quelques minutes de retard.",
+    "onMyWayHome": "Je serai à la maison dans quelques minutes.",
+    "seeYouSoon": "À bientôt."
+  }
 }

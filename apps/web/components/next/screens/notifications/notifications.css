@@ -1,13 +1,5 @@
 /* Notifications (redesigned dashboard). */
 
-.nx-notifications-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px 16px;
-}
-
 .nx-notifications-toggle {
   display: flex;
   align-items: center;
@@ -32,20 +24,46 @@
 }
 
 .nx-notifications-item {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 16px;
-  padding: 16px 20px;
   min-width: 0;
 }
 
-.nx-notifications-main {
-  flex: 1 1 280px;
-  min-width: 0;
+/* The whole row is one target: a link, a button (mark as read) or plain text. */
+.nx-notifications-row {
   display: flex;
   align-items: flex-start;
   gap: 12px;
+  width: 100%;
+  min-width: 0;
+  padding: 16px 20px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+
+.nx-root a.nx-notifications-row,
+button.nx-notifications-row {
+  color: inherit;
+  cursor: pointer;
+}
+
+a.nx-notifications-row:hover,
+button.nx-notifications-row:hover {
+  background: var(--nx-gray-pill);
+}
+
+a.nx-notifications-row:focus-visible,
+button.nx-notifications-row:focus-visible {
+  outline: 2px solid var(--nx-primary);
+  outline-offset: -2px;
+}
+
+.nx-notifications-chevron {
+  flex-shrink: 0;
+  align-self: center;
+  color: var(--nx-muted);
 }
 
 .nx-notifications-dot {
@@ -70,15 +88,7 @@
   overflow-wrap: anywhere;
 }
 
-.nx-notifications-title-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 8px;
-}
-
 .nx-notifications-title {
-  margin: 0;
   font-size: 16px;
   font-weight: 500;
   line-height: 1.35;
@@ -89,7 +99,6 @@
 }
 
 .nx-notifications-body {
-  margin: 0;
   font-size: 14px;
   line-height: 1.45;
   color: var(--nx-muted);
@@ -98,13 +107,6 @@
 .nx-notifications-time {
   font-size: 13px;
   color: var(--nx-muted);
-}
-
-.nx-notifications-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-left: auto;
 }
 
 .nx-notifications-hint {

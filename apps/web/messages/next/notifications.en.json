@@ -2,5 +2,7 @@
   "loading": "Loading notifications",
   "listLabel": "Notifications",
   "actionError": "That didn't go through. Try again in a moment.",
-  "settingsHint": "Choose which alerts you get in <link>Settings</link>."
+  "settingsHint": "Choose which alerts you get in <link>Settings</link>.",
+  "unread": "Unread:",
+  "subtitleUnread": "{count} unread"
 }

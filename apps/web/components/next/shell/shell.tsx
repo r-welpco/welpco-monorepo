@@ -4,6 +4,7 @@ import { useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { Theme } from "@radix-ui/themes";
 import { useQueryClient } from "@tanstack/react-query";
+import { useUnreadConversationCount } from "@/components/next/lib/chat";
 import { RoleSwitchDialog } from "@/components/features/dashboard/role-switch-dialog";
 import { performClientSignOut } from "@/lib/auth/client-sign-out";
 import { useDashboardUser, type DashboardServerUser } from "@/lib/hooks/use-dashboard-user";
@@ -30,6 +31,7 @@ export function NextShell({ children, user: serverUser }: NextShellProps) {
   const { data: customerProfile } = useCustomerProfile(user.id, role === "customer");
   const { data: welperProfile } = useWelperProfile(user.id, role === "welper");
   const { data: unread } = useUnreadCount();
+  const unreadConversations = useUnreadConversationCount(user.id);
   const { locale, setLocale } = useDashboardLocale();
   const roleSwitch = useRoleSwitch({
     currentRole: role,
@@ -67,6 +69,7 @@ export function NextShell({ children, user: serverUser }: NextShellProps) {
         email={user.email}
         photoUrl={photoUrl}
         unreadCount={unread?.count ?? 0}
+        unreadConversations={unreadConversations}
         locale={locale}
         onLocaleChange={setLocale}
         onNavigate={handleNavigate}

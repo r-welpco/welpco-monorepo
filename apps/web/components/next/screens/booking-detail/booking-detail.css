@@ -177,3 +177,76 @@ button.nx-booking-detail-person:hover .nx-booking-detail-person-name {
     flex-basis: 100%;
   }
 }
+
+/* Quiet reason line under the title (cancelled / declined). */
+.nx-booking-detail-note {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.nx-booking-detail-warn {
+  display: block;
+  margin-bottom: 8px;
+}
+
+/* "More details" disclosure */
+.nx-booking-detail-more-heading {
+  margin: 0;
+  font: inherit;
+}
+
+.nx-booking-detail-more-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 12px 20px;
+  box-sizing: border-box;
+  border: 1px solid var(--nx-border);
+  border-radius: var(--nx-radius-card);
+  background: var(--nx-surface);
+  box-shadow: var(--nx-shadow);
+  color: var(--nx-text);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.nx-booking-detail-more-toggle:hover {
+  border-color: var(--nx-border-strong);
+}
+
+.nx-booking-detail-chevron {
+  flex: none;
+  transition: transform 0.15s ease;
+}
+
+.nx-booking-detail-more-toggle[aria-expanded="true"] .nx-booking-detail-chevron {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nx-booking-detail-chevron {
+    transition: none;
+  }
+}
+
+.nx-booking-detail-more {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.nx-booking-detail-more[hidden] {
+  display: none;
+}
+
+@media (max-width: 480px) {
+  .nx-booking-detail-btns > .nx-btn {
+    flex: 1 1 100%;
+  }
+}

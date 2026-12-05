@@ -1,16 +1,17 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import type { BookingItem } from "@/lib/services/booking-service";
-import { useCustomerBookingDetailLabels } from "@/lib/i18n/use-dashboard-labels";
 import { useDateFnsLocale } from "@/lib/i18n/date-fns-locale";
-import { Btn, Callout, Section, cx } from "@/components/next/ui";
+import { Btn, Callout, LinkBtn, Section, cx } from "@/components/next/ui";
 import { formatDateTime } from "./helpers";
 
 /**
- * Customer payment card. Same rules as the classic screen: the card hold is
- * normally placed automatically; "Authorize payment" only shows when that
- * hold is missing, failed, cancelled or needs 3-D Secure. After the receipt,
- * "Pay balance" shows when the extra amount needs the customer's confirmation.
+ * Customer payment card, in plain words. Same rules as the classic screen:
+ * the card is normally checked automatically; the "confirm" button only shows
+ * when that check is missing, failed, was cancelled or needs the bank's
+ * confirmation. After the receipt, "Pay the rest" shows when the extra amount
+ * needs the customer's confirmation.
  */
 export function PaymentCard({
   booking,
@@ -31,10 +32,11 @@ export function PaymentCard({
   onAuthorize: () => void;
   onPayBalance: () => void;
 }) {
-  const { payment } = useCustomerBookingDetailLabels();
+  const t = useTranslations("next.bookingDetail.payment");
   const dateLocale = useDateFnsLocale();
   const paymentPhase = booking.paymentPhase ?? "none";
   const actionNeeded = showAuthorizePayment || showReceiptBalancePayment;
+  const cardProblem = paymentPhase === "canceled" || paymentPhase === "failed";
   const errorCallout = error ? (
     <Callout tone="red" role="alert">
       {error}
@@ -43,76 +45,73 @@ export function PaymentCard({
 
   return (
     <Section
-      title={payment.sectionTitle}
+      title={t("title")}
       className={cx(actionNeeded && "nx-booking-detail-action")}
       gap={12}
     >
       {needsCustomerAuthorization ? (
-        <div className="nx-col nx-gap-3">
-          <h3 className="nx-h3">{payment.cardOnFile}</h3>
-          {showAuthorizePayment ? (
-            <>
-              <p className="nx-muted nx-booking-detail-p">
-                {paymentPhase === "canceled"
-                  ? booking.paymentAuthorizationFailureCode === "authorization_expired"
-                    ? payment.expiredHint
-                    : payment.canceledHint
-                  : paymentPhase === "failed"
-                    ? payment.failedHint
-                    : paymentPhase === "requires_action"
-                      ? payment.authenticationHint
-                      : payment.authorizeHint}
-              </p>
-              {errorCallout}
-              <Btn
-                className="nx-booking-detail-start"
-                onClick={onAuthorize}
-                disabled={authorizing}
-                aria-busy={authorizing || undefined}
-              >
-                {authorizing ? payment.authorizing : payment.authorize}
+        showAuthorizePayment ? (
+          <>
+            <p className="nx-muted nx-booking-detail-p">
+              {cardProblem
+                ? t("couldNotConfirm")
+                : paymentPhase === "requires_action"
+                  ? t("bankNeeded")
+                  : t("confirmNeeded")}
+            </p>
+            {errorCallout}
+            <div className="nx-row nx-gap-2 nx-booking-detail-btns">
+              <Btn onClick={onAuthorize} disabled={authorizing} aria-busy={authorizing || undefined}>
+                {authorizing ? t("confirming") : cardProblem ? t("tryAgain") : t("confirmCard")}
               </Btn>
-            </>
-          ) : paymentPhase === "scheduled" ? (
-            <p className="nx-muted nx-booking-detail-p">
-              {payment.scheduledHint}
-              {booking.paymentAuthorizationDueAt
-                ? ` ${formatDateTime(booking.paymentAuthorizationDueAt, dateLocale)}.`
-                : null}
-              {booking.paymentAuthorizationDeadlineAt
-                ? payment.deadlineHint(
-                    formatDateTime(booking.paymentAuthorizationDeadlineAt, dateLocale),
-                  )
-                : null}
-            </p>
-          ) : paymentPhase === "authorized" ? (
-            <p className="nx-muted nx-booking-detail-p">
-              {payment.holdActive}
-              {booking.captureEligibleAt
-                ? payment.captureScheduled(formatDateTime(booking.captureEligibleAt, dateLocale))
-                : null}
-            </p>
-          ) : paymentPhase === "captured" ? (
-            <p className="nx-muted nx-booking-detail-p">{payment.captured}</p>
-          ) : paymentPhase === "canceled" || paymentPhase === "failed" ? (
-            <p className="nx-muted nx-booking-detail-p">{payment.failed}</p>
-          ) : null}
-        </div>
+              {cardProblem ? (
+                <LinkBtn href="/dashboard/settings?tab=payment" variant="secondary">
+                  {t("updateCard")}
+                </LinkBtn>
+              ) : null}
+            </div>
+          </>
+        ) : paymentPhase === "scheduled" ? (
+          <p className="nx-muted nx-booking-detail-p">
+            {booking.paymentAuthorizationDueAt
+              ? t("scheduledOn", {
+                  date: formatDateTime(booking.paymentAuthorizationDueAt, dateLocale),
+                })
+              : t("scheduled")}
+            {booking.paymentAuthorizationDeadlineAt
+              ? ` ${t("deadline", {
+                  date: formatDateTime(booking.paymentAuthorizationDeadlineAt, dateLocale),
+                })}`
+              : null}
+          </p>
+        ) : paymentPhase === "authorized" ? (
+          <p className="nx-muted nx-booking-detail-p">
+            {t("confirmed")}
+            {booking.captureEligibleAt
+              ? ` ${t("chargedAfter", {
+                  date: formatDateTime(booking.captureEligibleAt, dateLocale),
+                })}`
+              : null}
+          </p>
+        ) : paymentPhase === "captured" ? (
+          <p className="nx-muted nx-booking-detail-p">{t("paid")}</p>
+        ) : cardProblem ? (
+          <p className="nx-muted nx-booking-detail-p">{t("failed")}</p>
+        ) : null
       ) : null}
 
       {showReceiptBalancePayment ? (
-        <div className="nx-col nx-gap-3">
-          <h3 className="nx-h3">{payment.balanceTitle}</h3>
-          <p className="nx-muted nx-booking-detail-p">{payment.balanceHint}</p>
+        <>
+          <p className="nx-muted nx-booking-detail-p">{t("balance")}</p>
           {errorCallout}
           <Btn
             className="nx-booking-detail-start"
             onClick={onPayBalance}
             disabled={!booking.paymentClientSecret}
           >
-            {payment.payBalance}
+            {t("payRest")}
           </Btn>
-        </div>
+        </>
       ) : null}
     </Section>
   );
