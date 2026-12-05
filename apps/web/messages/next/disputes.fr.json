@@ -4,5 +4,15 @@
     "closed": "Fermé",
     "withdrawn": "Retiré"
   },
-  "closedCallout": "Ce signalement est fermé. Notre équipe a terminé son examen."
+  "closedCallout": "Ce signalement est fermé. Notre équipe a terminé son examen.",
+  "outcome": {
+    "title": "Résultat :",
+    "noRefund": "Welpco a examiné ce signalement et l'a fermé sans remboursement.",
+    "refundPending": "Welpco a décidé d'un remboursement. Il est encore en cours de traitement.",
+    "fullRefund": "Welpco a examiné ce signalement et a remboursé le client en entier.",
+    "fullRefundAmount": "Welpco a examiné ce signalement et vous a remboursé {amount}.",
+    "partialRefund": "Welpco a examiné ce signalement et a accordé un remboursement partiel au client.",
+    "partialRefundAmount": "Welpco a examiné ce signalement et vous a accordé un remboursement partiel de {amount}.",
+    "closedOn": "Fermé le {date}."
+  }
 }

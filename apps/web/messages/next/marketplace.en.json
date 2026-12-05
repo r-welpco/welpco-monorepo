@@ -8,7 +8,6 @@
     "groupsLabel": "Show job posts",
     "groupCount": "{label} ({count})",
     "listLabel": "Job posts",
-    "truncated": "Showing your {count} most recent job posts.",
     "empty": {
       "open": "No open job posts. Post a job to hear from Welpers.",
       "booked": "No booked job posts yet.",

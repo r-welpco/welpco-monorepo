@@ -23,6 +23,7 @@ import {
   PaymentMethodEmailVerificationDialog,
   SetupCardForm,
   stripePromise,
+  useStripeElementsLook,
   usePaymentMethodWriteGuard,
   type CustomerPaymentMethodActionLabels,
 } from "@/components/features/payments/add-payment-method-shared";
@@ -44,6 +45,7 @@ export function CustomerPaymentSettings({
   const queryClient = useQueryClient();
   const { data: methods, isLoading, refetch } = usePaymentMethods(true);
   const createSi = useCreateSetupIntent();
+  const stripeLook = useStripeElementsLook();
   const setDefault = useSetDefaultPaymentMethod();
   const detach = useDetachPaymentMethod();
   const [clientSecret, setClientSecret] = useState<string | null>(null);
@@ -195,7 +197,7 @@ export function CustomerPaymentSettings({
               stripe={stripePromise}
               options={{
                 clientSecret,
-                appearance: { theme: "stripe" },
+                ...stripeLook,
               }}
             >
               <SetupCardForm

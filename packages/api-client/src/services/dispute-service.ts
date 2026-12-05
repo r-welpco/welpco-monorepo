@@ -42,6 +42,16 @@ export interface DisputeItem {
   }> | null;
   createdAt: string;
   updatedAt: string;
+  /**
+   * How a closed report ended (detail only). Absent while it is open or when
+   * the BFF is older. `refundAmount` is only sent to the customer.
+   */
+  outcome?: {
+    resolutionType: string;
+    refundStatus: string | null;
+    refundAmount: number | null;
+    resolvedAt: string;
+  };
 }
 
 export interface CreateDisputeParams {

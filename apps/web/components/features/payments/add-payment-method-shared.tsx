@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Elements, PaymentElement, useStripe, useElements } from "@stripe/react-stripe-js";
-import { loadStripe } from "@stripe/stripe-js";
+import { loadStripe, type StripeElementsOptions } from "@stripe/stripe-js";
+import { useLocale } from "next-intl";
 import { Box } from "@welpco/ui/box";
 import { Flex } from "@welpco/ui/flex";
 import { Text } from "@welpco/ui/text";
@@ -18,9 +19,20 @@ import { invalidateSetupChecklists } from "@/lib/hooks/use-signup";
 import { useBookableAction } from "@/lib/hooks/use-bookable-action";
 import { EmailVerificationRequiredDialog } from "@/components/features/dashboard/email-verification-required-dialog";
 import { EmailVerificationRequiredError } from "@/lib/api/client";
+import { useResolvedThemeAppearance } from "@/lib/hooks/use-resolved-theme-appearance";
 
 const publishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? "";
 export const stripePromise = publishableKey ? loadStripe(publishableKey) : null;
+
+/** Language and light/dark look for Stripe's card form, following the app. */
+export function useStripeElementsLook(): Pick<StripeElementsOptions, "locale" | "appearance"> {
+  const locale = useLocale();
+  const appearance = useResolvedThemeAppearance();
+  return {
+    locale: locale === "fr" ? "fr-CA" : "en",
+    appearance: { theme: appearance === "dark" ? "night" : "stripe" },
+  };
+}
 
 export type CustomerPaymentMethodActionLabels = {
   stripeNotConfigured: string;
@@ -175,6 +187,7 @@ export function AddPaymentMethodFormPanel({
     ...labelsProp,
   };
   const createSi = useCreateSetupIntent();
+  const stripeLook = useStripeElementsLook();
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const { bookable, guardWrites } = usePaymentMethodWriteGuard();
   const invalidateAfterSave = useInvalidateAfterPaymentSave();
@@ -233,7 +246,7 @@ export function AddPaymentMethodFormPanel({
             stripe={stripePromise}
             options={{
               clientSecret,
-              appearance: { theme: "stripe" },
+              ...stripeLook,
             }}
           >
             <SetupCardForm

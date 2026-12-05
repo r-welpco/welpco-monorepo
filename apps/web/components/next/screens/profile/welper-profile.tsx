@@ -40,6 +40,7 @@ import {
   WelperProfilePayoutPanel,
 } from "@/components/features/profile/welper-setup-tab-panels";
 import { WelperProfilePortfolioPanel } from "@/components/features/profile/welper-portfolio-panel";
+import { ServiceAreaMap } from "./service-area-map";
 import { normalizeWelperSetupChecklist } from "@/lib/dashboard/normalize-welper-setup-checklist";
 import {
   WELPER_SETUP_TASK_LABEL_KEYS,
@@ -853,6 +854,13 @@ export function WelperProfile({ userId }: { userId: string }) {
             </div>
           ) : null}
 
+          {activeTab === "serviceArea" ? (
+            <ServiceAreaMap
+              centre={profile?.serviceAreaCenter}
+              radiusKm={resolveServiceAreaRadiusKm(profile?.serviceArea)}
+              city={profile?.serviceArea?.centerAddress?.city}
+            />
+          ) : null}
           {activeTab === "serviceArea" ? (
             <ServiceAreaCard
               defaultArea={radiusServiceAreaForForm(profile?.serviceArea)}

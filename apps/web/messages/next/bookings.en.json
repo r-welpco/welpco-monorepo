@@ -33,6 +33,5 @@
     "upcoming": "Nothing coming up. New bookings will appear here.",
     "past": "No past bookings yet.",
     "cancelled": "No cancelled or declined bookings."
-  },
-  "truncated": "Showing your {count} most recent bookings."
+  }
 }

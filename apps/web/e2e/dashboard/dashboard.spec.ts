@@ -9,7 +9,8 @@ test.describe('Dashboard Page', () => {
   test('should display dashboard content after login', async ({ page }) => {
     await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
 
-    const heading = page.locator('h1');
+    // Notification titles are also h1 on this page; the page heading comes first.
+    const heading = page.locator('h1').first();
     await expect(heading).toBeVisible({ timeout: 8000 });
     const headingText = await heading.textContent();
     expect(headingText).toMatch(/welcome|dashboard/i);
@@ -20,7 +21,8 @@ test.describe('Dashboard Page', () => {
 
     const welcomeText = page.getByRole('heading', { name: /welcome back/i });
     await expect(welcomeText).toBeVisible({ timeout: 8000 });
-    const heading = page.locator('h1');
+    // Notification titles are also h1 on this page; the page heading comes first.
+    const heading = page.locator('h1').first();
     await expect(heading).toHaveText(/.+/);
   });
 

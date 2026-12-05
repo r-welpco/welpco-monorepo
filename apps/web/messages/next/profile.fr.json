@@ -37,5 +37,11 @@
     "apply": "Copier les heures",
     "cancel": "Annuler",
     "done": "Heures copiées."
+  },
+  "serviceAreaMap": {
+    "loading": "Chargement de la carte",
+    "alt": "Carte montrant un cercle de {km} km autour de votre emplacement",
+    "altCity": "Carte montrant un cercle de {km} km autour de {city}",
+    "caption": "Le cercle représente la zone enregistrée où vous vous déplacez. Il se met à jour après l'enregistrement."
   }
 }

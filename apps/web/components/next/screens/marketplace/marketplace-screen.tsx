@@ -38,17 +38,11 @@ import {
   formatShortDate,
   formatTimeRange,
   JOB_GROUPS,
-  jobGroup,
   type JobGroup,
 } from "./helpers";
 import "./marketplace.css";
 
 const PAGE_SIZE = 20;
-/**
- * A customer's posts are fetched in one request (the API allows at most 100
- * per page) so the three groups can be counted and paged here.
- */
-const MY_POSTS_LIMIT = 100;
 
 export function MarketplaceScreen() {
   const locale = useLocale();
@@ -97,8 +91,12 @@ export function MarketplaceScreen() {
     setPage(1);
   };
 
-  const myPostsParams = useMemo(() => ({ page: 1, limit: MY_POSTS_LIMIT }), []);
-  const customerQuery = useMyJobPostings(myPostsParams, { enabled: isCustomer });
+  // The server filters and counts the groups; this screen only pages.
+  const myPostsParams = useMemo(() => ({ group, page, limit: PAGE_SIZE }), [group, page]);
+  const customerQuery = useMyJobPostings(myPostsParams, {
+    enabled: isCustomer,
+    keepPrevious: true,
+  });
   const welperQuery = useBrowseJobPostings(
     {
       categoryId: categoryId || undefined,
@@ -111,23 +109,14 @@ export function MarketplaceScreen() {
   );
   const query = isCustomer ? customerQuery : welperQuery;
 
-  const myPosts = customerQuery.data;
-  const grouped = useMemo(() => {
-    const result: Record<JobGroup, JobPostingListItem[]> = { open: [], booked: [], closed: [] };
-    for (const job of myPosts?.data ?? []) result[jobGroup(job.status)].push(job);
-    return result;
-  }, [myPosts]);
-  const truncated = isCustomer && myPosts != null && myPosts.total > myPosts.data.length;
-  const hasAnyPosts = (myPosts?.data.length ?? 0) > 0;
+  const counts = customerQuery.data?.groupCounts;
+  const hasAnyPosts = counts ? counts.open + counts.booked + counts.closed > 0 : false;
 
-  const inGroup = grouped[group];
-  const totalPages = isCustomer
-    ? Math.max(1, Math.ceil(inGroup.length / PAGE_SIZE))
-    : (query.data?.totalPages ?? 1);
+  const totalPages = Math.max(1, query.data?.totalPages ?? 1);
   const currentPage = Math.min(page, totalPages);
-  const jobs = isCustomer
-    ? inGroup.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
-    : (query.data?.data ?? []);
+  const jobs = query.data?.data ?? [];
+  // A post leaving the group can empty the last page; step back to a real one.
+  if (query.data && !query.isLoading && page > totalPages) setPage(totalPages);
   const totalCount = query.data?.total;
   const isLoading = query.isLoading;
   const isError = query.isError;
@@ -137,8 +126,8 @@ export function MarketplaceScreen() {
 
   const groupOptions = JOB_GROUPS.map((value) => ({
     value,
-    label: myPosts
-      ? t("list.groupCount", { label: t(`list.groups.${value}`), count: grouped[value].length })
+    label: counts
+      ? t("list.groupCount", { label: t(`list.groups.${value}`), count: counts[value] })
       : t(`list.groups.${value}`),
   }));
 
@@ -337,12 +326,6 @@ export function MarketplaceScreen() {
         >
           {jobs.map(renderJob)}
         </ul>
-      ) : null}
-
-      {truncated && !isError ? (
-        <p className="nx-muted nx-marketplace-note">
-          {t("list.truncated", { count: MY_POSTS_LIMIT })}
-        </p>
       ) : null}
 
       {!isLoading && !isError ? (

@@ -33,6 +33,5 @@
     "upcoming": "Rien à venir. Vos nouvelles réservations apparaîtront ici.",
     "past": "Aucune réservation passée pour l’instant.",
     "cancelled": "Aucune réservation annulée ou refusée."
-  },
-  "truncated": "Affichage de vos {count} réservations les plus récentes."
+  }
 }

@@ -99,7 +99,12 @@ export interface PaginatedJobPostings {
   page: number;
   limit: number;
   totalPages: number;
+  /** Own posts only, when the request named a `group`. */
+  groupCounts?: Record<JobPostingGroup, number>;
 }
+
+/** Open: taking applications. Booked: became a booking. Closed: expired or cancelled. */
+export type JobPostingGroup = "open" | "booked" | "closed";
 
 export interface CreateJobPostingParams {
   categoryId: string;
@@ -124,6 +129,7 @@ export async function createJobPosting(params: CreateJobPostingParams): Promise<
 }
 
 export async function getMyJobPostings(params?: {
+  group?: JobPostingGroup;
   page?: number;
   limit?: number;
 }): Promise<PaginatedJobPostings> {

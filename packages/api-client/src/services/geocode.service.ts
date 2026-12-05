@@ -51,3 +51,22 @@ export async function forwardGeocode(
     skipAuth: true,
   });
 }
+
+/**
+ * Picture of a travel circle around a point, as a data URL. Signed-in users
+ * only. Rejects when the map provider is unavailable or not enabled.
+ */
+export async function getServiceAreaMap(
+  latitude: number,
+  longitude: number,
+  radiusKm: number,
+  dark = false,
+): Promise<{ image: string }> {
+  const params = new URLSearchParams({
+    latitude: String(latitude),
+    longitude: String(longitude),
+    radiusKm: String(radiusKm),
+  });
+  if (dark) params.set("dark", "true");
+  return apiClient.get<{ image: string }>(`/api/geocode/service-area-map?${params.toString()}`);
+}

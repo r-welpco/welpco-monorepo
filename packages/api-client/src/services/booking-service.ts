@@ -150,9 +150,15 @@ export interface BookingListResponse {
   page: number;
   limit: number;
   totalPages: number;
+  /** Present when the request named a `group`. */
+  groupCounts?: Record<BookingGroup, number>;
 }
 
+export type BookingGroup = "upcoming" | "past" | "cancelled";
+
 export interface BookingListParams {
+  /** Group of statuses; the response then carries `groupCounts`. */
+  group?: BookingGroup;
   status?: BookingStatus;
   role?: "customer" | "welper";
   dateFrom?: string;

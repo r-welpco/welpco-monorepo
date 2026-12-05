@@ -197,6 +197,9 @@ export class PaginatedJobPostingsDto {
 
   @ApiProperty()
   totalPages!: number;
+
+  @ApiPropertyOptional({ description: 'Own posts only, when the request named a `group`' })
+  groupCounts?: { open: number; booked: number; closed: number };
 }
 
 export class PaginatedJobApplicationsDto {

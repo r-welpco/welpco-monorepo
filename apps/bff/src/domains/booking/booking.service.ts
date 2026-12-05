@@ -13,7 +13,12 @@ import { DataSource, In, IsNull, QueryRunner, Repository } from 'typeorm';
 import { BookingRequest, BookingRequestStatus } from './entities/booking-request.entity';
 import { BookingServiceReceipt } from './entities/booking-service-receipt.entity';
 import { CreateBookingRequestDto } from './dto/create-booking-request.dto';
-import { BookingListQueryDto } from './dto/booking-list-query.dto';
+import {
+  BOOKING_GROUPS,
+  BOOKING_GROUP_NAMES,
+  BookingListQueryDto,
+  type BookingGroup,
+} from './dto/booking-list-query.dto';
 import { BookingResponseDto } from './dto/booking-response.dto';
 import { computeWelperGrossCentsFromCustomerSubtotal } from './booking-pricing';
 import { isValidIanaTimeZone, scheduledTimeToUtcMs } from './booking-schedule-time';
@@ -904,7 +909,14 @@ export class BookingService {
     userId: string,
     accountType: string,
     query: BookingListQueryDto,
-  ): Promise<{ data: BookingResponseDto[]; total: number; page: number; limit: number; totalPages: number }> {
+  ): Promise<{
+    data: BookingResponseDto[];
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+    groupCounts?: Record<BookingGroup, number>;
+  }> {
     // Always derive role from the authenticated user's accountType — never trust query param
     const role = accountType.toLowerCase() === 'welper' ? 'welper' : 'customer';
     const page = query.page ?? 1;
@@ -919,10 +931,6 @@ export class BookingService {
       qb.where('b.customer_id = :userId', { userId });
     }
 
-    if (query.status) {
-      qb.andWhere('b.status = :status', { status: query.status });
-    }
-
     if (query.dateFrom) {
       qb.andWhere('b.scheduled_date >= :dateFrom', { dateFrom: query.dateFrom });
     }
@@ -930,7 +938,38 @@ export class BookingService {
       qb.andWhere('b.scheduled_date <= :dateTo', { dateTo: query.dateTo });
     }
 
-    qb.orderBy('b.created_at', 'DESC');
+    // Counts for every group, before the status filters narrow the list.
+    let groupCounts: Record<BookingGroup, number> | undefined;
+    if (query.group) {
+      const rows = await qb
+        .clone()
+        .select('b.status', 'status')
+        .addSelect('COUNT(*)', 'count')
+        .groupBy('b.status')
+        .getRawMany<{ status: BookingRequestStatus; count: string }>();
+      groupCounts = { upcoming: 0, past: 0, cancelled: 0 };
+      for (const row of rows) {
+        const name = BOOKING_GROUP_NAMES.find((g) =>
+          (BOOKING_GROUPS[g] as readonly BookingRequestStatus[]).includes(row.status),
+        );
+        if (name) groupCounts[name] += Number(row.count);
+      }
+      qb.andWhere('b.status IN (:...groupStatuses)', {
+        groupStatuses: BOOKING_GROUPS[query.group],
+      });
+    }
+
+    if (query.status) {
+      qb.andWhere('b.status = :status', { status: query.status });
+    }
+
+    if (query.group) {
+      // Upcoming: soonest first. Past and cancelled: most recent first.
+      qb.orderBy('b.scheduled_date', query.group === 'upcoming' ? 'ASC' : 'DESC');
+      qb.addOrderBy('b.created_at', 'DESC');
+    } else {
+      qb.orderBy('b.created_at', 'DESC');
+    }
     qb.skip(skip).take(limit);
 
     const [data, total] = await qb.getManyAndCount();
@@ -948,6 +987,7 @@ export class BookingService {
       page,
       limit,
       totalPages: Math.ceil(total / limit) || 1,
+      ...(groupCounts ? { groupCounts } : {}),
     };
   }
 

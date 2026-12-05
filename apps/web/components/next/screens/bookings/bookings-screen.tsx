@@ -38,24 +38,9 @@ import { bookingStatusTone, useBookingStatusText } from "@/components/next/lib/b
 import "./bookings.css";
 
 const PAGE_SIZE = 10;
-/** One request covers the whole list so the three groups can be counted and sorted here. */
-const FETCH_LIMIT = 200;
-
-/** Three plain groups instead of one filter per backend status. */
+/** Three plain groups instead of one filter per backend status; the BFF owns which status is in which. */
 const GROUPS = ["upcoming", "past", "cancelled"] as const;
 type Group = (typeof GROUPS)[number];
-
-const STATUS_GROUP: Record<string, Group> = {
-  pending: "upcoming",
-  accepted: "upcoming",
-  in_progress: "upcoming",
-  completed: "past",
-  payment_released: "past",
-  disputed: "past",
-  no_show: "past",
-  cancelled: "cancelled",
-  declined: "cancelled",
-};
 
 type ConfirmKind = "accept" | "decline";
 interface PendingConfirm {
@@ -99,8 +84,11 @@ export function BookingsScreen() {
 
   const [group, setGroup] = useState<Group>("upcoming");
   const [page, setPage] = useState(1);
-  const params = useMemo(() => ({ page: 1, limit: FETCH_LIMIT }), []);
-  const { data, isLoading, isError, error, refetch } = useBookings(params);
+  // The server filters, sorts and counts the groups; this screen only pages.
+  const params = useMemo(() => ({ group, page, limit: PAGE_SIZE }), [group, page]);
+  const { data, isLoading, isError, error, refetch } = useBookings(params, {
+    keepPrevious: true,
+  });
 
   const acceptMutation = useAcceptBooking();
   const declineMutation = useDeclineBooking();
@@ -118,35 +106,22 @@ export function BookingsScreen() {
   const isWelper = user?.role === "welper";
   const isCustomer = user?.role === "customer";
 
-  const grouped = useMemo(() => {
-    const result: Record<Group, BookingItem[]> = { upcoming: [], past: [], cancelled: [] };
-    for (const booking of data?.data ?? []) {
-      result[STATUS_GROUP[booking.status] ?? "past"].push(booking);
-    }
-    const time = (booking: BookingItem) =>
-      parseDate(booking.scheduledDate)?.getTime() ?? Number.MAX_SAFE_INTEGER;
-    // Upcoming: soonest first. Past and cancelled: most recent first.
-    result.upcoming.sort((a, b) => time(a) - time(b));
-    result.past.sort((a, b) => time(b) - time(a));
-    result.cancelled.sort((a, b) => time(b) - time(a));
-    return result;
-  }, [data]);
-
-  const inGroup = grouped[group];
-  const totalPages = Math.max(1, Math.ceil(inGroup.length / PAGE_SIZE));
+  const bookings = data?.data ?? [];
+  const counts = data?.groupCounts;
+  const totalPages = Math.max(1, data?.totalPages ?? 1);
   const currentPage = Math.min(page, totalPages);
-  const bookings = inGroup.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
-  const truncated = data != null && data.total > data.data.length;
+  // A booking leaving the group can empty the last page; step back to a real one.
+  if (data && !isLoading && page > totalPages) setPage(totalPages);
 
   const groupOptions = useMemo(
     () =>
       GROUPS.map((value) => ({
         value,
-        label: data
-          ? t("groupCount", { label: t(`groups.${value}`), count: grouped[value].length })
+        label: counts
+          ? t("groupCount", { label: t(`groups.${value}`), count: counts[value] })
           : t(`groups.${value}`),
       })),
-    [data, grouped, t],
+    [counts, t],
   );
 
   const changeGroup = useCallback((next: Group) => {
@@ -294,7 +269,6 @@ export function BookingsScreen() {
         </Card>
       )}
 
-      {truncated ? <p className="nx-muted nx-bookings-foot">{t("truncated", { count: FETCH_LIMIT })}</p> : null}
 
       {!isError && totalPages > 1 ? (
         <Pager

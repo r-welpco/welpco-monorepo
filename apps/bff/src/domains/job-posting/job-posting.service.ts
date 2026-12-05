@@ -247,19 +247,53 @@ export class JobPostingService {
     const page = query.page ?? 1;
     const limit = query.limit ?? 20;
 
-    const [rows, total] = await this.jobRepo.findAndCount({
-      where: { customerId },
-      order: { createdAt: 'DESC' },
-      skip: (page - 1) * limit,
-      take: limit,
-    });
+    const qb = this.jobRepo
+      .createQueryBuilder('j')
+      .where('j.customer_id = :customerId', { customerId });
+
+    // A post past its expiry still says "published" until someone reads it, so
+    // the groups go by expiry as well as by the stored status.
+    let groupCounts: PaginatedJobPostingsDto['groupCounts'];
+    if (query.group) {
+      const live = `j.status IN ('${JobPostingStatus.PUBLISHED}', '${JobPostingStatus.APPLICATIONS_OPEN}')`;
+      const conditions = {
+        open: `(${live} AND j.expires_at >= NOW())`,
+        booked: `j.status IN ('${JobPostingStatus.CONVERTED_TO_BOOKING}', '${JobPostingStatus.COMPLETED}')`,
+        closed: `(j.status IN ('${JobPostingStatus.EXPIRED}', '${JobPostingStatus.CANCELLED}') OR (${live} AND j.expires_at < NOW()))`,
+      };
+      const counts = await qb
+        .clone()
+        .select(`COUNT(*) FILTER (WHERE ${conditions.open})`, 'open')
+        .addSelect(`COUNT(*) FILTER (WHERE ${conditions.booked})`, 'booked')
+        .addSelect(`COUNT(*) FILTER (WHERE ${conditions.closed})`, 'closed')
+        .getRawOne<{ open: string; booked: string; closed: string }>();
+      groupCounts = {
+        open: Number(counts?.open ?? 0),
+        booked: Number(counts?.booked ?? 0),
+        closed: Number(counts?.closed ?? 0),
+      };
+      qb.andWhere(conditions[query.group]);
+    }
+
+    const [rows, total] = await qb
+      .orderBy('j.created_at', 'DESC')
+      .skip((page - 1) * limit)
+      .take(limit)
+      .getManyAndCount();
 
     const refreshed = await Promise.all(
       rows.map((job) => maybeRefreshJobStatus(job, this.jobRepo, this.bookingRepo)),
     );
 
     const data = await Promise.all(refreshed.map((job) => this.toListItem(job, customerId, 'customer')));
-    return { data, total, page, limit, totalPages: Math.ceil(total / limit) || 1 };
+    return {
+      data,
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit) || 1,
+      ...(groupCounts ? { groupCounts } : {}),
+    };
   }
 
   // ─── Customer: detail + applications ──────────────────────────────────

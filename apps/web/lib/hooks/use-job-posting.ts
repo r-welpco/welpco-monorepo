@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import {
   applyToJob,
@@ -21,8 +21,8 @@ function useIsAuthenticated(): boolean {
 }
 
 export function useMyJobPostings(
-  params?: { page?: number; limit?: number },
-  options?: { enabled?: boolean },
+  params?: { group?: "open" | "booked" | "closed"; page?: number; limit?: number },
+  options?: { enabled?: boolean; /** Keep the last page on screen while the next one loads. */ keepPrevious?: boolean },
 ) {
   const isAuthenticated = useIsAuthenticated();
   return useQuery({
@@ -30,6 +30,7 @@ export function useMyJobPostings(
     queryFn: () => getMyJobPostings(params),
     enabled: isAuthenticated && options?.enabled !== false,
     staleTime: 30_000,
+    placeholderData: options?.keepPrevious ? keepPreviousData : undefined,
   });
 }
 

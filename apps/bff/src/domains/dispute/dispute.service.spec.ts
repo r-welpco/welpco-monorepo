@@ -870,6 +870,66 @@ describe('DisputeService', () => {
   /**
    * Wave 2 (BFF): the filer-can-withdraw safety contract.
    */
+  describe('findById outcome', () => {
+    const dispute = {
+      id: 'dispute-1',
+      bookingId: 'booking-1',
+      filerId: 'customer-1',
+      filerType: 'customer',
+      status: 'resolved',
+      evidence: null,
+      createdAt: new Date('2026-06-10T10:00:00.000Z'),
+      updatedAt: new Date('2026-06-14T10:00:00.000Z'),
+    };
+    const booking = { id: 'booking-1', customerId: 'customer-1', welperId: 'welper-1' };
+    const resolution = {
+      id: 'res-1',
+      disputeId: 'dispute-1',
+      resolutionType: 'partial_refund',
+      notes: 'internal staff note',
+      refundAmount: 25,
+      refundStatus: 'succeeded',
+      workflowStatus: 'completed',
+      resolvedAt: new Date('2026-06-14T10:00:00.000Z'),
+    };
+
+    beforeEach(() => {
+      mockDisputeRepo.findOne.mockResolvedValue(dispute);
+      mockBookingRepo.findOne.mockResolvedValue(booking);
+    });
+
+    it('gives the customer the outcome with the refund amount and no staff notes', async () => {
+      mockResolutionRepo.findOne.mockResolvedValue(resolution);
+      const result = await service.findById('dispute-1', 'customer-1', 'customer');
+      expect(result.outcome).toEqual({
+        resolutionType: 'partial_refund',
+        refundStatus: 'succeeded',
+        refundAmount: 25,
+        resolvedAt: '2026-06-14T10:00:00.000Z',
+      });
+      expect(result.resolution).toBeUndefined();
+    });
+
+    it('hides the refund amount from the welper', async () => {
+      mockResolutionRepo.findOne.mockResolvedValue(resolution);
+      const result = await service.findById('dispute-1', 'welper-1', 'welper');
+      expect(result.outcome?.resolutionType).toBe('partial_refund');
+      expect(result.outcome?.refundAmount).toBeNull();
+    });
+
+    it('sends no outcome while the refund is still being worked on', async () => {
+      mockResolutionRepo.findOne.mockResolvedValue({ ...resolution, workflowStatus: 'refund_pending' });
+      const result = await service.findById('dispute-1', 'customer-1', 'customer');
+      expect(result.outcome).toBeUndefined();
+    });
+
+    it('sends no outcome when there is no resolution', async () => {
+      mockResolutionRepo.findOne.mockResolvedValue(null);
+      const result = await service.findById('dispute-1', 'customer-1', 'customer');
+      expect(result.outcome).toBeUndefined();
+    });
+  });
+
   describe('withdraw', () => {
     function setupWithdrawTxMocks(opts: { dispute: Dispute | null; booking?: BookingRequest | null }) {
       const disputeQb = {

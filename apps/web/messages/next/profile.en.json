@@ -37,5 +37,11 @@
     "apply": "Copy hours",
     "cancel": "Cancel",
     "done": "Hours copied."
+  },
+  "serviceAreaMap": {
+    "loading": "Loading map",
+    "alt": "Map showing a {km} km circle around your location",
+    "altCity": "Map showing a {km} km circle around {city}",
+    "caption": "The circle is the saved area you travel to. It updates after you save."
   }
 }

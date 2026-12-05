@@ -78,6 +78,17 @@ export class DisputeResponseDto {
   welper?: DisputeParticipantSummaryDto;
 
   @ApiPropertyOptional({
+    description:
+      'Customer/welper detail: how a closed dispute ended. No staff notes; the refund amount is only sent to the customer.',
+  })
+  outcome?: {
+    resolutionType: string;
+    refundStatus: string | null;
+    refundAmount: number | null;
+    resolvedAt: string;
+  };
+
+  @ApiPropertyOptional({
     description: 'Admin detail: recorded resolution when dispute is closed',
     type: DisputeResolutionSummaryDto,
   })

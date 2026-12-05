@@ -167,3 +167,21 @@
     display: none;
   }
 }
+
+/* ---------- service-area map ---------- */
+
+.nx-profile-area-map {
+  margin: 0 0 16px;
+  max-width: 640px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nx-profile-area-map img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--nx-divider);
+  border-radius: 16px;
+}

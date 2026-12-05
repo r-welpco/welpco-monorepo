@@ -1,6 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
-import { IsBoolean, IsNumber, IsOptional, IsUUID, Max, Min } from 'class-validator';
+import { IsBoolean, IsIn, IsNumber, IsOptional, IsUUID, Max, Min } from 'class-validator';
 import { parseQueryBoolean } from '../../../common/dto/parse-query-boolean';
 
 export class JobPostingBrowseQueryDto {
@@ -57,7 +57,19 @@ export class JobPostingBrowseQueryDto {
   limit?: number = 20;
 }
 
+export const JOB_POSTING_GROUP_NAMES = ['open', 'booked', 'closed'] as const;
+export type JobPostingGroup = (typeof JOB_POSTING_GROUP_NAMES)[number];
+
 export class JobPostingMineQueryDto {
+  @ApiPropertyOptional({
+    description:
+      'Filter by group: open (taking applications), booked (became a booking), closed (expired or cancelled). When set, the response also carries `groupCounts`.',
+    enum: JOB_POSTING_GROUP_NAMES,
+  })
+  @IsOptional()
+  @IsIn(JOB_POSTING_GROUP_NAMES)
+  group?: JobPostingGroup;
+
   @ApiPropertyOptional({ default: 1 })
   @IsOptional()
   @Type(() => Number)

@@ -8,7 +8,6 @@
     "groupsLabel": "Afficher les offres",
     "groupCount": "{label} ({count})",
     "listLabel": "Offres",
-    "truncated": "Affichage de vos {count} offres les plus récentes.",
     "empty": {
       "open": "Aucune offre ouverte. Publiez une offre pour recevoir des candidatures de Welpers.",
       "booked": "Aucune offre réservée pour l’instant.",

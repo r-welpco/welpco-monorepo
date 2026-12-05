@@ -614,7 +614,23 @@ export class DisputeService {
     if (!booking || (booking.customerId !== userId && booking.welperId !== userId)) {
       throw new ForbiddenException('You are not authorized to view this dispute');
     }
-    return await this.toDto(dispute);
+    const dto = await this.toDto(dispute);
+    const resolution = await this.resolutionRepo.findOne({ where: { disputeId: dispute.id } });
+    // Only a finished resolution is an outcome; one still waiting on a refund is not.
+    if (resolution?.resolvedAt && resolution.workflowStatus === 'completed') {
+      const isRefund =
+        resolution.resolutionType === 'refund' || resolution.resolutionType === 'partial_refund';
+      dto.outcome = {
+        resolutionType: resolution.resolutionType,
+        refundStatus: isRefund ? resolution.refundStatus : null,
+        refundAmount:
+          isRefund && booking.customerId === userId && resolution.refundAmount != null
+            ? Number(resolution.refundAmount)
+            : null,
+        resolvedAt: resolution.resolvedAt.toISOString(),
+      };
+    }
+    return dto;
   }
 
   /**

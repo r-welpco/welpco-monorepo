@@ -28,7 +28,7 @@ function useIsAuthenticated(): boolean {
 
 export function useBookings(
   params: BookingListParams = {},
-  options?: { enabled?: boolean },
+  options?: { enabled?: boolean; /** Keep the last page on screen while the next one loads. */ keepPrevious?: boolean },
 ) {
   const isAuthenticated = useIsAuthenticated();
   const extraEnabled = options?.enabled !== false;
@@ -37,6 +37,7 @@ export function useBookings(
     queryFn: () => getBookings(params),
     enabled: isAuthenticated && extraEnabled,
     staleTime: 60 * 1000,
+    placeholderData: options?.keepPrevious ? keepPreviousData : undefined,
   });
 }
 

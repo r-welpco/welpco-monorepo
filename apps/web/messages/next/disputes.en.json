@@ -4,5 +4,15 @@
     "closed": "Closed",
     "withdrawn": "Withdrawn"
   },
-  "closedCallout": "This report is closed. Our team has finished reviewing it."
+  "closedCallout": "This report is closed. Our team has finished reviewing it.",
+  "outcome": {
+    "title": "Outcome:",
+    "noRefund": "Welpco reviewed this report and closed it without a refund.",
+    "refundPending": "Welpco decided on a refund. It is still being processed.",
+    "fullRefund": "Welpco reviewed this report and refunded the customer in full.",
+    "fullRefundAmount": "Welpco reviewed this report and refunded you {amount}.",
+    "partialRefund": "Welpco reviewed this report and gave the customer a partial refund.",
+    "partialRefundAmount": "Welpco reviewed this report and gave you a partial refund of {amount}.",
+    "closedOn": "Closed on {date}."
+  }
 }

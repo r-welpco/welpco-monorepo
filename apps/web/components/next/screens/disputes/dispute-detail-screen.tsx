@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { format } from "date-fns";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { ActionConfirmDialog } from "@welpco/ui";
 import {
   BackLink,
@@ -46,6 +46,29 @@ export function DisputeDetailScreen({ disputeId }: { disputeId: string }) {
   const group = dispute ? disputeGroup(dispute.status) : null;
   const isWithdrawn = group === "withdrawn";
   const isClosed = group === "closed";
+  const locale = useLocale();
+
+  // How the report ended, in plain words. Older BFFs send no outcome.
+  const outcome = isClosed ? dispute?.outcome : undefined;
+  let outcomeText: string | null = null;
+  if (outcome) {
+    const isPartial = outcome.resolutionType === "partial_refund";
+    const isRefund = isPartial || outcome.resolutionType === "refund";
+    if (!isRefund) {
+      outcomeText = t("outcome.noRefund");
+    } else if (outcome.refundStatus !== "succeeded") {
+      outcomeText = t("outcome.refundPending");
+    } else if (outcome.refundAmount != null) {
+      outcomeText = t(isPartial ? "outcome.partialRefundAmount" : "outcome.fullRefundAmount", {
+        amount: new Intl.NumberFormat(locale === "fr" ? "fr-CA" : "en-CA", {
+          style: "currency",
+          currency: "CAD",
+        }).format(outcome.refundAmount),
+      });
+    } else {
+      outcomeText = t(isPartial ? "outcome.partialRefund" : "outcome.fullRefund");
+    }
+  }
 
   return (
     <Page maxWidth={1000}>
@@ -67,7 +90,15 @@ export function DisputeDetailScreen({ disputeId }: { disputeId: string }) {
           </div>
 
           {isWithdrawn ? <Callout tone="cream">{d.withdrawnCallout}</Callout> : null}
-          {isClosed ? <Callout tone="cream">{t("closedCallout")}</Callout> : null}
+          {isClosed && !outcome ? <Callout tone="cream">{t("closedCallout")}</Callout> : null}
+          {outcome && outcomeText ? (
+            <Callout tone="cream">
+              <strong>{t("outcome.title")}</strong> {outcomeText}{" "}
+              {t("outcome.closedOn", {
+                date: format(new Date(outcome.resolvedAt), "PP", { locale: dateLocale }),
+              })}
+            </Callout>
+          ) : null}
           {withdrawError ? (
             <Callout tone="red" role="alert">
               {withdrawError}
