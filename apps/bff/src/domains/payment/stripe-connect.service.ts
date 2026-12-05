@@ -34,6 +34,22 @@ export interface StripeConnectStatus {
   chargesEnabled: boolean;
   payoutsEnabled: boolean;
   detailsSubmitted: boolean;
+  /** Where payouts are deposited; null when unknown or not a bank account. */
+  bankAccount: StripeConnectBankAccount | null;
+}
+
+export interface StripeConnectBankAccount {
+  bankName: string | null;
+  last4: string;
+}
+
+/** The account's payout bank account: the default one, else the first. */
+export function payoutBankAccount(
+  externalAccounts: Array<{ object?: string; bank_name?: string | null; last4?: string | null; default_for_currency?: boolean | null }> | undefined,
+): StripeConnectBankAccount | null {
+  const banks = (externalAccounts ?? []).filter((a) => a.object === 'bank_account' && !!a.last4);
+  const bank = banks.find((a) => a.default_for_currency) ?? banks[0];
+  return bank ? { bankName: bank.bank_name?.trim() || null, last4: bank.last4 as string } : null;
 }
 
 @Injectable()
@@ -78,6 +94,7 @@ export class StripeConnectService {
       chargesEnabled: true,
       payoutsEnabled: true,
       detailsSubmitted: true,
+      bankAccount: null,
     };
   }
 
@@ -90,6 +107,7 @@ export class StripeConnectService {
         chargesEnabled: false,
         payoutsEnabled: false,
         detailsSubmitted: false,
+        bankAccount: null,
       };
     }
     const status = this.isE2eConnectAccount(profile.stripeConnectAccountId)
@@ -180,6 +198,7 @@ export class StripeConnectService {
         chargesEnabled,
         payoutsEnabled,
         detailsSubmitted,
+        bankAccount: payoutBankAccount(account.external_accounts?.data),
       };
     } catch (err) {
       this.logger.warn(

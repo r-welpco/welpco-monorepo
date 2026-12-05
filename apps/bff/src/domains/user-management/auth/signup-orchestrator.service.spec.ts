@@ -277,6 +277,7 @@ describe('SignupOrchestratorService', () => {
               chargesEnabled: false,
               payoutsEnabled: false,
               detailsSubmitted: false,
+              bankAccount: null,
             }),
           },
         },

@@ -40,6 +40,19 @@
     "ready": "Ready",
     "notYet": "Not yet"
   },
+  "overview": {
+    "title": "Payout overview",
+    "nextPayout": "Next payout",
+    "nextValue": "{amount} on {date}",
+    "none": "Nothing on the way yet",
+    "unavailable": "Not available right now",
+    "schedule": "Schedule",
+    "everyMonday": "Every Monday",
+    "bank": "Deposited to",
+    "bankNamed": "{bank} ending in {last4}",
+    "bankEnding": "Account ending in {last4}",
+    "bankUnknown": "See your Stripe account"
+  },
   "guideTitle": "Tips for the Stripe form",
   "connectedToast": "Payouts connected",
   "updatedToast": "Payout status updated",
