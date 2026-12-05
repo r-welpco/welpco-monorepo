@@ -2565,7 +2565,7 @@
       "durationMinutes": "{minutes} min",
       "durationHours": "{hours} h",
       "durationHoursMinutes": "{hours} h {minutes} min",
-      "ratePerHour": "{rate} $/h",
+      "ratePerHour": "{rate}/h",
       "receiptOriginalHold": "Retenue initiale sur la carte : {amount}.",
       "receiptExtraChargeHint": "Si le total est plus élevé, le client pourrait devoir authentifier un montant supplémentaire.",
       "receiptTotal": "Total du reçu : {amount}",

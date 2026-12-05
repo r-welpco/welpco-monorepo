@@ -9,7 +9,17 @@ import {
 } from "@/lib/personalization/resolve-appearance";
 import { usePersonalizationStore } from "@/stores/personalizationStore";
 
+const subscribeNever = () => () => {};
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
+  // The saved preference lives in localStorage, which the server cannot see.
+  // Hydrate with the server's defaults, then switch, so the markup matches and
+  // the theme class is actually updated.
+  const hydrated = useSyncExternalStore(
+    subscribeNever,
+    () => true,
+    () => false,
+  );
   const themeMode = usePersonalizationStore((s) => s.themeMode);
   const translucentTheme = usePersonalizationStore((s) => s.translucentTheme);
   const systemDark = useSyncExternalStore(
@@ -17,18 +27,19 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     getSystemColorSchemeDark,
     () => false,
   );
-  const appearance = resolveAppearance(themeMode, systemDark);
+  const appearance = hydrated ? resolveAppearance(themeMode, systemDark) : "light";
 
   useEffect(() => {
+    if (!hydrated) return;
     document.documentElement.setAttribute("data-theme", appearance);
     document.documentElement.style.colorScheme = appearance;
-  }, [appearance]);
+  }, [appearance, hydrated]);
 
   return (
     <Theme
       appearance={appearance}
       accentColor="grass"
-      panelBackground={translucentTheme ? "translucent" : "solid"}
+      panelBackground={!hydrated || translucentTheme ? "translucent" : "solid"}
     >
       {children}
     </Theme>
