@@ -9,6 +9,10 @@ import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
 import helmet from 'helmet';
 import { collectMarketplaceDescriptionPolicyError } from './common/validators/marketplace-description.validator';
 
+// Some columns store times without a time zone and are read in the process
+// time zone. Pin it to UTC so they mean the same on every host.
+process.env.TZ = 'UTC';
+
 const defaultValidationExceptionFactory =
   new ValidationPipe().createExceptionFactory();
 
