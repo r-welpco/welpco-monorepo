@@ -77,6 +77,7 @@ import { CustomerPreviewDialog } from "@/components/features/dashboard/customer-
 import { EmailVerificationRequiredDialog } from "@/components/features/dashboard/email-verification-required-dialog";
 import { isLateCancellation } from "@/components/next/lib/booking-schedule";
 import { bookingStatusTone, useBookingStatusText } from "@/components/next/lib/booking-status";
+import { directionsDestination, directionsUrl, isTravelStatus } from "@/components/next/lib/maps";
 import { useBookingAutoRefresh } from "@/components/next/lib/use-booking-auto-refresh";
 import {
   Avatar,
@@ -933,7 +934,20 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
                 {addressLine ? (
                   <div className="nx-booking-detail-dl-row">
                     <dt>{customerDetail.serviceAddress}</dt>
-                    <dd>{addressLine}</dd>
+                    <dd>
+                      {addressLine}
+                      {isWelper && isTravelStatus(booking.status) ? (
+                        <a
+                          className="nx-link nx-booking-detail-directions"
+                          href={directionsUrl(directionsDestination(booking.address) ?? addressLine)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {t("getDirections")}
+                          <span className="nx-sr">{` ${t("opensInNewTab")}`}</span>
+                        </a>
+                      ) : null}
+                    </dd>
                   </div>
                 ) : null}
                 {bookingAnswerRows.map((row) => (

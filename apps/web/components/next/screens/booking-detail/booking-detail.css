@@ -250,3 +250,11 @@ button.nx-booking-detail-person:hover .nx-booking-detail-person-name {
     flex: 1 1 100%;
   }
 }
+
+/* "Get directions" under the service address (welper). */
+.nx-root a.nx-booking-detail-directions,
+.nx-booking-detail-directions {
+  display: flex;
+  width: fit-content;
+  padding: 6px 0 0;
+}

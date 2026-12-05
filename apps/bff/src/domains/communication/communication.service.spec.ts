@@ -13,6 +13,7 @@ import { ApplicationSettingsService } from '../payment/application-settings.serv
 import { UsersService } from '../user-management/users/users.service';
 import { WelperProfileService } from '../profile-management/welper-profile/welper-profile.service';
 import { CustomerProfileService } from '../profile-management/customer-profile/customer-profile.service';
+import { ServiceOfferingService } from '../profile-management/service-offering/service-offering.service';
 import { NotificationService } from '../notification/notification.service';
 import { NotificationCategory } from '../notification/entities';
 
@@ -30,12 +31,18 @@ describe('CommunicationService', () => {
   let usersService: jest.Mocked<UsersService>;
 
   const mockThreadRepo = {
+    find: jest.fn().mockResolvedValue([]),
     findOne: jest.fn(),
     create: jest.fn(),
     save: jest.fn(),
   };
 
+  const mockServiceOfferingService = {
+    findCategoryLabelsByIds: jest.fn().mockResolvedValue(new Map<string, string>()),
+  };
+
   const mockMessageRepo = {
+    query: jest.fn().mockResolvedValue([]),
     create: jest.fn(),
     save: jest.fn(),
     findAndCount: jest.fn(),
@@ -120,6 +127,7 @@ describe('CommunicationService', () => {
         { provide: CustomerProfileService, useValue: mockCustomerProfileService },
         { provide: NotificationService, useValue: mockNotificationService },
         { provide: ApplicationSettingsService, useValue: mockApplicationSettings },
+        { provide: ServiceOfferingService, useValue: mockServiceOfferingService },
       ],
     }).compile();
 
@@ -283,6 +291,73 @@ describe('CommunicationService', () => {
         service.getMessages(BOOKING_ID, OTHER_USER_ID, 'Customer', {}),
       ).rejects.toThrow(ForbiddenException);
       expect(threadRepo.findOne).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('listChatInbox', () => {
+    const OFFERING_A = '00000000-0000-0000-0000-0000000000a1';
+    const OFFERING_B = '00000000-0000-0000-0000-0000000000b2';
+    const inboxBooking = (id: string, serviceOfferingId: string) => ({
+      id,
+      customerId: CUSTOMER_ID,
+      welperId: WELPER_ID,
+      serviceOfferingId,
+      status: BookingRequestStatus.ACCEPTED,
+      scheduledDate: '2026-12-12',
+      scheduledStartTime: '10:00:00',
+      updatedAt: new Date('2026-12-01T10:00:00Z'),
+    });
+
+    beforeEach(() => {
+      mockThreadRepo.find.mockResolvedValue([]);
+      mockMessageRepo.query.mockResolvedValue([]);
+      mockServiceOfferingService.findCategoryLabelsByIds.mockResolvedValue(new Map());
+      mockWelperProfileRepo.find.mockResolvedValue([]);
+      mockCustomerProfileRepo.find.mockResolvedValue([]);
+      mockBookingRepo.find.mockResolvedValue([
+        inboxBooking(BOOKING_ID, OFFERING_A),
+        inboxBooking('00000000-0000-0000-0000-000000000004', OFFERING_B),
+        inboxBooking('00000000-0000-0000-0000-000000000005', OFFERING_A),
+      ]);
+    });
+
+    it('sets offeringLabel per booking from one batched lookup, null when unknown', async () => {
+      mockServiceOfferingService.findCategoryLabelsByIds.mockResolvedValue(
+        new Map([[OFFERING_A, 'Pet Care · Dog Walks']]),
+      );
+
+      const result = await service.listChatInbox(CUSTOMER_ID, 'customer');
+
+      expect(mockServiceOfferingService.findCategoryLabelsByIds).toHaveBeenCalledTimes(1);
+      expect(mockServiceOfferingService.findCategoryLabelsByIds).toHaveBeenCalledWith([
+        OFFERING_A,
+        OFFERING_B,
+        OFFERING_A,
+      ]);
+      expect(new Map(result.map((i) => [i.bookingId, i.offeringLabel]))).toEqual(
+        new Map([
+          [BOOKING_ID, 'Pet Care · Dog Walks'],
+          ['00000000-0000-0000-0000-000000000004', null],
+          ['00000000-0000-0000-0000-000000000005', 'Pet Care · Dog Walks'],
+        ]),
+      );
+      expect(result[0]).toMatchObject({ myRole: 'customer', otherPartyId: WELPER_ID });
+    });
+
+    it('still returns the inbox with null labels when the label lookup fails', async () => {
+      mockServiceOfferingService.findCategoryLabelsByIds.mockRejectedValue(new Error('boom'));
+
+      const result = await service.listChatInbox(CUSTOMER_ID, 'customer');
+
+      expect(result).toHaveLength(3);
+      expect(result.every((i) => i.offeringLabel === null)).toBe(true);
+    });
+
+    it('does not look up labels when the user has no bookings', async () => {
+      mockBookingRepo.find.mockResolvedValue([]);
+
+      await expect(service.listChatInbox(CUSTOMER_ID, 'customer')).resolves.toEqual([]);
+      expect(mockServiceOfferingService.findCategoryLabelsByIds).not.toHaveBeenCalled();
     });
   });
 

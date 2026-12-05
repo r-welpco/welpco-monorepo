@@ -17,5 +17,12 @@
   "reviews": "{count, plural, one {# review} other {# reviews}}",
   "viewProfileOf": "View {name}'s profile",
   "bookWith": "Book {name}",
-  "notFinding": "Not finding the right person? <link>Post a job</link> and let Welpers come to you."
+  "notFinding": "Not finding the right person? <link>Post a job</link> and let Welpers come to you.",
+  "recentReviews": "Recent reviews",
+  "reviewsLoadError": "Reviews couldn't be loaded right now.",
+  "seeFullProfile": "See full profile",
+  "photoPosition": "Photo {index} of {total}",
+  "previousPhoto": "Previous photo",
+  "nextPhoto": "Next photo",
+  "closePhoto": "Close photo"
 }

@@ -76,8 +76,8 @@ import { SearchResultCard, type SearchResultCardItem } from "./search-result-car
 import { SearchResultsSkeleton } from "./search-skeleton";
 import "./search.css";
 
-const WelperProfileDialog = dynamic(
-  () => import("@welpco/ui/platform").then((m) => ({ default: m.WelperProfileDialog })),
+const WelperPreviewDialog = dynamic(
+  () => import("./welper-preview-dialog").then((m) => ({ default: m.WelperPreviewDialog })),
   { ssr: false },
 );
 
@@ -736,7 +736,9 @@ export function SearchScreen() {
   return (
     <ErrorBoundary>
       <Page>
-        <WelperProfileDialog
+        <WelperPreviewDialog
+          welperId={profileDialogWelperId}
+          photos={profileDialogData?.portfolioPhotos}
           open={!!profileDialogWelperId}
           onOpenChange={(open) => !open && setProfileDialogWelperId(null)}
           profile={profileDialogProfile}

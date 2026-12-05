@@ -10,6 +10,7 @@ import { Text } from "@welpco/ui/text";
 import { Heading } from "@welpco/ui/heading";
 import { Skeleton } from "@welpco/ui/skeleton";
 import { Separator } from "@welpco/ui/separator";
+import type { ReactNode } from "react";
 import { SEMANTIC_COLOR } from "@welpco/ui/tokens";
 import { BriefcaseBusiness, Star } from "lucide-react";
 import { customerWelperDisplayName } from "./customer-welper-display-name";
@@ -93,6 +94,8 @@ export interface WelperProfileDialogProps {
   availabilityLabels?: WeeklyAvailabilityDisplayLabels;
   availabilityLocale?: string;
   labels?: WelperProfileDialogLabels;
+  /** Optional content rendered after the services, above the footer buttons. Nothing renders when omitted. */
+  extraContent?: ReactNode;
 }
 
 /**
@@ -108,6 +111,7 @@ export function WelperProfileDialog({
   availabilityLabels,
   availabilityLocale,
   labels: labelsProp,
+  extraContent,
 }: WelperProfileDialogProps) {
   const l = labelsProp;
   const displayName = customerWelperDisplayName(profile);
@@ -300,6 +304,8 @@ export function WelperProfileDialog({
                   </Text>
                 </>
               )}
+
+              {extraContent}
 
               <Separator size="4" />
 

@@ -2,15 +2,25 @@
   "list": {
     "titleCustomer": "Vos offres",
     "titleWelper": "Trouver des mandats",
-    "seeApplications": "Voir les candidatures",
     "postedBy": "Publié par",
     "customerAria": "À propos de {name}",
     "service": "Service",
     "layoutList": "Liste",
     "layoutGrid": "Grille",
-    "viewJobAria": "Voir les détails : {title}",
-    "applyAria": "Postuler : {title}",
-    "seeApplicationsAria": "Voir les candidatures : {title}"
+    "groupsLabel": "Afficher les offres",
+    "groupCount": "{label} ({count})",
+    "listLabel": "Offres",
+    "truncated": "Affichage de vos {count} offres les plus récentes.",
+    "empty": {
+      "open": "Aucune offre ouverte. Publiez une offre pour recevoir des candidatures de Welpers.",
+      "booked": "Aucune offre réservée pour l’instant.",
+      "closed": "Aucune offre expirée ou annulée."
+    },
+    "groups": {
+      "open": "Ouvertes",
+      "booked": "Réservées",
+      "closed": "Fermées"
+    }
   },
   "new": {
     "changeAddress": "Modifier",
@@ -29,5 +39,15 @@
     "cancelFailed": "Impossible d’annuler cette offre. Réessayez.",
     "withdrawFailed": "Impossible de retirer votre candidature. Réessayez.",
     "applySent": "Votre candidature a été envoyée."
+  },
+  "status": {
+    "open": "Ouverte",
+    "booked": "Réservée",
+    "completed": "Terminée",
+    "closed": "Fermée"
+  },
+  "closedReason": {
+    "expired": "Cette offre est expirée.",
+    "cancelled": "Cette offre a été annulée."
   }
 }

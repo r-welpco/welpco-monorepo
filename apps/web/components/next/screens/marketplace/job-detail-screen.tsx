@@ -44,6 +44,8 @@ import {
   formatJobDate,
   formatLocation,
   formatShortDate,
+  jobClosedReasonKey,
+  jobStatusKey,
   jobStatusTone,
 } from "./helpers";
 import "./marketplace.css";
@@ -142,6 +144,7 @@ export function JobDetailScreen({ jobId }: { jobId: string }) {
   const closesAt = formatShortDate(job.expiresAt, locale);
   const canApplyNow =
     isWelper && isJobOpenForWelperApplications(job.status) && !job.myApplicationId;
+  const closedReason = jobClosedReasonKey(job.status);
   const appStatus = myApplication ? labels.detail.applicationStatus(myApplication.status) : null;
 
   const handleApplyClick = () => {
@@ -348,9 +351,12 @@ export function JobDetailScreen({ jobId }: { jobId: string }) {
       <div className="nx-marketplace-title">
         <div className="nx-row nx-gap-2">
           {serviceLabel ? <Badge tone="gray">{serviceLabel}</Badge> : null}
-          <Badge tone={jobStatusTone(job.status)}>{labels.statusLabel(job.status)}</Badge>
+          <Badge tone={jobStatusTone(job.status)}>{t(`status.${jobStatusKey(job.status)}`)}</Badge>
         </div>
         <h1 className="nx-h1">{job.title}</h1>
+        {closedReason ? (
+          <p className="nx-small nx-marketplace-note">{t(`closedReason.${closedReason}`)}</p>
+        ) : null}
       </div>
 
       <Columns main={main} side={side} />

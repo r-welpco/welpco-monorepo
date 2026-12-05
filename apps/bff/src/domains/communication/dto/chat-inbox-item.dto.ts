@@ -28,6 +28,14 @@ export class ChatInboxItemDto {
   @ApiPropertyOptional({ nullable: true, description: 'Counterparty profile photo URL for inbox display' })
   otherPartyPhotoUrl?: string | null;
 
+  @ApiPropertyOptional({
+    type: 'string',
+    nullable: true,
+    description:
+      'Service label of the booking, same value as the bookings list `offeringLabel` (e.g. "Pet Care · Dog Walks"); null when the offering or its category is unknown.',
+  })
+  offeringLabel?: string | null;
+
   @ApiPropertyOptional({ nullable: true, description: 'ISO timestamp of the latest message, if any' })
   lastMessageAt!: string | null;
 

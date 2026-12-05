@@ -1,1 +1,8 @@
-{}
+{
+  "status": {
+    "reviewing": "En cours d’examen",
+    "closed": "Fermé",
+    "withdrawn": "Retiré"
+  },
+  "closedCallout": "Ce signalement est fermé. Notre équipe a terminé son examen."
+}

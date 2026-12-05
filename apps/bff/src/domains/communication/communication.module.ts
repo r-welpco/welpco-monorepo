@@ -10,6 +10,7 @@ import { BookingModule } from '../booking/booking.module';
 import { UsersModule } from '../user-management/users/users.module';
 import { WelperProfileModule } from '../profile-management/welper-profile/welper-profile.module';
 import { CustomerProfileModule } from '../profile-management/customer-profile/customer-profile.module';
+import { ServiceOfferingModule } from '../profile-management/service-offering/service-offering.module';
 import { CommunicationService } from './communication.service';
 import { CommunicationController } from './communication.controller';
 import { ChatInboxController } from './chat-inbox.controller';
@@ -24,6 +25,7 @@ import { PaymentModule } from '../payment/payment.module';
     UsersModule,
     WelperProfileModule,
     CustomerProfileModule,
+    ServiceOfferingModule,
     NotificationModule,
     PaymentModule,
   ],

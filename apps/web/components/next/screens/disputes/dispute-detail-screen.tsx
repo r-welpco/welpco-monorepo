@@ -22,7 +22,7 @@ import { useDateFnsLocale } from "@/lib/i18n/date-fns-locale";
 import { useDisputeCategoryLabel } from "@/lib/i18n/dispute-labels";
 import { useDisputeLabels } from "@/lib/i18n/use-dashboard-labels";
 import { useUser } from "@/stores/authStore";
-import { DisputeStatusPill } from "./dispute-status";
+import { DisputeStatusPill, disputeGroup } from "./dispute-status";
 import "./disputes.css";
 
 /** Only the person who filed it can withdraw, and only while it is still open. */
@@ -31,6 +31,7 @@ const WITHDRAWABLE_STATUSES = new Set(["open", "in-review"]);
 export function DisputeDetailScreen({ disputeId }: { disputeId: string }) {
   const labels = useDisputeLabels();
   const d = labels.detail;
+  const t = useTranslations("next.disputes");
   const tCommon = useTranslations("next.shell.common");
   const formatCategory = useDisputeCategoryLabel();
   const dateLocale = useDateFnsLocale();
@@ -42,7 +43,9 @@ export function DisputeDetailScreen({ disputeId }: { disputeId: string }) {
 
   const isFiler = !!(dispute && user?.id && dispute.filerId === user.id);
   const canWithdraw = isFiler && !!dispute && WITHDRAWABLE_STATUSES.has(dispute.status);
-  const isWithdrawn = dispute?.status === "withdrawn";
+  const group = dispute ? disputeGroup(dispute.status) : null;
+  const isWithdrawn = group === "withdrawn";
+  const isClosed = group === "closed";
 
   return (
     <Page maxWidth={1000}>
@@ -64,6 +67,7 @@ export function DisputeDetailScreen({ disputeId }: { disputeId: string }) {
           </div>
 
           {isWithdrawn ? <Callout tone="cream">{d.withdrawnCallout}</Callout> : null}
+          {isClosed ? <Callout tone="cream">{t("closedCallout")}</Callout> : null}
           {withdrawError ? (
             <Callout tone="red" role="alert">
               {withdrawError}
@@ -94,9 +98,11 @@ export function DisputeDetailScreen({ disputeId }: { disputeId: string }) {
             side={
               <>
                 <Section title={d.whatHappensNext}>
-                  <p className="nx-muted" style={{ margin: 0 }}>
-                    {d.whatHappensNextDescription}
-                  </p>
+                  {isWithdrawn || isClosed ? null : (
+                    <p className="nx-muted" style={{ margin: 0 }}>
+                      {d.whatHappensNextDescription}
+                    </p>
+                  )}
                   <LinkBtn
                     href={`/dashboard/messages/${dispute.bookingId}`}
                     variant="secondary"

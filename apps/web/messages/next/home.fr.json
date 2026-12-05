@@ -61,5 +61,9 @@
   "links": {
     "postJob": "Publier une offre",
     "earnings": "Voir les revenus"
+  },
+  "nearby": {
+    "title": "Welpers près de chez vous",
+    "seeAll": "Tout voir"
   }
 }

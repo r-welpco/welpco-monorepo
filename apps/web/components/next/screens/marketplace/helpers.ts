@@ -51,18 +51,50 @@ export function formatLocation(
   return city ?? region ?? undefined;
 }
 
-export function jobStatusTone(status: JobPostingStatus): Tone {
+/**
+ * Three plain groups instead of one wording per backend status:
+ * open (published, applications_open), booked (converted_to_booking,
+ * completed) and closed (expired, cancelled).
+ */
+export const JOB_GROUPS = ["open", "booked", "closed"] as const;
+export type JobGroup = (typeof JOB_GROUPS)[number];
+
+export function jobGroup(status: JobPostingStatus): JobGroup {
   switch (status) {
     case "published":
     case "applications_open":
-      return "green";
-    case "cancelled":
-      return "red";
+      return "open";
     case "converted_to_booking":
-      return "amber";
+    case "completed":
+      return "booked";
     default:
-      return "gray";
+      return "closed";
   }
+}
+
+const JOB_GROUP_TONE: Record<JobGroup, Tone> = {
+  open: "green",
+  booked: "amber",
+  closed: "gray",
+};
+
+export function jobStatusTone(status: JobPostingStatus): Tone {
+  return status === "completed" ? "gray" : JOB_GROUP_TONE[jobGroup(status)];
+}
+
+/**
+ * Message key (under `next.marketplace.status`) for the badge on the job
+ * page. "Completed" keeps its own word there; lists only use the groups.
+ */
+export function jobStatusKey(status: JobPostingStatus): JobGroup | "completed" {
+  return status === "completed" ? "completed" : jobGroup(status);
+}
+
+/** Why a closed post is closed, as a key under `next.marketplace.closedReason`. */
+export function jobClosedReasonKey(status: JobPostingStatus): "expired" | "cancelled" | null {
+  if (status === "expired") return "expired";
+  if (status === "cancelled") return "cancelled";
+  return null;
 }
 
 export function applicationStatusTone(status: JobApplicationStatus): Tone {

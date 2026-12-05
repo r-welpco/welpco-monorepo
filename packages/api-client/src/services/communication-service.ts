@@ -53,6 +53,12 @@ export interface ChatInboxItem {
   myRole?: "customer" | "welper";
   otherPartyFirstName?: string | null;
   otherPartyPhotoUrl?: string | null;
+  /**
+   * Service label of the booking, same value as the bookings list
+   * `offeringLabel` (e.g. "Pet Care · Dog Walks"). Null when unknown; absent
+   * on an older BFF.
+   */
+  offeringLabel?: string | null;
   lastMessageAt: string | null;
   lastMessagePreview: string | null;
   lastMessageSenderId: string | null;

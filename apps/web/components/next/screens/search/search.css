@@ -259,3 +259,109 @@
 .nx-search-filters {
   color: var(--nx-text);
 }
+
+/* Profile preview dialog: recent reviews, work photos, larger photo view.
+   The dialog is portalled outside .nx-root, so focus rings are set here. */
+.nx-search-preview-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.nx-search-preview-note {
+  margin: 0;
+}
+
+.nx-search-preview-link {
+  align-self: flex-start;
+  text-decoration: none;
+}
+
+.nx-search-photos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.nx-search-photo {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  padding: 0;
+  border: 1px solid var(--nx-border);
+  border-radius: var(--nx-radius-control);
+  background: var(--nx-gray-pill);
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.nx-search-photo:focus-visible {
+  outline: 2px solid var(--nx-accent-text);
+  outline-offset: 2px;
+}
+
+.nx-search-photo-img,
+.nx-search-lightbox-img {
+  display: block;
+}
+
+.nx-search-photo-img {
+  object-fit: cover;
+}
+
+.nx-search-lightbox {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.nx-search-lightbox-frame {
+  position: relative;
+  width: 100%;
+  height: min(60vh, 520px);
+  border-radius: var(--nx-radius-control);
+  background: var(--nx-gray-pill);
+  overflow: hidden;
+}
+
+.nx-search-lightbox-img {
+  object-fit: contain;
+}
+
+.nx-search-lightbox-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.nx-search-lightbox-status {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+  text-align: center;
+  color: var(--nx-text);
+}
+
+.nx-search-lightbox-caption {
+  font-size: 15px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 520px) {
+  .nx-search-photos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

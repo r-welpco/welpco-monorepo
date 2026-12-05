@@ -17,5 +17,12 @@
   "reviews": "{count, plural, one {# avis} other {# avis}}",
   "viewProfileOf": "Voir le profil de {name}",
   "bookWith": "Réserver {name}",
-  "notFinding": "Vous ne trouvez pas la bonne personne? <link>Publiez une offre</link> et laissez les Welpers venir à vous."
+  "notFinding": "Vous ne trouvez pas la bonne personne? <link>Publiez une offre</link> et laissez les Welpers venir à vous.",
+  "recentReviews": "Avis récents",
+  "reviewsLoadError": "Impossible de charger les avis pour le moment.",
+  "seeFullProfile": "Voir le profil complet",
+  "photoPosition": "Photo {index} sur {total}",
+  "previousPhoto": "Photo précédente",
+  "nextPhoto": "Photo suivante",
+  "closePhoto": "Fermer la photo"
 }

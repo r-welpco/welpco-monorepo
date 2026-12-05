@@ -39,6 +39,7 @@ import {
   type HomeBookingsState,
   type HomeNumbers,
 } from "./home-parts";
+import { NearbyWelpers } from "./nearby-welpers";
 
 const VISIBLE_UPCOMING = 3;
 const VISIBLE_FAVORITES = 3;
@@ -61,6 +62,7 @@ export function CustomerHome({
   numbers,
   quickActions,
   favorites,
+  nearby,
 }: {
   showChecklist: boolean;
   /** Required setup is not done: show only the checklist, as the classic home does. */
@@ -69,6 +71,8 @@ export function CustomerHome({
   numbers: HomeNumbers;
   quickActions: CustomerQuickActionLabels;
   favorites: { items: FavoriteWelper[]; loading: boolean };
+  /** Home postal code from the customer's profile, and whether search is open to them. */
+  nearby: { postalCode: string | null | undefined; enabled: boolean };
 }) {
   const t = useTranslations("next.home");
 
@@ -84,6 +88,7 @@ export function CustomerHome({
         main={
           <>
             <ComingUp state={bookings} viewAllLabel={quickActions.viewBookings} />
+            <NearbyWelpers postalCode={nearby.postalCode} enabled={nearby.enabled} />
             <HomeNotifications />
             <Favorites items={favorites.items} loading={favorites.loading} />
           </>

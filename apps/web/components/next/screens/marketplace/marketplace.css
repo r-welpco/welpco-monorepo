@@ -56,6 +56,7 @@
 }
 
 .nx-marketplace-job {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -86,6 +87,41 @@
   overflow-wrap: anywhere;
 }
 
+/* The title link covers the whole card, so the card is one target. */
+.nx-root a.nx-marketplace-job-link {
+  color: var(--nx-text);
+  text-decoration: none;
+}
+
+.nx-marketplace-job-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.nx-root a.nx-marketplace-job-link:focus-visible {
+  outline: none;
+}
+
+.nx-marketplace-job-link:focus-visible::after {
+  outline: 2px solid var(--nx-primary);
+  outline-offset: 2px;
+}
+
+.nx-marketplace-job:hover {
+  background: var(--nx-surface-2);
+}
+
+.nx-marketplace-chevron {
+  flex-shrink: 0;
+  color: var(--nx-text-2);
+}
+
+.nx-marketplace-note {
+  margin: 0;
+}
+
 .nx-marketplace-job-side {
   display: flex;
   flex-wrap: wrap;
@@ -113,6 +149,9 @@
   font-weight: 600;
   cursor: pointer;
   border-radius: 8px;
+  /* Sits above the card-wide title link. */
+  position: relative;
+  z-index: 1;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -217,6 +256,10 @@
   .nx-marketplace-job-side {
     justify-content: flex-start;
     width: 100%;
+  }
+
+  .nx-marketplace-chevron {
+    display: none;
   }
 }
 

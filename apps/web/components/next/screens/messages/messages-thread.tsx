@@ -30,7 +30,12 @@ import { canMessageBookingParticipant } from "@/lib/booking/dispute-report-windo
 import { useMarkBookingChatRead } from "@/lib/hooks/use-booking-chat";
 import { useBookingById } from "@/lib/hooks/use-bookings";
 import type { ChatInboxItem, ChatMessage } from "@/lib/services/communication-service";
-import { bookingLine, type MessagesLabels, type ViewerRole } from "./messages-shared";
+import {
+  bookingLine,
+  type MessagesLabels,
+  type MessagesText,
+  type ViewerRole,
+} from "./messages-shared";
 
 /** Mirrors the 4000-character cap on the server's send-message body. */
 const MESSAGE_MAX_LENGTH = 4000;
@@ -261,6 +266,7 @@ export function MessagesThread({
   counterparty,
   inboxItem,
   labels,
+  text,
   statusLabel,
   dateLocale,
 }: {
@@ -272,6 +278,7 @@ export function MessagesThread({
   counterparty: string | null;
   inboxItem: ChatInboxItem | undefined;
   labels: MessagesLabels;
+  text: MessagesText;
   statusLabel: (status: string, isWelper: boolean) => string;
   dateLocale: Locale;
 }) {
@@ -357,7 +364,18 @@ export function MessagesThread({
 
   const messagingOpen = booking ? canMessageBookingParticipant(booking) : false;
   const status = booking?.status ?? inboxItem?.status;
-  const heading = counterparty ?? labels.threadBooking(bookingId);
+  // A conversation opened by link may not be in the inbox; the booking then
+  // gives the name, and failing that a plain word. Never an internal id.
+  const nameFromBooking = (
+    iAmWelper ? booking?.customerFirstName : booking?.welperDisplayName
+  )?.trim();
+  const heading =
+    counterparty || nameFromBooking || text.otherPartyFallback(iAmWelper ? "welper" : "customer");
+  const lineSource = {
+    offeringLabel: inboxItem?.offeringLabel ?? booking?.offeringLabel,
+    scheduledDate: inboxItem?.scheduledDate ?? booking?.scheduledDate ?? null,
+    scheduledStartTime: inboxItem?.scheduledStartTime ?? booking?.scheduledStartTime ?? null,
+  };
   const showEmpty = !messagesLoading && !messagesError && rows.length === 0;
   const sendFailedLabel = labels.sendFailed;
 
@@ -407,7 +425,7 @@ export function MessagesThread({
           </h2>
           <div className="nx-messages-thread-sub" aria-live="polite">
             <span>
-              {inboxItem ? bookingLine(inboxItem, labels, dateLocale) : labels.bookingRef(bookingId)}
+              {bookingLine(lineSource, text, dateLocale)}
             </span>
             {status ? (
               <Badge tone={bookingStatusTone(status)}>{statusLabel(status, iAmWelper)}</Badge>

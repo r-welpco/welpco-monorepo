@@ -25,3 +25,54 @@
   max-width: 100%;
   min-width: 0;
 }
+
+/* Notifications: a category per row, Email and Text switches on the right. */
+.nx-settings-notif-intro {
+  margin: 0;
+  padding: 0 20px 14px;
+}
+
+.nx-settings-notif-pad {
+  padding: 0 20px 20px;
+}
+
+.nx-settings-notif-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.nx-settings-notif-switches {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.nx-settings-notif-switch {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 116px;
+}
+
+.nx-settings-notif-status {
+  min-height: 19px;
+}
+
+.nx-settings-notif-note {
+  margin: 0;
+}
+
+@media (max-width: 520px) {
+  .nx-settings-notif-switches {
+    flex: 1 1 100%;
+    gap: 12px;
+  }
+
+  .nx-settings-notif-switch {
+    justify-content: flex-start;
+    min-width: 0;
+    flex: 1 1 0;
+  }
+}

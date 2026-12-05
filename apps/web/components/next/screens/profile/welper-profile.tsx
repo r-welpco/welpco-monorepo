@@ -133,6 +133,12 @@ function radiusServiceAreaForForm(area: AppServiceArea | undefined | null): Serv
   };
 }
 
+/** Full weekday name as written inside a sentence ("Monday", "lundi"); 0 = Sunday. */
+function weekdayName(dayOfWeek: number, locale: string): string {
+  // 1 January 2023 was a Sunday.
+  return new Intl.DateTimeFormat(locale, { weekday: "long" }).format(new Date(2023, 0, 1 + dayOfWeek));
+}
+
 export function WelperProfile({ userId }: { userId: string }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -757,7 +763,21 @@ export function WelperProfile({ userId }: { userId: string }) {
                     emptyCallout: availabilityLabels.emptyCallout,
                     endAfterStart: availabilityLabels.endAfterStart,
                     dayNames: availabilityLabels.dayNames,
+                    copyDays: {
+                      action: t("availabilityCopy.action"),
+                      actionAria: (_label, dayOfWeek) =>
+                        t("availabilityCopy.actionAria", { day: weekdayName(dayOfWeek, locale) }),
+                      title: t("availabilityCopy.title"),
+                      message: (_label, dayOfWeek) =>
+                        t("availabilityCopy.message", { day: weekdayName(dayOfWeek, locale) }),
+                      daysLabel: t("availabilityCopy.daysLabel"),
+                      selectAll: t("availabilityCopy.selectAll"),
+                      apply: t("availabilityCopy.apply"),
+                      cancel: t("availabilityCopy.cancel"),
+                      done: t("availabilityCopy.done"),
+                    },
                   }}
+                  enableCopyDays
                   defaultSchedule={availabilitySchedule || undefined}
                   loading={updateAvailability.isPending}
                   onChange={async (schedule) => {

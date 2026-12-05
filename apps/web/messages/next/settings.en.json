@@ -1,4 +1,34 @@
 {
   "sectionsAria": "Settings sections",
-  "translucentHint": "Menus and dialogs let a little of the page show through."
+  "translucentHint": "Menus and dialogs let a little of the page show through.",
+  "notifications": {
+    "title": "Notifications",
+    "intro": "Choose what Welpco tells you about, and how. Changes save right away.",
+    "email": "Email",
+    "sms": "Text",
+    "switchAria": "{category}: {channel}",
+    "category": {
+      "booking": "Bookings",
+      "message": "Messages",
+      "payment": "Payments",
+      "review": "Reviews",
+      "dispute": "Problems with a booking",
+      "job": "Job posts"
+    },
+    "categoryHint": {
+      "booking": "Requests, changes and reminders",
+      "message": "New messages about a booking",
+      "payment": "Charges, refunds and payouts",
+      "review": "New reviews",
+      "dispute": "Reports and decisions",
+      "job": "Posts and applications"
+    },
+    "loading": "Loading your notification settings",
+    "loadError": "We couldn't load your notification settings.",
+    "saved": "Saved.",
+    "saveFailed": "We couldn't save that change. Try again.",
+    "emailNote": "Emails are sent to the email address on your account.",
+    "smsNote": "Texts are on by default. Turn off any category you don't want by text. You need a phone number on your profile for texts to be delivered. Your carrier's rates may apply.",
+    "alwaysSent": "Security codes, receipts and messages about your account are always sent."
+  }
 }

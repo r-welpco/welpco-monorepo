@@ -1,1 +1,8 @@
-{}
+{
+  "status": {
+    "reviewing": "Being reviewed",
+    "closed": "Closed",
+    "withdrawn": "Withdrawn"
+  },
+  "closedCallout": "This report is closed. Our team has finished reviewing it."
+}

@@ -2,15 +2,25 @@
   "list": {
     "titleCustomer": "Your job posts",
     "titleWelper": "Find jobs",
-    "seeApplications": "See applications",
     "postedBy": "Posted by",
     "customerAria": "About {name}",
     "service": "Service",
     "layoutList": "List",
     "layoutGrid": "Grid",
-    "viewJobAria": "View details: {title}",
-    "applyAria": "Apply: {title}",
-    "seeApplicationsAria": "See applications: {title}"
+    "groupsLabel": "Show job posts",
+    "groupCount": "{label} ({count})",
+    "listLabel": "Job posts",
+    "truncated": "Showing your {count} most recent job posts.",
+    "empty": {
+      "open": "No open job posts. Post a job to hear from Welpers.",
+      "booked": "No booked job posts yet.",
+      "closed": "No expired or cancelled job posts."
+    },
+    "groups": {
+      "open": "Open",
+      "booked": "Booked",
+      "closed": "Closed"
+    }
   },
   "new": {
     "changeAddress": "Change",
@@ -29,5 +39,15 @@
     "cancelFailed": "We couldn't cancel this job post. Try again.",
     "withdrawFailed": "We couldn't withdraw your application. Try again.",
     "applySent": "Your application was sent."
+  },
+  "status": {
+    "open": "Open",
+    "booked": "Booked",
+    "completed": "Completed",
+    "closed": "Closed"
+  },
+  "closedReason": {
+    "expired": "This job post expired.",
+    "cancelled": "This job post was cancelled."
   }
 }

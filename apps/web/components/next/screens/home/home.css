@@ -285,3 +285,59 @@
   flex-direction: column;
   gap: 8px;
 }
+
+/* ---------- next payout (welper) ---------- */
+
+.nx-root a.nx-home-payout,
+.nx-home-payout {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 20px;
+  border-radius: var(--nx-radius-card);
+  background: var(--nx-primary);
+  color: var(--nx-on-primary);
+  text-decoration: none;
+}
+
+.nx-root a.nx-home-payout:hover {
+  background: var(--nx-primary-hover);
+}
+
+.nx-home-payout-label,
+.nx-home-payout-note {
+  font-size: 15px;
+  opacity: 0.86;
+}
+
+.nx-home-payout-amount {
+  font-size: 32px;
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- nearby welpers (customer) ---------- */
+
+.nx-home-nearby {
+  overflow: hidden;
+}
+
+.nx-home-nearby > :first-child,
+.nx-home-nearby > li:first-child > .nx-list-row {
+  border-top: 0;
+}
+
+.nx-home-nearby-star {
+  color: var(--amber-9);
+}
+
+.nx-home-nearby-price {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}

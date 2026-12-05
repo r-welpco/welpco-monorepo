@@ -10,7 +10,7 @@ test.describe('Next UI shell', () => {
     await loginCustomerNextUi(page);
     await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
 
-    await expect(page.locator('[data-ui="next"]')).toBeVisible();
+    await expect(page.locator('[data-ui="next"]').filter({ visible: true }).first()).toBeVisible();
     await expect(page).toHaveURL(/\/dashboard$/);
     const nav = page.getByRole('navigation', { name: 'Main' }).first();
     for (const label of ['Home', 'Find help', 'Job posts', 'Bookings', 'Messages']) {
@@ -50,7 +50,7 @@ test.describe('Next UI shell', () => {
 
     await nav.getByRole('link', { name: 'Bookings', exact: true }).click();
     await expect(page).toHaveURL(/\/dashboard\/bookings$/);
-    await expect(page.locator('[data-ui="next"]')).toBeVisible();
+    await expect(page.locator('[data-ui="next"]').filter({ visible: true }).first()).toBeVisible();
     await expect(nav.getByRole('link', { name: 'Bookings', exact: true })).toHaveAttribute(
       'aria-current',
       'page',
@@ -58,7 +58,7 @@ test.describe('Next UI shell', () => {
 
     await page.goBack();
     await expect(page).toHaveURL(/\/dashboard$/);
-    await expect(page.locator('[data-ui="next"]')).toBeVisible();
+    await expect(page.locator('[data-ui="next"]').filter({ visible: true }).first()).toBeVisible();
     await page.goForward();
     await expect(page).toHaveURL(/\/dashboard\/bookings$/);
     // History navigation can keep the previous page mounted but hidden.
@@ -74,7 +74,7 @@ test.describe('Next UI shell', () => {
     await page.getByRole('button', { name: 'Account menu' }).click();
     await page.getByRole('menuitem', { name: 'Settings' }).click();
     await expect(page).toHaveURL(/\/dashboard\/settings/);
-    await expect(page.locator('[data-ui="next"]')).toBeVisible();
+    await expect(page.locator('[data-ui="next"]').filter({ visible: true }).first()).toBeVisible();
 
     await page.getByRole('button', { name: 'Account menu' }).click();
     await page.getByRole('menuitem', { name: 'Profile' }).click();
@@ -86,7 +86,7 @@ test.describe('Next UI shell', () => {
     await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
     await page.getByRole('link', { name: /^Notifications/ }).first().click();
     await expect(page).toHaveURL(/\/dashboard\/notifications$/);
-    await expect(page.locator('[data-ui="next"]')).toBeVisible();
+    await expect(page.locator('[data-ui="next"]').filter({ visible: true }).first()).toBeVisible();
   });
 
   test('French shell follows the locale cookie', async ({ page, context }) => {

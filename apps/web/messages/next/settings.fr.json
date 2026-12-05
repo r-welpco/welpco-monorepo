@@ -1,4 +1,34 @@
 {
   "sectionsAria": "Sections des paramètres",
-  "translucentHint": "Les menus et les fenêtres laissent voir un peu la page derrière."
+  "translucentHint": "Les menus et les fenêtres laissent voir un peu la page derrière.",
+  "notifications": {
+    "title": "Notifications",
+    "intro": "Choisissez ce dont Welpco vous informe, et comment. Les changements sont enregistrés tout de suite.",
+    "email": "Courriel",
+    "sms": "Texto",
+    "switchAria": "{category} : {channel}",
+    "category": {
+      "booking": "Réservations",
+      "message": "Messages",
+      "payment": "Paiements",
+      "review": "Avis",
+      "dispute": "Problèmes avec une réservation",
+      "job": "Offres de service"
+    },
+    "categoryHint": {
+      "booking": "Demandes, changements et rappels",
+      "message": "Nouveaux messages au sujet d'une réservation",
+      "payment": "Paiements, remboursements et versements",
+      "review": "Nouveaux avis",
+      "dispute": "Signalements et décisions",
+      "job": "Offres et candidatures"
+    },
+    "loading": "Chargement de vos réglages de notification",
+    "loadError": "Impossible de charger vos réglages de notification.",
+    "saved": "Enregistré.",
+    "saveFailed": "Impossible d'enregistrer ce changement. Réessayez.",
+    "emailNote": "Les courriels sont envoyés à l'adresse courriel de votre compte.",
+    "smsNote": "Les textos sont activés par défaut. Désactivez les catégories que vous ne voulez pas recevoir par texto. Il faut un numéro de téléphone dans votre profil pour recevoir des textos. Des frais de votre fournisseur peuvent s'appliquer.",
+    "alwaysSent": "Les codes de sécurité, les reçus et les messages au sujet de votre compte sont toujours envoyés."
+  }
 }

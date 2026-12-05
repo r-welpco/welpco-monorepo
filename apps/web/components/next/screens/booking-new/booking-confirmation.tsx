@@ -21,6 +21,8 @@ export interface BookingConfirmationData {
   durationMinutes: number | null;
   /** Estimated job total before tax, already formatted as money. */
   estimatedTotal: string | null;
+  /** One-line service address the request was sent with, when known. */
+  address?: string | null;
 }
 
 type DateLocale = ReturnType<typeof useDateFnsLocale>;
@@ -80,6 +82,7 @@ export function BookingConfirmation({ data }: { data: BookingConfirmationData })
           label={t("confirm.timeLabel")}
           value={`${formatClock(data.startTime, dateLocale)} – ${formatClock(data.endTime, dateLocale)}`}
         />
+        {data.address ? <KeyValue label={t("ready.addressLabel")} value={data.address} /> : null}
         {data.estimatedTotal !== null && data.durationMinutes !== null ? (
           <KeyValue
             label={bookingLabels.summaryEstimatedJob(

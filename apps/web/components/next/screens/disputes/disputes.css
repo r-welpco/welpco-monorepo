@@ -4,7 +4,7 @@
   padding: 0;
 }
 
-.nx-disputes-list > .nx-list-row:first-child {
+.nx-disputes-list > li:first-child > .nx-list-row {
   border-top: 0;
 }
 
@@ -12,11 +12,11 @@
   overflow-wrap: anywhere;
 }
 
-.nx-disputes-row-actions {
-  display: flex;
-  flex-wrap: wrap;
+.nx-disputes-row-end {
+  display: inline-flex;
   align-items: center;
   gap: 8px;
+  color: var(--nx-text-2);
 }
 
 .nx-disputes-head {

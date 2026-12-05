@@ -1,8 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useTranslations } from "next-intl";
+import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
 import { ActionConfirmDialog } from "@welpco/ui";
+import { cadLocale, formatCadFromCents, parseDateOnly } from "@welpco/domain";
 
 import {
   Avatar,
@@ -19,6 +21,7 @@ import {
 import { WelperSetupChecklist } from "@/components/features/dashboard/welper-setup-checklist";
 import { ApiClientError } from "@/lib/api/client";
 import { useAcceptBooking, useDeclineBooking } from "@/lib/hooks/use-bookings";
+import { useWelperEarnings } from "@/lib/hooks/use-payouts";
 import { useDateFnsLocale } from "@/lib/i18n/date-fns-locale";
 import { useWelperBookingsLabels } from "@/lib/i18n/use-dashboard-labels";
 import type { BookingItem } from "@/lib/services/booking-service";
@@ -87,6 +90,7 @@ export function WelperHome({
       }
       side={
         <>
+          <NextPayoutCard />
           <NumbersSection {...numbers} />
           <QuickLinks
             title={quickActions.title}
@@ -101,6 +105,43 @@ export function WelperHome({
         </>
       }
     />
+  );
+}
+
+/* ---------- next payout ---------- */
+
+/**
+ * What is on its way to the bank, and when. Opens the earnings screen.
+ * Quiet by design: nothing while loading, on error, or with nothing to pay.
+ */
+function NextPayoutCard() {
+  const t = useTranslations("next.earnings");
+  const locale = useLocale();
+  const summary = useWelperEarnings().data?.pages[0]?.summary;
+  if (!summary) return null;
+
+  // The dated payout when there is one, else whatever is still on the way.
+  const next = summary.nextPayoutCents > 0;
+  const cents = next ? summary.nextPayoutCents : summary.upcomingCents;
+  if (cents <= 0) return null;
+
+  const date = next ? parseDateOnly(summary.nextPayoutDate) : null;
+  const note = date
+    ? t("expectedOn", {
+        date: new Intl.DateTimeFormat(cadLocale(locale), {
+          weekday: "long",
+          month: "long",
+          day: "numeric",
+        }).format(date),
+      })
+    : t("onTheWay");
+
+  return (
+    <Link href="/dashboard/earnings" className="nx-home-payout">
+      <span className="nx-home-payout-label">{t("nextPayout")}</span>
+      <span className="nx-home-payout-amount">{formatCadFromCents(cents, locale)}</span>
+      <span className="nx-home-payout-note">{note}</span>
+    </Link>
   );
 }
 

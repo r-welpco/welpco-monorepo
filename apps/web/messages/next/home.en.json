@@ -61,5 +61,9 @@
   "links": {
     "postJob": "Post a job",
     "earnings": "See earnings"
+  },
+  "nearby": {
+    "title": "Welpers near you",
+    "seeAll": "See all"
   }
 }

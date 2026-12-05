@@ -26,5 +26,16 @@
     "rebookAria": "Réserver de nouveau avec {name}",
     "removeAria": "Retirer {name} de vos favoris",
     "removeFailed": "Impossible de retirer ce favori. Réessayez dans un instant."
+  },
+  "availabilityCopy": {
+    "action": "Copier vers…",
+    "actionAria": "Copier les heures du {day} vers d'autres jours",
+    "title": "Copier les heures",
+    "message": "Les heures du {day} remplaceront celles des jours choisis.",
+    "daysLabel": "Jours où copier",
+    "selectAll": "Tout sélectionner",
+    "apply": "Copier les heures",
+    "cancel": "Annuler",
+    "done": "Heures copiées."
   }
 }

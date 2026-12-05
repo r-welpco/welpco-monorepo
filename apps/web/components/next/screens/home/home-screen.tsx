@@ -277,6 +277,10 @@ export function HomeScreen({ user: serverUser }: { user: DashboardServerUser }) 
             items: favoritesQuery.data?.items ?? [],
             loading: favoritesQuery.isLoading,
           }}
+          nearby={{
+            postalCode: customerProfile?.address?.zipPostalCode,
+            enabled: emailVerified,
+          }}
         />
       )}
     </Page>

@@ -101,8 +101,37 @@
 }
 
 .nx-messages-meta {
+  overflow: hidden;
   font-size: 14px;
   color: var(--nx-muted);
+}
+
+/* Each part carries its "·" in its left padding; the negative margin pushes
+   the dot of whichever part starts a line out of view. */
+.nx-messages-meta-parts {
+  display: flex;
+  flex-wrap: wrap;
+  margin-left: -12px;
+}
+
+.nx-messages-meta-part {
+  position: relative;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  padding-left: 12px;
+}
+
+.nx-messages-meta-part::before {
+  content: "·";
+  position: absolute;
+  left: 0;
+  width: 12px;
+  text-align: center;
+}
+
+.nx-messages-meta-when {
+  white-space: nowrap;
 }
 
 .nx-messages-preview {

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { format } from "date-fns";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   BackLink,
@@ -10,6 +10,7 @@ import {
   EmptyState,
   ErrorState,
   LinkBtn,
+  ListRow,
   ListSkeleton,
   Page,
   PageHeader,
@@ -73,35 +74,23 @@ export function DisputesScreen() {
           <Card className="nx-card-list">
             <ul className="nx-disputes-list">
               {disputes.map((dispute) => (
-                <li key={dispute.id} className="nx-list-row">
-                  <span className="nx-list-row-text">
-                    <span className="nx-list-row-title nx-disputes-subject">
-                      {dispute.subject}
-                    </span>
-                    <span className="nx-muted">
-                      {formatCategory(dispute.category)} &middot;{" "}
-                      {format(new Date(dispute.createdAt), "PPp", { locale: dateLocale })}
-                    </span>
-                  </span>
-                  <span className="nx-disputes-row-actions">
-                    <DisputeStatusPill status={dispute.status} />
-                    <LinkBtn
-                      href={`/dashboard/disputes/${dispute.id}`}
-                      variant="secondary"
-                      size="sm"
-                      aria-label={`${labels.viewReport}: ${dispute.subject}`}
-                    >
-                      {labels.viewReport}
-                    </LinkBtn>
-                    <LinkBtn
-                      href={`/dashboard/bookings/${dispute.bookingId}`}
-                      variant="secondary"
-                      size="sm"
-                      aria-label={`${labels.openBooking}: ${dispute.subject}`}
-                    >
-                      {labels.openBooking}
-                    </LinkBtn>
-                  </span>
+                <li key={dispute.id}>
+                  <ListRow
+                    href={`/dashboard/disputes/${dispute.id}`}
+                    title={<span className="nx-disputes-subject">{dispute.subject}</span>}
+                    detail={
+                      <>
+                        {formatCategory(dispute.category)} &middot;{" "}
+                        {format(new Date(dispute.createdAt), "PPp", { locale: dateLocale })}
+                      </>
+                    }
+                    right={
+                      <span className="nx-disputes-row-end">
+                        <DisputeStatusPill status={dispute.status} />
+                        <ChevronRight size={18} aria-hidden />
+                      </span>
+                    }
+                  />
                 </li>
               ))}
             </ul>

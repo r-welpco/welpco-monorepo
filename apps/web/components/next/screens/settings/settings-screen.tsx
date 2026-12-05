@@ -12,7 +12,6 @@ import { EmailUpdateForm } from "@welpco/ui/platform/user-management/email-updat
 import { PasswordChangeForm } from "@welpco/ui/platform/user-management/password-change-form";
 import { EmailVerificationRequiredDialog } from "@/components/features/dashboard/email-verification-required-dialog";
 import { CustomerPaymentSettings } from "@/components/features/payments/customer-payment-settings";
-import { SmsNotificationSettings } from "@/components/features/settings/sms-notification-settings";
 import {
   Btn,
   Callout,
@@ -37,6 +36,7 @@ import {
   useDashboardSettingsLabels,
 } from "@/lib/i18n/use-dashboard-labels";
 import { useAuthStore } from "@/stores/authStore";
+import { NotificationPreferences } from "./notification-preferences";
 import "./settings.css";
 
 const AppearancePanel = dynamic(
@@ -270,9 +270,7 @@ function SettingsContent() {
 
       {activeTab === "notifications" ? (
         <TabPanel idPrefix={TAB_ID_PREFIX} value="notifications">
-          <div className="nx-settings-shared">
-            <SmsNotificationSettings />
-          </div>
+          <NotificationPreferences />
         </TabPanel>
       ) : null}
 

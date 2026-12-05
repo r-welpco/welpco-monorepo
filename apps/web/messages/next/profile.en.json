@@ -26,5 +26,16 @@
     "rebookAria": "Book {name} again",
     "removeAria": "Remove {name} from your favourites",
     "removeFailed": "We couldn't remove this favourite. Try again in a moment."
+  },
+  "availabilityCopy": {
+    "action": "Copy to…",
+    "actionAria": "Copy {day}'s hours to other days",
+    "title": "Copy hours",
+    "message": "{day}'s hours will replace the hours on the days you pick.",
+    "daysLabel": "Days to copy to",
+    "selectAll": "Select all",
+    "apply": "Copy hours",
+    "cancel": "Cancel",
+    "done": "Hours copied."
   }
 }

@@ -9,9 +9,10 @@ import { Heading } from "@welpco/ui/heading";
 import { Text } from "@welpco/ui/text";
 import { Callout } from "@welpco/ui/callout";
 import { Checkbox } from "@welpco/ui/checkbox";
+import { Dialog, DialogContent } from "@welpco/ui/dialog";
 import { FORM_SPACING, SEMANTIC_COLOR } from "@welpco/ui/tokens";
 import { useState, useEffect } from "react";
-import { Plus, X } from "lucide-react";
+import { Copy, Plus, X } from "lucide-react";
 
 /** "HH:mm" string compare works for our slot ranges (always same calendar day). */
 function isInvertedSlot(startTime: string, endTime: string): boolean {
@@ -31,6 +32,35 @@ export interface AvailabilitySchedule {
   effectiveEndDate?: Date;
 }
 
+/** Strings for the optional "Copy to…" action (`enableCopyDays`). */
+export type TimeSlotCopyDaysLabels = {
+  /** Button text on a day's row. */
+  action: string;
+  /** Accessible name of that button; receives the day's label and its index (0 = Sunday). */
+  actionAria: (day: string, dayOfWeek: number) => string;
+  title: string;
+  /** Explains what will happen; receives the source day's label and its index (0 = Sunday). */
+  message: (day: string, dayOfWeek: number) => string;
+  daysLabel: string;
+  selectAll: string;
+  apply: string;
+  cancel: string;
+  /** Announced after the hours were copied. */
+  done: string;
+};
+
+const DEFAULT_COPY_DAYS_LABELS: TimeSlotCopyDaysLabels = {
+  action: "Copy to…",
+  actionAria: (day) => `Copy ${day}'s hours to other days`,
+  title: "Copy hours",
+  message: (day) => `${day}'s hours will replace the hours on the days you pick.`,
+  daysLabel: "Days to copy to",
+  selectAll: "Select all",
+  apply: "Copy hours",
+  cancel: "Cancel",
+  done: "Hours copied.",
+};
+
 export type TimeSlotAvailabilityLabels = {
   regularTitle: string;
   regularDescription: string;
@@ -46,6 +76,8 @@ export type TimeSlotAvailabilityLabels = {
   endAfterStart: string;
   /** Index 0 = Sunday … 6 = Saturday */
   dayNames: Record<number, string>;
+  /** Only read when `enableCopyDays` is set; English defaults otherwise. */
+  copyDays?: TimeSlotCopyDaysLabels;
 };
 
 export interface TimeSlotAvailabilityProps {
@@ -53,6 +85,11 @@ export interface TimeSlotAvailabilityProps {
   loading?: boolean;
   onChange?: (schedule: AvailabilitySchedule) => void;
   labels?: TimeSlotAvailabilityLabels;
+  /**
+   * Show a "Copy to…" action on each day that copies its hours to other days.
+   * Off by default: the editor renders exactly as before without it.
+   */
+  enableCopyDays?: boolean;
 }
 
 const DAYS_OF_WEEK = [
@@ -75,7 +112,9 @@ export function TimeSlotAvailability({
   loading,
   onChange,
   labels,
+  enableCopyDays = false,
 }: TimeSlotAvailabilityProps) {
+  const copyLabels = labels?.copyDays ?? DEFAULT_COPY_DAYS_LABELS;
   const endAfterStartMsg = labels?.endAfterStart ?? "End time must be after start time.";
   const [schedule, setSchedule] = useState<AvailabilitySchedule>(
     defaultSchedule || emptySchedule
@@ -90,6 +129,10 @@ export function TimeSlotAvailability({
   // Track per-slot validation errors so users see why their edit is rejected
   // instead of silently saving an inverted slot that booking matching ignores.
   const [slotErrors, setSlotErrors] = useState<Record<number, string>>({});
+  // "Copy to…" dialog: the source day (null when closed) and the picked targets.
+  const [copyFrom, setCopyFrom] = useState<number | null>(null);
+  const [copyTargets, setCopyTargets] = useState<number[]>([]);
+  const [copyDone, setCopyDone] = useState(false);
 
   // Sync internal state when defaultSchedule changes (e.g. after load or refetch)
   const defaultSlotsKey = defaultSchedule
@@ -184,6 +227,42 @@ export function TimeSlotAvailability({
     };
     setSchedule(updatedSchedule);
     onChange?.(updatedSchedule);
+  };
+
+  const openCopyDialog = (day: number) => {
+    setCopyTargets([]);
+    setCopyDone(false);
+    setCopyFrom(day);
+  };
+
+  /** Replace the picked days' hours with the source day's, then save like any other edit. */
+  const handleCopyDay = () => {
+    if (copyFrom === null || copyTargets.length === 0) return;
+    const source = schedule.timeSlots.filter((slot) => slot.dayOfWeek === copyFrom);
+    const copiesFor = (day: number): TimeSlot[] =>
+      source.map((slot) => ({ dayOfWeek: day, startTime: slot.startTime, endTime: slot.endTime }));
+    // A day that already has hours keeps its place in the list; a day without any is added at the end.
+    const placed = new Set<number>();
+    const timeSlots: TimeSlot[] = [];
+    for (const slot of schedule.timeSlots) {
+      if (!copyTargets.includes(slot.dayOfWeek)) {
+        timeSlots.push(slot);
+      } else if (!placed.has(slot.dayOfWeek)) {
+        placed.add(slot.dayOfWeek);
+        timeSlots.push(...copiesFor(slot.dayOfWeek));
+      }
+    }
+    for (const day of [...copyTargets].sort((x, y) => x - y)) {
+      if (!placed.has(day)) timeSlots.push(...copiesFor(day));
+    }
+    const updatedSchedule: AvailabilitySchedule = {
+      ...schedule,
+      timeSlots,
+    };
+    setSchedule(updatedSchedule);
+    onChange?.(updatedSchedule);
+    setCopyFrom(null);
+    setCopyDone(true);
   };
 
   const toggleDaySelection = (day: number) => {
@@ -316,6 +395,10 @@ export function TimeSlotAvailability({
               {schedule.timeSlots.map((slot, index) => {
                 const slotErr = slotErrors[index];
                 const errId = slotErr ? `slot-${index}-error` : undefined;
+                // One copy action per day, on its first row; it copies all of the day's ranges.
+                const showCopy =
+                  enableCopyDays &&
+                  schedule.timeSlots.findIndex((s) => s.dayOfWeek === slot.dayOfWeek) === index;
                 return (
                   <Card key={index} size="2" variant="surface">
                     <Flex direction="column" gap="2">
@@ -389,6 +472,23 @@ export function TimeSlotAvailability({
                           </Button>
                         </Flex>
                       </Flex>
+                      {showCopy && (
+                        <Flex justify="end">
+                          <Button
+                            type="button"
+                            variant="soft"
+                            color="gray"
+                            size="1"
+                            onClick={() => openCopyDialog(slot.dayOfWeek)}
+                            // Hours that are not valid yet are not saved, so they are not copied either.
+                            disabled={loading || Object.keys(slotErrors).length > 0}
+                            aria-label={copyLabels.actionAria(getDayLabel(slot.dayOfWeek), slot.dayOfWeek)}
+                          >
+                            <Copy aria-hidden="true" style={{ width: "14px", height: "14px" }} />
+                            {copyLabels.action}
+                          </Button>
+                        </Flex>
+                      )}
                       {slotErr && (
                         <Text id={errId} size="1" role="alert" color={SEMANTIC_COLOR.danger}>
                           {slotErr}
@@ -399,6 +499,11 @@ export function TimeSlotAvailability({
                 );
               })}
             </Flex>
+            {enableCopyDays && (
+              <Text as="div" size="1" color="gray" role="status" mt="2">
+                {copyDone ? copyLabels.done : null}
+              </Text>
+            )}
           </Box>
         )}
 
@@ -411,6 +516,83 @@ export function TimeSlotAvailability({
           </Callout.Root>
         )}
       </Flex>
+
+      {enableCopyDays && (
+        <Dialog
+          open={copyFrom !== null}
+          onOpenChange={(open) => {
+            if (!open) setCopyFrom(null);
+          }}
+        >
+          <DialogContent
+            maxWidth="420px"
+            title={copyLabels.title}
+            description={copyFrom === null ? undefined : copyLabels.message(getDayLabel(copyFrom), copyFrom)}
+            closeButtonLabel={copyLabels.cancel}
+          >
+            {(() => {
+              const targetDays = DAYS_OF_WEEK.filter((day) => day.value !== copyFrom);
+              const allPicked = copyTargets.length === targetDays.length;
+              return (
+                <Flex direction="column" gap="3">
+                  <Text as="label" size="2" weight="medium">
+                    <Flex align="center" gap="2">
+                      <Checkbox
+                        size="2"
+                        checked={allPicked ? true : copyTargets.length > 0 ? "indeterminate" : false}
+                        onCheckedChange={() =>
+                          setCopyTargets(allPicked ? [] : targetDays.map((day) => day.value))
+                        }
+                      />
+                      {copyLabels.selectAll}
+                    </Flex>
+                  </Text>
+                  <Flex direction="column" gap="2" role="group" aria-label={copyLabels.daysLabel}>
+                    {targetDays.map((day) => (
+                      <Text as="label" size="2" key={day.value}>
+                        <Flex align="center" gap="2">
+                          <Checkbox
+                            size="2"
+                            checked={copyTargets.includes(day.value)}
+                            onCheckedChange={(checked) =>
+                              setCopyTargets((prev) =>
+                                checked === true
+                                  ? [...prev.filter((d) => d !== day.value), day.value]
+                                  : prev.filter((d) => d !== day.value),
+                              )
+                            }
+                          />
+                          {getDayLabel(day.value)}
+                        </Flex>
+                      </Text>
+                    ))}
+                  </Flex>
+                  <Flex justify="end" gap="3" wrap="wrap" mt="2">
+                    <Button
+                      type="button"
+                      variant="soft"
+                      color="gray"
+                      size="2"
+                      onClick={() => setCopyFrom(null)}
+                    >
+                      {copyLabels.cancel}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="2"
+                      color={SEMANTIC_COLOR.primary}
+                      onClick={handleCopyDay}
+                      disabled={copyTargets.length === 0}
+                    >
+                      {copyLabels.apply}
+                    </Button>
+                  </Flex>
+                </Flex>
+              );
+            })()}
+          </DialogContent>
+        </Dialog>
+      )}
     </Card>
   );
 }

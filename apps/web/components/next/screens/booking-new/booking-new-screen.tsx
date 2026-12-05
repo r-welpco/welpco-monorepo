@@ -38,7 +38,6 @@ import { useBookingPromo } from "@/lib/hooks/use-booking-promo";
 import { useBookingReadinessGate } from "@/lib/hooks/use-booking-readiness-gate";
 import { useCreateBooking, useServiceQuestions } from "@/lib/hooks/use-bookings";
 import { useBookingHandoff } from "@/lib/hooks/use-job-posting";
-import { usePaymentMethods } from "@/lib/hooks/use-payments";
 import { usePublicWelperProfile } from "@/lib/hooks/use-service-discovery";
 import { useCategoryDisplayName } from "@/lib/i18n/category-display-name";
 import { useQuestionFieldLabels } from "@/lib/i18n/question-field-labels";
@@ -55,6 +54,7 @@ import {
 import { formatOfferingCategoryLabel } from "@/lib/utils/category-utils";
 import { useAuthStore } from "@/stores/authStore";
 import { BookingConfirmation, type BookingConfirmationData } from "./booking-confirmation";
+import { useBookingReadiness } from "./booking-readiness";
 import { PromoSection } from "./promo-section";
 import "./booking-new.css";
 
@@ -208,14 +208,13 @@ export function BookingNewScreen({
   const bookable = useBookableAction();
   const bookingGate = useBookingReadinessGate({ enabled: user?.role === "customer" });
 
-  // Surface the payment-method requirement before submit. `undefined` means
-  // "still checking": no warning and no disabled submit until we know there
-  // is no card.
-  const isCustomer = user?.role === "customer";
-  const { data: paymentMethods } = usePaymentMethods(isCustomer);
-  const paymentMethodsKnown = paymentMethods !== undefined;
-  const missingPaymentMethod =
-    isCustomer && paymentMethodsKnown && paymentMethods.length === 0;
+  // The address and card this request will use, shown in the summary. The
+  // submit is only disabled once we know one of them is missing; while still
+  // checking, nothing is blocked.
+  const readiness = useBookingReadiness({
+    enabled: user?.role === "customer",
+    disabled: createBooking.isPending,
+  });
 
   // ── Derived values ───────────────────────────────────────────────────
   const displayName = useMemo(() => publicWelperDisplayName(profile), [profile]);
@@ -440,6 +439,7 @@ export function BookingNewScreen({
             endTime,
             durationMinutes,
             estimatedTotal: estimated !== null ? formatCurrency(estimated, locale) : null,
+            address: readiness.addressLine,
           });
           return;
         }
@@ -456,7 +456,13 @@ export function BookingNewScreen({
           return;
         }
         if (e instanceof ApiClientError && e.code === "PAYMENT_METHOD_REQUIRED") {
-          bookingGate.openNextGap();
+          // No card at all (or no address): the shared gate walks through it.
+          // Cards saved but none is the default: let the customer pick one.
+          if (bookingGate.gaps.length === 0 && readiness.hasSavedCards) {
+            readiness.openCard();
+          } else {
+            bookingGate.openNextGap();
+          }
           return;
         }
         setSubmitError(e instanceof Error ? e.message : bookingLabels.createFailed);
@@ -496,6 +502,7 @@ export function BookingNewScreen({
     locale,
     user?.role,
     bookingGate,
+    readiness,
   ]);
 
   // ── Page chrome ──────────────────────────────────────────────────────
@@ -1054,16 +1061,22 @@ export function BookingNewScreen({
         </Callout>
       ) : null}
 
+      {readiness.section}
+
       <Btn
         block
         loading={createBooking.isPending}
-        disabled={!canSubmit || createBooking.isPending || missingPaymentMethod}
-        title={missingPaymentMethod ? bookingLabels.paymentRequired : undefined}
-        aria-describedby={missingPaymentMethod ? "booking-payment-hint" : undefined}
+        disabled={!canSubmit || createBooking.isPending || !!readiness.blockReason}
+        aria-describedby={readiness.blockReason ? "booking-ready-reason" : undefined}
         onClick={() => void handleSubmit()}
       >
         {submitLabel}
       </Btn>
+      {readiness.blockReason ? (
+        <p id="booking-ready-reason" role="status" className="nx-bn-ready-reason">
+          {readiness.blockReason}
+        </p>
+      ) : null}
 
       <p className="nx-bn-note">{t("paymentNote")}</p>
 
@@ -1096,6 +1109,7 @@ export function BookingNewScreen({
         onResend={bookable.resend}
       />
       {bookingGate.dialogs}
+      {readiness.dialogs}
 
       {backLink}
       <PageHeader
@@ -1109,24 +1123,6 @@ export function BookingNewScreen({
 
       {isMarketplaceHandoff && handoff?.jobTitle ? (
         <Callout tone="green">{marketplaceLabels.bookingHandoff.linkedCallout}</Callout>
-      ) : null}
-
-      {/* Tell the customer about the payment-method requirement up front. It
-          informs without blocking form filling; only the submit is disabled. */}
-      {missingPaymentMethod ? (
-        <div id="booking-payment-hint">
-          <Callout
-            tone="amber"
-            role="status"
-            action={
-              <LinkBtn href="/dashboard/settings?tab=payment" variant="secondary" size="sm">
-                {bookingLabels.paymentSettings}
-              </LinkBtn>
-            }
-          >
-            {bookingLabels.noPaymentMethodCallout}
-          </Callout>
-        </div>
       ) : null}
 
       <div className="nx-bn-cols">

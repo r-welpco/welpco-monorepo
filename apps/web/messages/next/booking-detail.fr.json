@@ -46,5 +46,7 @@
     "checkOutTitle": "Travail en cours",
     "checkOutHint": "Faites le départ une fois le travail terminé pour confirmer le temps facturé et envoyer le reçu.",
     "reviewTitle": "Comment ça s'est passé?"
-  }
+  },
+  "getDirections": "Obtenir l'itinéraire",
+  "opensInNewTab": "(s'ouvre dans un nouvel onglet)"
 }

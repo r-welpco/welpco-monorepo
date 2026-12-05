@@ -15,6 +15,7 @@ import { BookingService } from '../booking/booking.service';
 import { UsersService } from '../user-management/users/users.service';
 import { WelperProfileService } from '../profile-management/welper-profile/welper-profile.service';
 import { CustomerProfileService } from '../profile-management/customer-profile/customer-profile.service';
+import { ServiceOfferingService } from '../profile-management/service-offering/service-offering.service';
 import { MessageDto } from './dto/message.dto';
 import { ChatThreadDto } from './dto/chat-thread.dto';
 import { SendMessageDto } from './dto/send-message.dto';
@@ -84,6 +85,7 @@ export class CommunicationService {
     private readonly customerProfileService: CustomerProfileService,
     private readonly notificationService: NotificationService,
     private readonly applicationSettings: ApplicationSettingsService,
+    private readonly serviceOfferingService: ServiceOfferingService,
   ) {}
 
   /**
@@ -356,7 +358,7 @@ export class CommunicationService {
       ),
     ];
 
-    const [welperProfiles, customerProfiles] = await Promise.all([
+    const [welperProfiles, customerProfiles, offeringLabelById] = await Promise.all([
       welperIds.length
         ? this.welperProfileRepo.find({
             where: { welperId: In(welperIds) },
@@ -369,6 +371,17 @@ export class CommunicationService {
             select: ['customerId', 'firstName', 'lastName', 'profilePhotoUrl'],
           })
         : Promise.resolve([] as CustomerProfile[]),
+      // Same label the bookings list returns as `offeringLabel` (two batched
+      // queries for the whole inbox). Display-only: a failure must not take
+      // the inbox down, so it degrades to "no label".
+      this.serviceOfferingService
+        .findCategoryLabelsByIds(messageableBookings.map((b) => b.serviceOfferingId))
+        .catch((err: unknown) => {
+          this.logger.warn(
+            `Chat inbox: offering labels unavailable (${err instanceof Error ? err.message : String(err)})`,
+          );
+          return new Map<string, string>();
+        }),
     ]);
 
     const welperById = new Map(welperProfiles.map((p) => [p.welperId, p]));
@@ -377,6 +390,7 @@ export class CommunicationService {
     for (const item of items) {
       const booking = messageableBookings.find((b) => b.id === item.bookingId);
       if (!booking) continue;
+      item.offeringLabel = offeringLabelById.get(booking.serviceOfferingId) ?? null;
       if (booking.customerId === userId) {
         const welper = welperById.get(booking.welperId);
         item.otherPartyFirstName = welper?.firstName?.trim() || null;

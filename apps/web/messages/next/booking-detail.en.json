@@ -46,5 +46,7 @@
     "checkOutTitle": "Job in progress",
     "checkOutHint": "Check out when the work is done to confirm the billed time and send the receipt.",
     "reviewTitle": "How did it go?"
-  }
+  },
+  "getDirections": "Get directions",
+  "opensInNewTab": "(opens in a new tab)"
 }

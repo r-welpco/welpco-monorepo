@@ -1,19 +1,14 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
+import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { FileText, Plus, Search, X } from "lucide-react";
-import { ApplyBlockedDialog } from "@/components/features/marketplace/apply-blocked-dialog";
+import { ChevronRight, FileText, Plus, Search, X } from "lucide-react";
 import { CustomerPreviewDialog } from "@/components/features/dashboard/customer-preview-dialog";
 import { useAuthStore } from "@/stores/authStore";
 import { useBrowseJobPostings, useMyJobPostings } from "@/lib/hooks/use-job-posting";
 import { useContentCategories, useCategoriesByParent } from "@/lib/hooks/use-content";
-import type {
-  JobApplyBlockReason,
-  JobPostingListItem,
-} from "@/lib/services/job-posting.service";
-import { isJobOpenForWelperApplications } from "@/lib/marketplace/apply-block-messages";
+import type { JobPostingListItem } from "@/lib/services/job-posting.service";
 import {
   useCustomerPreviewLabels,
   useMarketplaceLabels,
@@ -42,15 +37,21 @@ import {
   formatLocation,
   formatShortDate,
   formatTimeRange,
-  jobStatusTone,
+  JOB_GROUPS,
+  jobGroup,
+  type JobGroup,
 } from "./helpers";
 import "./marketplace.css";
 
 const PAGE_SIZE = 20;
+/**
+ * A customer's posts are fetched in one request (the API allows at most 100
+ * per page) so the three groups can be counted and paged here.
+ */
+const MY_POSTS_LIMIT = 100;
 type Layout = "list" | "grid";
 
 export function MarketplaceScreen() {
-  const router = useRouter();
   const locale = useLocale();
   const t = useTranslations("next.marketplace");
   const tCommon = useTranslations("next.shell.common");
@@ -66,7 +67,7 @@ export function MarketplaceScreen() {
   const [eligibleOnly, setEligibleOnly] = useState(false);
   const [page, setPage] = useState(1);
   const [layout, setLayout] = useState<Layout>("list");
-  const [applyBlockedReason, setApplyBlockedReason] = useState<JobApplyBlockReason | null>(null);
+  const [group, setGroup] = useState<JobGroup>("open");
   const [preview, setPreview] = useState<{
     id: string;
     name: string;
@@ -93,7 +94,13 @@ export function MarketplaceScreen() {
     setPage(1);
   };
 
-  const customerQuery = useMyJobPostings({ page, limit: PAGE_SIZE }, { enabled: isCustomer });
+  const changeGroup = (next: JobGroup) => {
+    setGroup(next);
+    setPage(1);
+  };
+
+  const myPostsParams = useMemo(() => ({ page: 1, limit: MY_POSTS_LIMIT }), []);
+  const customerQuery = useMyJobPostings(myPostsParams, { enabled: isCustomer });
   const welperQuery = useBrowseJobPostings(
     {
       categoryId: categoryId || undefined,
@@ -106,34 +113,44 @@ export function MarketplaceScreen() {
   );
   const query = isCustomer ? customerQuery : welperQuery;
 
-  const jobs = query.data?.data ?? [];
+  const myPosts = customerQuery.data;
+  const grouped = useMemo(() => {
+    const result: Record<JobGroup, JobPostingListItem[]> = { open: [], booked: [], closed: [] };
+    for (const job of myPosts?.data ?? []) result[jobGroup(job.status)].push(job);
+    return result;
+  }, [myPosts]);
+  const truncated = isCustomer && myPosts != null && myPosts.total > myPosts.data.length;
+  const hasAnyPosts = (myPosts?.data.length ?? 0) > 0;
+
+  const inGroup = grouped[group];
+  const totalPages = isCustomer
+    ? Math.max(1, Math.ceil(inGroup.length / PAGE_SIZE))
+    : (query.data?.totalPages ?? 1);
+  const currentPage = Math.min(page, totalPages);
+  const jobs = isCustomer
+    ? inGroup.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
+    : (query.data?.data ?? []);
   const totalCount = query.data?.total;
-  const totalPages = query.data?.totalPages ?? 1;
   const isLoading = query.isLoading;
   const isError = query.isError;
   const hasFilters = isWelper && (Boolean(categoryId) || Boolean(subcategoryId) || eligibleOnly);
   const showLayoutToggle = !isLoading && !isError && jobs.length > 0;
+  // A customer with posts but none in the chosen group keeps the chips and gets a short note.
+  const emptyGroup = isCustomer && hasAnyPosts && jobs.length === 0;
 
-  const handleWelperApply = (job: JobPostingListItem) => {
-    if (job.canApply) {
-      router.push(`/dashboard/marketplace/${job.id}?apply=1`);
-      return;
-    }
-    if (job.applyBlockReason) {
-      setApplyBlockedReason(job.applyBlockReason);
-      return;
-    }
-    router.push(`/dashboard/marketplace/${job.id}`);
-  };
+  const groupOptions = JOB_GROUPS.map((value) => ({
+    value,
+    label: myPosts
+      ? t("list.groupCount", { label: t(`list.groups.${value}`), count: grouped[value].length })
+      : t(`list.groups.${value}`),
+  }));
 
   const countText =
     isLoading || typeof totalCount !== "number"
       ? ""
-      : isCustomer
-        ? labels.list.jobPostCount(totalCount)
-        : totalCount === 0
-          ? labels.filters.noJobsFound
-          : labels.filters.jobCount(totalCount);
+      : totalCount === 0
+        ? labels.filters.noJobsFound
+        : labels.filters.jobCount(totalCount);
 
   const renderJob = (job: JobPostingListItem) => {
     const rawCategory = job.subcategoryLabel ?? job.categoryLabel;
@@ -147,8 +164,6 @@ export function MarketplaceScreen() {
       .join(" · ");
     const posted = formatShortDate(job.publishedAt, locale);
     const applied = isWelper && Boolean(job.myApplicationId);
-    const canShowApply =
-      isWelper && isJobOpenForWelperApplications(job.status) && !job.myApplicationId;
     const href = `/dashboard/marketplace/${job.id}`;
     const customerName = isWelper ? job.customerDisplayName : undefined;
     const customerId = isWelper ? job.customerId : undefined;
@@ -158,9 +173,12 @@ export function MarketplaceScreen() {
         <Card as="article" className="nx-marketplace-job">
           <div className="nx-marketplace-job-body">
             <div className="nx-marketplace-job-head">
-              <h2 className="nx-h2">{job.title}</h2>
+              <h2 className="nx-h2">
+                <Link href={href} className="nx-marketplace-job-link">
+                  {job.title}
+                </Link>
+              </h2>
               <Badge tone="gray">{category}</Badge>
-              <Badge tone={jobStatusTone(job.status)}>{labels.statusLabel(job.status)}</Badge>
             </div>
             {when ? <span className="nx-muted">{when}</span> : null}
             <span className="nx-muted nx-marketplace-meta">
@@ -191,40 +209,19 @@ export function MarketplaceScreen() {
               {posted ? <span>{labels.card.posted(posted)}</span> : null}
             </span>
           </div>
-          <div className="nx-marketplace-job-side">
-            {isCustomer ? (
-              <span className="nx-marketplace-count">
-                {job.applicationCount === 0
-                  ? labels.card.noApplicationsYet
-                  : labels.card.applicationCount(job.applicationCount)}
-              </span>
-            ) : null}
-            {applied ? <Badge tone="green">{labels.card.applied}</Badge> : null}
-            {isCustomer && job.applicationCount > 0 ? (
-              <LinkBtn
-                href={href}
-                aria-label={t("list.seeApplicationsAria", { title: job.title })}
-              >
-                {t("list.seeApplications")}
-              </LinkBtn>
-            ) : (
-              <LinkBtn
-                href={href}
-                variant="secondary"
-                aria-label={t("list.viewJobAria", { title: job.title })}
-              >
-                {labels.card.viewDetails}
-              </LinkBtn>
-            )}
-            {canShowApply ? (
-              <Btn
-                onClick={() => handleWelperApply(job)}
-                aria-label={t("list.applyAria", { title: job.title })}
-              >
-                {labels.card.apply}
-              </Btn>
-            ) : null}
-          </div>
+          {isCustomer || applied ? (
+            <div className="nx-marketplace-job-side">
+              {isCustomer ? (
+                <span className="nx-marketplace-count">
+                  {job.applicationCount === 0
+                    ? labels.card.noApplicationsYet
+                    : labels.card.applicationCount(job.applicationCount)}
+                </span>
+              ) : null}
+              {applied ? <Badge tone="green">{labels.card.applied}</Badge> : null}
+            </div>
+          ) : null}
+          <ChevronRight size={20} aria-hidden className="nx-marketplace-chevron" />
         </Card>
       </li>
     );
@@ -261,11 +258,16 @@ export function MarketplaceScreen() {
         />
       ) : null}
 
-      {isCustomer ? (
+      {isCustomer && (isLoading || hasAnyPosts) ? (
         <div className="nx-marketplace-toolbar">
-          <span className="nx-muted nx-marketplace-toolbar-info" role="status">
-            {countText}
-          </span>
+          <div className="nx-marketplace-toolbar-info">
+            <Chips
+              label={t("list.groupsLabel")}
+              options={groupOptions}
+              value={group}
+              onChange={changeGroup}
+            />
+          </div>
           {showLayoutToggle ? <LayoutToggle value={layout} onChange={setLayout} /> : null}
         </div>
       ) : null}
@@ -299,7 +301,13 @@ export function MarketplaceScreen() {
         </ul>
       ) : null}
 
-      {!isLoading && !isError && jobs.length === 0 ? (
+      {!isLoading && !isError && emptyGroup ? (
+        <p className="nx-muted nx-marketplace-note" role="status">
+          {t(`list.empty.${group}`)}
+        </p>
+      ) : null}
+
+      {!isLoading && !isError && jobs.length === 0 && !emptyGroup ? (
         <EmptyState
           icon={isCustomer ? <FileText size={28} /> : <Search size={28} />}
           title={
@@ -331,21 +339,31 @@ export function MarketplaceScreen() {
       ) : null}
 
       {!isLoading && !isError && jobs.length > 0 ? (
-        <ul className="nx-marketplace-jobs" data-layout={layout}>
+        <ul
+          className="nx-marketplace-jobs"
+          data-layout={layout}
+          aria-label={isCustomer ? t("list.listLabel") : undefined}
+        >
           {jobs.map(renderJob)}
         </ul>
       ) : null}
 
+      {truncated && !isError ? (
+        <p className="nx-muted nx-marketplace-note">
+          {t("list.truncated", { count: MY_POSTS_LIMIT })}
+        </p>
+      ) : null}
+
       {!isLoading && !isError ? (
         <Pager
-          page={page}
+          page={currentPage}
           totalPages={totalPages}
-          onPage={setPage}
+          onPage={(next) => setPage(Math.min(Math.max(1, next), totalPages))}
           labels={{
             nav: tCommon("pages"),
             previous: tCommon("previous"),
             next: tCommon("next"),
-            status: tCommon("pageOf", { page, total: totalPages }),
+            status: tCommon("pageOf", { page: currentPage, total: totalPages }),
           }}
         />
       ) : null}
@@ -361,14 +379,6 @@ export function MarketplaceScreen() {
           fallbackPhotoUrl={preview?.photoUrl}
         />
       ) : null}
-
-      <ApplyBlockedDialog
-        open={applyBlockedReason != null}
-        onOpenChange={(open) => {
-          if (!open) setApplyBlockedReason(null);
-        }}
-        reason={applyBlockedReason}
-      />
     </Page>
   );
 }

@@ -27,10 +27,11 @@ import { useDateFnsLocale } from "@/lib/i18n/date-fns-locale";
 import type { ChatInboxItem } from "@/lib/services/communication-service";
 import { useAuthStore } from "@/stores/authStore";
 import {
-  bookingLine,
+  bookingWhen,
   counterpartyName,
-  formatBookingDate,
+  useMessagesText,
   type MessagesLabels,
+  type MessagesText,
   type ViewerRole,
 } from "./messages-shared";
 import { MessagesThread } from "./messages-thread";
@@ -88,6 +89,7 @@ function InboxRow({
   currentUserId,
   viewerRole,
   labels,
+  text,
   unreadLabel,
   statusLabel,
   dateLocale,
@@ -97,6 +99,7 @@ function InboxRow({
   currentUserId: string;
   viewerRole: ViewerRole;
   labels: MessagesLabels;
+  text: MessagesText;
   unreadLabel: string;
   statusLabel: (status: string, isWelper: boolean) => string;
   dateLocale: Locale;
@@ -107,15 +110,15 @@ function InboxRow({
     item.status,
     item.myRole ? item.myRole === "welper" : viewerRole === "welper",
   );
-  const name = counterpartyName(item, viewerRole, labels);
-  const bookingDate = formatBookingDate(item.scheduledDate, dateLocale);
+  const name = counterpartyName(item, viewerRole, text);
+  const when = bookingWhen(item, dateLocale);
   const activity = formatActivityTime(item.lastMessageAt, dateLocale);
 
   // One sentence for screen readers: who, which booking, when, unread, preview.
   const ariaSummary = [
     name,
-    labels.bookingRef(item.bookingId),
-    bookingDate,
+    text.service(item.offeringLabel),
+    when,
     status,
     unread ? unreadLabel : null,
     item.lastMessagePreview ? labels.lastMessage(item.lastMessagePreview) : null,
@@ -140,8 +143,17 @@ function InboxRow({
             <span className="nx-messages-name nx-messages-ellipsis">{name}</span>
             {activity ? <span className="nx-messages-time">{activity}</span> : null}
           </span>
-          <span className="nx-messages-meta nx-messages-ellipsis">
-            {bookingLine(item, labels, dateLocale)}
+          {/* "Service · date · time" on one line when it fits; in a narrow
+              list the date and time drop to a second line instead of being cut. */}
+          <span className="nx-messages-meta">
+            <span className="nx-messages-meta-parts">
+              <span className="nx-messages-meta-part nx-messages-ellipsis">
+                {text.service(item.offeringLabel)}
+              </span>
+              {when ? (
+                <span className="nx-messages-meta-part nx-messages-meta-when">{when}</span>
+              ) : null}
+            </span>
           </span>
           {item.lastMessagePreview ? (
             <span className="nx-messages-preview nx-messages-ellipsis">
@@ -175,6 +187,7 @@ export function MessagesScreen() {
 
   const viewerRole: ViewerRole = user?.role === "welper" ? "welper" : "customer";
   const labels = useMessagesLabels(viewerRole === "welper");
+  const text = useMessagesText();
   const statusLabel = useBookingStatusText();
   const dateLocale = useDateFnsLocale();
 
@@ -258,6 +271,7 @@ export function MessagesScreen() {
                     currentUserId={user.id}
                     viewerRole={viewerRole}
                     labels={labels}
+                    text={text}
                     unreadLabel={t("unread")}
                     statusLabel={statusLabel}
                     dateLocale={dateLocale}
@@ -275,10 +289,11 @@ export function MessagesScreen() {
             currentUserId={user.id}
             viewerRole={viewerRole}
             counterparty={
-              selectedItem ? counterpartyName(selectedItem, viewerRole, labels) : null
+              selectedItem ? counterpartyName(selectedItem, viewerRole, text) : null
             }
             inboxItem={selectedItem}
             labels={labels}
+            text={text}
             statusLabel={statusLabel}
             dateLocale={dateLocale}
           />
