@@ -1,0 +1,92 @@
+"use client";
+
+import { useCallback } from "react";
+import { useRouter } from "next/navigation";
+import { Theme } from "@radix-ui/themes";
+import { useQueryClient } from "@tanstack/react-query";
+import { RoleSwitchDialog } from "@/components/features/dashboard/role-switch-dialog";
+import { performClientSignOut } from "@/lib/auth/client-sign-out";
+import { useDashboardUser, type DashboardServerUser } from "@/lib/hooks/use-dashboard-user";
+import { useUnreadCount } from "@/lib/hooks/use-notifications";
+import { useCustomerProfile, useWelperProfile } from "@/lib/hooks/use-profile";
+import { useRoleSwitch } from "@/lib/hooks/use-role-switch";
+import { useDashboardLocale } from "@/lib/i18n/dashboard-locale";
+import { NextFooter } from "./footer";
+import { NextHeader } from "./header";
+import type { NextRole } from "./nav";
+import "../next.css";
+
+export interface NextShellProps {
+  children: React.ReactNode;
+  user: DashboardServerUser & { accountType?: string };
+}
+
+/** Frame of the redesigned dashboard: top bar, page area, footer. */
+export function NextShell({ children, user: serverUser }: NextShellProps) {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { user } = useDashboardUser(serverUser);
+  const role: NextRole = user.role === "welper" ? "welper" : "customer";
+  const { data: customerProfile } = useCustomerProfile(user.id, role === "customer");
+  const { data: welperProfile } = useWelperProfile(user.id, role === "welper");
+  const { data: unread } = useUnreadCount();
+  const { locale, setLocale } = useDashboardLocale();
+  const roleSwitch = useRoleSwitch({
+    currentRole: role,
+    serverAccountType: serverUser.accountType,
+  });
+
+  const displayName =
+    role === "customer"
+      ? [customerProfile?.firstName, customerProfile?.lastName]
+          .filter(Boolean)
+          .join(" ")
+          .trim() ||
+        user.name ||
+        undefined
+      : welperProfile?.displayName?.trim() || user.name || undefined;
+  const photoUrl =
+    (role === "customer" ? customerProfile?.photoUrl : welperProfile?.photoUrl) ||
+    user.image ||
+    undefined;
+
+  const handleSignOut = useCallback(() => {
+    void performClientSignOut({ callbackUrl: "/", queryClient });
+  }, [queryClient]);
+
+  const handleNavigate = useCallback((href: string) => router.push(href), [router]);
+
+  return (
+    // Nested theme: shared Radix widgets (dialogs, forms) pick up the rounder
+    // controls of the redesign, including when they render in a portal.
+    <Theme radius="large" hasBackground={false}>
+    <div className="nx-root" data-ui="next" data-role={role}>
+      <NextHeader
+        role={role}
+        displayName={displayName}
+        email={user.email}
+        photoUrl={photoUrl}
+        unreadCount={unread?.count ?? 0}
+        locale={locale}
+        onLocaleChange={setLocale}
+        onNavigate={handleNavigate}
+        onSignOut={handleSignOut}
+        onRoleSwitch={roleSwitch.canSwitch ? roleSwitch.requestSwitch : undefined}
+      />
+      <main id="nx-main" tabIndex={-1} style={{ display: "flex", flexDirection: "column", flexGrow: 1, outline: "none" }}>
+        {children}
+      </main>
+      <NextFooter />
+      {roleSwitch.canSwitch ? (
+        <RoleSwitchDialog
+          open={roleSwitch.dialogOpen}
+          onOpenChange={roleSwitch.setDialogOpen}
+          targetRole={roleSwitch.targetRole}
+          onConfirm={roleSwitch.confirmSwitch}
+          isSwitching={roleSwitch.isSwitching}
+        />
+      ) : null}
+    </div>
+    </Theme>
+  );
+}

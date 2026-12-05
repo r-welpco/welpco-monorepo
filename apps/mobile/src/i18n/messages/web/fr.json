@@ -1147,6 +1147,13 @@
     "settings": {
       "title": "Paramètres",
       "subtitleWelper": "Gérez votre compte et l'apparence.",
+      "uiSwitch": {
+        "title": "Nouveau design",
+        "descriptionOff": "Essayez la présentation simplifiée de Welpco. Vous pouvez revenir en arrière à tout moment.",
+        "descriptionOn": "Vous utilisez la nouvelle présentation de Welpco. Vous pouvez revenir à la précédente à tout moment.",
+        "turnOn": "Essayer le nouveau design",
+        "turnOff": "Revenir au design précédent"
+      },
       "signInTitle": "Connectez-vous pour voir les paramètres",
       "signInDescription": "Vos paramètres sont privés. Connectez-vous pour les gérer.",
       "subtitle": "Configurez votre compte, la confidentialité et les notifications.",

@@ -13,6 +13,11 @@ import {
 import { resolveRequestLocale } from "@/i18n/resolve-locale";
 import { routing } from "@/i18n/routing";
 import { safeNextPath, withNext } from "@/lib/auth/safe-next";
+import {
+  UI_VERSION_COOKIE,
+  nextUiRewritePath,
+  publicPathFromInternal,
+} from "@/lib/ui-version";
 
 const intlMiddleware = createIntlMiddleware(routing);
 
@@ -88,7 +93,31 @@ function redirectPrefixedDashboard(request: NextRequest): NextResponse | null {
   return null;
 }
 
+/** The redesigned screens are internal: a direct hit goes back to the public URL. */
+function redirectInternalUiPath(request: NextRequest): NextResponse | null {
+  const publicPath = publicPathFromInternal(request.nextUrl.pathname);
+  if (!publicPath) return null;
+  const url = request.nextUrl.clone();
+  url.pathname = publicPath;
+  return NextResponse.redirect(url);
+}
+
+/** Serve the redesigned screen for this dashboard URL when the visitor has it on. */
+function rewriteToNextUi(request: NextRequest, path: string): NextResponse | null {
+  const target = nextUiRewritePath(
+    path,
+    request.cookies.get(UI_VERSION_COOKIE)?.value,
+  );
+  if (!target) return null;
+  const url = request.nextUrl.clone();
+  url.pathname = target;
+  return NextResponse.rewrite(url);
+}
+
 export default auth((req) => {
+  const internalUi = redirectInternalUiPath(req);
+  if (internalUi) return internalUi;
+
   const prefixedDashboard = redirectPrefixedDashboard(req);
   if (prefixedDashboard) return prefixedDashboard;
 
@@ -207,6 +236,10 @@ export default auth((req) => {
   }
 
   void emailVerified;
+  if (isOnDashboard) {
+    const nextUi = rewriteToNextUi(req, path);
+    if (nextUi) return nextUi;
+  }
   return intlResponse ?? NextResponse.next();
 }) as (req: NextRequest) =>
   | ReturnType<typeof NextResponse.next>

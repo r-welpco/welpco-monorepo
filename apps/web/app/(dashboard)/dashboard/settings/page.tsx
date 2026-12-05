@@ -31,6 +31,7 @@ import { AccountDeletionForm } from "@welpco/ui/platform/user-management/account
 import { Trash2 } from "lucide-react";
 import { CustomerPaymentSettings } from "@/components/features/payments/customer-payment-settings";
 import { SmsNotificationSettings } from "@/components/features/settings/sms-notification-settings";
+import { UiVersionSwitch } from "@/components/shared/ui-version-switch";
 import { useBookableAction } from "@/lib/hooks/use-bookable-action";
 import { EmailVerificationRequiredDialog } from "@/components/features/dashboard/email-verification-required-dialog";
 import { EmailVerificationRequiredError } from "@/lib/api/client";
@@ -314,7 +315,10 @@ function SettingsPageContent() {
 
           <TabsContent value="appearance">
             <Box pt="5">
-              <PersonalizationSettings labels={personalizationLabels} />
+              <Flex direction="column" gap="5">
+                <UiVersionSwitch />
+                <PersonalizationSettings labels={personalizationLabels} />
+              </Flex>
             </Box>
           </TabsContent>
 

@@ -2158,6 +2158,7 @@
     "settings": {
       "title": "Settings",
       "subtitleWelper": "Manage your account and appearance.",
+      "uiSwitch": {"title": "New design", "descriptionOff": "Try the simpler Welpco layout. You can switch back at any time.", "descriptionOn": "You are using the new Welpco layout. You can go back to the previous one at any time.", "turnOn": "Try the new design", "turnOff": "Back to the previous design"},
       "signInTitle": "Sign in to view settings",
       "signInDescription": "Your settings are private. Sign in to manage your account.",
       "subtitle": "Configure your account, privacy, and notifications.",

@@ -1,0 +1,52 @@
+{
+  "skipToContent": "Skip to content",
+  "homeAria": "Welpco home",
+  "mainNav": "Main",
+  "bell": "Notifications",
+  "bellUnread": "Notifications, {count} unread",
+  "accountMenu": "Account menu",
+  "role": {
+    "customer": "Customer account",
+    "welper": "Welper account"
+  },
+  "nav": {
+    "customer": {
+      "home": "Home",
+      "search": "Find help",
+      "posts": "Job posts",
+      "bookings": "Bookings",
+      "messages": "Messages"
+    },
+    "welper": {
+      "home": "Today",
+      "jobs": "My jobs",
+      "market": "Find jobs",
+      "messages": "Messages",
+      "earnings": "Earnings"
+    }
+  },
+  "menu": {
+    "profile": "Profile",
+    "share": "Share profile",
+    "settings": "Settings",
+    "guides": "Guides",
+    "toCustomer": "Switch to customer",
+    "toWelper": "Switch to welper",
+    "signOut": "Sign out"
+  },
+  "common": {
+    "loading": "Loading",
+    "retry": "Try again",
+    "loadError": "We couldn't load this. Check your connection and try again.",
+    "previous": "Previous",
+    "next": "Next",
+    "pages": "Pages",
+    "pageOf": "Page {page} of {total}",
+    "back": "Back",
+    "cancel": "Cancel",
+    "save": "Save",
+    "saving": "Saving…",
+    "close": "Close",
+    "viewAll": "View all"
+  }
+}

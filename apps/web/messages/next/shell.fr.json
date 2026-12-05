@@ -1,0 +1,52 @@
+{
+  "skipToContent": "Aller au contenu",
+  "homeAria": "Accueil Welpco",
+  "mainNav": "Principal",
+  "bell": "Notifications",
+  "bellUnread": "Notifications, {count} non lues",
+  "accountMenu": "Menu du compte",
+  "role": {
+    "customer": "Compte client",
+    "welper": "Compte Welper"
+  },
+  "nav": {
+    "customer": {
+      "home": "Accueil",
+      "search": "Trouver de l'aide",
+      "posts": "Offres",
+      "bookings": "Réservations",
+      "messages": "Messages"
+    },
+    "welper": {
+      "home": "Aujourd'hui",
+      "jobs": "Mes mandats",
+      "market": "Trouver des mandats",
+      "messages": "Messages",
+      "earnings": "Revenus"
+    }
+  },
+  "menu": {
+    "profile": "Profil",
+    "share": "Partager le profil",
+    "settings": "Paramètres",
+    "guides": "Guides",
+    "toCustomer": "Passer en mode client",
+    "toWelper": "Passer en mode Welper",
+    "signOut": "Se déconnecter"
+  },
+  "common": {
+    "loading": "Chargement",
+    "retry": "Réessayer",
+    "loadError": "Impossible de charger cette section. Vérifiez votre connexion et réessayez.",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "pages": "Pages",
+    "pageOf": "Page {page} sur {total}",
+    "back": "Retour",
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "close": "Fermer",
+    "viewAll": "Tout voir"
+  }
+}
