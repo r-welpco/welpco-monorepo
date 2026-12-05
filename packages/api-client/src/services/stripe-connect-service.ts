@@ -6,6 +6,8 @@ export interface StripeConnectStatusDto {
   chargesEnabled: boolean;
   payoutsEnabled: boolean;
   detailsSubmitted: boolean;
+  /** Where payouts are deposited; absent on an older BFF. */
+  bankAccount?: { bankName: string | null; last4: string } | null;
 }
 
 export async function getStripeConnectStatus(): Promise<StripeConnectStatusDto> {

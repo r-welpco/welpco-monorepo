@@ -80,4 +80,20 @@ describe("buildThreadItems", () => {
     expect(byId.m2).toMatchObject({ mine: false, groupEnd: true, groupStart: false });
     expect(byId.m1).toMatchObject({ groupEnd: false, groupStart: true });
   });
+
+  it("marks only my newest message the other person has read", () => {
+    const messages = [
+      msg("m4", "2026-11-07T10:06:00Z", ME),
+      msg("m3", "2026-11-07T10:03:00Z", ME),
+      msg("m2", "2026-11-07T10:01:00Z"),
+      msg("m1", "2026-11-07T10:00:00Z", ME),
+    ];
+    const seen = (readAt?: string | null) =>
+      buildThreadItems(messages, [], ME, readAt).flatMap((i) => (i.type === "message" && i.seen ? [i.id] : []));
+    expect(seen("2026-11-07T10:04:00Z")).toEqual(["m3"]);
+    expect(seen("2026-11-07T10:10:00Z")).toEqual(["m4"]);
+    expect(seen("2026-11-07T09:00:00Z")).toEqual([]);
+    expect(seen(null)).toEqual([]);
+    expect(seen()).toEqual([]);
+  });
 });

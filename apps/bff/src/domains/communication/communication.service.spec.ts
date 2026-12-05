@@ -253,6 +253,27 @@ describe('CommunicationService', () => {
       expect(result.total).toBe(1);
     });
 
+    it("returns the other participant's read time, not the caller's", async () => {
+      const customerRead = new Date('2026-12-01T10:00:00.000Z');
+      const welperRead = new Date('2026-12-02T11:00:00.000Z');
+      mockBookingService.findById.mockResolvedValue({ id: BOOKING_ID });
+      mockThreadRepo.findOne.mockResolvedValue({
+        id: THREAD_ID,
+        bookingId: BOOKING_ID,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        lastReadAtCustomer: customerRead,
+        lastReadAtWelper: welperRead,
+      });
+      mockMessageRepo.findAndCount.mockResolvedValue([[], 0]);
+
+      const forCustomer = await service.getMessages(BOOKING_ID, CUSTOMER_ID, 'Customer', {});
+      const forWelper = await service.getMessages(BOOKING_ID, WELPER_ID, 'Welper', {});
+
+      expect(forCustomer.otherLastReadAt).toBe(welperRead.toISOString());
+      expect(forWelper.otherLastReadAt).toBe(customerRead.toISOString());
+    });
+
     it('should throw when user is not a participant', async () => {
       mockBookingService.findById.mockRejectedValue(
         new ForbiddenException('You are not authorized to view this booking'),

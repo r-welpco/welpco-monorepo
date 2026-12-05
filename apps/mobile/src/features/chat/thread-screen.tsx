@@ -114,7 +114,12 @@ export function ThreadScreen() {
     markRead.mutate();
   }, [focused, markRead, myId, newest, thread.isSuccess]);
 
-  const items = useMemo(() => buildThreadItems(thread.messages, pending, myId), [myId, pending, thread.messages]);
+  // The newest page is refetched while the screen is open, so this stays fresh.
+  const otherLastReadAt = thread.data?.pages[0]?.otherLastReadAt;
+  const items = useMemo(
+    () => buildThreadItems(thread.messages, pending, myId, otherLastReadAt),
+    [myId, otherLastReadAt, pending, thread.messages],
+  );
 
   const deliver = useCallback(
     async (message: PendingMessage) => {
@@ -218,13 +223,13 @@ export function ThreadScreen() {
               {bubble}
             </Pressable>
           ) : (
-            <View accessible accessibilityLabel={label}>
+            <View accessible accessibilityLabel={item.seen ? `${label}. ${t("seen")}` : label}>
               {bubble}
             </View>
           )}
-          {item.groupEnd || item.status !== "sent" ? (
+          {item.groupEnd || item.seen || item.status !== "sent" ? (
             <Text size="1" color={failed ? "danger" : "muted"} style={mine ? styles.metaMine : styles.metaTheirs}>
-              {item.status === "sending" ? t("sending") : failed ? t("failed") : timeLabel(item.createdAt)}
+              {item.status === "sending" ? t("sending") : failed ? t("failed") : [item.groupEnd ? timeLabel(item.createdAt) : null, item.seen ? t("seen") : null].filter(Boolean).join(" · ")}
             </Text>
           ) : null}
         </View>

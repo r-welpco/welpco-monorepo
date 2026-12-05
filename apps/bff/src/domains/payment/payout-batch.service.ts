@@ -482,6 +482,7 @@ export class PayoutBatchService {
                 chargesEnabled: false,
                 payoutsEnabled: false,
                 detailsSubmitted: false,
+                bankAccount: null,
               });
             }
           }),

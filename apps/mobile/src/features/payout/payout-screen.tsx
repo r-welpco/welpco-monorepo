@@ -25,6 +25,7 @@ import {
 import { usePayoutStatus, useStartPayoutOnboarding } from "@/data/welper";
 import { useLocale, useTranslations } from "@/i18n";
 import { useAccountGuardHandler, useErrorMessage } from "@/lib/errors";
+import { PayoutOverviewCard } from "./overview-card";
 import { PAYOUT_CTA, PAYOUT_TONE, payoutState, type PayoutState } from "./status";
 
 const STATE_ICON: Record<PayoutState, { icon: IconName; role: SemanticRole }> = {
@@ -145,6 +146,8 @@ export function PayoutScreen() {
           <Text color="muted">{t(`state.${state}.message`)}</Text>
         </Card>
       )}
+
+      {!loading && state === "connected" ? <PayoutOverviewCard bankAccount={status.data?.bankAccount} /> : null}
 
       {status.data?.hasAccount ? (
         <Card style={styles.details}>

@@ -40,6 +40,19 @@
     "ready": "Prêt",
     "notYet": "Pas encore"
   },
+  "overview": {
+    "title": "Aperçu des versements",
+    "nextPayout": "Prochain versement",
+    "nextValue": "{amount} le {date}",
+    "none": "Aucun versement à venir",
+    "unavailable": "Non disponible pour l'instant",
+    "schedule": "Fréquence",
+    "everyMonday": "Chaque lundi",
+    "bank": "Déposé dans",
+    "bankNamed": "{bank}, compte se terminant par {last4}",
+    "bankEnding": "Compte se terminant par {last4}",
+    "bankUnknown": "Voir votre compte Stripe"
+  },
   "guideTitle": "Conseils pour le formulaire Stripe",
   "connectedToast": "Paiements connectés",
   "updatedToast": "État des paiements mis à jour",
