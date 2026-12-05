@@ -1,0 +1,17 @@
+{
+  "backToConversations": "All conversations",
+  "conversationWith": "Conversation with {name}",
+  "loadingConversations": "Loading conversations",
+  "loadingMessages": "Loading messages",
+  "unread": "Unread",
+  "threadLoadError": "We couldn't load this conversation. Check your connection and try again.",
+  "emptyThreadTitle": "No messages yet",
+  "emptyThreadBody": "Say hello to start the conversation.",
+  "messageLabel": "Message",
+  "send": "Send",
+  "sending": "Sending…",
+  "charactersLeft": "{count, plural, one {# character left} other {# characters left}}",
+  "tooLong": "{count, plural, one {This message is # character too long.} other {This message is # characters too long.}}",
+  "seen": "Seen",
+  "delivered": "Delivered"
+}

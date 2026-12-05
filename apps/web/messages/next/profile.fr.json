@@ -1,0 +1,45 @@
+{
+  "loading": "Chargement de votre profil",
+  "status": {
+    "done": "Terminé",
+    "todo": "À faire"
+  },
+  "header": {
+    "visible": "Visible dans la recherche",
+    "hidden": "Pas encore visible dans la recherche",
+    "hiddenHint": "Les clients pourront vous trouver dans la recherche une fois les étapes de configuration obligatoires terminées.",
+    "taskBadge": "{task} : {status}",
+    "preview": "Aperçu du profil public",
+    "share": "Partager le profil",
+    "progressLabel": "Progression de la configuration",
+    "progress": "{done} étapes de configuration terminées sur {total}",
+    "next": "Prochaine étape : {task}"
+  },
+  "areas": {
+    "label": "Volets du profil",
+    "public": {
+      "title": "Profil public",
+      "caption": "Ce que voient les clients"
+    },
+    "schedule": {
+      "title": "Horaire et secteur",
+      "caption": "Quand et où vous travaillez"
+    },
+    "trust": {
+      "title": "Confiance et paiements",
+      "caption": "Vérifications et versements"
+    }
+  },
+  "sections": {
+    "label": "Sections"
+  },
+  "customer": {
+    "tabsLabel": "Sections du profil"
+  },
+  "favorites": {
+    "searchLabel": "Rechercher dans vos favoris",
+    "rebookAria": "Réserver de nouveau avec {name}",
+    "removeAria": "Retirer {name} de vos favoris",
+    "removeFailed": "Impossible de retirer ce favori. Réessayez dans un instant."
+  }
+}

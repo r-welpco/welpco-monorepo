@@ -1,0 +1,199 @@
+/* Bookings list (v2). Colours come from the shared --nx-* tokens. */
+
+.nx-bookings-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px 20px;
+  padding: 20px;
+  border-top: 1px solid var(--nx-divider);
+  min-width: 0;
+}
+
+.nx-bookings-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.nx-bookings-list > .nx-bookings-row:first-child {
+  border-top: 0;
+}
+
+.nx-bookings-date {
+  width: 72px;
+  height: 72px;
+  border-radius: 12px;
+  background: var(--nx-cream);
+  color: var(--nx-cream-text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  line-height: 1.1;
+}
+
+.nx-bookings-date-month {
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.nx-bookings-date-day {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--nx-text);
+}
+
+.nx-bookings-date-year {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.nx-bookings-body {
+  flex: 1 1 300px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.nx-bookings-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-width: 0;
+}
+
+.nx-bookings-title h2 {
+  overflow-wrap: anywhere;
+}
+
+.nx-bookings-meta {
+  overflow-wrap: anywhere;
+}
+
+.nx-bookings-nowrap {
+  white-space: nowrap;
+}
+
+.nx-bookings-address {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.nx-bookings-address svg {
+  flex-shrink: 0;
+  margin-top: 4px;
+}
+
+.nx-bookings-notes {
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.nx-bookings-person {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 4px 10px 4px 4px;
+  margin-left: -4px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--nx-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.nx-bookings-person:hover {
+  background: var(--nx-gray-pill);
+}
+
+.nx-bookings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.nx-bookings-foot {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+}
+
+@media (max-width: 640px) {
+  /* One scrolling line of filters instead of three wrapped rows. */
+  .nx-bookings-filters {
+    margin: -4px -16px;
+    padding: 4px 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .nx-bookings-filters::-webkit-scrollbar {
+    display: none;
+  }
+
+  .nx-bookings-filters .nx-chips {
+    flex-wrap: nowrap;
+    width: max-content;
+  }
+
+  .nx-bookings-filters .nx-chip {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .nx-bookings-row {
+    padding: 16px;
+    gap: 12px 14px;
+  }
+
+  .nx-bookings-date {
+    width: 60px;
+    height: 60px;
+  }
+
+  .nx-bookings-date-day {
+    font-size: 22px;
+  }
+
+  .nx-bookings-body {
+    flex-basis: 180px;
+  }
+
+  .nx-bookings-actions {
+    width: 100%;
+    justify-content: flex-start;
+    margin-left: 0;
+  }
+
+  .nx-bookings-actions > * {
+    flex: 1 1 auto;
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "formAria": "Chercher des Welpers",
+  "postalPlaceholder": "p. ex. H2X 1Y4",
+  "startTitle": "Où avez-vous besoin d'aide?",
+  "resultsNearPostal": "{count, plural, one {# Welper} other {# Welpers}} près de {postal}",
+  "resultsNearYou": "{count, plural, one {# Welper} other {# Welpers}} près de vous",
+  "searchingTitle": "Recherche de Welpers…",
+  "activeCount": "{count, plural, one {# actif} other {# actifs}}",
+  "resetFilters": "Réinitialiser les filtres",
+  "filtersAria": "Filtres",
+  "sortOption": "Tri : {label}",
+  "layout": "Affichage",
+  "list": "Liste",
+  "grid": "Grille",
+  "perHour": "l'heure",
+  "reviews": "{count, plural, one {# avis} other {# avis}}",
+  "viewProfileOf": "Voir le profil de {name}",
+  "bookWith": "Réserver {name}",
+  "notFinding": "Vous ne trouvez pas la bonne personne? <link>Publiez une offre</link> et laissez les Welpers venir à vous."
+}

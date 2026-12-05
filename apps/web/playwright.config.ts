@@ -82,28 +82,11 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'] },
       testIgnore: /e2e\/next-ui\//,
     },
-    /* Redesigned dashboard: same browser, with the per-browser switch turned on. */
+    /* Redesigned dashboard: specs turn the per-browser switch on after sign-in. */
     {
       name: 'next-ui',
       testMatch: /e2e\/next-ui\/.*\.spec\.ts/,
-      use: {
-        ...devices['Desktop Chrome'],
-        storageState: {
-          cookies: [
-            {
-              name: 'welpco_ui',
-              value: 'next',
-              domain: 'localhost',
-              path: '/',
-              expires: -1,
-              httpOnly: false,
-              secure: false,
-              sameSite: 'Lax',
-            },
-          ],
-          origins: [],
-        },
-      },
+      use: { ...devices['Desktop Chrome'] },
     },
     // Using only chromium for faster tests
     // {

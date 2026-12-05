@@ -1,0 +1,422 @@
+"use client";
+
+import { useCallback, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { useContentCategories, useCategoriesByParent } from "@/lib/hooks/use-content";
+import { useServiceQuestions } from "@/lib/hooks/use-bookings";
+import { useCreateJobPosting } from "@/lib/hooks/use-job-posting";
+import { useCustomerProfile } from "@/lib/hooks/use-profile";
+import { useAuthStore } from "@/stores/authStore";
+import { QuestionField } from "@/components/features/booking/question-field";
+import { useQuestionFieldLabels } from "@/lib/i18n/question-field-labels";
+import {
+  areRequiredServiceQuestionsAnswered,
+  buildBookingAnswersPayload,
+  getVisibleServiceQuestions,
+  matchesQuestionType,
+} from "@/lib/services/service-questions-utils";
+import type { ServiceQuestion } from "@/lib/services/booking-service";
+import { useBookableAction } from "@/lib/hooks/use-bookable-action";
+import { EmailVerificationRequiredDialog } from "@/components/features/dashboard/email-verification-required-dialog";
+import { MIN_BOOKING_DURATION_MINUTES } from "@/lib/booking/booking-pricing";
+import { useMarketplaceLabels } from "@/lib/i18n/use-dashboard-labels";
+import { useCategoryDisplayName } from "@/lib/i18n/category-display-name";
+import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
+import {
+  BackLink,
+  Btn,
+  Callout,
+  ErrorState,
+  Field,
+  FormLine,
+  Input,
+  NativeSelect,
+  Page,
+  PageHeader,
+  Skeleton,
+  TextLink,
+} from "@/components/next/ui";
+import "./marketplace.css";
+
+type WizardStep = 1 | 2;
+type Answers = Record<string, string | number | boolean>;
+
+function parseTimeToMinutes(time: string): number | null {
+  const parts = time.split(":");
+  if (parts.length !== 2) return null;
+  const h = parseInt(parts[0]!, 10);
+  const m = parseInt(parts[1]!, 10);
+  if (Number.isNaN(h) || Number.isNaN(m)) return null;
+  return h * 60 + m;
+}
+
+/** The API requires a description; it is derived from the text answers, as in the classic screen. */
+function deriveJobDescription(
+  serviceQuestions: ServiceQuestion[] | undefined,
+  answers: Answers,
+  fallbackTitle: string,
+): string {
+  if (!serviceQuestions?.length) return fallbackTitle;
+  const textParts = serviceQuestions
+    .filter((sq) => matchesQuestionType(sq.question.type, "TEXT"))
+    .map((sq) => answers[sq.question.id])
+    .filter((v): v is string => typeof v === "string" && v.trim().length > 0)
+    .map((v) => v.trim());
+  return textParts.length > 0 ? textParts.join("\n\n") : fallbackTitle;
+}
+
+export function JobNewScreen() {
+  const router = useRouter();
+  const t = useTranslations("next.marketplace");
+  const tCommon = useTranslations("next.shell.common");
+  const labels = useMarketplaceLabels();
+  const questionFieldLabels = useQuestionFieldLabels();
+  const categoryDisplayName = useCategoryDisplayName();
+  const { user } = useAuthStore();
+  const bookable = useBookableAction();
+  const createJob = useCreateJobPosting();
+  const apiErrorMessage = useApiErrorMessage();
+
+  const [step, setStep] = useState<WizardStep>(1);
+  const [categoryId, setCategoryId] = useState("");
+  const [subcategoryId, setSubcategoryId] = useState("");
+  const [answers, setAnswers] = useState<Answers>({});
+  const [title, setTitle] = useState("");
+  const [scheduledDate, setScheduledDate] = useState("");
+  const [startTime, setStartTime] = useState("");
+  const [endTime, setEndTime] = useState("");
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  const categoriesQuery = useContentCategories(false);
+  const parentCategories = (categoriesQuery.data ?? []).filter((c) => c.level === 1);
+  const { data: subcategories = [] } = useCategoriesByParent(categoryId || null, !!categoryId);
+
+  const { data: serviceQuestions, isLoading: questionsLoading } = useServiceQuestions(
+    subcategoryId || undefined,
+  );
+  const isCustomer = user?.role === "customer";
+  const { data: customerProfile, isLoading: profileLoading } = useCustomerProfile(
+    user?.id ?? "",
+    isCustomer,
+  );
+
+  const profileComplete = customerProfile?.profileCompletionStatusLabel === "Complete";
+
+  const durationMinutes = useMemo(() => {
+    const start = parseTimeToMinutes(startTime);
+    const end = parseTimeToMinutes(endTime);
+    if (start == null || end == null || end <= start) return null;
+    return end - start;
+  }, [startTime, endTime]);
+
+  const timeError =
+    startTime && endTime && durationMinutes === null
+      ? labels.new.endAfterStart
+      : durationMinutes != null && durationMinutes < MIN_BOOKING_DURATION_MINUTES
+        ? labels.new.minDuration
+        : null;
+
+  const visibleQuestions = useMemo(
+    () =>
+      serviceQuestions
+        ? getVisibleServiceQuestions(serviceQuestions, answers, { hideScheduleDuplicates: true })
+        : [],
+    [serviceQuestions, answers],
+  );
+
+  const allQuestionsAnswered = useMemo(
+    () =>
+      serviceQuestions
+        ? areRequiredServiceQuestionsAnswered(serviceQuestions, answers, {
+            scheduledDate,
+            startTime,
+          })
+        : true,
+    [serviceQuestions, answers, scheduledDate, startTime],
+  );
+
+  const locationAddress = useMemo(() => {
+    const addr = customerProfile?.address;
+    if (!addr) return "";
+    return [addr.streetAddress, addr.city, addr.stateProvince, addr.zipPostalCode]
+      .filter(Boolean)
+      .join(", ");
+  }, [customerProfile]);
+
+  const canContinueStep1 = !!categoryId && !!subcategoryId;
+  const canSubmit =
+    !!title.trim() &&
+    !!scheduledDate &&
+    !!startTime &&
+    !!endTime &&
+    durationMinutes != null &&
+    durationMinutes >= MIN_BOOKING_DURATION_MINUTES &&
+    !!locationAddress.trim() &&
+    profileComplete &&
+    allQuestionsAnswered;
+
+  const handleSubmit = useCallback(async () => {
+    if (!canSubmit || !subcategoryId || durationMinutes == null) return;
+    setSubmitError(null);
+    try {
+      const filteredAnswers = serviceQuestions
+        ? buildBookingAnswersPayload(serviceQuestions, answers, { scheduledDate, startTime })
+        : {};
+      const result = await bookable.run(() =>
+        createJob.mutateAsync({
+          categoryId,
+          subcategoryId,
+          answers: filteredAnswers,
+          title: title.trim(),
+          description: deriveJobDescription(serviceQuestions, answers, title.trim()),
+          scheduledDate,
+          scheduledStartTime: startTime,
+          scheduledEndTime: endTime,
+          durationMinutes,
+          locationAddress,
+        }),
+      );
+      if (result) {
+        router.push(`/dashboard/marketplace/${result.id}`);
+      }
+    } catch (e) {
+      setSubmitError(apiErrorMessage(e, "jobPosting", labels.new.submitFailed));
+    }
+  }, [
+    canSubmit,
+    subcategoryId,
+    durationMinutes,
+    serviceQuestions,
+    answers,
+    scheduledDate,
+    startTime,
+    bookable,
+    createJob,
+    categoryId,
+    title,
+    endTime,
+    locationAddress,
+    router,
+    apiErrorMessage,
+    labels.new.submitFailed,
+  ]);
+
+  return (
+    <Page maxWidth={720}>
+      <BackLink href="/dashboard/marketplace">{t("detail.backCustomer")}</BackLink>
+      <PageHeader
+        title={labels.new.title}
+        subtitle={
+          <span aria-live="polite">
+            {labels.new.stepOf(step, step === 1 ? labels.new.stepCategory : labels.new.stepDetails)}
+          </span>
+        }
+      />
+
+      {!profileLoading && !profileComplete ? (
+        <Callout tone="amber">{labels.new.profileIncomplete}</Callout>
+      ) : null}
+
+      {submitError ? (
+        <Callout tone="red" role="alert">
+          {submitError}
+        </Callout>
+      ) : null}
+
+      {step === 1 ? (
+        <form
+          className="nx-card nx-marketplace-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (canContinueStep1) setStep(2);
+          }}
+        >
+          {categoriesQuery.isError ? (
+            <ErrorState
+              message={t("new.categoriesFailed")}
+              retryLabel={tCommon("retry")}
+              onRetry={() => void categoriesQuery.refetch()}
+            />
+          ) : null}
+          <FormLine>
+            <Field label={labels.new.category}>
+              {({ id }) => (
+                <NativeSelect
+                  id={id}
+                  value={categoryId}
+                  onChange={(event) => {
+                    setCategoryId(event.target.value);
+                    setSubcategoryId("");
+                  }}
+                >
+                  <option value="" disabled>
+                    {labels.new.selectCategory}
+                  </option>
+                  {parentCategories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {categoryDisplayName(c.name)}
+                    </option>
+                  ))}
+                </NativeSelect>
+              )}
+            </Field>
+            <Field label={labels.new.subcategory}>
+              {({ id }) => (
+                <NativeSelect
+                  id={id}
+                  value={subcategoryId}
+                  disabled={!categoryId}
+                  onChange={(event) => setSubcategoryId(event.target.value)}
+                >
+                  <option value="" disabled>
+                    {labels.new.selectSubcategory}
+                  </option>
+                  {subcategories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {categoryDisplayName(c.name)}
+                    </option>
+                  ))}
+                </NativeSelect>
+              )}
+            </Field>
+          </FormLine>
+          <div className="nx-marketplace-form-actions">
+            <Btn
+              className="nx-marketplace-grow"
+              type="submit"
+              disabled={!canContinueStep1}
+            >
+              {labels.new.continue}
+            </Btn>
+          </div>
+        </form>
+      ) : (
+        <form
+          className="nx-card nx-marketplace-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void handleSubmit();
+          }}
+        >
+          <div className="nx-marketplace-form-group">
+            <h2 className="nx-h2">{labels.new.aboutJob}</h2>
+            <Field label={labels.new.titleLabel} flex="1 1 100%">
+              {({ id }) => (
+                <Input
+                  id={id}
+                  type="text"
+                  value={title}
+                  maxLength={200}
+                  onChange={(event) => setTitle(event.target.value)}
+                />
+              )}
+            </Field>
+          </div>
+
+          {questionsLoading ? (
+            <div role="status" aria-label={t("new.loadingQuestions")} className="nx-marketplace-form-group">
+              <Skeleton width="40%" height={20} />
+              <Skeleton height={48} />
+              <Skeleton height={48} />
+            </div>
+          ) : null}
+
+          {visibleQuestions.length > 0 ? (
+            <div className="nx-marketplace-form-group nx-marketplace-questions">
+              <h2 className="nx-h2">{labels.new.serviceQuestions}</h2>
+              {visibleQuestions.map((sq) => (
+                <QuestionField
+                  key={sq.id}
+                  sq={sq}
+                  labels={questionFieldLabels}
+                  value={answers[sq.question.id]}
+                  onChange={(val) => setAnswers((prev) => ({ ...prev, [sq.question.id]: val }))}
+                />
+              ))}
+            </div>
+          ) : null}
+          {!questionsLoading && !serviceQuestions?.length ? (
+            <span className="nx-muted">{labels.new.noServiceQuestions}</span>
+          ) : null}
+
+          <div className="nx-marketplace-form-group">
+            <h2 className="nx-h2">{labels.new.when}</h2>
+            <FormLine>
+              <Field label={labels.new.date} flex="1 1 180px">
+                {({ id }) => (
+                  <Input
+                    id={id}
+                    type="date"
+                    value={scheduledDate}
+                    onChange={(event) => setScheduledDate(event.target.value)}
+                  />
+                )}
+              </Field>
+              <Field label={labels.new.startTime} flex="1 1 140px">
+                {({ id }) => (
+                  <Input
+                    id={id}
+                    type="time"
+                    value={startTime}
+                    aria-invalid={timeError ? true : undefined}
+                    aria-describedby={timeError ? "nx-marketplace-time-error" : undefined}
+                    onChange={(event) => setStartTime(event.target.value)}
+                  />
+                )}
+              </Field>
+              <Field label={labels.new.endTime} flex="1 1 140px">
+                {({ id }) => (
+                  <Input
+                    id={id}
+                    type="time"
+                    value={endTime}
+                    aria-invalid={timeError ? true : undefined}
+                    aria-describedby={timeError ? "nx-marketplace-time-error" : undefined}
+                    onChange={(event) => setEndTime(event.target.value)}
+                  />
+                )}
+              </Field>
+            </FormLine>
+            {timeError ? (
+              <span id="nx-marketplace-time-error" className="nx-error" role="alert">
+                {timeError}
+              </span>
+            ) : null}
+          </div>
+
+          {locationAddress ? (
+            <Callout
+              tone="gray"
+              action={<TextLink href="/dashboard/profile">{t("new.changeAddress")}</TextLink>}
+            >
+              {labels.new.serviceLocation(locationAddress)}
+            </Callout>
+          ) : null}
+
+          <div className="nx-marketplace-form-actions">
+            <Btn variant="secondary" onClick={() => setStep(1)}>
+              {labels.new.back}
+            </Btn>
+            <Btn
+              className="nx-marketplace-grow"
+              disabled={!canSubmit}
+              type="submit"
+              loading={createJob.isPending}
+            >
+              {createJob.isPending ? labels.new.posting : labels.new.postJob}
+            </Btn>
+          </div>
+        </form>
+      )}
+
+      <EmailVerificationRequiredDialog
+        open={bookable.dialogOpen}
+        onOpenChange={bookable.setDialogOpen}
+        email={bookable.email}
+        pending={bookable.resendPending}
+        onResend={bookable.resend}
+      />
+    </Page>
+  );
+}

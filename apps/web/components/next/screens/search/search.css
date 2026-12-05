@@ -1,0 +1,211 @@
+/* Find help (v2). Colours come from the --nx-* tokens only. */
+
+.nx-search-form {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.nx-search-form-actions {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  align-self: flex-end;
+  gap: 8px;
+}
+
+.nx-search-gated {
+  opacity: 0.55;
+  user-select: none;
+}
+
+.nx-search-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  min-width: 0;
+}
+
+.nx-search-head-text {
+  flex: 1 1 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.nx-search-h1 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.nx-search-sort {
+  width: auto;
+  max-width: 100%;
+}
+
+.nx-search-filters {
+  padding: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px 24px;
+}
+
+.nx-search-price {
+  flex: 1 1 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.nx-search-price-scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--nx-muted);
+}
+
+.nx-search-verified {
+  flex: 1 1 240px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  min-width: 0;
+}
+
+.nx-search-results {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-width: 0;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.nx-search-results > * {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+.nx-search-results[data-view="grid"] > * {
+  flex: 1 1 420px;
+}
+
+.nx-search-card {
+  padding: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 20px;
+  box-sizing: border-box;
+}
+
+.nx-search-card-body {
+  flex: 1 1 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.nx-search-card-name {
+  overflow-wrap: anywhere;
+}
+
+.nx-search-card-side {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.nx-search-price-tag {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.nx-search-price-amount {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--nx-accent-text);
+}
+
+.nx-search-star {
+  color: var(--amber-9);
+}
+
+.nx-search-foot {
+  margin: 0;
+  text-align: center;
+}
+
+@media (max-width: 520px) {
+  .nx-search-form-actions,
+  .nx-search-form-actions > .nx-btn,
+  .nx-search-locate,
+  .nx-search-locate > .nx-btn {
+    flex: 1 1 100%;
+  }
+
+  .nx-search-form-actions > .nx-btn {
+    flex: 1 1 120px;
+  }
+
+  .nx-search-card-side {
+    flex: 1 1 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    margin-left: 0;
+  }
+}
+
+.nx-search-card-avatar {
+  display: flex;
+  flex-shrink: 0;
+}
+
+.nx-search-when > .nx-field {
+  flex: 1 1 120px;
+}
+
+.nx-search-when > .nx-field:first-child {
+  flex: 1 1 160px;
+}
+
+@media (max-width: 520px) {
+  /* Date on its own line, the two times side by side. */
+  .nx-search-when > .nx-field:first-child {
+    flex-basis: 100%;
+  }
+
+  .nx-search-when > .nx-field {
+    flex-basis: 110px;
+  }
+
+  .nx-search-card-body {
+    flex-basis: 180px;
+  }
+}
+
+/* Embedded Radix pieces (availability strip) inherit their text colour. */
+.nx-search-card,
+.nx-search-filters {
+  color: var(--nx-text);
+}

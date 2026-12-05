@@ -1,0 +1,1088 @@
+"use client";
+
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  useTransition,
+  type FormEvent,
+} from "react";
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useSession } from "next-auth/react";
+import { useLocale, useTranslations } from "next-intl";
+import { MapPin, SearchX, SlidersHorizontal } from "lucide-react";
+import { LabeledSlider } from "@welpco/ui/slider";
+import {
+  SEARCH_PRICE_MAX,
+  SEARCH_PRICE_MIN,
+  SEARCH_PRICE_STEP,
+  type SearchFiltersSidebarState,
+  type SearchPriceRange,
+  type SearchResultsViewMode,
+  type WelperProfileDialogOffering,
+  type WelperProfileDialogProfile,
+} from "@welpco/ui/platform";
+import { ErrorBoundary } from "@/components/error-boundary";
+import {
+  Btn,
+  Callout,
+  Card,
+  Chips,
+  EmptyState,
+  Field,
+  FormLine,
+  Input,
+  LinkBtn,
+  NativeSelect,
+  Page,
+  Pager,
+  Switch,
+  TextLink,
+} from "@/components/next/ui";
+import { ApiClientError } from "@/lib/api/client";
+import { verificationHref } from "@/lib/auth/verification-href";
+import { maskCustomerWelperName, publicWelperDisplayName } from "@/lib/display-name";
+import { useBookingReadinessGate } from "@/lib/hooks/use-booking-readiness-gate";
+import {
+  useDiscoveryCategories,
+  usePublicWelperProfile,
+  useSearchServices,
+} from "@/lib/hooks/use-service-discovery";
+import { useCategoryDisplayName } from "@/lib/i18n/category-display-name";
+import {
+  useMarketplaceLabels,
+  useSearchLabels,
+  useWelperAvailabilityDisplayLabels,
+} from "@/lib/i18n/use-dashboard-labels";
+import {
+  readWhenFilter,
+  todayIso,
+  whenFilterError,
+  whenFilterParams,
+  type WhenFilter,
+} from "@/lib/search/when-filter";
+import { reverseGeocode } from "@/lib/services/geocode.service";
+import {
+  localizeCategoryOptionLabel,
+  localizeCategoryOptions,
+  transformCategoriesToOptions,
+  validateCategoryId,
+} from "@/lib/utils/category-utils";
+import { localizeWelperDialogProfile } from "@/lib/utils/localize-welper-dialog-profile";
+import type { SearchResultItem } from "@/types";
+import { SearchResultCard, type SearchResultCardItem } from "./search-result-card";
+import { SearchResultsSkeleton } from "./search-skeleton";
+import "./search.css";
+
+const WelperProfileDialog = dynamic(
+  () => import("@welpco/ui/platform").then((m) => ({ default: m.WelperProfileDialog })),
+  { ssr: false },
+);
+
+const ServiceSelectionDialog = dynamic(
+  () => import("@welpco/ui/platform").then((m) => ({ default: m.ServiceSelectionDialog })),
+  { ssr: false },
+);
+
+const DEFAULT_PAGE = 1;
+const DEFAULT_LIMIT = 12;
+const KEYWORD_DEBOUNCE_MS = 400;
+const FILTERS_PANEL_ID = "nx-search-filters-panel";
+const WHEN_HINT_ID = "nx-search-when-hint";
+const POSTAL_ERROR_ID = "nx-search-postal-error";
+const ANY = "";
+/** Default for postal forward-geocode disambiguation (BFF `countryCode`); not used as a search filter. */
+const DEFAULT_SEARCH_COUNTRY_CODE =
+  typeof process.env.NEXT_PUBLIC_DEFAULT_COUNTRY_CODE === "string" &&
+  process.env.NEXT_PUBLIC_DEFAULT_COUNTRY_CODE.trim() !== ""
+    ? process.env.NEXT_PUBLIC_DEFAULT_COUNTRY_CODE.trim()
+    : "CA";
+
+type SortValue = "relevance" | "price" | "distance";
+type RatingValue = SearchFiltersSidebarState["rating"];
+const RATING_OPTIONS: RatingValue[] = ["any", "4", "4.5", "5"];
+
+type PublicProfileData = {
+  welperId: string;
+  displayName?: string;
+  firstName: string | null;
+  lastName: string | null;
+  bio: string | null;
+  profilePhotoUrl: string | null;
+  serviceOfferings?: Array<{
+    id: string;
+    serviceCategoryId: string;
+    subcategoryIds?: string[];
+    subcategories?: Array<{ id: string; name: string }>;
+    categoryName: string;
+    parentCategoryName?: string | null;
+    serviceDescription: string | null;
+    hourlyRate: number;
+    experienceYears?: number | null;
+  }> | null;
+  weeklyAvailability?: { days: boolean[]; adHocOnly: boolean };
+  verified?: boolean;
+  isMinor?: boolean;
+  averageRating?: number | null;
+  reviewCount?: number;
+  completedBookingsCount?: number;
+  responseTimeMinutes?: number | null;
+};
+
+function toDialogProfile(data: PublicProfileData | null): WelperProfileDialogProfile | null {
+  if (!data) return null;
+  return {
+    welperId: data.welperId,
+    displayName: publicWelperDisplayName(data),
+    firstName: data.firstName,
+    lastName: data.lastName,
+    bio: data.bio,
+    profilePhotoUrl: data.profilePhotoUrl,
+    verified: data.verified === true ? true : undefined,
+    isMinor: data.isMinor === true ? true : undefined,
+    averageRating: data.averageRating,
+    reviewCount: data.reviewCount,
+    completedBookingsCount: data.completedBookingsCount,
+    responseTimeMinutes: data.responseTimeMinutes,
+    serviceOfferings: (data.serviceOfferings ?? []).map((o) => ({
+      id: o.id,
+      serviceCategoryId: o.serviceCategoryId,
+      subcategoryIds: o.subcategoryIds,
+      subcategories: o.subcategories,
+      categoryName: o.categoryName,
+      parentCategoryName: o.parentCategoryName ?? undefined,
+      serviceDescription: o.serviceDescription ?? "",
+      hourlyRate: o.hourlyRate,
+      experienceYears: o.experienceYears ?? 0,
+    })),
+    weeklyAvailability: data.weeklyAvailability,
+  };
+}
+
+function errorStatus(error: unknown): { statusCode?: number; code?: string } {
+  return error && typeof error === "object" ? (error as { statusCode?: number; code?: string }) : {};
+}
+
+const subscribeNever = () => () => {};
+
+export function SearchScreen() {
+  const router = useRouter();
+  const { data: session } = useSession();
+  const bookingGate = useBookingReadinessGate();
+  const searchAllowed = session?.user?.emailVerified === true;
+  const sessionEmail = session?.user?.email ?? undefined;
+  const t = useTranslations("next.search");
+  const tCommon = useTranslations("next.shell.common");
+  const tWhen = useTranslations("dashboard.search.when");
+  const marketplaceLabels = useMarketplaceLabels();
+  const searchLabels = useSearchLabels();
+  const categoryDisplayName = useCategoryDisplayName();
+  const availabilityLabels = useWelperAvailabilityDisplayLabels();
+  const locale = useLocale();
+  const searchParams = useSearchParams();
+
+  /* ----- URL state (same query-param contract as the classic screen) ----- */
+  const q = searchParams.get("q") ?? undefined;
+  const categoryId = searchParams.get("categoryId") ?? undefined;
+  const postalCode = searchParams.get("postalCode") ?? undefined;
+  const latParam = searchParams.get("latitude");
+  const lngParam = searchParams.get("longitude");
+  const latitude = latParam != null && latParam !== "" ? parseFloat(latParam) : undefined;
+  const longitude = lngParam != null && lngParam !== "" ? parseFloat(lngParam) : undefined;
+  const validLat =
+    typeof latitude === "number" && !Number.isNaN(latitude) && latitude >= -90 && latitude <= 90;
+  const validLng =
+    typeof longitude === "number" && !Number.isNaN(longitude) && longitude >= -180 && longitude <= 180;
+  const searchLat = validLat ? latitude : undefined;
+  const searchLng = validLng ? longitude : undefined;
+  const minPriceParam = searchParams.get("minPrice");
+  const maxPriceParam = searchParams.get("maxPrice");
+  const minRatingParam = searchParams.get("minRating");
+  const minPrice = minPriceParam != null && minPriceParam !== "" ? parseInt(minPriceParam, 10) : undefined;
+  const maxPrice = maxPriceParam != null && maxPriceParam !== "" ? parseInt(maxPriceParam, 10) : undefined;
+  const minRating = minRatingParam != null && minRatingParam !== "" ? parseFloat(minRatingParam) : undefined;
+  const searchMinPrice =
+    typeof minPrice === "number" && !Number.isNaN(minPrice) && minPrice >= 0 ? minPrice : undefined;
+  const searchMaxPrice =
+    typeof maxPrice === "number" && !Number.isNaN(maxPrice) && maxPrice >= 0 ? maxPrice : undefined;
+  const searchMinRating =
+    typeof minRating === "number" && !Number.isNaN(minRating) && minRating >= 0 && minRating <= 5
+      ? minRating
+      : undefined;
+  const verifiedOnly = searchParams.get("verifiedOnly") === "true";
+  const whenDate = searchParams.get("date");
+  const whenStart = searchParams.get("startTime");
+  const whenEnd = searchParams.get("endTime");
+  const when = useMemo(
+    () =>
+      readWhenFilter(
+        new URLSearchParams({ date: whenDate ?? "", startTime: whenStart ?? "", endTime: whenEnd ?? "" }),
+      ),
+    [whenDate, whenStart, whenEnd],
+  );
+  const parsedPage = parseInt(searchParams.get("page") ?? String(DEFAULT_PAGE), 10);
+  const page = Number.isFinite(parsedPage) ? Math.max(1, parsedPage) : DEFAULT_PAGE;
+  const sortParam = searchParams.get("sort");
+  const sort: SortValue =
+    sortParam === "price" ? "price" : sortParam === "distance" ? "distance" : "relevance";
+
+  /* ----- local UI state ----- */
+  const [isPending, startTransition] = useTransition();
+  const [viewMode, setViewMode] = useState<SearchResultsViewMode>("list");
+  const [locationError, setLocationError] = useState<string | null>(null);
+  const [locationLoading, setLocationLoading] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+
+  // Typed values stay local until submitted (postal) or debounced (keyword), so
+  // the URL does not change on every keystroke. They follow the URL when it changes.
+  const [localPostalCode, setLocalPostalCode] = useState(postalCode ?? "");
+  const [syncedPostalCode, setSyncedPostalCode] = useState(postalCode);
+  if (syncedPostalCode !== postalCode) {
+    setSyncedPostalCode(postalCode);
+    setLocalPostalCode(postalCode ?? "");
+  }
+  const [localKeyword, setLocalKeyword] = useState(q ?? "");
+  const [syncedKeyword, setSyncedKeyword] = useState(q);
+  if (syncedKeyword !== q) {
+    setSyncedKeyword(q);
+    setLocalKeyword(q ?? "");
+  }
+
+  const priceRangeFromUrl = useMemo((): SearchPriceRange => {
+    const clamp = (amount: number) => Math.min(SEARCH_PRICE_MAX, Math.max(SEARCH_PRICE_MIN, amount));
+    const min = searchMinPrice != null ? clamp(searchMinPrice) : SEARCH_PRICE_MIN;
+    const max = searchMaxPrice != null ? clamp(searchMaxPrice) : SEARCH_PRICE_MAX;
+    return min <= max ? [min, max] : [max, min];
+  }, [searchMinPrice, searchMaxPrice]);
+  const [urlPriceMin, urlPriceMax] = priceRangeFromUrl;
+  // The slider tracks the drag locally and commits on release.
+  const [localPrice, setLocalPrice] = useState<SearchPriceRange>(priceRangeFromUrl);
+  const [syncedPrice, setSyncedPrice] = useState<SearchPriceRange>(priceRangeFromUrl);
+  if (syncedPrice[0] !== urlPriceMin || syncedPrice[1] !== urlPriceMax) {
+    setSyncedPrice(priceRangeFromUrl);
+    setLocalPrice(priceRangeFromUrl);
+  }
+
+  const ratingFromUrl: RatingValue =
+    searchMinRating === 4 ? "4" : searchMinRating === 4.5 ? "4.5" : searchMinRating === 5 ? "5" : "any";
+
+  const hasSearchCenter = (searchLat != null && searchLng != null) || !!postalCode?.trim();
+
+  /* ----- dialogs ----- */
+  const [profileDialogWelperId, setProfileDialogWelperId] = useState<string | null>(null);
+  const { data: profileDialogData, isLoading: profileDialogLoading } = usePublicWelperProfile(
+    profileDialogWelperId ?? undefined,
+    !!profileDialogWelperId,
+  );
+  const profileDialogProfile = useMemo(
+    () => localizeWelperDialogProfile(toDialogProfile(profileDialogData ?? null), categoryDisplayName),
+    [profileDialogData, categoryDisplayName],
+  );
+
+  const [serviceSelectionWelperId, setServiceSelectionWelperId] = useState<string | null>(null);
+  const { data: serviceSelectionProfileData, isLoading: serviceSelectionProfileLoading } =
+    usePublicWelperProfile(serviceSelectionWelperId ?? undefined, !!serviceSelectionWelperId);
+  const serviceSelectionProfile = useMemo(
+    () =>
+      localizeWelperDialogProfile(toDialogProfile(serviceSelectionProfileData ?? null), categoryDisplayName),
+    [serviceSelectionProfileData, categoryDisplayName],
+  );
+
+  /* ----- data ----- */
+  const params = useMemo(
+    () => ({
+      q,
+      categoryId,
+      countryCode: postalCode?.trim() ? DEFAULT_SEARCH_COUNTRY_CODE : undefined,
+      postalCode: postalCode?.trim() || undefined,
+      latitude: searchLat,
+      longitude: searchLng,
+      minPrice: searchMinPrice,
+      maxPrice: searchMaxPrice,
+      minRating: searchMinRating,
+      verifiedOnly: verifiedOnly || undefined,
+      ...whenFilterParams(when),
+      page,
+      limit: DEFAULT_LIMIT,
+      sort,
+    }),
+    [
+      q,
+      categoryId,
+      postalCode,
+      searchLat,
+      searchLng,
+      searchMinPrice,
+      searchMaxPrice,
+      searchMinRating,
+      verifiedOnly,
+      when,
+      page,
+      sort,
+    ],
+  );
+
+  const { data, isLoading, isFetching, isError, error, refetch } = useSearchServices(
+    params,
+    hasSearchCenter && searchAllowed,
+  );
+  const { data: categoriesData } = useDiscoveryCategories(false);
+
+  const { statusCode: errorStatusCode, code: errorCode } = errorStatus(error);
+  const isGeocodingUnavailable =
+    isError && errorStatusCode === 503 && errorCode === "GEOCODING_API_DISABLED";
+  const postalError = isError && (errorStatusCode === 400 || isGeocodingUnavailable);
+
+  /* ----- URL updates ----- */
+  const updateParams = useCallback(
+    (updates: Record<string, string | number | boolean | undefined>) => {
+      startTransition(() => {
+        const next = new URLSearchParams(searchParams.toString());
+        for (const [key, value] of Object.entries(updates)) {
+          if (value === undefined || value === "" || value === false) {
+            next.delete(key);
+          } else {
+            next.set(key, String(value));
+          }
+        }
+        router.push(`/dashboard/search?${next.toString()}`);
+      });
+    },
+    [router, searchParams, startTransition],
+  );
+
+  const handleCategoryChange = useCallback(
+    (id: string | undefined) => updateParams({ categoryId: id, page: undefined }),
+    [updateParams],
+  );
+
+  const handleWhenChange = useCallback(
+    (next: WhenFilter) => {
+      updateParams({
+        date: next.date || undefined,
+        startTime: next.date ? next.startTime || undefined : undefined,
+        endTime: next.date ? next.endTime || undefined : undefined,
+        page: undefined,
+      });
+    },
+    [updateParams],
+  );
+
+  const handleClearAll = useCallback(() => {
+    setLocalPostalCode("");
+    setLocalKeyword("");
+    updateParams({
+      date: undefined,
+      startTime: undefined,
+      endTime: undefined,
+      q: undefined,
+      categoryId: undefined,
+      latitude: undefined,
+      longitude: undefined,
+      postalCode: undefined,
+      minPrice: undefined,
+      maxPrice: undefined,
+      minRating: undefined,
+      verifiedOnly: undefined,
+      page: undefined,
+    });
+  }, [updateParams]);
+
+  const handleResetPanelFilters = useCallback(() => {
+    updateParams({
+      minPrice: undefined,
+      maxPrice: undefined,
+      minRating: undefined,
+      verifiedOnly: undefined,
+      page: undefined,
+    });
+  }, [updateParams]);
+
+  const handlePriceCommit = useCallback(
+    ([min, max]: SearchPriceRange) => {
+      updateParams({
+        minPrice: min > SEARCH_PRICE_MIN ? min : undefined,
+        // The top of the scale means "and up", so it drops the ceiling entirely.
+        maxPrice: max < SEARCH_PRICE_MAX ? max : undefined,
+        page: undefined,
+      });
+    },
+    [updateParams],
+  );
+
+  const handleSubmit = useCallback(
+    (event: FormEvent<HTMLFormElement>) => {
+      event.preventDefault();
+      updateParams({
+        postalCode: localPostalCode.trim() || undefined,
+        q: localKeyword.trim() || undefined,
+        page: undefined,
+      });
+    },
+    [localKeyword, localPostalCode, updateParams],
+  );
+
+  // Keyword applies on its own after a short pause, as on the classic screen.
+  useEffect(() => {
+    const trimmed = localKeyword.trim();
+    if (trimmed === (q?.trim() ?? "")) return;
+    const timer = setTimeout(() => {
+      updateParams({ q: trimmed || undefined, page: undefined });
+    }, KEYWORD_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [localKeyword, q, updateParams]);
+
+  /* ----- categories ----- */
+  const categoryOptions = useMemo(
+    () => localizeCategoryOptions(transformCategoriesToOptions(categoriesData), categoryDisplayName),
+    [categoriesData, categoryDisplayName],
+  );
+  const validCategoryId = useMemo(
+    () => validateCategoryId(categoryId, categoryOptions),
+    [categoryId, categoryOptions],
+  );
+
+  // Drop a category id that is not in the list.
+  useEffect(() => {
+    if (categoryId && validCategoryId !== categoryId) {
+      updateParams({ categoryId: undefined });
+    }
+  }, [categoryId, validCategoryId, updateParams]);
+
+  // A postal code that cannot be geocoded leaves the URL after the error has been readable.
+  useEffect(() => {
+    if (postalError && postalCode) {
+      const timer = setTimeout(() => updateParams({ postalCode: undefined }), 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [postalError, postalCode, updateParams]);
+
+  const {
+    geolocationUnsupported,
+    geocodingUnavailable,
+    addressLookupFailed,
+    locationDenied,
+  } = searchLabels;
+  const handleUseMyLocation = useCallback(() => {
+    if (!navigator?.geolocation) {
+      setLocationError(geolocationUnsupported);
+      return;
+    }
+    setLocationError(null);
+    setLocationLoading(true);
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        const lat = position.coords.latitude;
+        const lng = position.coords.longitude;
+        try {
+          const result = await reverseGeocode(lat, lng);
+          updateParams({
+            postalCode: result.postalCode ?? undefined,
+            latitude: lat,
+            longitude: lng,
+            page: undefined,
+          });
+        } catch (err) {
+          setLocationError(
+            err instanceof ApiClientError && err.code === "GEOCODING_API_DISABLED"
+              ? geocodingUnavailable
+              : addressLookupFailed,
+          );
+          updateParams({ latitude: lat, longitude: lng, page: undefined });
+        } finally {
+          setLocationLoading(false);
+        }
+      },
+      () => {
+        setLocationError(locationDenied);
+        setLocationLoading(false);
+      },
+      { timeout: 15000, maximumAge: 300000, enableHighAccuracy: false },
+    );
+  }, [updateParams, geolocationUnsupported, geocodingUnavailable, addressLookupFailed, locationDenied]);
+
+  const openProfileDialog = useCallback((welperId: string) => {
+    setProfileDialogWelperId(welperId);
+  }, []);
+  const openServiceSelection = useCallback((welperId: string) => {
+    setProfileDialogWelperId(null);
+    setServiceSelectionWelperId(welperId);
+  }, []);
+  const handleServiceSelect = useCallback(
+    (offering: WelperProfileDialogOffering) => {
+      if (!serviceSelectionWelperId) return;
+      bookingGate.requestBookingNavigation(
+        `/dashboard/booking/new?welperId=${encodeURIComponent(serviceSelectionWelperId)}&offeringId=${encodeURIComponent(offering.id)}`,
+      );
+      setServiceSelectionWelperId(null);
+    },
+    [bookingGate, serviceSelectionWelperId],
+  );
+
+  const quickCategories = useMemo(() => {
+    if (!categoriesData || !Array.isArray(categoriesData)) return [];
+    return categoriesData
+      .filter((c: { parentId?: string | null }) => !c.parentId)
+      .slice(0, 10)
+      .map((c: { id: string; name: string }) => ({ id: c.id, label: categoryDisplayName(c.name) }));
+  }, [categoriesData, categoryDisplayName]);
+
+  const localizeSearchCategory = useCallback(
+    (englishName: string) => localizeCategoryOptionLabel(categoryDisplayName, englishName),
+    [categoryDisplayName],
+  );
+
+  const cardItems = useMemo((): SearchResultCardItem[] => {
+    if (!data?.items) return [];
+    const distance = new Intl.NumberFormat(locale, {
+      style: "unit",
+      unit: "kilometer",
+      maximumFractionDigits: 1,
+    });
+    return data.items.map((item: SearchResultItem) => ({
+      welperId: item.welperId,
+      name: maskCustomerWelperName(item.name),
+      title: localizeSearchCategory(item.title),
+      location:
+        typeof item.distanceKm === "number"
+          ? `${distance.format(item.distanceKm)} · ${item.location}`
+          : item.location,
+      hourlyRate: item.hourlyRate,
+      rating: item.rating ?? 0,
+      reviews: item.reviewCount ?? 0,
+      specialties: item.categories.map(localizeSearchCategory),
+      imageUrl: item.profilePhotoUrl ?? undefined,
+      verified: item.verified === true,
+      isMinor: item.isMinor === true,
+      weeklyAvailability: item.weeklyAvailability,
+    }));
+  }, [data?.items, locale, localizeSearchCategory]);
+
+  /* ----- derived view state ----- */
+  const total = data?.total ?? 0;
+  const pageSize = data?.limit ?? DEFAULT_LIMIT;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const isPageTransition = isFetching && data != null && data.page !== page;
+  const resultsMatchPage = data?.page === page;
+
+  useEffect(() => {
+    if (hasSearchCenter && data && total > 0 && page > totalPages) {
+      updateParams({ page: totalPages });
+    }
+  }, [hasSearchCenter, data, total, page, totalPages, updateParams]);
+
+  const active = searchAllowed && hasSearchCenter;
+  const showEmpty =
+    active && !isLoading && !isFetching && !isError && (total === 0 || (resultsMatchPage && cardItems.length === 0));
+  const showResultCards = active && !isError && resultsMatchPage && cardItems.length > 0;
+  const showResultLoading = active && !isError && (isLoading || isPageTransition);
+  const showResultsRegion =
+    active && !isError && !showEmpty && (showResultCards || showResultLoading || total > 0);
+  const toolbarLoading = isLoading || isPending || isPageTransition;
+
+  useEffect(() => {
+    if (!hasSearchCenter || !searchAllowed) return;
+    // The app scrolls on <body> (html and body both clip), so move both scrollers.
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    document.body.scrollTo({ top: 0, behavior: "smooth" });
+  }, [page, hasSearchCenter, searchAllowed]);
+
+  const panelFilterCount =
+    (searchMinPrice != null || searchMaxPrice != null ? 1 : 0) +
+    (ratingFromUrl !== "any" ? 1 : 0) +
+    (verifiedOnly ? 1 : 0);
+  const hasAnythingToClear =
+    panelFilterCount > 0 ||
+    !!categoryId ||
+    !!q?.trim() ||
+    !!when.date ||
+    hasSearchCenter ||
+    localPostalCode !== "" ||
+    localKeyword !== "";
+
+  const whenError = whenFilterError(when);
+  const hasDate = !!when.date;
+  // Server and first client render must agree, so "today" is only known after mount.
+  const minDate = useSyncExternalStore(subscribeNever, todayIso, () => undefined);
+
+  const formatAmount = searchLabels.filters.priceAmount;
+  const priceCapText = `${formatAmount(SEARCH_PRICE_MAX)}+`;
+  const priceWhole = localPrice[0] <= SEARCH_PRICE_MIN && localPrice[1] >= SEARCH_PRICE_MAX;
+  const priceValueText = priceWhole
+    ? searchLabels.filters.anyPrice
+    : searchLabels.filters.priceRangeValue(
+        formatAmount(localPrice[0]),
+        localPrice[1] >= SEARCH_PRICE_MAX ? priceCapText : formatAmount(localPrice[1]),
+      );
+  const priceActive = searchMinPrice != null || searchMaxPrice != null;
+
+  const postalFieldError = postalError
+    ? isGeocodingUnavailable
+      ? searchLabels.geocodingUnavailableRetry
+      : searchLabels.postalNotFound
+    : locationError;
+
+  const rangeStart = total === 0 ? 0 : (page - 1) * pageSize + 1;
+  const rangeEnd = Math.min(page * pageSize, total);
+  const countHeading = postalCode?.trim()
+    ? t("resultsNearPostal", { count: total, postal: postalCode.trim().toUpperCase() })
+    : t("resultsNearYou", { count: total });
+  const heading = !active
+    ? searchLabels.pageTitle
+    : (showResultsRegion && data) || showEmpty
+      ? countHeading
+      : isError
+        ? searchLabels.pageTitle
+        : t("searchingTitle");
+  const subheading = !active
+    ? searchLabels.pageSubtitle
+    : showResultsRegion && data && totalPages > 1 && !toolbarLoading
+      ? searchLabels.toolbar.showingRange(rangeStart, rangeEnd, total)
+      : null;
+
+  const hasEmptyStateFilters =
+    !!q ||
+    !!validCategoryId ||
+    searchLat !== undefined ||
+    searchMinPrice !== undefined ||
+    searchMaxPrice !== undefined ||
+    searchMinRating !== undefined ||
+    !!postalCode?.trim();
+
+  return (
+    <ErrorBoundary>
+      <Page>
+        <WelperProfileDialog
+          open={!!profileDialogWelperId}
+          onOpenChange={(open) => !open && setProfileDialogWelperId(null)}
+          profile={profileDialogProfile}
+          loading={profileDialogLoading}
+          availabilityLabels={availabilityLabels}
+          availabilityLocale={locale}
+          labels={searchLabels.profileDialog}
+          onBook={() => {
+            if (!searchAllowed || !profileDialogWelperId) return;
+            openServiceSelection(profileDialogWelperId);
+          }}
+        />
+        <ServiceSelectionDialog
+          open={!!serviceSelectionWelperId}
+          onOpenChange={(open) => !open && setServiceSelectionWelperId(null)}
+          profile={serviceSelectionProfile}
+          loading={serviceSelectionProfileLoading}
+          labels={searchLabels.serviceDialog}
+          onSelect={handleServiceSelect}
+        />
+        {bookingGate.dialogs}
+
+        {!searchAllowed ? (
+          <Callout
+            tone="amber"
+            role="status"
+            title={searchLabels.emailVerificationRequired}
+            action={
+              <LinkBtn
+                variant="secondary"
+                size="sm"
+                href={verificationHref(sessionEmail ?? "", "/dashboard/search")}
+              >
+                {searchLabels.verifyEmail}
+              </LinkBtn>
+            }
+          >
+            {searchLabels.emailVerificationDescription}
+          </Callout>
+        ) : null}
+
+        <div
+          className={searchAllowed ? "nx-col nx-gap-5" : "nx-col nx-gap-5 nx-search-gated"}
+          inert={!searchAllowed}
+        >
+          <form className="nx-card nx-search-form" aria-label={t("formAria")} onSubmit={handleSubmit}>
+              <FormLine>
+                <Field label={searchLabels.filters.serviceCategory} flex="2 1 220px">
+                  {({ id }) => (
+                    <NativeSelect
+                      id={id}
+                      value={validCategoryId ?? ANY}
+                      onChange={(e) => handleCategoryChange(e.target.value || undefined)}
+                    >
+                      <option value={ANY}>{searchLabels.filters.anyCategory}</option>
+                      {categoryOptions.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </NativeSelect>
+                  )}
+                </Field>
+                <Field label={searchLabels.filters.keyword} flex="1 1 180px">
+                  {({ id }) => (
+                    <Input
+                      id={id}
+                      type="text"
+                      placeholder={searchLabels.filters.keywordPlaceholder}
+                      value={localKeyword}
+                      onChange={(e) => setLocalKeyword(e.target.value)}
+                    />
+                  )}
+                </Field>
+                <Field label={searchLabels.hero.postalAria} flex="1 1 140px">
+              {({ id }) => (
+                <Input
+                  id={id}
+                  type="text"
+                  autoComplete="postal-code"
+                  placeholder={t("postalPlaceholder")}
+                  value={localPostalCode}
+                  onChange={(e) => setLocalPostalCode(e.target.value)}
+                  aria-describedby={postalFieldError ? POSTAL_ERROR_ID : undefined}
+                  aria-invalid={postalFieldError ? true : undefined}
+                />
+              )}
+            </Field>
+                <div className="nx-search-form-actions nx-search-locate">
+                  <Btn variant="secondary" onClick={handleUseMyLocation} disabled={locationLoading}>
+                    <MapPin size={16} aria-hidden />
+                    {locationLoading ? searchLabels.hero.detecting : searchLabels.hero.useMyLocation}
+                  </Btn>
+                </div>
+              </FormLine>
+            {postalFieldError ? (
+              <span id={POSTAL_ERROR_ID} className="nx-error" role="alert">
+                {postalFieldError}
+              </span>
+            ) : null}
+              <div className="nx-form-line nx-search-when">
+                <Field label={tWhen("date")}>
+                  {({ id }) => (
+                    <Input
+                      id={id}
+                      type="date"
+                      min={minDate}
+                      value={when.date}
+                      onChange={(e) =>
+                        handleWhenChange(
+                          e.target.value
+                            ? { ...when, date: e.target.value }
+                            : { date: "", startTime: "", endTime: "" },
+                        )
+                      }
+                    />
+                  )}
+                </Field>
+                <Field label={tWhen("from")}>
+                  {({ id }) => (
+                    <Input
+                      id={id}
+                      type="time"
+                      step={900}
+                      disabled={!hasDate}
+                      value={when.startTime}
+                      aria-invalid={whenError ? true : undefined}
+                      aria-describedby={hasDate ? WHEN_HINT_ID : undefined}
+                      onChange={(e) => handleWhenChange({ ...when, startTime: e.target.value })}
+                    />
+                  )}
+                </Field>
+                <Field label={tWhen("to")}>
+                  {({ id }) => (
+                    <Input
+                      id={id}
+                      type="time"
+                      step={900}
+                      disabled={!hasDate}
+                      value={when.endTime}
+                      aria-invalid={whenError ? true : undefined}
+                      aria-describedby={hasDate ? WHEN_HINT_ID : undefined}
+                      onChange={(e) => handleWhenChange({ ...when, endTime: e.target.value })}
+                    />
+                  )}
+                </Field>
+                <div className="nx-search-form-actions">
+                  {hasAnythingToClear ? (
+                    <Btn
+                      variant="secondary"
+                      onClick={handleClearAll}
+                      aria-label={searchLabels.filters.clearAllAria}
+                    >
+                      {searchLabels.filters.clear}
+                    </Btn>
+                  ) : null}
+                  <Btn type="submit" disabled={isLoading || !localPostalCode.trim()}>
+                    {isLoading ? searchLabels.hero.searching : searchLabels.hero.search}
+                  </Btn>
+                </div>
+              </div>
+              {hasDate ? (
+                <div className="nx-row nx-gap-3 nx-between">
+                  <span
+                    id={WHEN_HINT_ID}
+                    className={whenError ? "nx-error" : "nx-hint"}
+                    role={whenError ? "alert" : undefined}
+                  >
+                    {whenError === "incomplete"
+                      ? tWhen("incomplete")
+                      : whenError === "order"
+                        ? tWhen("order")
+                        : tWhen("hint")}
+                  </span>
+                  <TextLink onClick={() => handleWhenChange({ date: "", startTime: "", endTime: "" })}>
+                    {tWhen("clear")}
+                  </TextLink>
+                </div>
+              ) : null}
+          </form>
+
+          <div className="nx-search-head">
+            <div className="nx-search-head-text">
+              <h1 className="nx-search-h1">{heading}</h1>
+              {subheading ? <span className="nx-muted">{subheading}</span> : null}
+            </div>
+            <Btn
+              variant="secondary"
+              onClick={() => setFiltersOpen((open) => !open)}
+              aria-expanded={filtersOpen}
+              aria-controls={FILTERS_PANEL_ID}
+            >
+              <SlidersHorizontal size={16} aria-hidden />
+              {filtersOpen ? searchLabels.toggleFiltersHide : searchLabels.toggleFiltersShow}
+              {panelFilterCount > 0 ? ` · ${t("activeCount", { count: panelFilterCount })}` : null}
+            </Btn>
+            {showResultsRegion ? (
+              <>
+                <NativeSelect
+                  className="nx-search-sort"
+                  aria-label={searchLabels.toolbar.sortAria}
+                  value={sort}
+                  disabled={toolbarLoading}
+                  onChange={(e) => updateParams({ sort: e.target.value as SortValue, page: undefined })}
+                >
+                  <option value="relevance">
+                    {t("sortOption", { label: searchLabels.toolbar.sortRelevance })}
+                  </option>
+                  <option value="price">{t("sortOption", { label: searchLabels.toolbar.sortPrice })}</option>
+                  {hasSearchCenter ? (
+                    <option value="distance">
+                      {t("sortOption", { label: searchLabels.toolbar.sortDistance })}
+                    </option>
+                  ) : null}
+                </NativeSelect>
+                <Chips<SearchResultsViewMode>
+                  label={t("layout")}
+                  value={viewMode}
+                  onChange={(mode) => startTransition(() => setViewMode(mode))}
+                  options={[
+                    { value: "list", label: t("list") },
+                    { value: "grid", label: t("grid") },
+                  ]}
+                />
+              </>
+            ) : null}
+          </div>
+
+          {filtersOpen ? (
+            <Card id={FILTERS_PANEL_ID} className="nx-search-filters" aria-label={t("filtersAria")}>
+              <div className="nx-search-price" role="group" aria-labelledby="nx-search-price-label">
+                <div className="nx-row nx-between nx-gap-3">
+                  <span id="nx-search-price-label" className="nx-label">
+                    {searchLabels.filters.priceRange}
+                  </span>
+                  <span className={`nx-badge ${priceActive ? "nx-badge-green" : "nx-badge-gray"}`}>
+                    {priceValueText}
+                  </span>
+                </div>
+                <LabeledSlider
+                  thumbLabels={[
+                    `${searchLabels.filters.priceAria} — min`,
+                    `${searchLabels.filters.priceAria} — max`,
+                  ]}
+                  getValueText={(amount) => (amount >= SEARCH_PRICE_MAX ? priceCapText : formatAmount(amount))}
+                  value={localPrice}
+                  onValueChange={(next) => setLocalPrice([next[0] ?? SEARCH_PRICE_MIN, next[1] ?? SEARCH_PRICE_MAX])}
+                  onValueCommit={(next) =>
+                    handlePriceCommit([next[0] ?? SEARCH_PRICE_MIN, next[1] ?? SEARCH_PRICE_MAX])
+                  }
+                  min={SEARCH_PRICE_MIN}
+                  max={SEARCH_PRICE_MAX}
+                  step={SEARCH_PRICE_STEP}
+                  size="2"
+                  variant={priceActive ? "surface" : "soft"}
+                  color={priceActive ? undefined : "gray"}
+                  style={{ width: "100%" }}
+                />
+                <div className="nx-search-price-scale" aria-hidden>
+                  <span>{formatAmount(SEARCH_PRICE_MIN)}</span>
+                  <span>{priceCapText}</span>
+                </div>
+              </div>
+              <Field label={searchLabels.filters.minRating} flex="1 1 160px">
+                {({ id }) => (
+                  <NativeSelect
+                    id={id}
+                    value={ratingFromUrl}
+                    onChange={(e) => {
+                      const rating = e.target.value as RatingValue;
+                      updateParams({
+                        minRating: rating === "any" ? undefined : parseFloat(rating),
+                        page: undefined,
+                      });
+                    }}
+                  >
+                    {RATING_OPTIONS.map((opt) => (
+                      <option key={opt} value={opt}>
+                        {opt === "any" ? searchLabels.filters.anyRating : searchLabels.filters.starsPlus(opt)}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                )}
+              </Field>
+              <div className="nx-search-verified">
+                <span className="nx-col">
+                  <span className="nx-label">{searchLabels.filters.backgroundCheck}</span>
+                  <span className="nx-hint">{searchLabels.filters.backgroundCheckHint}</span>
+                </span>
+                <Switch
+                  checked={verifiedOnly}
+                  onChange={(value) => updateParams({ verifiedOnly: value || undefined, page: undefined })}
+                  label={searchLabels.filters.backgroundCheckAria}
+                />
+              </div>
+              {panelFilterCount > 0 ? (
+                <Btn variant="secondary" onClick={handleResetPanelFilters}>
+                  {t("resetFilters")}
+                </Btn>
+              ) : null}
+            </Card>
+          ) : null}
+        </div>
+
+        <p className="nx-sr" role="status">
+          {showResultLoading ? searchLabels.toolbar.loading : active && !isError ? heading : ""}
+        </p>
+
+        {searchAllowed && !hasSearchCenter ? (
+          <Card className="nx-card-pad" aria-labelledby="nx-search-start-title">
+            <h2 id="nx-search-start-title" className="nx-h2">
+              {t("startTitle")}
+            </h2>
+            <p className="nx-muted" style={{ margin: 0 }}>
+              {searchLabels.locationPrompt}
+            </p>
+            {quickCategories.length > 0 ? (
+              <>
+                <span id="nx-search-quick-label" className="nx-label">
+                  {searchLabels.hero.browseByCategory}
+                </span>
+                <div className="nx-chips" role="group" aria-labelledby="nx-search-quick-label">
+                  {quickCategories.map((category) => (
+                    <button
+                      key={category.id}
+                      type="button"
+                      className="nx-chip"
+                      aria-pressed={validCategoryId === category.id}
+                      aria-label={searchLabels.hero.searchInCategoryAria(category.label)}
+                      onClick={() =>
+                        handleCategoryChange(validCategoryId === category.id ? undefined : category.id)
+                      }
+                    >
+                      {category.label}
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : null}
+          </Card>
+        ) : null}
+
+        {isError && !postalError && !showResultsRegion ? (
+          <Callout
+            tone="red"
+            role="alert"
+            action={
+              <Btn variant="secondary" size="sm" onClick={() => refetch()}>
+                {searchLabels.tryAgain}
+              </Btn>
+            }
+          >
+            {searchLabels.loadError}{" "}
+            {error instanceof Error && error.message ? error.message : searchLabels.genericError}{" "}
+            {searchLabels.tryAgain},{" "}
+            <a className="nx-link" href="mailto:support@welpco.com">
+              {searchLabels.contactSupport}
+            </a>
+            .
+          </Callout>
+        ) : null}
+
+        {showResultsRegion ? (
+          <>
+            {showResultCards ? (
+              <ul className="nx-search-results" data-view={viewMode} aria-label={searchLabels.resultsHeading}>
+                {cardItems.map((item) => (
+                  <li key={item.welperId}>
+                    <SearchResultCard
+                      item={item}
+                      availabilityLabels={availabilityLabels}
+                      onView={openProfileDialog}
+                      onBook={openServiceSelection}
+                    />
+                  </li>
+                ))}
+              </ul>
+            ) : showResultLoading ? (
+              <SearchResultsSkeleton />
+            ) : null}
+
+            <Pager
+              page={page}
+              totalPages={totalPages}
+              onPage={(next) => {
+                if (!isPageTransition) updateParams({ page: next });
+              }}
+              labels={{
+                nav: tCommon("pages"),
+                previous: tCommon("previous"),
+                next: tCommon("next"),
+                status: searchLabels.pageOf(page, totalPages),
+              }}
+            />
+
+            <p className="nx-muted nx-search-foot">
+              {t.rich("notFinding", {
+                link: (chunks) => (
+                  <Link className="nx-link" href="/dashboard/marketplace/new">
+                    {chunks}
+                  </Link>
+                ),
+              })}
+            </p>
+          </>
+        ) : null}
+
+        {showEmpty ? (
+          <Card>
+            <EmptyState
+              icon={<SearchX size={24} />}
+              title={searchLabels.emptyTitle}
+              action={
+                <div className="nx-row nx-gap-2" style={{ justifyContent: "center" }}>
+                  <Btn variant="secondary" onClick={handleClearAll}>
+                    {hasEmptyStateFilters ? searchLabels.clearSearchFilters : searchLabels.browseCategories}
+                  </Btn>
+                  <LinkBtn href="/dashboard/marketplace/new">{marketplaceLabels.searchEmpty.postJob}</LinkBtn>
+                </div>
+              }
+            >
+              {searchLabels.emptyDescription}
+            </EmptyState>
+          </Card>
+        ) : null}
+      </Page>
+    </ErrorBoundary>
+  );
+}

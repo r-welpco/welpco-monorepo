@@ -3,7 +3,8 @@
  * tokens exist only while a `[data-ui="next"]` root is mounted, so nothing
  * here reaches the classic dashboard, marketing or auth pages.
  */
-:root:has([data-ui="next"]) {
+:root:has([data-ui="next"]),
+:root:has([data-ui="next"]) .radix-themes {
   --nx-bg: #f8faf8;
   --nx-surface: #ffffff;
   --nx-surface-2: #f1f8f1;
@@ -38,7 +39,9 @@
   --nx-radius-control: 12px;
 }
 
-:root[data-theme="dark"]:has([data-ui="next"]) {
+/* Radix colour scales switch on the themed element, so the dark tokens are
+   resolved there (this also covers dialogs and menus rendered in a portal). */
+:root:has([data-ui="next"]) .radix-themes:where(.dark, .dark-theme) {
   --nx-bg: var(--gray-1);
   --nx-surface: var(--gray-2);
   --nx-surface-2: var(--grass-2);
@@ -81,7 +84,8 @@
   line-height: 1.5;
 }
 
-.nx-root a {
+/* Radix buttons rendered as links keep their own colours. */
+.nx-root a:where(:not(.rt-BaseButton)) {
   color: var(--nx-accent-text);
   text-decoration: none;
 }
@@ -1091,7 +1095,7 @@ textarea.nx-input {
 }
 
 /* ---------- shared Radix widgets inside the redesign ---------- */
-:root:not([data-theme="dark"]):has([data-ui="next"]) .radix-themes {
+:root:has([data-ui="next"]) .radix-themes:where(.light, .light-theme) {
   --accent-9: #004b2d;
   --accent-10: #003a23;
   --accent-11: #00603a;
@@ -1107,4 +1111,25 @@ textarea.nx-input {
 
 .nx-root .rt-Heading {
   letter-spacing: -0.01em;
+}
+
+/* Logo: green mark on light surfaces, cream mark on dark ones. */
+.nx-root .nx-only-dark {
+  display: none !important;
+}
+
+.radix-themes:where(.dark, .dark-theme) .nx-root .nx-only-light {
+  display: none !important;
+}
+
+.radix-themes:where(.dark, .dark-theme) .nx-root .nx-only-dark {
+  display: block !important;
+}
+
+/* A field stacked in a column keeps its natural height. */
+.nx-col > .nx-field,
+.nx-card-pad > .nx-field,
+.nx-cols-main > .nx-field,
+.nx-cols-side > .nx-field {
+  flex: 0 0 auto;
 }

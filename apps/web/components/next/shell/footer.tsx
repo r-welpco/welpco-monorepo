@@ -32,7 +32,8 @@ export function NextFooter() {
   return (
     <footer className="nx-footer">
       <div className="nx-footer-inner">
-        <MarketingLogo height={24} variant="light" />
+        <MarketingLogo height={24} variant="light" className="nx-only-light" />
+            <MarketingLogo height={24} variant="footer" className="nx-only-dark" />
         <nav aria-label={tApp("heading")} className="nx-footer-links">
           {links.map((link) => (
             <a key={link.label} href={link.href} target="_blank" rel="noopener noreferrer">

@@ -1,0 +1,15 @@
+{
+  "titleWelper": "Mes mandats",
+  "findWelper": "Trouver un Welper",
+  "filtersLabel": "Filtrer par statut",
+  "listLabel": "Réservations",
+  "serviceFallback": "Réservation",
+  "withWelper": "avec {name}",
+  "viewCustomer": "Voir le profil client de {name}",
+  "timeRange": "{start} à {end}",
+  "dateTbd": "Date à déterminer",
+  "reference": "Réservation nº {ref}",
+  "reportsPrompt": "Vous avez signalé un problème?",
+  "reportsLink": "Voir vos signalements",
+  "customerHint": "Sélectionnez le nom d'un client pour voir sa note et son historique."
+}

@@ -1,0 +1,65 @@
+{
+  "search": {
+    "title": "De quoi avez-vous besoin?",
+    "service": "Service",
+    "servicePlaceholder": "Ménage, déménagement, entretien du terrain",
+    "postalCode": "Code postal",
+    "postalPlaceholder": "A1A 1A1",
+    "submit": "Trouver de l'aide",
+    "shortcuts": "Parcourir par service",
+    "orPostJob": "Ou publier une offre",
+    "postJob": "Publier une offre"
+  },
+  "booking": {
+    "serviceWith": "{service} avec {welper}",
+    "bookingWith": "Réservation avec {welper}",
+    "booking": "Réservation",
+    "serviceFor": "{service} pour {customer}",
+    "jobFor": "Mandat pour {customer}"
+  },
+  "comingUp": {
+    "title": "À venir",
+    "emptyTitle": "Rien de prévu",
+    "emptyDescription": "Quand vous réservez un Welper, la réservation s'affiche ici.",
+    "emptyAction": "Trouver de l'aide",
+    "message": "Écrire",
+    "messageAria": "Écrire au sujet de : {title}",
+    "viewBooking": "Voir la réservation",
+    "viewBookingAria": "Voir la réservation : {title}",
+    "more": "{count, plural, one {# autre réservation à venir} other {# autres réservations à venir}}"
+  },
+  "favorites": {
+    "title": "Vos Welpers favoris",
+    "all": "Tous les favoris",
+    "rebookAria": "Réserver de nouveau {name}"
+  },
+  "requests": {
+    "title": "Demandes en attente",
+    "emptyTitle": "Aucune demande en attente",
+    "emptyDescription": "Les nouvelles demandes de réservation s'affichent ici pour que vous puissiez y répondre rapidement.",
+    "total": "Total de la réservation",
+    "acceptAria": "Accepter : {title}",
+    "declineAria": "Refuser : {title}",
+    "detailsAria": "Voir les détails : {title}",
+    "accepted": "Demande acceptée. Elle figure maintenant dans vos mandats.",
+    "declined": "Demande refusée.",
+    "more": "{count, plural, one {# autre demande dans Mes mandats} other {# autres demandes dans Mes mandats}}"
+  },
+  "today": {
+    "title": "Aujourd'hui",
+    "emptyTitle": "Aucun mandat aujourd'hui",
+    "emptyDescription": "Les mandats acceptés prévus aujourd'hui s'affichent ici.",
+    "emptyAction": "Trouver des mandats",
+    "openJob": "Ouvrir le mandat",
+    "openJobAria": "Ouvrir le mandat : {title}"
+  },
+  "notifications": {
+    "viewAria": "Voir : {title}",
+    "markReadAria": "Marquer comme lue : {title}",
+    "more": "{count, plural, one {# autre non lue} other {# autres non lues}}"
+  },
+  "links": {
+    "postJob": "Publier une offre",
+    "earnings": "Voir les revenus"
+  }
+}

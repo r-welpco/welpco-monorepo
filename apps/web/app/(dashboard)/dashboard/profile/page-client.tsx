@@ -46,7 +46,7 @@ import {
   AvailabilityExceptions,
   FavoriteWelperList,
   ServiceAreaCard,
-} from "./profile-forms-lazy";
+} from "@/components/features/profile/profile-forms-lazy";
 import { Dialog, DialogContent } from "@welpco/ui/dialog";
 import { Card } from "@welpco/ui/card";
 import { Callout } from "@welpco/ui/callout";
@@ -58,8 +58,8 @@ import {
   WelperProfileBackgroundCheckPanel,
   WelperProfileGuardianPanel,
   WelperProfilePayoutPanel,
-} from "./welper-setup-tab-panels";
-import { WelperProfilePortfolioPanel } from "./welper-portfolio-panel";
+} from "@/components/features/profile/welper-setup-tab-panels";
+import { WelperProfilePortfolioPanel } from "@/components/features/profile/welper-portfolio-panel";
 import type {
   CustomerProfileValues,
   WelperProfileValues,

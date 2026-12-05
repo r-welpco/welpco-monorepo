@@ -12,7 +12,7 @@ import { getGuideDocument } from "@/lib/guides/get-guide-document";
 import type { GuideKind } from "@/lib/guides/types";
 import type { Locale } from "@/i18n/routing";
 import { useAuthStore } from "@/stores/authStore";
-import { GuideReader } from "./guide-reader";
+import { GuideReader } from "@/components/features/guides/guide-reader";
 
 function isLocale(value: string): value is Locale {
   return value === "en" || value === "fr";

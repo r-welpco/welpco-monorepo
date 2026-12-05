@@ -1,0 +1,258 @@
+/* Job marketplace (v2). Colours come from the shared --nx-* tokens. */
+
+.nx-marketplace-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
+  padding: 16px;
+}
+
+.nx-marketplace-filters .nx-field {
+  flex: 1 1 200px;
+  max-width: 320px;
+}
+
+.nx-marketplace-switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+}
+
+.nx-marketplace-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.nx-marketplace-toolbar-info {
+  flex: 1 1 200px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.nx-marketplace-filter-chip {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 14px;
+}
+
+.nx-marketplace-jobs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.nx-marketplace-jobs[data-layout="grid"] {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+}
+
+.nx-marketplace-job {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 20px;
+  padding: 20px;
+  min-width: 0;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.nx-marketplace-job-body {
+  flex: 1 1 320px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nx-marketplace-job-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.nx-marketplace-job-head .nx-h2 {
+  overflow-wrap: anywhere;
+}
+
+.nx-marketplace-job-side {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 12px;
+}
+
+.nx-marketplace-count {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--nx-accent-text);
+}
+
+.nx-marketplace-person {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--nx-accent-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: 8px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.nx-marketplace-person:focus-visible {
+  outline: 2px solid var(--nx-primary);
+  outline-offset: 2px;
+}
+
+.nx-marketplace-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  min-width: 0;
+}
+
+.nx-marketplace-title {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.nx-marketplace-title .nx-h1 {
+  overflow-wrap: anywhere;
+}
+
+.nx-marketplace-app {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px 16px;
+  padding: 20px;
+  border-top: 1px solid var(--nx-divider);
+  min-width: 0;
+}
+
+.nx-marketplace-apps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.nx-marketplace-apps > .nx-marketplace-app:first-child {
+  border-top: 0;
+}
+
+.nx-marketplace-app-body {
+  flex: 1 1 200px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nx-marketplace-proposal {
+  margin: 4px 0 0;
+  font-size: 15px;
+  line-height: 1.5;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.nx-marketplace-description {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.6;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.nx-marketplace-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 24px;
+}
+
+.nx-marketplace-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.nx-marketplace-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.nx-marketplace-form-actions > .nx-marketplace-grow {
+  flex: 1 1 200px;
+}
+
+@media (max-width: 520px) {
+  .nx-marketplace-form {
+    padding: 20px 16px;
+  }
+
+  .nx-marketplace-job-side {
+    justify-content: flex-start;
+    width: 100%;
+  }
+}
+
+/* Shared service-question fields (Radix controls) sized like the v2 inputs. */
+.nx-marketplace-questions label.rt-Text {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.nx-marketplace-questions p.rt-Text {
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.nx-marketplace-questions .rt-TextFieldRoot {
+  --text-field-height: 48px;
+  --text-field-border-radius: var(--nx-radius-control);
+  height: 48px;
+  border-radius: var(--nx-radius-control);
+  font-size: 16px;
+}
+
+.nx-marketplace-questions .rt-TextFieldInput {
+  font-size: 16px;
+  text-indent: 14px;
+  border-radius: var(--nx-radius-control);
+}
+
+.nx-marketplace-questions .rt-SelectTrigger {
+  --select-trigger-height: 48px;
+  width: 100%;
+  height: 48px;
+  padding-left: 14px;
+  padding-right: 14px;
+  border-radius: var(--nx-radius-control);
+  font-size: 16px;
+  justify-content: space-between;
+}

@@ -1,0 +1,15 @@
+{
+  "titleWelper": "My jobs",
+  "findWelper": "Find a Welper",
+  "filtersLabel": "Filter by status",
+  "listLabel": "Bookings",
+  "serviceFallback": "Booking",
+  "withWelper": "with {name}",
+  "viewCustomer": "View {name}'s customer profile",
+  "timeRange": "{start} to {end}",
+  "dateTbd": "Date to be set",
+  "reference": "Booking #{ref}",
+  "reportsPrompt": "Reported a problem?",
+  "reportsLink": "See your reports",
+  "customerHint": "Select a customer's name to see their rating and history."
+}

@@ -1,0 +1,13 @@
+{
+  "heading": "Réserver {name}",
+  "backToJob": "Retour à l'offre",
+  "loadingHandoff": "Chargement des détails de la réservation…",
+  "noWelper": "Aucun welper sélectionné. Choisissez un welper pour commencer.",
+  "browseWelpers": "Parcourir les welpers",
+  "requiredNote": "Les champs marqués d'un * sont obligatoires.",
+  "perHour": "{amount} l'heure",
+  "noQuestions": "Aucune question supplémentaire pour ce service.",
+  "durationHint": "Une réservation dure de 1 à 12 heures.",
+  "notesCount": "{count} / {max}",
+  "welperLabel": "Votre welper"
+}

@@ -9,6 +9,7 @@ import Link from "next/link";
 import {
   forwardRef,
   useId,
+  useState,
   type ButtonHTMLAttributes,
   type CSSProperties,
   type InputHTMLAttributes,
@@ -299,6 +300,8 @@ export function LinkBtn({
   /** Open in a new tab with a plain anchor (public site, files). */
   external?: boolean;
   "aria-label"?: string;
+  "aria-describedby"?: string;
+  "aria-current"?: "page";
 }) {
   const cls = btnClass(variant, size, block, className);
   if (external) {
@@ -470,7 +473,9 @@ export function Avatar({
   size?: number;
   tone?: "green" | "cream";
 }) {
-  if (src) {
+  // A photo that fails to load (expired or unreachable URL) falls back to initials.
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  if (src && failedSrc !== src) {
     return (
       // eslint-disable-next-line @next/next/no-img-element -- remote user photos (S3) at avatar size
       <img
@@ -480,6 +485,7 @@ export function Avatar({
         height={size}
         className="nx-avatar"
         style={{ width: size, height: size }}
+        onError={() => setFailedSrc(src)}
       />
     );
   }

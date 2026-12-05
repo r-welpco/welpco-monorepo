@@ -1,0 +1,96 @@
+/* Earnings (v2). Colours come from the --nx-* tokens only. */
+
+.nx-earnings-hero {
+  background: var(--nx-primary);
+  color: var(--nx-on-primary);
+  border-radius: var(--nx-radius-card);
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.nx-earnings-hero h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  opacity: 0.86;
+}
+
+.nx-earnings-hero-amount {
+  font-size: 48px;
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.nx-earnings-hero-note {
+  font-size: 16px;
+  opacity: 0.86;
+}
+
+@media (max-width: 640px) {
+  .nx-earnings-hero {
+    padding: 22px 20px;
+  }
+
+  .nx-earnings-hero-amount {
+    font-size: 40px;
+  }
+}
+
+.nx-earnings-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.nx-earnings-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nx-earnings-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px 12px;
+}
+
+.nx-earnings-amount {
+  font-size: 16px;
+  font-weight: 600;
+  min-width: 80px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.nx-earnings-facts {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.nx-earnings-facts > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nx-earnings-facts dt {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.nx-earnings-facts dd {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--nx-muted);
+}

@@ -1,0 +1,287 @@
+/* Home screen (v2). Colours only through --nx-* tokens. */
+
+.nx-home-head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.nx-home-h1 {
+  font-size: 38px;
+}
+
+@media (max-width: 640px) {
+  .nx-home-h1 {
+    font-size: 28px;
+  }
+}
+
+.nx-home-h2 {
+  font-size: 20px;
+}
+
+.nx-home-h3 {
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+
+.nx-home-wrap {
+  overflow-wrap: anywhere;
+}
+
+.nx-home-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.nx-home-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 16px;
+}
+
+.nx-home-plain-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.nx-home-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ---------- search ---------- */
+
+.nx-home-search {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.nx-home-search-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px;
+}
+
+.nx-home-search-field {
+  flex: 1 1 200px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 16px;
+  min-width: 0;
+  border-radius: var(--nx-radius-control);
+}
+
+.nx-home-search-field-wide {
+  flex: 2 1 260px;
+}
+
+.nx-home-search-field:focus-within {
+  background: var(--nx-surface-2);
+}
+
+.nx-home-search-field label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--nx-muted);
+}
+
+.nx-home-search-field input {
+  border: 0;
+  background: transparent;
+  color: var(--nx-text);
+  font: inherit;
+  font-size: 17px;
+  padding: 4px 0;
+  min-width: 0;
+  width: 100%;
+  border-radius: 4px;
+}
+
+.nx-home-search-field input::placeholder {
+  color: var(--nx-disabled);
+}
+
+.nx-home-search-submit {
+  flex: 1 1 140px;
+  min-height: 56px;
+  padding: 0 28px;
+  font-size: 16px;
+}
+
+@media (min-width: 720px) {
+  .nx-home-search-field-sep {
+    border-left: 1px solid var(--nx-border);
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+  }
+
+  .nx-home-search-submit {
+    flex: 0 0 auto;
+  }
+}
+
+.nx-root a.nx-home-chip {
+  color: var(--nx-text);
+  font-weight: 500;
+  border-color: var(--nx-border);
+}
+
+.nx-home-post-link {
+  padding: 0 8px;
+}
+
+/* ---------- booking cards ---------- */
+
+.nx-home-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 20px;
+  padding: 20px;
+}
+
+.nx-home-card-text {
+  flex: 1 1 180px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+@media (max-width: 640px) {
+  .nx-home-card-actions {
+    flex: 1 1 100%;
+  }
+
+  .nx-home-card-actions > * {
+    flex: 1 1 auto;
+  }
+}
+
+.nx-home-datebox {
+  width: 72px;
+  height: 72px;
+  border-radius: 12px;
+  background: var(--nx-cream);
+  color: var(--nx-cream-text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.nx-home-datebox-green {
+  background: var(--nx-tint);
+  color: var(--nx-accent-text);
+}
+
+.nx-home-datebox-top {
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.nx-home-datebox-main {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--nx-text);
+}
+
+.nx-home-datebox-time {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+/* ---------- welper requests ---------- */
+
+.nx-home-request {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+}
+
+.nx-home-request-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px 16px;
+}
+
+.nx-home-request-top .nx-home-card-text {
+  flex-basis: 220px;
+  gap: 2px;
+}
+
+.nx-home-total {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.nx-home-total-value {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--nx-accent-text);
+}
+
+.nx-home-grow-btn {
+  flex: 1 1 140px;
+}
+
+/* ---------- notifications ---------- */
+
+.nx-home-unread-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--nx-amber-text);
+  flex-shrink: 0;
+}
+
+.nx-home-clamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- favourites / links ---------- */
+
+.nx-home-fav {
+  gap: 16px;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.nx-home-fav-who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.nx-home-links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

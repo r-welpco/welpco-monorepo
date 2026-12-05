@@ -1,0 +1,122 @@
+/* Notifications (redesigned dashboard). */
+
+.nx-notifications-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+
+.nx-notifications-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.nx-notifications-toggle label {
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.nx-notifications-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.nx-notifications-items > li + li {
+  border-top: 1px solid var(--nx-divider);
+}
+
+.nx-notifications-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 16px 20px;
+  min-width: 0;
+}
+
+.nx-notifications-main {
+  flex: 1 1 280px;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.nx-notifications-dot {
+  width: 10px;
+  height: 10px;
+  margin-top: 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  background: transparent;
+}
+
+.nx-notifications-item[data-unread="true"] .nx-notifications-dot {
+  background: var(--nx-primary);
+}
+
+.nx-notifications-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+.nx-notifications-title-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.nx-notifications-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.nx-notifications-item[data-unread="true"] .nx-notifications-title {
+  font-weight: 700;
+}
+
+.nx-notifications-body {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--nx-muted);
+}
+
+.nx-notifications-time {
+  font-size: 13px;
+  color: var(--nx-muted);
+}
+
+.nx-notifications-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.nx-notifications-hint {
+  margin: 0;
+  text-align: center;
+}
+
+.nx-root a.nx-notifications-link {
+  font-weight: 600;
+  color: var(--nx-accent-text);
+}
+
+.nx-root a.nx-notifications-link:hover {
+  text-decoration: underline;
+}

@@ -1,0 +1,20 @@
+{
+  "detailsTitle": "Détails",
+  "service": "Service",
+  "when": "Quand",
+  "subtotal": "Sous-total",
+  "tax": "Taxes",
+  "notesFromWelper": "Notes du welper",
+  "receiptWrongAmount": "Si le montant ou les heures semblent incorrects, utilisez Signaler un problème sur cette page.",
+  "evidenceViewAria": "Voir la pièce jointe {name} (s'ouvre dans un nouvel onglet)",
+  "evidenceDownloadAria": "Télécharger la pièce jointe {name} (s'ouvre dans un nouvel onglet)",
+  "evidenceUnavailableAria": "{name}, aperçu non disponible",
+  "step": {
+    "requestTitle": "Nouvelle demande de réservation",
+    "requestHint": "Vérifiez les détails ci-dessous, puis acceptez ou refusez. Le client est avisé tout de suite.",
+    "checkInTitle": "Prêt à commencer?",
+    "checkOutTitle": "Travail en cours",
+    "checkOutHint": "Faites le départ une fois le travail terminé pour confirmer le temps facturé et envoyer le reçu.",
+    "reviewTitle": "Comment ça s'est passé?"
+  }
+}

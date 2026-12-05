@@ -1,0 +1,20 @@
+{
+  "detailsTitle": "Details",
+  "service": "Service",
+  "when": "When",
+  "subtotal": "Subtotal",
+  "tax": "Tax",
+  "notesFromWelper": "Notes from the welper",
+  "receiptWrongAmount": "If this amount or the times look wrong, use Report a problem on this page.",
+  "evidenceViewAria": "View attachment {name} (opens in a new tab)",
+  "evidenceDownloadAria": "Download attachment {name} (opens in a new tab)",
+  "evidenceUnavailableAria": "{name}, preview unavailable",
+  "step": {
+    "requestTitle": "New booking request",
+    "requestHint": "Check the details below, then accept or decline. The customer is notified right away.",
+    "checkInTitle": "Ready to start?",
+    "checkOutTitle": "Job in progress",
+    "checkOutHint": "Check out when the work is done to confirm the billed time and send the receipt.",
+    "reviewTitle": "How did it go?"
+  }
+}

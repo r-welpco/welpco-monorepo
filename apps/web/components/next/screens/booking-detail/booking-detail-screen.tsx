@@ -1,0 +1,1189 @@
+"use client";
+
+/**
+ * Booking detail for customers and welpers (v2 layout).
+ *
+ * The rules, API calls and copy are the classic booking detail screen's; only
+ * the page structure changes: the one thing the user has to do next sits at
+ * the top, details and receipt in the main column, price, people and the
+ * secondary actions in the side column.
+ */
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { loadStripe } from "@stripe/stripe-js";
+import { MessageCircle } from "lucide-react";
+import { useTranslations } from "next-intl";
+import {
+  ActionConfirmDialog,
+  Dialog,
+  DialogContent,
+  DisputeForm,
+  DisputeStatusBadge,
+  RatingForm,
+} from "@welpco/ui";
+import { ApiClientError, EmailVerificationRequiredError } from "@/lib/api/client";
+import {
+  canMessageBookingParticipant,
+  canReportDisputeForBooking,
+} from "@/lib/booking/dispute-report-window";
+import { publicWelperDisplayName } from "@/lib/display-name";
+import { useBookableAction } from "@/lib/hooks/use-bookable-action";
+import {
+  useBookingReview,
+  useCreateBookingReview,
+  useUpdateBookingReview,
+} from "@/lib/hooks/use-booking-review";
+import {
+  useAcceptBooking,
+  useBookingById,
+  useCancelBooking,
+  useCheckInBooking,
+  useDeclineBooking,
+  useServiceQuestionsForCategories,
+  useSubmitServiceReceipt,
+} from "@/lib/hooks/use-bookings";
+import { useBookingDispute, useCreateDispute } from "@/lib/hooks/use-disputes";
+import { useCreateBookingPaymentIntent } from "@/lib/hooks/use-payments";
+import { useCustomerProfile } from "@/lib/hooks/use-profile";
+import { usePublicWelperProfile } from "@/lib/hooks/use-service-discovery";
+import { useCategoryDisplayName } from "@/lib/i18n/category-display-name";
+import { useDateFnsLocale } from "@/lib/i18n/date-fns-locale";
+import {
+  useDisputeFormCategoryLabels,
+  useDisputeStatusLabel,
+} from "@/lib/i18n/dispute-labels";
+import { useServiceQuestionCopy } from "@/lib/i18n/service-question-copy";
+import {
+  useBookingStatusLabel,
+  useCustomerBookingDetailLabels,
+  useCustomerPreviewLabels,
+  useDashboardCommonLabels,
+  useWelperBookingDetailLabels,
+  useWelperBookingsLabels,
+} from "@/lib/i18n/use-dashboard-labels";
+import { uploadDisputeEvidence } from "@/lib/services/dispute-evidence-upload-service";
+import { buildAnswerLabelMap } from "@/lib/services/service-questions-utils";
+import { formatOfferingCategoryLabel } from "@/lib/utils/category-utils";
+import { useAuthStore } from "@/stores/authStore";
+import { BookingPromoDetails } from "@/components/features/booking/booking-promo-details";
+import { CustomerPreviewDialog } from "@/components/features/dashboard/customer-preview-dialog";
+import { EmailVerificationRequiredDialog } from "@/components/features/dashboard/email-verification-required-dialog";
+import {
+  Avatar,
+  BackLink,
+  Badge,
+  Btn,
+  Callout,
+  Card,
+  Columns,
+  Divider,
+  EmptyState,
+  KeyValue,
+  LinkBtn,
+  Page,
+  Section,
+  Skeleton,
+} from "@/components/next/ui";
+import {
+  DISPUTABLE_STATUSES,
+  formatDate,
+  statusTone,
+  type ConfirmKind,
+  type TimelineEvent,
+  type TimelineKey,
+} from "./helpers";
+import { PaymentCard } from "./payment-card";
+import { ReceiptCard } from "./receipt-card";
+import { ReceiptDialog } from "./receipt-dialog";
+import { BookingTimeline } from "./timeline";
+import "./booking-detail.css";
+
+const BOOKINGS_HREF = "/dashboard/bookings";
+
+interface ConfirmConfig {
+  title: string;
+  description: string;
+  confirmLabel: string;
+  cancelLabel: string;
+  variant: "primary" | "danger";
+  reasonField?: { label: string; placeholder?: string; required?: boolean };
+  pending: boolean;
+  onConfirm: (reason?: string) => void;
+}
+
+export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
+  const t = useTranslations("next.bookingDetail");
+  const tCommon = useTranslations("next.shell.common");
+  const queryClient = useQueryClient();
+  const { user } = useAuthStore();
+  const {
+    data: booking,
+    isLoading,
+    isError,
+    error,
+    refetch: refetchBooking,
+  } = useBookingById(bookingId);
+  const { data: welperProfile } = usePublicWelperProfile(booking?.welperId ?? null);
+
+  const [mutationError, setMutationError] = useState<string | null>(null);
+  // Accepting needs a completed payout account: the accept mutation fails with
+  // PAYOUT_ACCOUNT_REQUIRED and we point the welper at payout setup instead of
+  // showing the generic error.
+  const [payoutRequired, setPayoutRequired] = useState(false);
+  const [reviewDialogOpen, setReviewDialogOpen] = useState(false);
+  const [reviewTarget, setReviewTarget] = useState<"customer" | "welper" | null>(null);
+  const [disputeDialogOpen, setDisputeDialogOpen] = useState(false);
+  const [paymentActionError, setPaymentActionError] = useState<string | null>(null);
+  const [receiptDialogOpen, setReceiptDialogOpen] = useState(false);
+  const [confirmKind, setConfirmKind] = useState<ConfirmKind | null>(null);
+  const [checkInWindowReachedForBooking, setCheckInWindowReachedForBooking] = useState<
+    string | null
+  >(null);
+  const [previewCustomerId, setPreviewCustomerId] = useState<string | null>(null);
+  const [previewCustomerFallback, setPreviewCustomerFallback] = useState<{
+    name: string;
+    photoUrl: string | null;
+  } | null>(null);
+
+  const acceptMutation = useAcceptBooking();
+  const declineMutation = useDeclineBooking();
+  const cancelMutation = useCancelBooking();
+  const checkInMutation = useCheckInBooking();
+  const submitReceiptMutation = useSubmitServiceReceipt();
+
+  // The BFF email-verified guard answers 403; show the focused dialog with a
+  // one-click resend instead of an inline error.
+  const bookable = useBookableAction();
+  const handleBookableError = useCallback(
+    (err: unknown, fallback: string): string | null => {
+      if (err instanceof EmailVerificationRequiredError) {
+        bookable.setDialogOpen(true);
+        return null;
+      }
+      return err instanceof Error ? err.message : fallback;
+    },
+    [bookable],
+  );
+
+  const bookingAllowsReview =
+    booking?.status === "completed" || booking?.status === "payment_released";
+  const shouldFetchDispute =
+    !!booking &&
+    (booking.status === "disputed" || DISPUTABLE_STATUSES.includes(booking.status));
+
+  const { data: bookingReview, isSuccess: reviewQuerySuccess } = useBookingReview(bookingId, {
+    enabled: bookingAllowsReview,
+  });
+  const createReviewMutation = useCreateBookingReview(bookingId);
+  const updateReviewMutation = useUpdateBookingReview(bookingId);
+
+  const { data: bookingDispute, isSuccess: disputeQuerySuccess } = useBookingDispute(bookingId, {
+    enabled: shouldFetchDispute,
+  });
+  const createDisputeMutation = useCreateDispute(bookingId);
+  const bookingPayIntentMutation = useCreateBookingPaymentIntent(bookingId);
+  const canDispute =
+    !!booking &&
+    !!user?.id &&
+    (booking.customerId === user.id || booking.welperId === user.id) &&
+    DISPUTABLE_STATUSES.includes(booking.status) &&
+    canReportDisputeForBooking(booking);
+  const hasDispute = disputeQuerySuccess && bookingDispute != null;
+
+  const isWelper = user?.role === "welper";
+  const isCustomer = user?.role === "customer";
+  const welperBookings = useWelperBookingsLabels();
+  const welperDetail = useWelperBookingDetailLabels();
+  const customerDetail = useCustomerBookingDetailLabels();
+  const disputeFormCategories = useDisputeFormCategoryLabels();
+  const disputeStatusLabel = useDisputeStatusLabel();
+  const customerPreviewLabels = useCustomerPreviewLabels();
+  const serviceQuestionCopy = useServiceQuestionCopy();
+  const commonLabels = useDashboardCommonLabels();
+  const bookingStatusLabel = useBookingStatusLabel();
+  const dateLocale = useDateFnsLocale();
+  const categoryDisplayName = useCategoryDisplayName();
+
+  const timelineLabel = useCallback(
+    (key: TimelineKey) => welperDetail.timelineLabels[key],
+    [welperDetail],
+  );
+  const actions = booking?.availableActions ?? [];
+  const showCheckIn = isWelper && booking?.status === "accepted";
+  const backendAllowsCheckIn = actions.includes("check-in");
+  const checkInWindowReached = booking?.id === checkInWindowReachedForBooking;
+  const canCheckIn = backendAllowsCheckIn || checkInWindowReached;
+
+  // Enable the check-in button the moment the window opens, without a refetch.
+  useEffect(() => {
+    if (!showCheckIn || backendAllowsCheckIn || !booking?.id || !booking.checkInAvailableAt) {
+      return;
+    }
+    const availableAtMs = Date.parse(booking.checkInAvailableAt);
+    if (Number.isNaN(availableAtMs)) return;
+
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const updateAvailability = () => {
+      const remainingMs = availableAtMs - Date.now();
+      if (remainingMs <= 0) {
+        setCheckInWindowReachedForBooking(booking.id);
+        return;
+      }
+      timer = setTimeout(updateAvailability, Math.min(remainingMs + 250, 2_147_000_000));
+    };
+    timer = setTimeout(updateAvailability, 0);
+    return () => {
+      if (timer) clearTimeout(timer);
+    };
+  }, [backendAllowsCheckIn, booking?.checkInAvailableAt, booking?.id, showCheckIn]);
+
+  const checkInHint = canCheckIn
+    ? welperDetail.checkInArrivalHint
+    : booking?.checkInAvailableAt
+      ? welperDetail.checkInAvailableAt(booking.checkInAvailableAt, booking.timezoneName)
+      : welperDetail.checkInTooEarly;
+
+  const paymentPhase = booking?.paymentPhase ?? "none";
+  const isOwnCustomer = !!booking && isCustomer && user?.id === booking.customerId;
+  const needsCustomerAuthorization =
+    !!booking &&
+    isOwnCustomer &&
+    booking.status === "accepted" &&
+    booking.totalPrice != null &&
+    booking.totalPrice > 0;
+  /** Manual authorize only if the hold did not complete at accept. */
+  const showAuthorizePayment =
+    needsCustomerAuthorization &&
+    (paymentPhase === "none" ||
+      paymentPhase === "pending" ||
+      paymentPhase === "requires_action" ||
+      paymentPhase === "canceled" ||
+      paymentPhase === "failed");
+  const showReceiptBalancePayment =
+    !!booking &&
+    isOwnCustomer &&
+    booking.status === "completed" &&
+    paymentPhase === "requires_action";
+  const showPaymentCard = !!booking && (needsCustomerAuthorization || showReceiptBalancePayment);
+  const paymentNeedsAction = showAuthorizePayment || showReceiptBalancePayment;
+  const canDownloadReceipt =
+    !!booking && isOwnCustomer && !!booking.serviceReceipt && booking.paymentPhase === "captured";
+
+  const handleAuthorizePayment = useCallback(async () => {
+    if (!bookingId) return;
+    setPaymentActionError(null);
+    try {
+      const res = await bookingPayIntentMutation.mutateAsync();
+      const pk = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
+      if (res.requiresAction && res.clientSecret && pk) {
+        const stripe = await loadStripe(pk);
+        if (!stripe) {
+          throw new Error(customerDetail.payment.paymentUiLoadFailed);
+        }
+        const { error: stripeError } = await stripe.confirmCardPayment(res.clientSecret);
+        if (stripeError) {
+          throw new Error(stripeError.message ?? customerDetail.payment.authenticationFailed);
+        }
+        await bookingPayIntentMutation.mutateAsync();
+        await refetchBooking();
+      }
+    } catch (e) {
+      // Payment-intent creation is email-verification gated on the BFF.
+      if (e instanceof EmailVerificationRequiredError) {
+        bookable.setDialogOpen(true);
+        return;
+      }
+      setPaymentActionError(
+        e instanceof Error ? e.message : customerDetail.payment.authorizeFailed,
+      );
+    }
+  }, [bookingId, bookingPayIntentMutation, bookable, customerDetail.payment, refetchBooking]);
+
+  const handleCompleteReceiptBalance = useCallback(async () => {
+    if (!bookingId || !booking?.paymentClientSecret) return;
+    setPaymentActionError(null);
+    try {
+      const pk = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
+      if (!pk) throw new Error(customerDetail.payment.stripeNotConfigured);
+      const stripe = await loadStripe(pk);
+      if (!stripe) throw new Error(customerDetail.payment.paymentUiLoadFailed);
+      const { error: stripeError } = await stripe.confirmCardPayment(booking.paymentClientSecret);
+      if (stripeError) throw new Error(stripeError.message ?? customerDetail.payment.paymentFailed);
+      await queryClient.invalidateQueries({ queryKey: ["booking", bookingId] });
+    } catch (e) {
+      setPaymentActionError(e instanceof Error ? e.message : customerDetail.payment.paymentFailed);
+    }
+  }, [bookingId, booking?.paymentClientSecret, queryClient, customerDetail.payment]);
+
+  const welperDisplayName = useMemo(() => publicWelperDisplayName(welperProfile), [welperProfile]);
+
+  const bookingOffering = useMemo(() => {
+    if (!welperProfile?.serviceOfferings || !booking?.serviceOfferingId) return null;
+    return (
+      welperProfile.serviceOfferings.find((o) => o.id === booking.serviceOfferingId) ?? null
+    );
+  }, [welperProfile, booking?.serviceOfferingId]);
+
+  const serviceOfferingName = useMemo(() => {
+    if (!bookingOffering) return null;
+    return formatOfferingCategoryLabel(bookingOffering, categoryDisplayName);
+  }, [bookingOffering, categoryDisplayName]);
+
+  const questionCategoryIds = useMemo(() => {
+    if (!bookingOffering) return [];
+    const ids = new Set<string>([bookingOffering.serviceCategoryId]);
+    for (const sub of bookingOffering.subcategories ?? []) ids.add(sub.id);
+    for (const id of bookingOffering.subcategoryIds ?? []) ids.add(id);
+    return [...ids];
+  }, [bookingOffering]);
+
+  const { data: serviceQuestionsForAnswers } =
+    useServiceQuestionsForCategories(questionCategoryIds);
+
+  const { data: myCustomerProfile } = useCustomerProfile(
+    user?.id ?? "",
+    isCustomer && user?.id === booking?.customerId,
+  );
+
+  const customerDisplayFirstName = useMemo(() => {
+    if (isCustomer && user?.id === booking?.customerId) {
+      return myCustomerProfile?.firstName?.trim() || booking?.customerFirstName?.trim() || null;
+    }
+    return booking?.customerFirstName?.trim() || null;
+  }, [
+    isCustomer,
+    user?.id,
+    booking?.customerId,
+    booking?.customerFirstName,
+    myCustomerProfile?.firstName,
+  ]);
+
+  const customerDisplayPhotoUrl = useMemo(() => {
+    if (isCustomer && user?.id === booking?.customerId) {
+      return myCustomerProfile?.photoUrl ?? booking?.customerPhotoUrl ?? null;
+    }
+    return booking?.customerPhotoUrl ?? null;
+  }, [
+    isCustomer,
+    user?.id,
+    booking?.customerId,
+    booking?.customerPhotoUrl,
+    myCustomerProfile?.photoUrl,
+  ]);
+
+  const bookingAnswerRows = useMemo(() => {
+    if (!booking?.answers) return [];
+    const labelMap = buildAnswerLabelMap(serviceQuestionsForAnswers ?? [], serviceQuestionCopy);
+    return Object.entries(booking.answers).map(([questionId, value]) => {
+      const meta = labelMap.get(questionId);
+      return {
+        key: questionId,
+        label: meta?.label ?? welperDetail.additionalDetail,
+        displayValue: meta ? meta.format(value) : String(value),
+      };
+    });
+  }, [
+    booking?.answers,
+    serviceQuestionsForAnswers,
+    serviceQuestionCopy,
+    welperDetail.additionalDetail,
+  ]);
+
+  const timelineEvents = useMemo<TimelineEvent[]>(() => {
+    if (!booking) return [];
+    const events: TimelineEvent[] = [{ key: "created", date: booking.createdAt }];
+    if (booking.acceptedAt) events.push({ key: "accepted", date: booking.acceptedAt });
+    if (booking.checkedInAt) events.push({ key: "checkedIn", date: booking.checkedInAt });
+    if (booking.checkedOutAt) events.push({ key: "checkedOut", date: booking.checkedOutAt });
+    if (booking.serviceReceipt) {
+      events.push({
+        key: "receiptSent",
+        date: booking.serviceReceipt.sentToCustomerAt ?? booking.serviceReceipt.confirmedAt,
+      });
+    }
+    if (booking.completedAt) events.push({ key: "completed", date: booking.completedAt });
+    if (booking.cancelledAt) events.push({ key: "cancelled", date: booking.cancelledAt });
+    if (booking.declinedAt) events.push({ key: "declined", date: booking.declinedAt });
+    return events;
+  }, [booking]);
+
+  // ── Loading ────────────────────────────────────────────────────────────
+
+  if (isLoading) {
+    return (
+      <Page>
+        <BackLink href={BOOKINGS_HREF}>{welperDetail.backToBookings}</BackLink>
+        <div role="status" aria-label={tCommon("loading")} className="nx-col nx-gap-6">
+          <div className="nx-col nx-gap-3">
+            <Skeleton width={96} height={26} />
+            <Skeleton width="55%" height={38} />
+            <Skeleton width="40%" height={20} />
+          </div>
+          <Card className="nx-card-pad">
+            <Skeleton width="30%" height={22} />
+            <Skeleton width="80%" height={16} />
+            <Skeleton width="70%" height={16} />
+            <Skeleton width="50%" height={16} />
+          </Card>
+          <Card className="nx-card-pad">
+            <Skeleton width="25%" height={22} />
+            <Skeleton width="70%" height={16} />
+            <Skeleton width="60%" height={16} />
+          </Card>
+        </div>
+      </Page>
+    );
+  }
+
+  // ── Error / not found ──────────────────────────────────────────────────
+
+  if (isError || !booking) {
+    return (
+      <Page>
+        <BackLink href={BOOKINGS_HREF}>{welperDetail.backToBookings}</BackLink>
+        <Card as="div">
+          <div role="alert">
+            <EmptyState
+              title={isError ? welperDetail.loadFailed : customerDetail.notFoundTitle}
+              action={
+                <div className="nx-row nx-gap-2" style={{ justifyContent: "center" }}>
+                  {isError ? (
+                    <Btn onClick={() => void refetchBooking()}>{tCommon("retry")}</Btn>
+                  ) : null}
+                  <LinkBtn href={BOOKINGS_HREF} variant="secondary">
+                    {welperDetail.backToBookings}
+                  </LinkBtn>
+                </div>
+              }
+            >
+              {error instanceof Error ? error.message : welperDetail.notFoundHint}
+            </EmptyState>
+          </div>
+        </Card>
+      </Page>
+    );
+  }
+
+  const canShowReviewInActions =
+    reviewQuerySuccess &&
+    !reviewDialogOpen &&
+    bookingAllowsReview &&
+    ((isCustomer && user?.id === booking.customerId) ||
+      (isWelper && user?.id === booking.welperId));
+  const showLeaveReviewAction = canShowReviewInActions && bookingReview === null;
+  const showExistingReview = canShowReviewInActions && bookingReview != null;
+
+  const openNewReviewDialog = () => {
+    setReviewTarget(isWelper ? "customer" : "welper");
+    setReviewDialogOpen(true);
+  };
+  const openEditReviewDialog = () => {
+    if (!bookingReview) return;
+    setReviewTarget(bookingReview.reviewerType === "customer" ? "welper" : "customer");
+    setReviewDialogOpen(true);
+  };
+  const closeReviewDialog = () => {
+    setReviewDialogOpen(false);
+    setReviewTarget(null);
+  };
+
+  const reviewMutationError =
+    (createReviewMutation.error instanceof Error
+      ? createReviewMutation.error.message
+      : undefined) ??
+    (updateReviewMutation.error instanceof Error ? updateReviewMutation.error.message : undefined);
+  const reviewMutationPending = createReviewMutation.isPending || updateReviewMutation.isPending;
+
+  // ── Confirm dialog config (same copy and handlers as classic) ──────────
+
+  const confirmConfig: Record<ConfirmKind, ConfirmConfig> = {
+    accept: {
+      title: welperBookings.confirm.acceptTitle,
+      description: welperBookings.confirm.acceptDescription,
+      confirmLabel: welperBookings.confirm.acceptConfirm,
+      cancelLabel: welperBookings.confirm.acceptCancel,
+      variant: "primary",
+      pending: acceptMutation.isPending,
+      onConfirm: () => {
+        setMutationError(null);
+        setPayoutRequired(false);
+        acceptMutation.mutate(bookingId, {
+          onSuccess: () => setConfirmKind(null),
+          onError: (err) => {
+            if (err instanceof ApiClientError && err.code === "PAYOUT_ACCOUNT_REQUIRED") {
+              setPayoutRequired(true);
+            } else {
+              setMutationError(handleBookableError(err, welperBookings.acceptFailed));
+            }
+            setConfirmKind(null);
+          },
+        });
+      },
+    },
+    decline: {
+      title: welperBookings.confirm.declineTitle,
+      description: welperBookings.confirm.declineDescription,
+      confirmLabel: welperBookings.confirm.declineConfirm,
+      cancelLabel: welperBookings.confirm.declineCancel,
+      variant: "danger",
+      reasonField: {
+        label: welperBookings.confirm.declineReasonLabel,
+        placeholder: welperBookings.confirm.declineReasonPlaceholder,
+      },
+      pending: declineMutation.isPending,
+      onConfirm: (reason) => {
+        setMutationError(null);
+        declineMutation.mutate(
+          { bookingId, reason: reason || undefined },
+          {
+            onSuccess: () => setConfirmKind(null),
+            onError: (err) => {
+              setMutationError(handleBookableError(err, welperBookings.declineFailed));
+              setConfirmKind(null);
+            },
+          },
+        );
+      },
+    },
+    "check-in": {
+      title: welperDetail.confirmCheckIn.title,
+      description: welperDetail.confirmCheckIn.description,
+      confirmLabel: welperDetail.confirmCheckIn.confirm,
+      cancelLabel: welperDetail.confirmCheckIn.cancel,
+      variant: "primary",
+      pending: checkInMutation.isPending,
+      onConfirm: () => {
+        setMutationError(null);
+        checkInMutation.mutate(bookingId, {
+          onSuccess: () => setConfirmKind(null),
+          onError: (err) => {
+            setMutationError(
+              err instanceof ApiClientError && err.code === "CHECK_IN_TOO_EARLY"
+                ? welperDetail.checkInTooEarly
+                : handleBookableError(err, welperDetail.checkInFailed),
+            );
+            setConfirmKind(null);
+          },
+        });
+      },
+    },
+    cancel: {
+      title: welperBookings.confirm.cancelTitle,
+      description: isWelper
+        ? welperBookings.confirm.cancelDescription
+        : welperBookings.confirm.cancelDescriptionCustomer,
+      confirmLabel: welperBookings.confirm.cancelConfirm,
+      cancelLabel: welperBookings.confirm.cancelCancel,
+      variant: "danger",
+      reasonField: {
+        label: welperBookings.confirm.cancelReasonLabel,
+        placeholder: welperBookings.confirm.cancelReasonPlaceholder,
+        required: true,
+      },
+      pending: cancelMutation.isPending,
+      onConfirm: (reason) => {
+        setMutationError(null);
+        cancelMutation.mutate(
+          {
+            bookingId,
+            reason: reason || undefined,
+            timezoneOffsetMinutes: -new Date().getTimezoneOffset(),
+          },
+          {
+            onSuccess: () => setConfirmKind(null),
+            onError: (err) => {
+              setMutationError(handleBookableError(err, welperBookings.cancelFailed));
+              setConfirmKind(null);
+            },
+          },
+        );
+      },
+    },
+    modify: {
+      title: welperBookings.confirm.modifyTitle,
+      description: isWelper
+        ? welperBookings.confirm.modifyDescription
+        : welperBookings.confirm.modifyDescriptionCustomer,
+      confirmLabel: welperBookings.confirm.modifyConfirm,
+      cancelLabel: welperBookings.confirm.modifyCancel,
+      variant: "primary",
+      pending: false,
+      onConfirm: () => setConfirmKind(null),
+    },
+  };
+  const activeConfirm = confirmKind ? confirmConfig[confirmKind] : null;
+
+  // ── Derived display values ─────────────────────────────────────────────
+
+  const shortId = booking.id.slice(-8).toUpperCase();
+  const formattedTotal =
+    booking.totalPrice != null ? welperDetail.formatCurrency(booking.totalPrice) : null;
+  const formattedRate =
+    booking.hourlyRate != null ? welperDetail.formatCurrency(booking.hourlyRate) : null;
+  const serviceTitle =
+    serviceOfferingName ??
+    welperDetail.serviceFallback(booking.serviceOfferingId.slice(-8).toUpperCase());
+  const whenLine = [
+    booking.scheduledDate ? formatDate(booking.scheduledDate, dateLocale) : welperDetail.scheduleTbd,
+    booking.scheduledStartTime
+      ? `${booking.scheduledStartTime}${booking.scheduledEndTime ? ` – ${booking.scheduledEndTime}` : ""}`
+      : null,
+    booking.durationMinutes != null ? welperDetail.formatDuration(booking.durationMinutes) : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const addressLine =
+    booking.address && Object.keys(booking.address).length > 0
+      ? Object.values(booking.address).filter(Boolean).join(", ")
+      : null;
+
+  const customerFallbackName = `#${booking.customerId.slice(-8).toUpperCase()}`;
+  const customerName =
+    !isWelper && user?.id === booking.customerId
+      ? welperDetail.you
+      : (customerDisplayFirstName ?? customerFallbackName);
+  const customerAvatarName =
+    customerDisplayFirstName ??
+    (user?.id === booking.customerId ? user?.name?.trim() || user?.email || null : null);
+  const welperName =
+    isWelper && user?.id === booking.welperId
+      ? welperDetail.you
+      : (welperDisplayName ?? `#${booking.welperId.slice(-8).toUpperCase()}`);
+
+  const welperCanAccept = isWelper && actions.includes("accept");
+  const welperCanDecline = isWelper && actions.includes("decline");
+  const welperCanCheckOut = isWelper && actions.includes("check-out");
+  const showWelperStep = welperCanAccept || welperCanDecline || showCheckIn || welperCanCheckOut;
+  const showCancelActions = actions.includes("cancel") && !(isWelper && actions.includes("decline"));
+  const canMessage = !!user?.id && canMessageBookingParticipant(booking);
+  const showActionsSection = canMessage || showCancelActions || canDispute;
+
+  const paymentCard = showPaymentCard ? (
+    <PaymentCard
+      booking={booking}
+      needsCustomerAuthorization={needsCustomerAuthorization}
+      showAuthorizePayment={showAuthorizePayment}
+      showReceiptBalancePayment={showReceiptBalancePayment}
+      error={paymentActionError}
+      authorizing={bookingPayIntentMutation.isPending}
+      onAuthorize={() => void handleAuthorizePayment()}
+      onPayBalance={() => void handleCompleteReceiptBalance()}
+    />
+  ) : null;
+
+  const customerPerson = (
+    <>
+      <Avatar src={customerDisplayPhotoUrl} name={customerAvatarName} size={44} tone="cream" />
+      <span className="nx-col">
+        <span className="nx-booking-detail-person-name">{customerName}</span>
+        <span className="nx-small">{welperDetail.customer}</span>
+      </span>
+    </>
+  );
+
+  // ── Main content ───────────────────────────────────────────────────────
+
+  return (
+    <Page>
+      <EmailVerificationRequiredDialog
+        open={bookable.dialogOpen}
+        onOpenChange={bookable.setDialogOpen}
+        email={bookable.email}
+        pending={bookable.resendPending}
+        onResend={bookable.resend}
+      />
+
+      <BackLink href={BOOKINGS_HREF}>{welperDetail.backToBookings}</BackLink>
+
+      {/* aria-live so status changes after an action are announced. */}
+      <div className="nx-col nx-gap-2" aria-live="polite">
+        <div>
+          <Badge tone={statusTone(booking.status)}>{bookingStatusLabel(booking.status)}</Badge>
+        </div>
+        <h1 className="nx-h1">{serviceTitle}</h1>
+        <p className="nx-lead">
+          {whenLine} · {welperDetail.bookingTitle(shortId)}
+        </p>
+        {isCustomer && booking.status === "pending" ? (
+          <p className="nx-muted nx-booking-detail-p">
+            {customerDetail.pendingWhatNext(
+              welperProfile?.firstName?.trim() || customerDetail.yourWelper,
+            )}
+          </p>
+        ) : null}
+      </div>
+
+      {payoutRequired ? (
+        <Callout
+          tone="amber"
+          role="alert"
+          action={
+            <LinkBtn href="/dashboard/profile?tab=payout" size="sm">
+              {welperBookings.payoutRequiredCta}
+            </LinkBtn>
+          }
+        >
+          {welperBookings.payoutRequired}
+        </Callout>
+      ) : null}
+
+      {mutationError ? (
+        <Callout tone="red" role="alert">
+          {mutationError}
+        </Callout>
+      ) : null}
+
+      {booking.status === "disputed" ? (
+        <Callout tone="amber">{welperDetail.disputeBlocked}</Callout>
+      ) : null}
+
+      {isWelper && booking.status === "payment_released" ? (
+        <Callout tone="green">{welperDetail.paymentReleasedPayoutNote}</Callout>
+      ) : null}
+
+      {booking.cancellationReason ? (
+        <Callout tone="red" title={customerDetail.cancellationReason}>
+          {booking.cancellationSource === "payment_authorization_deadline"
+            ? customerDetail.payment.deadlineCanceledHint
+            : booking.cancellationReason}
+        </Callout>
+      ) : null}
+
+      {booking.declineReason ? (
+        <Callout tone="red" title={customerDetail.declineReason}>
+          {booking.declineReason}
+        </Callout>
+      ) : null}
+
+      {/* The one thing to do next. */}
+      {showWelperStep ? (
+        <Section
+          className="nx-booking-detail-action"
+          title={
+            showCheckIn
+              ? t("step.checkInTitle")
+              : welperCanCheckOut
+                ? t("step.checkOutTitle")
+                : t("step.requestTitle")
+          }
+        >
+          <p id="check-in-availability-hint" className="nx-muted nx-booking-detail-p">
+            {showCheckIn
+              ? checkInHint
+              : welperCanCheckOut
+                ? t("step.checkOutHint")
+                : t("step.requestHint")}
+          </p>
+          <div className="nx-row nx-gap-2">
+            {welperCanAccept ? (
+              <Btn onClick={() => setConfirmKind("accept")} disabled={acceptMutation.isPending}>
+                {welperDetail.acceptBooking}
+              </Btn>
+            ) : null}
+            {showCheckIn ? (
+              <Btn
+                variant={canCheckIn ? "primary" : "secondary"}
+                onClick={() => {
+                  if (canCheckIn) setConfirmKind("check-in");
+                }}
+                disabled={!canCheckIn || checkInMutation.isPending}
+                aria-describedby="check-in-availability-hint"
+              >
+                {welperDetail.checkIn}
+              </Btn>
+            ) : null}
+            {welperCanCheckOut ? (
+              <Btn
+                onClick={() => {
+                  setMutationError(null);
+                  setReceiptDialogOpen(true);
+                }}
+                disabled={submitReceiptMutation.isPending}
+              >
+                {welperDetail.checkOut}
+              </Btn>
+            ) : null}
+            {welperCanDecline ? (
+              <Btn
+                variant="danger"
+                onClick={() => setConfirmKind("decline")}
+                disabled={declineMutation.isPending}
+              >
+                {welperBookings.decline}
+              </Btn>
+            ) : null}
+          </div>
+        </Section>
+      ) : null}
+
+      {paymentNeedsAction ? paymentCard : null}
+
+      {showLeaveReviewAction ? (
+        <Section className="nx-booking-detail-action" title={t("step.reviewTitle")}>
+          <p className="nx-muted nx-booking-detail-p">
+            {isWelper
+              ? welperDetail.reviewDialog.newDescription
+              : customerDetail.reviewDialog.newDescription}
+          </p>
+          <Btn className="nx-booking-detail-start" onClick={openNewReviewDialog}>
+            {isWelper ? welperDetail.reviewCustomer : customerDetail.reviewWelper}
+          </Btn>
+        </Section>
+      ) : null}
+
+      <BookingTimeline
+        events={timelineEvents}
+        label={welperDetail.timeline}
+        stepLabel={timelineLabel}
+        locale={dateLocale}
+      />
+
+      <Columns
+        main={
+          <>
+            <Card aria-labelledby="booking-details-title">
+              <h2
+                id="booking-details-title"
+                className="nx-h2"
+                style={{ padding: "20px 20px 4px" }}
+              >
+                {t("detailsTitle")}
+              </h2>
+              <dl className="nx-booking-detail-dl">
+                <div className="nx-booking-detail-dl-row">
+                  <dt>{t("service")}</dt>
+                  <dd>{serviceTitle}</dd>
+                </div>
+                <div className="nx-booking-detail-dl-row">
+                  <dt>{t("when")}</dt>
+                  <dd>{whenLine}</dd>
+                </div>
+                {addressLine ? (
+                  <div className="nx-booking-detail-dl-row">
+                    <dt>{customerDetail.serviceAddress}</dt>
+                    <dd>{addressLine}</dd>
+                  </div>
+                ) : null}
+                {bookingAnswerRows.map((row) => (
+                  <div key={row.key} className="nx-booking-detail-dl-row">
+                    <dt>{row.label}</dt>
+                    <dd>{row.displayValue}</dd>
+                  </div>
+                ))}
+                {booking.notes ? (
+                  <div className="nx-booking-detail-dl-row">
+                    <dt>{welperDetail.notesTitle}</dt>
+                    <dd>{booking.notes}</dd>
+                  </div>
+                ) : null}
+              </dl>
+            </Card>
+
+            {booking.serviceReceipt ? (
+              <ReceiptCard
+                booking={booking}
+                receipt={booking.serviceReceipt}
+                canDownload={canDownloadReceipt}
+                isOwnCustomer={isOwnCustomer}
+              />
+            ) : null}
+
+            {paymentNeedsAction ? null : paymentCard}
+
+            {showExistingReview && bookingReview ? (
+              <Section
+                title={welperDetail.yourReview}
+                right={
+                  <Btn variant="secondary" size="sm" onClick={openEditReviewDialog}>
+                    {welperDetail.editReview}
+                  </Btn>
+                }
+              >
+                <p className="nx-strong nx-booking-detail-p">
+                  {welperDetail.reviewRating(bookingReview.rating)}
+                </p>
+                {bookingReview.comment?.trim() ? (
+                  <p
+                    className="nx-booking-detail-p"
+                    style={{ whiteSpace: "pre-line", overflowWrap: "anywhere" }}
+                  >
+                    {bookingReview.comment.trim()}
+                  </p>
+                ) : null}
+              </Section>
+            ) : null}
+          </>
+        }
+        side={
+          <>
+            <Section title={welperDetail.pricingTitle}>
+              {booking.durationMinutes != null ? (
+                <KeyValue
+                  label={welperDetail.durationLabel}
+                  value={welperDetail.formatDuration(booking.durationMinutes)}
+                />
+              ) : null}
+              {formattedRate ? (
+                <KeyValue
+                  label={welperDetail.hourlyRate}
+                  value={welperDetail.ratePerHour(formattedRate)}
+                />
+              ) : null}
+              {formattedTotal ? (
+                <>
+                  <Divider />
+                  <KeyValue big label={welperDetail.agreedTotal} value={formattedTotal} />
+                </>
+              ) : null}
+            </Section>
+
+            <BookingPromoDetails booking={booking} />
+
+            <Section title={welperDetail.peopleTitle} gap={14}>
+              {isWelper ? (
+                <button
+                  type="button"
+                  className="nx-booking-detail-person"
+                  aria-label={customerPreviewLabels.viewCustomerAria}
+                  onClick={() => {
+                    setPreviewCustomerFallback({
+                      name: customerDisplayFirstName?.trim() || customerFallbackName,
+                      photoUrl: customerDisplayPhotoUrl ?? null,
+                    });
+                    setPreviewCustomerId(booking.customerId);
+                  }}
+                >
+                  {customerPerson}
+                </button>
+              ) : (
+                <div className="nx-booking-detail-person">{customerPerson}</div>
+              )}
+              <div className="nx-booking-detail-person">
+                <Avatar src={welperProfile?.profilePhotoUrl} name={welperDisplayName} size={44} />
+                <span className="nx-col">
+                  <span className="nx-booking-detail-person-name">{welperName}</span>
+                  <span className="nx-small">{welperDetail.welper}</span>
+                </span>
+              </div>
+            </Section>
+
+            {showActionsSection ? (
+              <Section title={welperDetail.actionsTitle}>
+                <p className="nx-small nx-booking-detail-p">
+                  {isWelper ? welperDetail.actionsHint : customerDetail.actionsHint}
+                </p>
+                <div className="nx-col nx-gap-2 nx-booking-detail-stack">
+                  {canMessage ? (
+                    <LinkBtn href={`/dashboard/messages/${bookingId}`} variant="secondary">
+                      <MessageCircle size={16} aria-hidden />
+                      {isWelper ? welperDetail.messageCustomer : customerDetail.messageWelper}
+                    </LinkBtn>
+                  ) : null}
+                  {showCancelActions ? (
+                    <Btn variant="secondary" onClick={() => setConfirmKind("modify")}>
+                      {welperBookings.modifyBooking}
+                    </Btn>
+                  ) : null}
+                  {canDispute && !hasDispute ? (
+                    <Btn variant="secondary" onClick={() => setDisputeDialogOpen(true)}>
+                      {welperDetail.reportProblem}
+                    </Btn>
+                  ) : null}
+                  {canDispute && hasDispute && bookingDispute ? (
+                    <div className="nx-row nx-gap-2">
+                      <span className="nx-muted">{welperDetail.reportInProgress}</span>
+                      <DisputeStatusBadge
+                        status={bookingDispute.status}
+                        label={disputeStatusLabel(bookingDispute.status)}
+                      />
+                    </div>
+                  ) : null}
+                  {showCancelActions ? (
+                    <Btn
+                      variant="danger"
+                      onClick={() => setConfirmKind("cancel")}
+                      disabled={cancelMutation.isPending}
+                    >
+                      {welperBookings.cancelBooking}
+                    </Btn>
+                  ) : null}
+                </div>
+              </Section>
+            ) : null}
+          </>
+        }
+      />
+
+      {/* Check-out / service receipt (welper) */}
+      <ReceiptDialog
+        open={receiptDialogOpen}
+        onClose={() => setReceiptDialogOpen(false)}
+        booking={booking}
+        enabled={isWelper && actions.includes("check-out")}
+        submitting={submitReceiptMutation.isPending}
+        onSubmit={(params) => {
+          setMutationError(null);
+          submitReceiptMutation.mutate(
+            { bookingId, params },
+            {
+              onSuccess: (res) => {
+                setReceiptDialogOpen(false);
+                setMutationError(
+                  res.deltaPayment?.requiresAction ? welperDetail.receiptDialog.extraAuth : null,
+                );
+              },
+              onError: (err) =>
+                setMutationError(
+                  err instanceof Error ? err.message : welperDetail.receiptDialog.failed,
+                ),
+            },
+          );
+        }}
+      />
+
+      {/* Review */}
+      <Dialog
+        open={reviewDialogOpen}
+        onOpenChange={(open) => {
+          if (!open) closeReviewDialog();
+        }}
+      >
+        <DialogContent
+          title={
+            bookingReview
+              ? isWelper
+                ? welperDetail.reviewDialog.editTitle
+                : customerDetail.reviewDialog.editTitle
+              : reviewTarget === "customer"
+                ? welperDetail.reviewDialog.newTitle
+                : customerDetail.reviewDialog.newTitle
+          }
+          description={
+            bookingReview
+              ? isWelper
+                ? welperDetail.reviewDialog.editDescription
+                : customerDetail.reviewDialog.editDescription
+              : reviewTarget === "customer"
+                ? welperDetail.reviewDialog.newDescription
+                : customerDetail.reviewDialog.newDescription
+          }
+        >
+          <div className="nx-col nx-gap-4">
+            <RatingForm
+              key={bookingReview?.id ?? "new-review"}
+              defaultValues={
+                bookingReview
+                  ? { rating: bookingReview.rating, comment: bookingReview.comment ?? "" }
+                  : undefined
+              }
+              submitLabel={
+                bookingReview
+                  ? isWelper
+                    ? welperDetail.reviewDialog.saveChanges
+                    : customerDetail.reviewDialog.saveChanges
+                  : undefined
+              }
+              labels={welperDetail.ratingForm}
+              loading={reviewMutationPending}
+              error={reviewMutationError}
+              onSubmit={async (values) => {
+                const payload = {
+                  rating: values.rating,
+                  comment: values.comment?.trim() || undefined,
+                };
+                if (bookingReview) {
+                  await updateReviewMutation.mutateAsync(payload);
+                } else {
+                  await createReviewMutation.mutateAsync(payload);
+                }
+                closeReviewDialog();
+              }}
+            />
+            <div className="nx-row" style={{ justifyContent: "flex-end" }}>
+              <Btn
+                variant="secondary"
+                size="sm"
+                onClick={closeReviewDialog}
+                disabled={reviewMutationPending}
+              >
+                {bookingReview
+                  ? commonLabels.cancel
+                  : isWelper
+                    ? welperDetail.reviewDialog.skip
+                    : customerDetail.reviewDialog.skip}
+              </Btn>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Report a problem */}
+      <Dialog
+        open={disputeDialogOpen}
+        onOpenChange={(open) => {
+          if (!open) setDisputeDialogOpen(false);
+        }}
+      >
+        <DialogContent
+          title={welperDetail.dispute.title}
+          description={welperDetail.dispute.description}
+        >
+          <DisputeForm
+            reporterRole={isWelper ? "welper" : "customer"}
+            categoryLabels={isWelper ? welperDetail.dispute.categories : disputeFormCategories}
+            labels={welperDetail.disputeForm}
+            loading={createDisputeMutation.isPending}
+            uploadEvidence={uploadDisputeEvidence}
+            error={
+              createDisputeMutation.error instanceof Error
+                ? createDisputeMutation.error.message
+                : undefined
+            }
+            onSubmit={async (values) => {
+              await createDisputeMutation.mutateAsync({
+                subject: values.subject,
+                category: values.category,
+                description: values.description || undefined,
+                evidence: values.evidence.length > 0 ? values.evidence : undefined,
+              });
+              setDisputeDialogOpen(false);
+            }}
+          />
+        </DialogContent>
+      </Dialog>
+
+      {activeConfirm ? (
+        <ActionConfirmDialog
+          open={confirmKind != null}
+          onOpenChange={(open) => {
+            if (!open && !activeConfirm.pending) setConfirmKind(null);
+          }}
+          title={activeConfirm.title}
+          description={activeConfirm.description}
+          confirmLabel={activeConfirm.confirmLabel}
+          cancelLabel={activeConfirm.cancelLabel}
+          variant={activeConfirm.variant}
+          pending={activeConfirm.pending}
+          reasonField={activeConfirm.reasonField}
+          onConfirm={activeConfirm.onConfirm}
+        />
+      ) : null}
+
+      {isWelper ? (
+        <CustomerPreviewDialog
+          customerId={previewCustomerId}
+          open={previewCustomerId !== null}
+          onOpenChange={(open) => {
+            if (!open) {
+              setPreviewCustomerId(null);
+              setPreviewCustomerFallback(null);
+            }
+          }}
+          fallbackName={previewCustomerFallback?.name}
+          fallbackPhotoUrl={previewCustomerFallback?.photoUrl}
+        />
+      ) : null}
+    </Page>
+  );
+}

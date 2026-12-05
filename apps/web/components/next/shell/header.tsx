@@ -68,7 +68,8 @@ export function NextHeader({
         <NextSetupBanner role={role} />
         <div className="nx-header-inner">
           <Link href="/dashboard" className="nx-logo" aria-label={t("homeAria")}>
-            <MarketingLogo height={28} variant="light" />
+            <MarketingLogo height={28} variant="light" className="nx-only-light" />
+            <MarketingLogo height={28} variant="footer" className="nx-only-dark" />
           </Link>
           <nav aria-label={t("mainNav")} className="nx-nav">
             {items.map((item) => (

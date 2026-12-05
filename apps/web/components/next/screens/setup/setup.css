@@ -1,0 +1,55 @@
+/* Setup screens (v2). Colours come from the --nx-* tokens only. */
+
+.nx-setup-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.nx-setup-price-list {
+  font-size: 18px;
+  color: var(--nx-muted);
+  text-decoration: line-through;
+}
+
+.nx-setup-price-now {
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--nx-accent-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.nx-setup-promo {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--nx-accent-text);
+}
+
+.nx-setup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.nx-setup-guide {
+  margin: 0;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--nx-text-2);
+}
+
+.nx-setup-guide ul {
+  margin: 6px 0 0;
+  padding-left: 20px;
+  list-style: disc;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}

@@ -1,0 +1,1008 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
+import { Avatar } from "@welpco/ui/avatar";
+import { WeeklyAvailabilityTable } from "@welpco/ui/platform";
+import {
+  computeOneHourHoldSubtotal,
+  computeSubtotalFromMinutes,
+  MAX_BOOKING_DURATION_MINUTES,
+  MIN_BOOKING_DURATION_MINUTES,
+} from "@welpco/domain";
+import {
+  BackLink,
+  Btn,
+  Callout,
+  Columns,
+  Divider,
+  Field,
+  FormLine,
+  Input,
+  KeyValue,
+  LinkBtn,
+  NativeSelect,
+  Page,
+  PageHeader,
+  Section,
+  Skeleton,
+  StepDot,
+  Textarea,
+} from "@/components/next/ui";
+import { EmailVerificationRequiredDialog } from "@/components/features/dashboard/email-verification-required-dialog";
+import { QuestionField } from "@/components/features/booking/question-field";
+import { ApiClientError } from "@/lib/api/client";
+import { publicWelperDisplayName } from "@/lib/display-name";
+import { useBookableAction } from "@/lib/hooks/use-bookable-action";
+import { useBookingPromo } from "@/lib/hooks/use-booking-promo";
+import { useBookingReadinessGate } from "@/lib/hooks/use-booking-readiness-gate";
+import { useCreateBooking, useServiceQuestions } from "@/lib/hooks/use-bookings";
+import { useBookingHandoff } from "@/lib/hooks/use-job-posting";
+import { usePaymentMethods } from "@/lib/hooks/use-payments";
+import { usePublicWelperProfile } from "@/lib/hooks/use-service-discovery";
+import { useCategoryDisplayName } from "@/lib/i18n/category-display-name";
+import { useQuestionFieldLabels } from "@/lib/i18n/question-field-labels";
+import {
+  useBookingNewLabels,
+  useMarketplaceLabels,
+  useWelperAvailabilityDisplayLabels,
+} from "@/lib/i18n/use-dashboard-labels";
+import {
+  areRequiredServiceQuestionsAnswered,
+  buildBookingAnswersPayload,
+  getVisibleServiceQuestions,
+} from "@/lib/services/service-questions-utils";
+import { formatOfferingCategoryLabel } from "@/lib/utils/category-utils";
+import { useAuthStore } from "@/stores/authStore";
+import { PromoSection } from "./promo-section";
+import "./booking-new.css";
+
+const NOTES_MAX_LENGTH = 2000;
+
+// ─── Helpers (same as the classic screen) ────────────────────────────────
+
+function parseTimeToMinutes(time: string): number | null {
+  const parts = time.split(":");
+  if (parts.length !== 2) return null;
+  const h = parseInt(parts[0]!, 10);
+  const m = parseInt(parts[1]!, 10);
+  if (Number.isNaN(h) || Number.isNaN(m)) return null;
+  return h * 60 + m;
+}
+
+function formatCurrency(amount: number, locale: string): string {
+  return new Intl.NumberFormat(locale === "fr" ? "fr-CA" : "en-CA", {
+    style: "currency",
+    currency: "CAD",
+  }).format(amount);
+}
+
+function Required() {
+  return (
+    <span className="nx-bn-req" aria-hidden="true">
+      *
+    </span>
+  );
+}
+
+function Step({
+  n,
+  title,
+  children,
+}: {
+  n: number;
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="nx-card nx-card-pad" style={{ gap: 16 }}>
+      <div className="nx-bn-step-head">
+        <StepDot n={n} />
+        <h2 className="nx-h2">{title}</h2>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+// ─── Screen ──────────────────────────────────────────────────────────────
+
+export interface BookingNewScreenProps {
+  welperId?: string;
+  offeringId?: string;
+  jobId?: string;
+  applicationId?: string;
+}
+
+export function BookingNewScreen({
+  welperId: welperIdProp,
+  offeringId: offeringIdProp,
+  jobId,
+  applicationId,
+}: BookingNewScreenProps) {
+  const router = useRouter();
+  const t = useTranslations("next.bookingNew");
+  const marketplaceLabels = useMarketplaceLabels();
+  const bookingLabels = useBookingNewLabels();
+  const questionFieldLabels = useQuestionFieldLabels();
+  const availabilityLabels = useWelperAvailabilityDisplayLabels();
+  const categoryDisplayName = useCategoryDisplayName();
+  const locale = useLocale();
+  const tPromo = useTranslations("dashboard.promo");
+  const { user } = useAuthStore();
+  const { data: handoff, isLoading: handoffLoading } = useBookingHandoff(jobId, applicationId);
+  const welperId = welperIdProp ?? handoff?.welperId;
+  const offeringId = offeringIdProp ?? handoff?.offeringId;
+  const isMarketplaceHandoff = !!(jobId && applicationId);
+
+  // ── Form state ───────────────────────────────────────────────────────
+  const [selectedOfferingId, setSelectedOfferingId] = useState(offeringId ?? "");
+  const [scheduledDate, setScheduledDate] = useState("");
+  const [startTime, setStartTime] = useState("");
+  const [endTime, setEndTime] = useState("");
+  const [notes, setNotes] = useState("");
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [answers, setAnswers] = useState<Record<string, string | number | boolean>>({});
+  const [selectedQuestionCategoryId, setSelectedQuestionCategoryId] = useState("");
+
+  // ── Queries & mutations ──────────────────────────────────────────────
+  const {
+    data: profile,
+    isPending: profilePending,
+    isError: profileError,
+  } = usePublicWelperProfile(welperId);
+
+  const profileLoading = profilePending && !profile;
+
+  const createBooking = useCreateBooking();
+  const bookable = useBookableAction();
+  const bookingGate = useBookingReadinessGate({ enabled: user?.role === "customer" });
+
+  // Surface the payment-method requirement before submit. `undefined` means
+  // "still checking": no warning and no disabled submit until we know there
+  // is no card.
+  const isCustomer = user?.role === "customer";
+  const { data: paymentMethods } = usePaymentMethods(isCustomer);
+  const paymentMethodsKnown = paymentMethods !== undefined;
+  const missingPaymentMethod =
+    isCustomer && paymentMethodsKnown && paymentMethods.length === 0;
+
+  // ── Derived values ───────────────────────────────────────────────────
+  const displayName = useMemo(() => publicWelperDisplayName(profile), [profile]);
+
+  const selectedOffering = useMemo(() => {
+    if (!profile?.serviceOfferings) return null;
+    const id = selectedOfferingId || offeringId;
+    if (!id) return null;
+    return profile.serviceOfferings.find((o) => o.id === id) ?? null;
+  }, [profile, selectedOfferingId, offeringId]);
+
+  useEffect(() => {
+    if (offeringId || selectedOfferingId || !profile?.serviceOfferings) return;
+    if (profile.serviceOfferings.length === 1) {
+      // eslint-disable-next-line -- state sync ported unchanged from the classic booking form
+      setSelectedOfferingId(profile.serviceOfferings[0]!.id);
+    }
+  }, [offeringId, profile?.serviceOfferings, selectedOfferingId]);
+
+  useEffect(() => {
+    if (!handoff) return;
+    // eslint-disable-next-line -- state sync ported unchanged from the classic booking form
+    setScheduledDate(handoff.scheduledDate);
+    setStartTime(handoff.scheduledStartTime);
+    setEndTime(handoff.scheduledEndTime);
+    setAnswers(handoff.answers ?? {});
+    setSelectedQuestionCategoryId(handoff.serviceQuestionCategoryId);
+    if (handoff.offeringId) {
+      setSelectedOfferingId(handoff.offeringId);
+    }
+    if (handoff.notes) {
+      setNotes(handoff.notes);
+    }
+  }, [handoff]);
+
+  const questionCategoryOptions = useMemo(() => {
+    if (!selectedOffering) return [];
+    const options =
+      selectedOffering.subcategories && selectedOffering.subcategories.length > 0
+        ? selectedOffering.subcategories
+        : [{ id: selectedOffering.serviceCategoryId, name: selectedOffering.categoryName }];
+    return options.map((option) => ({
+      ...option,
+      name: categoryDisplayName(option.name),
+    }));
+  }, [selectedOffering, categoryDisplayName]);
+
+  const offeringSubcategoryCount = selectedOffering?.subcategories?.length ?? 0;
+  const showServiceTypeField = offeringSubcategoryCount > 0;
+  const serviceTypeIsReadOnly = offeringSubcategoryCount === 1;
+
+  useEffect(() => {
+    if (isMarketplaceHandoff) return;
+    if (!selectedOffering) {
+      // eslint-disable-next-line -- state sync ported unchanged from the classic booking form
+      setSelectedQuestionCategoryId((prev) => (prev === "" ? prev : ""));
+      return;
+    }
+
+    const validIds = new Set(questionCategoryOptions.map((option) => option.id));
+    if (selectedQuestionCategoryId && validIds.has(selectedQuestionCategoryId)) return;
+
+    const nextCategoryId =
+      questionCategoryOptions.length === 1 ? questionCategoryOptions[0]!.id : "";
+
+    if (nextCategoryId !== selectedQuestionCategoryId) {
+      setSelectedQuestionCategoryId(nextCategoryId);
+      setAnswers({});
+    }
+  }, [
+    isMarketplaceHandoff,
+    questionCategoryOptions,
+    selectedOffering,
+    selectedQuestionCategoryId,
+  ]);
+
+  const serviceCategoryId =
+    isMarketplaceHandoff && handoff?.serviceQuestionCategoryId
+      ? handoff.serviceQuestionCategoryId
+      : selectedQuestionCategoryId || undefined;
+  const {
+    data: serviceQuestions,
+    isLoading: serviceQuestionsLoading,
+    isError: serviceQuestionsError,
+    refetch: refetchServiceQuestions,
+  } = useServiceQuestions(serviceCategoryId);
+
+  useEffect(() => {
+    if (!isMarketplaceHandoff || !handoff || !serviceQuestions?.length) return;
+    // eslint-disable-next-line -- state sync ported unchanged from the classic booking form
+    setAnswers((prev) => {
+      const next = { ...prev };
+      for (const sq of serviceQuestions) {
+        const val = handoff.answers[sq.question.id] ?? handoff.answers[sq.questionId];
+        if (val !== undefined) {
+          next[sq.question.id] = val;
+        }
+      }
+      return next;
+    });
+  }, [handoff, isMarketplaceHandoff, serviceQuestions]);
+
+  const displayQuestions = useMemo(() => {
+    if (!serviceQuestions) return [];
+    return getVisibleServiceQuestions(serviceQuestions, answers, {
+      hideScheduleDuplicates: true,
+    });
+  }, [serviceQuestions, answers]);
+
+  const questionsReady =
+    !serviceCategoryId ||
+    (!serviceQuestionsLoading && !serviceQuestionsError && !!serviceQuestions);
+
+  const requiredQuestionsAnswered = useMemo(() => {
+    if (!serviceQuestions || serviceQuestionsLoading || serviceQuestionsError) {
+      return false;
+    }
+    return areRequiredServiceQuestionsAnswered(serviceQuestions, answers, {
+      scheduledDate,
+      startTime,
+    });
+  }, [
+    serviceQuestions,
+    serviceQuestionsLoading,
+    serviceQuestionsError,
+    answers,
+    scheduledDate,
+    startTime,
+  ]);
+
+  // Booking duration is bounded by the BFF DTO at [60, 720] minutes (1h–12h).
+  const durationMinutes = useMemo(() => {
+    if (!startTime || !endTime) return null;
+    const startMin = parseTimeToMinutes(startTime);
+    const endMin = parseTimeToMinutes(endTime);
+    if (startMin === null || endMin === null) return null;
+    const diff = endMin - startMin;
+    return diff > 0 ? diff : null;
+  }, [startTime, endTime]);
+
+  const durationOutOfBounds = useMemo(() => {
+    if (durationMinutes === null) return null;
+    if (durationMinutes < MIN_BOOKING_DURATION_MINUTES) return "short";
+    if (durationMinutes > MAX_BOOKING_DURATION_MINUTES) return "long";
+    return null;
+  }, [durationMinutes]);
+  const promo = useBookingPromo(selectedOffering?.id, durationMinutes ?? undefined);
+
+  const oneHourHoldSubtotal = useMemo(() => {
+    if (!selectedOffering) return null;
+    return computeOneHourHoldSubtotal(selectedOffering.hourlyRate);
+  }, [selectedOffering]);
+
+  const estimatedJobSubtotal = useMemo(() => {
+    if (!durationMinutes || !selectedOffering) return null;
+    return computeSubtotalFromMinutes(selectedOffering.hourlyRate, durationMinutes);
+  }, [durationMinutes, selectedOffering]);
+
+  const canSubmit =
+    !!welperId &&
+    promo.canSubmit &&
+    !!selectedOffering &&
+    !!serviceCategoryId &&
+    !!scheduledDate &&
+    !!startTime &&
+    !!endTime &&
+    durationMinutes !== null &&
+    durationMinutes >= MIN_BOOKING_DURATION_MINUTES &&
+    durationMinutes <= MAX_BOOKING_DURATION_MINUTES &&
+    requiredQuestionsAnswered &&
+    questionsReady;
+
+  // ── Handlers ─────────────────────────────────────────────────────────
+  const handleSubmit = useCallback(async () => {
+    if (!canSubmit || !welperId || !selectedOffering) return;
+    setSubmitError(null);
+
+    const submitBooking = async () => {
+      try {
+        const filteredAnswers =
+          serviceQuestions && scheduledDate && startTime
+            ? buildBookingAnswersPayload(serviceQuestions, answers, {
+                scheduledDate,
+                startTime,
+              })
+            : {};
+
+        const result = await bookable.run(() =>
+          createBooking.mutateAsync({
+            welperId,
+            offeringId: selectedOffering.id,
+            serviceQuestionCategoryId: serviceCategoryId,
+            answers: filteredAnswers,
+            scheduledDate,
+            scheduledStartTime: startTime,
+            scheduledEndTime: endTime,
+            durationMinutes: durationMinutes ?? undefined,
+            ...(promo.active
+              ? { promoCode: promo.active.code, promoRevision: promo.active.revision }
+              : {}),
+            notes: notes.trim() || undefined,
+            timezoneOffsetMinutes: -new Date().getTimezoneOffset(),
+            timezoneName: Intl.DateTimeFormat().resolvedOptions().timeZone,
+            ...(jobId && applicationId
+              ? { jobPostingId: jobId, jobApplicationId: applicationId }
+              : {}),
+          }),
+        );
+        if (result) {
+          router.push("/dashboard/bookings");
+        }
+      } catch (e) {
+        if (e instanceof ApiClientError && e.code?.startsWith("PROMO_")) {
+          promo.reject(e);
+          setSubmitError(
+            tPromo.has(`errors.${e.code}`)
+              ? tPromo(`errors.${e.code}`)
+              : tPromo("errors.PROMO_INVALID"),
+          );
+          return;
+        }
+        if (e instanceof ApiClientError && e.code === "PAYMENT_METHOD_REQUIRED") {
+          bookingGate.openNextGap();
+          return;
+        }
+        setSubmitError(e instanceof Error ? e.message : bookingLabels.createFailed);
+      }
+    };
+
+    if (user?.role === "customer") {
+      bookingGate.ensureBookingReady(() => {
+        void submitBooking();
+      });
+      return;
+    }
+
+    await submitBooking();
+  }, [
+    canSubmit,
+    promo,
+    tPromo,
+    bookingLabels,
+    welperId,
+    selectedOffering,
+    serviceCategoryId,
+    scheduledDate,
+    startTime,
+    endTime,
+    durationMinutes,
+    notes,
+    answers,
+    serviceQuestions,
+    jobId,
+    applicationId,
+    createBooking,
+    bookable,
+    router,
+    user?.role,
+    bookingGate,
+  ]);
+
+  // ── Page chrome ──────────────────────────────────────────────────────
+  const backLink =
+    isMarketplaceHandoff && jobId ? (
+      <BackLink href={`/dashboard/marketplace/${encodeURIComponent(jobId)}`}>
+        {t("backToJob")}
+      </BackLink>
+    ) : (
+      <BackLink href="/dashboard/search">{bookingLabels.backToSearch}</BackLink>
+    );
+
+  // ── Early returns ────────────────────────────────────────────────────
+
+  // No welper selected
+  if (!welperId) {
+    if (isMarketplaceHandoff && handoffLoading) {
+      return (
+        <Page>
+          {backLink}
+          <PageHeader title={bookingLabels.title} />
+          <p className="nx-muted" role="status" style={{ margin: 0 }}>
+            {t("loadingHandoff")}
+          </p>
+        </Page>
+      );
+    }
+    return (
+      <Page>
+        {backLink}
+        <PageHeader title={bookingLabels.title} />
+        <Section>
+          <p className="nx-muted" style={{ margin: 0 }}>
+            {t("noWelper")}
+          </p>
+          <div>
+            <LinkBtn href="/dashboard/search" variant="tint">
+              {t("browseWelpers")}
+            </LinkBtn>
+          </div>
+        </Section>
+      </Page>
+    );
+  }
+
+  // Loading profile
+  if (profileLoading) {
+    return (
+      <Page>
+        {backLink}
+        <PageHeader title={bookingLabels.title} />
+        <div role="status" aria-busy="true" aria-label={t("loadingHandoff")}>
+          <Columns
+            main={
+              <>
+                <Section gap={16}>
+                  <Skeleton width="40%" height={24} />
+                  <Skeleton height={48} />
+                </Section>
+                <Section gap={16}>
+                  <Skeleton width="40%" height={24} />
+                  <Skeleton height={48} />
+                  <Skeleton height={48} />
+                </Section>
+              </>
+            }
+            side={
+              <Section gap={16}>
+                <div className="nx-bn-welper">
+                  <Skeleton width={48} height={48} style={{ borderRadius: 999 }} />
+                  <div className="nx-bn-welper-text" style={{ flex: 1 }}>
+                    <Skeleton width="60%" height={18} />
+                    <Skeleton width="40%" height={14} />
+                  </div>
+                </div>
+                <Skeleton height={20} />
+                <Skeleton height={20} />
+                <Skeleton height={48} />
+              </Section>
+            }
+          />
+        </div>
+      </Page>
+    );
+  }
+
+  // Error loading profile
+  if (profileError || !profile) {
+    return (
+      <Page>
+        {backLink}
+        <PageHeader title={bookingLabels.title} />
+        <Callout tone="red" role="alert">
+          {bookingLabels.profileLoadFailed}
+        </Callout>
+        <div>
+          <LinkBtn href="/dashboard/search" variant="tint">
+            {bookingLabels.backToSearch}
+          </LinkBtn>
+        </div>
+      </Page>
+    );
+  }
+
+  // ── Main render ──────────────────────────────────────────────────────
+
+  const today = new Date().toISOString().split("T")[0];
+
+  const submitLabel =
+    oneHourHoldSubtotal !== null ? bookingLabels.submitRequest : bookingLabels.submitContinue;
+
+  const rate = (amount: number) => t("perHour", { amount: formatCurrency(amount, locale) });
+
+  const timeOrderInvalid = !!startTime && !!endTime && durationMinutes === null;
+  const timeError = timeOrderInvalid
+    ? bookingLabels.endAfterStart
+    : durationOutOfBounds === "short"
+      ? bookingLabels.minDuration
+      : durationOutOfBounds === "long"
+        ? bookingLabels.maxDuration
+        : null;
+  const timeDescribedBy = timeError ? "booking-time-error" : "booking-time-hint";
+
+  const showQuestionsBody =
+    !!serviceCategoryId &&
+    (serviceQuestionsLoading || serviceQuestionsError || displayQuestions.length > 0);
+
+  const main = (
+    <>
+      {/* 1 — Service */}
+      <Step n={1} title={bookingLabels.serviceLabel}>
+        <FormLine>
+          {offeringId && selectedOffering ? (
+            <div className="nx-field">
+              <span id="booking-service-label" className="nx-label">
+                {bookingLabels.serviceLabel}
+              </span>
+              <div className="nx-bn-readonly" role="group" aria-labelledby="booking-service-label">
+                <span className="nx-strong">
+                  {formatOfferingCategoryLabel(selectedOffering, categoryDisplayName)}
+                </span>
+                <span>{rate(selectedOffering.hourlyRate)}</span>
+              </div>
+            </div>
+          ) : (
+            <Field
+              htmlFor="booking-service"
+              label={
+                <>
+                  {bookingLabels.serviceLabel}
+                  <Required />
+                </>
+              }
+            >
+              {({ id }) => (
+                <NativeSelect
+                  id={id}
+                  required
+                  aria-required="true"
+                  value={selectedOfferingId}
+                  onChange={(event) => {
+                    setSelectedOfferingId(event.target.value);
+                    setSelectedQuestionCategoryId("");
+                    setAnswers({});
+                    setSubmitError(null);
+                  }}
+                >
+                  <option value="" disabled>
+                    {bookingLabels.selectService}
+                  </option>
+                  {profile.serviceOfferings.map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {formatOfferingCategoryLabel(o, categoryDisplayName)}
+                      {" — "}
+                      {rate(o.hourlyRate)}
+                    </option>
+                  ))}
+                </NativeSelect>
+              )}
+            </Field>
+          )}
+
+          {selectedOffering && showServiceTypeField ? (
+            serviceTypeIsReadOnly ? (
+              <div className="nx-field">
+                <span id="booking-service-type-label" className="nx-label">
+                  {bookingLabels.serviceTypeLabel}
+                </span>
+                <div
+                  className="nx-bn-readonly"
+                  role="group"
+                  aria-labelledby="booking-service-type-label"
+                >
+                  <span>{questionCategoryOptions[0]!.name}</span>
+                </div>
+              </div>
+            ) : (
+              <Field
+                htmlFor="booking-service-type"
+                label={
+                  <>
+                    {bookingLabels.serviceTypeLabel}
+                    <Required />
+                  </>
+                }
+              >
+                {({ id }) => (
+                  <NativeSelect
+                    id={id}
+                    required
+                    aria-required="true"
+                    value={selectedQuestionCategoryId}
+                    onChange={(event) => {
+                      setSelectedQuestionCategoryId(event.target.value);
+                      setAnswers({});
+                      setSubmitError(null);
+                    }}
+                  >
+                    <option value="" disabled>
+                      {bookingLabels.selectServiceType}
+                    </option>
+                    {questionCategoryOptions.map((option) => (
+                      <option key={option.id} value={option.id}>
+                        {option.name}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                )}
+              </Field>
+            )
+          ) : null}
+        </FormLine>
+        <span className="nx-small">{t("requiredNote")}</span>
+      </Step>
+
+      {/* 2 — Service questions */}
+      <Step n={2} title={bookingLabels.serviceQuestionsTitle}>
+        {!selectedOffering ? (
+          <Callout tone="gray">{bookingLabels.chooseServiceFirst}</Callout>
+        ) : !serviceCategoryId ? (
+          <Callout tone="gray">{bookingLabels.chooseServiceType}</Callout>
+        ) : !showQuestionsBody ? (
+          <p className="nx-muted" style={{ margin: 0 }}>
+            {t("noQuestions")}
+          </p>
+        ) : (
+          <>
+            {serviceQuestionsLoading ? (
+              <div role="status" aria-busy="true" className="nx-col nx-gap-3">
+                <Skeleton height={48} />
+                <Skeleton height={48} />
+              </div>
+            ) : null}
+            {serviceQuestionsError ? (
+              <Callout
+                tone="red"
+                role="alert"
+                action={
+                  <Btn
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => void refetchServiceQuestions()}
+                  >
+                    {bookingLabels.retry}
+                  </Btn>
+                }
+              >
+                {bookingLabels.questionsLoadFailed}
+              </Callout>
+            ) : null}
+            {!serviceQuestionsLoading && !serviceQuestionsError ? (
+              <div className="nx-bn-questions">
+                {displayQuestions.map((sq) => (
+                  <QuestionField
+                    key={sq.id}
+                    sq={sq}
+                    labels={questionFieldLabels}
+                    value={answers[sq.question.id]}
+                    onChange={(val) =>
+                      setAnswers((prev) => ({ ...prev, [sq.question.id]: val }))
+                    }
+                  />
+                ))}
+              </div>
+            ) : null}
+          </>
+        )}
+      </Step>
+
+      {/* 3 — When */}
+      <Step n={3} title={bookingLabels.whenTitle}>
+        {profile.weeklyAvailability ? (
+          <div className="nx-bn-availability">
+            <WeeklyAvailabilityTable
+              availability={profile.weeklyAvailability}
+              labels={availabilityLabels}
+              locale={locale}
+            />
+          </div>
+        ) : null}
+        <FormLine>
+          <Field
+            htmlFor="booking-date"
+            flex="1 1 180px"
+            label={
+              <>
+                {bookingLabels.dateLabel}
+                <Required />
+              </>
+            }
+          >
+            {({ id }) => (
+              <Input
+                id={id}
+                type="date"
+                value={scheduledDate}
+                min={today}
+                required
+                aria-required="true"
+                onChange={(event) => {
+                  setScheduledDate(event.target.value);
+                  setSubmitError(null);
+                }}
+              />
+            )}
+          </Field>
+          <Field
+            htmlFor="booking-start"
+            flex="1 1 140px"
+            label={
+              <>
+                {bookingLabels.startTimeLabel}
+                <Required />
+              </>
+            }
+          >
+            {({ id }) => (
+              <Input
+                id={id}
+                type="time"
+                value={startTime}
+                required
+                aria-required="true"
+                aria-invalid={timeError ? true : undefined}
+                aria-describedby={timeDescribedBy}
+                onChange={(event) => {
+                  setStartTime(event.target.value);
+                  setSubmitError(null);
+                }}
+              />
+            )}
+          </Field>
+          <Field
+            htmlFor="booking-end"
+            flex="1 1 140px"
+            label={
+              <>
+                {bookingLabels.endTimeLabel}
+                <Required />
+              </>
+            }
+          >
+            {({ id }) => (
+              <Input
+                id={id}
+                type="time"
+                value={endTime}
+                required
+                aria-required="true"
+                aria-invalid={timeError ? true : undefined}
+                aria-describedby={timeDescribedBy}
+                onChange={(event) => {
+                  setEndTime(event.target.value);
+                  setSubmitError(null);
+                }}
+              />
+            )}
+          </Field>
+        </FormLine>
+        {timeError ? (
+          <span id="booking-time-error" role="alert" className="nx-error">
+            {timeError}
+          </span>
+        ) : (
+          <span id="booking-time-hint" className="nx-hint">
+            {t("durationHint")}
+          </span>
+        )}
+      </Step>
+
+      {/* 4 — Notes (capped at 2000 characters, as the API requires) */}
+      <Step n={4} title={bookingLabels.notesLabel}>
+        <div className="nx-field" style={{ flex: "none" }}>
+          <div className="nx-bn-label-row">
+            <label htmlFor="booking-notes" className="nx-label">
+              {bookingLabels.notesLabel}{" "}
+              <span className="nx-bn-optional">{bookingLabels.notesOptional}</span>
+            </label>
+            <span className="nx-small" aria-live="polite">
+              {t("notesCount", { count: notes.length, max: NOTES_MAX_LENGTH })}
+            </span>
+          </div>
+          <Textarea
+            id="booking-notes"
+            value={notes}
+            onChange={(event) => setNotes(event.target.value.slice(0, NOTES_MAX_LENGTH))}
+            placeholder={bookingLabels.notesPlaceholder}
+            rows={3}
+            maxLength={NOTES_MAX_LENGTH}
+          />
+        </div>
+      </Step>
+    </>
+  );
+
+  const side = (
+    <>
+      <PromoSection promo={promo} disabled={!selectedOffering || createBooking.isPending} />
+
+      <section
+        className="nx-card nx-card-pad nx-bn-summary"
+        aria-labelledby="booking-summary-heading"
+      >
+        <div className="nx-bn-welper">
+          <Avatar
+            size="4"
+            radius="full"
+            src={profile.profilePhotoUrl ?? undefined}
+            fallback={displayName.slice(0, 2).toUpperCase()}
+          />
+          <div className="nx-bn-welper-text">
+            <span className="nx-small">{t("welperLabel")}</span>
+            <span className="nx-bn-welper-name">{displayName}</span>
+          </div>
+        </div>
+        {profile.bio ? (
+          <p className="nx-bn-note">
+            {profile.bio.length > 120 ? `${profile.bio.slice(0, 120)}…` : profile.bio}
+          </p>
+        ) : null}
+        <Divider />
+
+        <h2 id="booking-summary-heading" className="nx-h2">
+          {bookingLabels.summaryTitle}
+        </h2>
+        {selectedOffering ? (
+          <>
+            <KeyValue label={bookingLabels.summaryRate} value={rate(selectedOffering.hourlyRate)} />
+            <KeyValue
+              label={bookingLabels.summaryHoldLabel}
+              value={
+                <span className="nx-bn-hold">
+                  {oneHourHoldSubtotal !== null
+                    ? bookingLabels.summaryHoldAmount(formatCurrency(oneHourHoldSubtotal, locale))
+                    : "—"}
+                </span>
+              }
+            />
+            <p className="nx-bn-note">{bookingLabels.summaryTaxNote}</p>
+            {durationMinutes !== null && estimatedJobSubtotal !== null ? (
+              <>
+                <Divider />
+                <KeyValue
+                  label={bookingLabels.summaryEstimatedJob(
+                    bookingLabels.formatDuration(durationMinutes),
+                  )}
+                  value={bookingLabels.summaryEstimatedBeforeTax(
+                    formatCurrency(
+                      promo.active?.estimated
+                        ? promo.active.estimated.originalSubtotalCents / 100
+                        : estimatedJobSubtotal,
+                      locale,
+                    ),
+                  )}
+                />
+                <p className="nx-bn-note">{bookingLabels.summaryFinalChargeNote}</p>
+                {promo.active?.estimated ? (
+                  <>
+                    <KeyValue
+                      label={tPromo("discount")}
+                      value={
+                        <span className="nx-bn-discount">
+                          −{formatCurrency(promo.active.estimated.discountCents / 100, locale)}
+                        </span>
+                      }
+                    />
+                    <KeyValue
+                      label={tPromo("discountedSubtotal")}
+                      value={
+                        <span className="nx-strong">
+                          {formatCurrency(promo.active.estimated.subtotalCents / 100, locale)}
+                        </span>
+                      }
+                    />
+                  </>
+                ) : null}
+              </>
+            ) : null}
+          </>
+        ) : (
+          <p className="nx-muted" style={{ margin: 0 }}>
+            {bookingLabels.summaryPickService}
+          </p>
+        )}
+
+        {submitError ? (
+          <Callout tone="red" role="alert">
+            {submitError}
+          </Callout>
+        ) : null}
+
+        <Btn
+          block
+          loading={createBooking.isPending}
+          disabled={!canSubmit || createBooking.isPending || missingPaymentMethod}
+          title={missingPaymentMethod ? bookingLabels.paymentRequired : undefined}
+          aria-describedby={missingPaymentMethod ? "booking-payment-hint" : undefined}
+          onClick={() => void handleSubmit()}
+        >
+          {submitLabel}
+        </Btn>
+
+        <Divider />
+        <div className="nx-col nx-gap-1">
+          <span className="nx-small nx-strong">{bookingLabels.beforeConfirmTitle}</span>
+          <p className="nx-bn-note">{bookingLabels.beforeConfirmPolicy}</p>
+        </div>
+      </section>
+    </>
+  );
+
+  return (
+    <Page>
+      <EmailVerificationRequiredDialog
+        open={bookable.dialogOpen}
+        onOpenChange={bookable.setDialogOpen}
+        email={bookable.email}
+        pending={bookable.resendPending}
+        onResend={bookable.resend}
+      />
+      {bookingGate.dialogs}
+
+      {backLink}
+      <PageHeader
+        title={t("heading", { name: displayName })}
+        subtitle={
+          isMarketplaceHandoff && handoff?.jobTitle
+            ? marketplaceLabels.bookingHandoff.pageSubtitle(handoff.jobTitle)
+            : bookingLabels.scheduleWith(displayName)
+        }
+      />
+
+      {isMarketplaceHandoff && handoff?.jobTitle ? (
+        <Callout tone="green">{marketplaceLabels.bookingHandoff.linkedCallout}</Callout>
+      ) : null}
+
+      {/* Tell the customer about the payment-method requirement up front. It
+          informs without blocking form filling; only the submit is disabled. */}
+      {missingPaymentMethod ? (
+        <div id="booking-payment-hint">
+          <Callout
+            tone="amber"
+            role="status"
+            action={
+              <LinkBtn href="/dashboard/settings?tab=payment" variant="secondary" size="sm">
+                {bookingLabels.paymentSettings}
+              </LinkBtn>
+            }
+          >
+            {bookingLabels.noPaymentMethodCallout}
+          </Callout>
+        </div>
+      ) : null}
+
+      <div className="nx-bn-cols">
+        <Columns main={main} side={side} />
+      </div>
+    </Page>
+  );
+}

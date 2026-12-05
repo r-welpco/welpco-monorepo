@@ -1,0 +1,24 @@
+.nx-guides-reader {
+  width: 100%;
+  min-width: 0;
+}
+
+/* The v2 root colours every link green; keep the reader's contents list calm
+   and let only the current section carry the accent. */
+.nx-root .nx-guides-reader nav a {
+  color: var(--nx-text-2);
+}
+
+.nx-root .nx-guides-reader nav a[aria-current="true"] {
+  color: var(--nx-accent-text);
+}
+
+/* Same root link colour would paint the reader's solid call-to-action
+   buttons green on green; give them back the Radix high-contrast label. */
+.nx-root .nx-guides-reader a.rt-Button.rt-variant-solid {
+  color: var(--accent-contrast);
+}
+
+.nx-root .nx-guides-reader a.rt-Button.rt-variant-solid.rt-high-contrast {
+  color: var(--gray-1);
+}

@@ -1,0 +1,17 @@
+{
+  "backToConversations": "Toutes les conversations",
+  "conversationWith": "Conversation avec {name}",
+  "loadingConversations": "Chargement des conversations",
+  "loadingMessages": "Chargement des messages",
+  "unread": "Non lu",
+  "threadLoadError": "Impossible de charger cette conversation. Vérifiez votre connexion et réessayez.",
+  "emptyThreadTitle": "Aucun message pour l'instant",
+  "emptyThreadBody": "Dites bonjour pour lancer la conversation.",
+  "messageLabel": "Message",
+  "send": "Envoyer",
+  "sending": "Envoi…",
+  "charactersLeft": "{count, plural, one {# caractère restant} other {# caractères restants}}",
+  "tooLong": "{count, plural, one {Ce message dépasse la limite de # caractère.} other {Ce message dépasse la limite de # caractères.}}",
+  "seen": "Vu",
+  "delivered": "Remis"
+}

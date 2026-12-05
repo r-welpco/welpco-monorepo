@@ -1,0 +1,33 @@
+{
+  "list": {
+    "titleCustomer": "Vos offres",
+    "titleWelper": "Trouver des mandats",
+    "seeApplications": "Voir les candidatures",
+    "postedBy": "Publié par",
+    "customerAria": "À propos de {name}",
+    "service": "Service",
+    "layoutList": "Liste",
+    "layoutGrid": "Grille",
+    "viewJobAria": "Voir les détails : {title}",
+    "applyAria": "Postuler : {title}",
+    "seeApplicationsAria": "Voir les candidatures : {title}"
+  },
+  "new": {
+    "changeAddress": "Modifier",
+    "loadingQuestions": "Chargement des questions pour ce service",
+    "categoriesFailed": "Impossible de charger les catégories. Vérifiez votre connexion et réessayez."
+  },
+  "detail": {
+    "backCustomer": "Vos offres",
+    "backWelper": "Trouver des mandats",
+    "detailsTitle": "Détails",
+    "applicationsCount": "Candidatures ({count})",
+    "applicationsFailed": "Impossible de charger les candidatures. Vérifiez votre connexion et réessayez.",
+    "cancelTitle": "Annuler cette offre?",
+    "cancelDescription": "Les welpers ne pourront plus postuler, et une offre annulée ne peut pas être rouverte.",
+    "cancelKeep": "Garder l’offre",
+    "cancelFailed": "Impossible d’annuler cette offre. Réessayez.",
+    "withdrawFailed": "Impossible de retirer votre candidature. Réessayez.",
+    "applySent": "Votre candidature a été envoyée."
+  }
+}

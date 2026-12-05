@@ -1,0 +1,65 @@
+{
+  "search": {
+    "title": "What do you need help with?",
+    "service": "Service",
+    "servicePlaceholder": "House cleaning, moving, yard work",
+    "postalCode": "Postal code",
+    "postalPlaceholder": "A1A 1A1",
+    "submit": "Find help",
+    "shortcuts": "Browse by service",
+    "orPostJob": "Or post a job",
+    "postJob": "Post a job"
+  },
+  "booking": {
+    "serviceWith": "{service} with {welper}",
+    "bookingWith": "Booking with {welper}",
+    "booking": "Booking",
+    "serviceFor": "{service} for {customer}",
+    "jobFor": "Job for {customer}"
+  },
+  "comingUp": {
+    "title": "Coming up",
+    "emptyTitle": "Nothing coming up",
+    "emptyDescription": "When you book a welper, the booking shows here.",
+    "emptyAction": "Find help",
+    "message": "Message",
+    "messageAria": "Message about {title}",
+    "viewBooking": "View booking",
+    "viewBookingAria": "View booking: {title}",
+    "more": "{count, plural, one {# more upcoming booking} other {# more upcoming bookings}}"
+  },
+  "favorites": {
+    "title": "Your favourite welpers",
+    "all": "All favourites",
+    "rebookAria": "Book {name} again"
+  },
+  "requests": {
+    "title": "Pending requests",
+    "emptyTitle": "No pending requests",
+    "emptyDescription": "New booking requests show here so you can answer them quickly.",
+    "total": "Booking total",
+    "acceptAria": "Accept: {title}",
+    "declineAria": "Decline: {title}",
+    "detailsAria": "View details: {title}",
+    "accepted": "Request accepted. It is now in your jobs.",
+    "declined": "Request declined.",
+    "more": "{count, plural, one {# more request in My jobs} other {# more requests in My jobs}}"
+  },
+  "today": {
+    "title": "Today",
+    "emptyTitle": "No jobs today",
+    "emptyDescription": "Accepted jobs scheduled for today show here.",
+    "emptyAction": "Find jobs",
+    "openJob": "Open job",
+    "openJobAria": "Open job: {title}"
+  },
+  "notifications": {
+    "viewAria": "View: {title}",
+    "markReadAria": "Mark as read: {title}",
+    "more": "{count, plural, one {# more unread} other {# more unread}}"
+  },
+  "links": {
+    "postJob": "Post a job",
+    "earnings": "See earnings"
+  }
+}

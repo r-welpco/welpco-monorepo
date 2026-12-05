@@ -1,0 +1,45 @@
+{
+  "loading": "Loading your profile",
+  "status": {
+    "done": "Done",
+    "todo": "To do"
+  },
+  "header": {
+    "visible": "Visible in search",
+    "hidden": "Not visible in search yet",
+    "hiddenHint": "Customers can find you in search once the required setup steps are done.",
+    "taskBadge": "{task}: {status}",
+    "preview": "Preview public profile",
+    "share": "Share profile",
+    "progressLabel": "Setup progress",
+    "progress": "{done} of {total} setup steps done",
+    "next": "Next: {task}"
+  },
+  "areas": {
+    "label": "Profile areas",
+    "public": {
+      "title": "Public profile",
+      "caption": "What customers see"
+    },
+    "schedule": {
+      "title": "Schedule and area",
+      "caption": "When and where you work"
+    },
+    "trust": {
+      "title": "Trust and payout",
+      "caption": "Checks and getting paid"
+    }
+  },
+  "sections": {
+    "label": "Sections"
+  },
+  "customer": {
+    "tabsLabel": "Profile sections"
+  },
+  "favorites": {
+    "searchLabel": "Search your favourites",
+    "rebookAria": "Book {name} again",
+    "removeAria": "Remove {name} from your favourites",
+    "removeFailed": "We couldn't remove this favourite. Try again in a moment."
+  }
+}

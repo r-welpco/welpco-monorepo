@@ -1,0 +1,33 @@
+{
+  "list": {
+    "titleCustomer": "Your job posts",
+    "titleWelper": "Find jobs",
+    "seeApplications": "See applications",
+    "postedBy": "Posted by",
+    "customerAria": "About {name}",
+    "service": "Service",
+    "layoutList": "List",
+    "layoutGrid": "Grid",
+    "viewJobAria": "View details: {title}",
+    "applyAria": "Apply: {title}",
+    "seeApplicationsAria": "See applications: {title}"
+  },
+  "new": {
+    "changeAddress": "Change",
+    "loadingQuestions": "Loading questions for this service",
+    "categoriesFailed": "We couldn't load the categories. Check your connection and try again."
+  },
+  "detail": {
+    "backCustomer": "Your job posts",
+    "backWelper": "Find jobs",
+    "detailsTitle": "Details",
+    "applicationsCount": "Applications ({count})",
+    "applicationsFailed": "We couldn't load the applications. Check your connection and try again.",
+    "cancelTitle": "Cancel this job post?",
+    "cancelDescription": "Welpers will no longer be able to apply, and a cancelled job post can't be reopened.",
+    "cancelKeep": "Keep job post",
+    "cancelFailed": "We couldn't cancel this job post. Try again.",
+    "withdrawFailed": "We couldn't withdraw your application. Try again.",
+    "applySent": "Your application was sent."
+  }
+}

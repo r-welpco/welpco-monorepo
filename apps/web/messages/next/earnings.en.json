@@ -1,0 +1,61 @@
+{
+  "title": "Earnings",
+  "subtitle": "What you've earned from completed jobs and when it reaches your bank.",
+  "nextPayout": "Next payout",
+  "expectedOn": "Expected {date}",
+  "nothingOnTheWay": "Nothing on the way yet",
+  "paidOut": "Paid out",
+  "onTheWay": "On the way",
+  "notConnected": "Connect your payout account so we can send your earnings.",
+  "onHoldNote": "{amount} is on hold while a job is being reviewed. It isn't included above.",
+  "historyHeader": "Jobs",
+  "serviceFallback": "Job",
+  "jobOn": "Job on {date}",
+  "paidOn": "Paid {date}",
+  "expectedShort": "Expected {date}",
+  "showMore": "Show more",
+  "scheduleNote": "Payouts are sent every Monday for jobs whose payment was released at least 24 hours earlier. Your bank may take a few days to show the deposit.",
+  "emptyTitle": "No earnings yet",
+  "emptyMessage": "Once a job is completed and the customer's payment is released, it shows up here.",
+  "loadError": "We couldn't load your earnings.",
+  "status": {
+    "paid": "Paid",
+    "scheduled": "Scheduled",
+    "pending": "Processing",
+    "delayed": "Delayed",
+    "on_hold": "On hold"
+  },
+  "how": {
+    "title": "How you get paid",
+    "schedule": "Schedule",
+    "everyMonday": "Every Monday",
+    "bank": "Deposited to",
+    "bankNamed": "{bank} ending in {last4}",
+    "bankEnding": "Account ending in {last4}",
+    "bankUnknown": "The bank account on your Stripe account",
+    "account": "Payout account",
+    "unavailable": "Not available right now"
+  },
+  "account": {
+    "notConnected": {
+      "label": "Not connected",
+      "message": "It takes a few minutes. Have a piece of ID and your banking details handy.",
+      "cta": "Set up payouts"
+    },
+    "actionNeeded": {
+      "label": "Action needed",
+      "message": "Stripe needs a few more details before you can accept bookings and get paid.",
+      "cta": "Continue setup"
+    },
+    "inReview": {
+      "label": "In review",
+      "message": "Stripe is checking your details. This usually takes a few minutes.",
+      "cta": "View payout account"
+    },
+    "connected": {
+      "label": "Connected",
+      "message": "Earnings from completed jobs are sent to your bank account every week.",
+      "cta": "View payout account"
+    }
+  }
+}

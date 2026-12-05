@@ -39,6 +39,25 @@ export function resolveUiVersion(
  */
 const NEXT_UI_ROUTES = [
   "/dashboard",
+  "/dashboard/search",
+  "/dashboard/bookings",
+  "/dashboard/bookings/[id]",
+  "/dashboard/booking/new",
+  "/dashboard/messages",
+  "/dashboard/messages/[bookingId]",
+  "/dashboard/notifications",
+  "/dashboard/marketplace",
+  "/dashboard/marketplace/new",
+  "/dashboard/marketplace/[id]",
+  "/dashboard/disputes",
+  "/dashboard/disputes/[id]",
+  "/dashboard/profile",
+  "/dashboard/settings",
+  "/dashboard/share",
+  "/dashboard/guides",
+  "/dashboard/earnings",
+  "/dashboard/setup/background-check",
+  "/dashboard/setup/payout",
 ] as const;
 
 const NEXT_UI_ROUTE_PATTERNS = NEXT_UI_ROUTES.map(

@@ -1,0 +1,6 @@
+{
+  "loading": "Chargement des notifications",
+  "listLabel": "Notifications",
+  "actionError": "L'action n'a pas fonctionné. Réessayez dans un instant.",
+  "settingsHint": "Choisissez les alertes que vous recevez dans les <link>Paramètres</link>."
+}

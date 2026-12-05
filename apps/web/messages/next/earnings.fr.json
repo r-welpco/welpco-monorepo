@@ -1,0 +1,61 @@
+{
+  "title": "Revenus",
+  "subtitle": "Ce que vous avez gagné pour vos services terminés et le moment où l'argent arrive à votre banque.",
+  "nextPayout": "Prochain versement",
+  "expectedOn": "Prévu {date}",
+  "nothingOnTheWay": "Aucun versement à venir pour l'instant",
+  "paidOut": "Versé",
+  "onTheWay": "À venir",
+  "notConnected": "Connectez votre compte de versement pour que nous puissions vous envoyer vos revenus.",
+  "onHoldNote": "{amount} est retenu pendant l'examen d'un service. Ce montant n'est pas inclus ci-dessus.",
+  "historyHeader": "Services",
+  "serviceFallback": "Service",
+  "jobOn": "Service du {date}",
+  "paidOn": "Versé le {date}",
+  "expectedShort": "Prévu le {date}",
+  "showMore": "Afficher plus",
+  "scheduleNote": "Les versements sont envoyés chaque lundi pour les services dont le paiement a été libéré au moins 24 heures plus tôt. Votre banque peut prendre quelques jours pour afficher le dépôt.",
+  "emptyTitle": "Aucun revenu pour l'instant",
+  "emptyMessage": "Dès qu'un service est terminé et que le paiement du client est libéré, il apparaît ici.",
+  "loadError": "Impossible de charger vos revenus.",
+  "status": {
+    "paid": "Versé",
+    "scheduled": "Planifié",
+    "pending": "En traitement",
+    "delayed": "Retardé",
+    "on_hold": "Retenu"
+  },
+  "how": {
+    "title": "Comment vous êtes payé",
+    "schedule": "Fréquence",
+    "everyMonday": "Chaque lundi",
+    "bank": "Déposé dans",
+    "bankNamed": "{bank}, compte se terminant par {last4}",
+    "bankEnding": "Compte se terminant par {last4}",
+    "bankUnknown": "Le compte bancaire de votre compte Stripe",
+    "account": "Compte de versement",
+    "unavailable": "Non disponible pour l'instant"
+  },
+  "account": {
+    "notConnected": {
+      "label": "Non connecté",
+      "message": "Cela prend quelques minutes. Ayez une pièce d'identité et vos coordonnées bancaires à portée de main.",
+      "cta": "Configurer les versements"
+    },
+    "actionNeeded": {
+      "label": "Action requise",
+      "message": "Stripe a besoin de quelques renseignements de plus avant que vous puissiez accepter des réservations et être payé.",
+      "cta": "Poursuivre la configuration"
+    },
+    "inReview": {
+      "label": "En vérification",
+      "message": "Stripe vérifie vos renseignements. Cela prend habituellement quelques minutes.",
+      "cta": "Voir le compte de versement"
+    },
+    "connected": {
+      "label": "Connecté",
+      "message": "Les revenus de vos services terminés sont versés dans votre compte bancaire chaque semaine.",
+      "cta": "Voir le compte de versement"
+    }
+  }
+}

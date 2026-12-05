@@ -1,0 +1,329 @@
+/* Messages (redesigned dashboard): conversation list beside the open thread.
+   Under 768px only one of the two is shown, chosen by the route. */
+
+.nx-messages-layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.nx-messages-list {
+  flex: 1 1 260px;
+  min-width: 0;
+  max-height: var(--nx-messages-pane-h);
+  overflow-y: auto;
+}
+
+.nx-messages-thread {
+  flex: 999 1 400px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.nx-messages-layout {
+  --nx-messages-pane-h: max(480px, calc(100dvh - 300px));
+}
+
+.nx-messages-back {
+  display: none;
+}
+
+.nx-messages-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.nx-messages-items > li + li {
+  border-top: 1px solid var(--nx-divider);
+}
+
+.nx-root a.nx-messages-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  color: var(--nx-text);
+  text-decoration: none;
+  min-width: 0;
+}
+
+.nx-root a.nx-messages-row:hover,
+.nx-root a.nx-messages-row[aria-current="page"] {
+  background: var(--nx-surface-2);
+}
+
+.nx-root a.nx-messages-row:focus-visible {
+  outline: 2px solid var(--nx-accent-text);
+  outline-offset: -2px;
+}
+
+.nx-messages-row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.nx-messages-row-top {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.nx-messages-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.nx-messages-row[data-unread="true"] .nx-messages-name {
+  font-weight: 700;
+}
+
+.nx-messages-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nx-messages-time {
+  flex-shrink: 0;
+  font-size: 13px;
+  color: var(--nx-muted);
+}
+
+.nx-messages-meta {
+  font-size: 14px;
+  color: var(--nx-muted);
+}
+
+.nx-messages-preview {
+  font-size: 14px;
+  color: var(--nx-muted);
+}
+
+.nx-messages-row[data-unread="true"] .nx-messages-preview {
+  color: var(--nx-text);
+  font-weight: 600;
+}
+
+.nx-messages-row-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.nx-messages-unread {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--nx-primary);
+  flex-shrink: 0;
+  align-self: center;
+}
+
+.nx-messages-pad {
+  padding: 16px;
+}
+
+.nx-messages-thread-head {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--nx-divider);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+
+.nx-messages-thread-title {
+  flex: 1 1 220px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nx-messages-thread-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: 14px;
+  color: var(--nx-muted);
+}
+
+.nx-messages-notices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-bottom: 1px solid var(--nx-divider);
+}
+
+.nx-messages-log {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 20px;
+  min-height: 280px;
+  height: calc(var(--nx-messages-pane-h) - 160px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.nx-messages-log:focus-visible {
+  outline: 2px solid var(--nx-accent-text);
+  outline-offset: -2px;
+}
+
+.nx-messages-day {
+  align-self: center;
+  font-size: 13px;
+  color: var(--nx-muted);
+  padding: 10px 0 6px;
+}
+
+.nx-messages-day:first-child {
+  padding-top: 0;
+}
+
+.nx-messages-bubble {
+  margin: 0;
+  max-width: 75%;
+  padding: 12px 16px;
+  font-size: 16px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  align-self: flex-start;
+  border-radius: 18px 18px 18px 4px;
+  background: var(--nx-gray-pill);
+  color: var(--nx-text);
+}
+
+.nx-messages-bubble[data-own="true"] {
+  align-self: flex-end;
+  border-radius: 18px 18px 4px 18px;
+  background: var(--nx-primary);
+  color: var(--nx-on-primary);
+}
+
+.nx-messages-stamp {
+  align-self: flex-start;
+  font-size: 13px;
+  color: var(--nx-muted);
+  padding: 2px 4px 8px;
+}
+
+.nx-messages-stamp[data-own="true"] {
+  align-self: flex-end;
+}
+
+.nx-messages-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.nx-messages-placeholder {
+  flex: 1 1 auto;
+  min-height: 320px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+}
+
+.nx-messages-composer {
+  padding: 12px;
+  border-top: 1px solid var(--nx-divider);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nx-messages-composer-line {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+
+.nx-messages-composer-line .nx-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+}
+
+.nx-messages-composer-line .nx-btn {
+  flex-shrink: 0;
+  min-height: 48px;
+}
+
+.nx-messages-counter {
+  align-self: flex-end;
+  font-size: 13px;
+  color: var(--nx-muted);
+}
+
+.nx-messages-counter[data-over="true"] {
+  color: var(--nx-danger);
+}
+
+/* The bottom tab bar is on screen up to 860px; leave room for it. */
+@media (max-width: 860px) {
+  .nx-messages-layout {
+    --nx-messages-pane-h: max(480px, calc(100dvh - 370px));
+  }
+}
+
+@media (max-width: 767.98px) {
+  .nx-messages-layout[data-view="thread"] .nx-messages-list,
+  .nx-messages-layout[data-view="list"] .nx-messages-thread {
+    display: none;
+  }
+
+  .nx-messages-list {
+    max-height: none;
+    overflow: hidden;
+  }
+
+  /* Header, back link, thread heading, composer and the bottom tab bar stay
+     on screen around the scrolling messages. */
+  .nx-messages-layout {
+    --nx-messages-pane-h: max(340px, calc(100dvh - 300px));
+  }
+
+  .nx-messages-log {
+    min-height: 180px;
+    padding: 16px;
+  }
+
+  .nx-messages-thread-head {
+    padding: 12px 16px;
+  }
+
+  .nx-messages-back[data-view="thread"] {
+    display: block;
+  }
+
+  /* The thread view keeps its page heading for assistive tech only. */
+  .nx-messages-head[data-view="thread"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
