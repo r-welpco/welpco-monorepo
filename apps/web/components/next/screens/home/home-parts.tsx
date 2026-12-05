@@ -194,8 +194,11 @@ export function HomeGroup({
 
 /* ---------- unread notifications ---------- */
 
-/** Same query as the classic home, so both share one cache entry. */
-const RECENT_NOTIFICATIONS_LIMIT = 20;
+/**
+ * The latest notifications, narrowed to unread ones here: the API's `isRead`
+ * filter treats "false" as true and would return only read ones.
+ */
+const RECENT_NOTIFICATIONS_LIMIT = 50;
 const VISIBLE_NOTIFICATIONS = 5;
 
 export function HomeNotifications() {
@@ -209,21 +212,22 @@ export function HomeNotifications() {
   const { data, isLoading, isError, refetch } = useNotifications({
     page: 1,
     limit: RECENT_NOTIFICATIONS_LIMIT,
-    isRead: false,
   });
 
   const rows = useMemo(
     () =>
-      (data?.items ?? []).map((item) => {
-        const actionUrl = getNotificationActionUrl(item.metadata);
-        return {
-          ...mapNotificationToCardProps(item, {
-            viewLabel: notificationLabels.view,
-            dateLocale: dateFnsLocale,
-          }),
-          href: actionUrl ? normalizeDashboardActionUrl(actionUrl) : undefined,
-        };
-      }),
+      (data?.items ?? [])
+        .filter((item) => !item.isRead)
+        .map((item) => {
+          const actionUrl = getNotificationActionUrl(item.metadata);
+          return {
+            ...mapNotificationToCardProps(item, {
+              viewLabel: notificationLabels.view,
+              dateLocale: dateFnsLocale,
+            }),
+            href: actionUrl ? normalizeDashboardActionUrl(actionUrl) : undefined,
+          };
+        }),
     [data?.items, notificationLabels.view, dateFnsLocale],
   );
 
