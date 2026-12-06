@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useSyncExternalStore } from "react";
+import { useLocale } from "next-intl";
 import { useSession } from "next-auth/react";
 
 import { Page } from "@/components/next/ui";
@@ -36,7 +37,30 @@ function firstNameOf(name: string | null | undefined, email: string | undefined)
   return "there";
 }
 
+const noopSubscribe = () => () => {};
+
+/**
+ * Today's date in the viewer's own time zone. Empty on the server and during
+ * hydration, since the server's clock can be on another day.
+ */
+function useTodayLabel(): string {
+  const locale = useLocale();
+  const hydrated = useSyncExternalStore(
+    noopSubscribe,
+    () => true,
+    () => false,
+  );
+  if (!hydrated) return "";
+  const label = new Intl.DateTimeFormat(locale === "fr" ? "fr-CA" : "en-CA", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  }).format(new Date());
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
 export function HomeScreen({ user: serverUser }: { user: DashboardServerUser }) {
+  const todayLabel = useTodayLabel();
   const { user } = useDashboardUser(serverUser);
   const { data: session } = useSession();
   const welperHome = useWelperHomeLabels();
@@ -246,12 +270,16 @@ export function HomeScreen({ user: serverUser }: { user: DashboardServerUser }) 
   return (
     <Page>
       <header className="nx-home-head">
+        <p className="nx-home-date">{todayLabel || "\u00a0"}</p>
         <h1 className="nx-h1 nx-home-h1">
           {isWelper ? welperHome.greeting(greetingName) : customerHome.greeting(greetingName)}
         </h1>
-        <p className="nx-lead" aria-live="polite">
-          {stateLine}
-        </p>
+        {/* Once setup is done the focus card below says what is going on. */}
+        {hideExtras ? (
+          <p className="nx-lead" aria-live="polite">
+            {stateLine}
+          </p>
+        ) : null}
       </header>
 
       {isWelper ? (

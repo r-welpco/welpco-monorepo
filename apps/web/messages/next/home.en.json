@@ -34,7 +34,7 @@
     "rebookAria": "Book {name} again"
   },
   "requests": {
-    "title": "Pending requests",
+    "title": "Requests",
     "emptyTitle": "No pending requests",
     "emptyDescription": "New booking requests show here so you can answer them quickly.",
     "total": "Booking total",
@@ -64,5 +64,35 @@
   "nearby": {
     "title": "Welpers near you",
     "seeAll": "See all"
+  },
+  "focus": {
+    "live": "In progress now",
+    "todayAt": "Today at {time}",
+    "today": "Today",
+    "nextJob": "Next job",
+    "openJob": "Open job",
+    "viewBooking": "View booking",
+    "message": "Message",
+    "requestsEyebrow": "Needs your answer",
+    "requestsTitle": "{count, plural, one {# request is waiting for your answer} other {# requests are waiting for your answer}}",
+    "earliest": "The earliest is for {date}.",
+    "review": "Review requests",
+    "freeEyebrow": "Nothing booked yet",
+    "freeTitle": "Your schedule is open",
+    "freeDetail": "Pick up work in the Marketplace, and keep your hours up to date so clients can book you.",
+    "findJobs": "Find jobs",
+    "alsoRequests": "{count, plural, one {# request waiting} other {# requests waiting}}",
+    "alsoToday": "{count, plural, one {# more job today} other {# more jobs today}}",
+    "alsoBookingsToday": "{count, plural, one {# more booking today} other {# more bookings today}}",
+    "waitingEyebrow": "Waiting for an answer",
+    "waitingTitle": "{count, plural, one {# booking is waiting for the Welper's answer} other {# bookings are waiting for a Welper's answer}}",
+    "waitingDetail": "The earliest is for {date}. We'll notify you as soon as there is an answer."
+  },
+  "schedule": {
+    "title": "Today's schedule"
+  },
+  "upcomingJobs": {
+    "title": "Coming up",
+    "more": "{count, plural, one {# more job in My jobs} other {# more jobs in My jobs}}"
   }
 }

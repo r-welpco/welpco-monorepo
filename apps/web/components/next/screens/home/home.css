@@ -3,12 +3,19 @@
 .nx-home-head {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
   min-width: 0;
 }
 
+.nx-home-date {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--nx-muted);
+}
+
 .nx-home-h1 {
-  font-size: 38px;
+  font-size: 34px;
 }
 
 @media (max-width: 640px) {
@@ -171,8 +178,8 @@
 }
 
 .nx-home-datebox {
-  width: 72px;
-  height: 72px;
+  width: 56px;
+  height: 56px;
   border-radius: 12px;
   background: var(--nx-cream);
   color: var(--nx-cream-text);
@@ -189,43 +196,220 @@
 }
 
 .nx-home-datebox-top {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   text-transform: uppercase;
 }
 
 .nx-home-datebox-main {
-  font-size: 26px;
+  font-size: 22px;
   font-weight: 700;
   line-height: 1;
   color: var(--nx-text);
 }
 
 .nx-home-datebox-time {
-  font-size: 20px;
+  font-size: 16px;
   font-weight: 700;
   line-height: 1.1;
 }
 
-/* ---------- welper requests ---------- */
+/* ---------- focus card ---------- */
 
-.nx-home-request {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 20px;
-}
-
-.nx-home-request-top {
+.nx-home-focus {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 12px 16px;
+  align-items: center;
+  gap: 20px 32px;
+  padding: 28px;
+  border-radius: 20px;
+  border: 1px solid var(--nx-border);
+  background: var(--nx-surface);
+  color: var(--nx-text);
+  min-width: 0;
 }
 
-.nx-home-request-top .nx-home-card-text {
-  flex-basis: 220px;
+.nx-home-focus-text {
+  flex: 1 1 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.nx-home-focus-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--nx-accent-text);
+}
+
+.nx-home-focus-title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.nx-home-focus-detail,
+.nx-home-focus-also {
+  margin: 0;
+  font-size: 16px;
+  color: var(--nx-muted);
+}
+
+.nx-home-focus-also {
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.nx-home-focus-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Something is happening today. */
+.nx-home-focus-solid {
+  border-color: transparent;
+  background: var(--nx-primary);
+  color: var(--nx-on-primary);
+}
+
+.nx-home-focus-solid .nx-home-focus-eyebrow,
+.nx-home-focus-solid .nx-home-focus-detail,
+.nx-home-focus-solid .nx-home-focus-also {
+  color: color-mix(in srgb, var(--nx-on-primary) 86%, transparent);
+}
+
+.nx-root .nx-home-focus-solid a.nx-home-focus-btn {
+  background: var(--nx-on-primary);
+  border-color: var(--nx-on-primary);
+  color: var(--nx-primary);
+}
+
+.nx-root .nx-home-focus-solid a.nx-home-focus-btn:hover {
+  background: color-mix(in srgb, var(--nx-on-primary) 90%, transparent);
+}
+
+.nx-root .nx-home-focus-solid a.nx-home-focus-ghost {
+  background: transparent;
+  border-color: color-mix(in srgb, var(--nx-on-primary) 45%, transparent);
+  color: var(--nx-on-primary);
+}
+
+.nx-root .nx-home-focus-solid a.nx-home-focus-ghost:hover {
+  background: color-mix(in srgb, var(--nx-on-primary) 12%, transparent);
+}
+
+.nx-home-focus-solid a:focus-visible {
+  outline: 2px solid var(--nx-on-primary);
+  outline-offset: 2px;
+}
+
+/* Something is waiting on an answer. */
+.nx-home-focus-amber {
+  border-color: var(--nx-amber-border);
+  background: var(--nx-amber);
+}
+
+.nx-home-focus-amber .nx-home-focus-eyebrow {
+  color: var(--nx-amber-text);
+}
+
+.nx-home-focus-amber .nx-home-focus-detail {
+  color: var(--nx-text-2);
+}
+
+.nx-home-focus-slim {
+  padding: 16px 20px;
+  border-radius: var(--nx-radius-card);
+}
+
+.nx-home-focus-slim .nx-home-focus-title {
+  font-size: 18px;
+  letter-spacing: 0;
+}
+
+.nx-home-focus-slim .nx-home-focus-detail {
+  font-size: 15px;
+}
+
+.nx-home-live-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nx-home-live-dot {
+    animation: nx-home-pulse 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes nx-home-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (max-width: 640px) {
+  .nx-home-focus {
+    padding: 20px;
+  }
+
+  .nx-home-focus-title {
+    font-size: 22px;
+  }
+
+  .nx-home-focus-actions {
+    flex: 1 1 100%;
+  }
+
+  .nx-home-focus-actions > * {
+    flex: 1 1 auto;
+  }
+}
+
+/* ---------- compact rows ---------- */
+
+.nx-home-rows {
+  overflow: hidden;
+}
+
+.nx-home-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 16px 20px;
+  border-top: 1px solid var(--nx-divider);
+  min-width: 0;
+}
+
+.nx-home-row:first-child {
+  border-top: 0;
+}
+
+.nx-home-row .nx-home-card-text {
   gap: 2px;
+}
+
+.nx-root a.nx-home-row-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.nx-root a.nx-home-row-link:hover {
+  text-decoration: underline;
 }
 
 .nx-home-total {
@@ -235,13 +419,46 @@
 }
 
 .nx-home-total-value {
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 600;
   color: var(--nx-accent-text);
+  font-variant-numeric: tabular-nums;
 }
 
-.nx-home-grow-btn {
-  flex: 1 1 140px;
+/* ---------- stat tiles ---------- */
+
+.nx-home-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.nx-home-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: var(--nx-radius-control);
+  background: var(--nx-surface-2);
+  min-width: 0;
+}
+
+.nx-home-tile:last-child:nth-child(odd) {
+  grid-column: span 2;
+}
+
+.nx-home-tile dt {
+  order: 2;
+}
+
+.nx-home-tile-value {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
 /* ---------- notifications ---------- */
@@ -316,28 +533,29 @@
   min-width: 0;
   padding: 20px;
   border-radius: var(--nx-radius-card);
-  background: var(--nx-primary);
-  color: var(--nx-on-primary);
+  border: 1px solid var(--nx-tint-border);
+  background: var(--nx-tint);
+  color: var(--nx-tint-text);
   text-decoration: none;
 }
 
 .nx-root a.nx-home-payout:hover {
-  background: var(--nx-primary-hover);
+  border-color: var(--nx-primary);
 }
 
 .nx-home-payout-label,
 .nx-home-payout-note {
   font-size: 15px;
-  opacity: 0.86;
 }
 
 .nx-home-payout-amount {
-  font-size: 32px;
+  font-size: 30px;
   line-height: 1.15;
   font-weight: 600;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
+  color: var(--nx-accent-text);
 }
 
 /* ---------- nearby welpers (customer) ---------- */

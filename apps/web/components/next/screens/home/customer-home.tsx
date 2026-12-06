@@ -3,12 +3,11 @@
 import { useId, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { format } from "date-fns";
 
 import {
   Avatar,
-  Badge,
   Btn,
   Card,
   Columns,
@@ -21,20 +20,25 @@ import { CustomerSetupChecklist } from "@/components/features/dashboard/customer
 import { useDiscoveryCategories } from "@/lib/hooks/use-service-discovery";
 import { useCategoryDisplayName } from "@/lib/i18n/category-display-name";
 import { useDateFnsLocale } from "@/lib/i18n/date-fns-locale";
-import { bookingStatusTone, useBookingStatusText } from "@/components/next/lib/booking-status";
 import type { BookingItem } from "@/lib/services/booking-service";
 import type { FavoriteWelper } from "@/types";
 
 import {
+  BookingRow,
+  FocusCard,
   HomeGroup,
   HomeNotifications,
+  HomeRows,
   NumbersSection,
-  QuickLinks,
   byScheduledAsc,
   formatBookingAddress,
   formatLongDate,
+  formatWeekday,
   formatTimeRange,
+  isScheduledToday,
   parseScheduledDate,
+  relativeFromNow,
+  scheduledStart,
   useServiceLabel,
   type HomeBookingsState,
   type HomeNumbers,
@@ -74,41 +78,140 @@ export function CustomerHome({
   /** Home postal code from the customer's profile, and whether search is open to them. */
   nearby: { postalCode: string | null | undefined; enabled: boolean };
 }) {
-  const t = useTranslations("next.home");
+  const upcoming = useMemo(() => selectUpcoming(bookings.bookings), [bookings.bookings]);
 
   if (hideExtras) {
     return showChecklist ? <CustomerSetupChecklist variant="full" /> : null;
   }
 
+  const ready = !bookings.loading && !bookings.error;
+  // Something under way or booked for today leads the page.
+  const focus = ready
+    ? (upcoming.find((booking) => booking.status === "in_progress") ??
+      upcoming.find((booking) => booking.status === "accepted" && isScheduledToday(booking)) ??
+      null)
+    : null;
+  const waiting = upcoming.filter((booking) => booking.status === "pending");
+  const rest = focus ? upcoming.filter((booking) => booking.id !== focus.id) : upcoming;
+
   return (
     <>
+      {focus ? (
+        <CustomerFocus booking={focus} upcoming={upcoming} />
+      ) : ready && waiting.length > 0 ? (
+        <WaitingFocus waiting={waiting} viewAllLabel={quickActions.viewBookings} />
+      ) : null}
       <SearchStart />
       {showChecklist ? <CustomerSetupChecklist variant="full" /> : null}
       <Columns
         main={
           <>
-            <ComingUp state={bookings} viewAllLabel={quickActions.viewBookings} />
+            <ComingUp
+              state={bookings}
+              upcoming={rest}
+              hasFocus={!!focus}
+              viewAllLabel={quickActions.viewBookings}
+            />
             <NearbyWelpers postalCode={nearby.postalCode} enabled={nearby.enabled} />
             <HomeNotifications />
             <Favorites items={favorites.items} loading={favorites.loading} />
           </>
         }
-        side={
-          <>
-            <NumbersSection {...numbers} />
-            <QuickLinks
-              title={quickActions.title}
-              links={[
-                { href: "/dashboard/search", label: quickActions.findWelper },
-                { href: "/dashboard/bookings", label: quickActions.viewBookings },
-                { href: "/dashboard/messages", label: quickActions.openMessages },
-                { href: "/dashboard/marketplace/new", label: t("links.postJob") },
-              ]}
-            />
-          </>
-        }
+        side={<NumbersSection {...numbers} />}
       />
     </>
+  );
+}
+
+/* ---------- focus ---------- */
+
+function useBookingTitle(): (booking: BookingItem) => string {
+  const t = useTranslations("next.home.booking");
+  const serviceLabel = useServiceLabel();
+  return (booking) => {
+    const service = serviceLabel(booking.offeringLabel);
+    const welper = booking.welperDisplayName?.trim();
+    if (service && welper) return t("serviceWith", { service, welper });
+    if (service) return service;
+    return welper ? t("bookingWith", { welper }) : t("booking");
+  };
+}
+
+function CustomerFocus({ booking, upcoming }: { booking: BookingItem; upcoming: BookingItem[] }) {
+  const t = useTranslations("next.home");
+  const locale = useLocale();
+  const bookingTitle = useBookingTitle();
+  const title = bookingTitle(booking);
+  const live = booking.status === "in_progress";
+  const time = booking.scheduledStartTime;
+  const soon = live ? null : relativeFromNow(scheduledStart(booking), locale);
+  const othersToday = upcoming.filter(
+    (other) =>
+      other.id !== booking.id &&
+      (other.status === "in_progress" ||
+        (other.status === "accepted" && isScheduledToday(other))),
+  ).length;
+
+  return (
+    <FocusCard
+      tone="solid"
+      live={live}
+      eyebrow={
+        live
+          ? t("focus.live")
+          : [time ? t("focus.todayAt", { time }) : t("focus.today"), soon]
+              .filter(Boolean)
+              .join(" · ")
+      }
+      title={title}
+      detail={[formatTimeRange(booking), formatBookingAddress(booking.address)]
+        .filter(Boolean)
+        .join(" · ")}
+      also={othersToday > 0 ? [t("focus.alsoBookingsToday", { count: othersToday })] : undefined}
+      actions={[
+        {
+          href: `/dashboard/bookings/${booking.id}`,
+          label: t("focus.viewBooking"),
+          ariaLabel: t("comingUp.viewBookingAria", { title }),
+        },
+        {
+          href: `/dashboard/messages/${booking.id}`,
+          label: t("focus.message"),
+          ariaLabel: t("comingUp.messageAria", { title }),
+        },
+      ]}
+    />
+  );
+}
+
+/** Nothing today, but requests are out with Welpers who have not answered yet. */
+function WaitingFocus({
+  waiting,
+  viewAllLabel,
+}: {
+  waiting: BookingItem[];
+  viewAllLabel: string;
+}) {
+  const t = useTranslations("next.home.focus");
+  const dateLocale = useDateFnsLocale();
+  const earliest = parseScheduledDate(waiting[0]?.scheduledDate ?? null);
+  const only = waiting.length === 1 ? waiting[0] : null;
+  return (
+    <FocusCard
+      tone="amber"
+      slim
+      eyebrow={t("waitingEyebrow")}
+      title={t("waitingTitle", { count: waiting.length })}
+      detail={
+        earliest ? t("waitingDetail", { date: formatLongDate(earliest, dateLocale) }) : null
+      }
+      actions={[
+        {
+          href: only ? `/dashboard/bookings/${only.id}` : "/dashboard/bookings",
+          label: only ? t("viewBooking") : viewAllLabel,
+        },
+      ]}
+    />
   );
 }
 
@@ -221,23 +324,37 @@ function selectUpcoming(bookings: BookingItem[]): BookingItem[] {
     .sort(byScheduledAsc);
 }
 
-function ComingUp({ state, viewAllLabel }: { state: HomeBookingsState; viewAllLabel: string }) {
-  const t = useTranslations("next.home.comingUp");
+function ComingUp({
+  state,
+  upcoming,
+  hasFocus,
+  viewAllLabel,
+}: {
+  state: HomeBookingsState;
+  /** Upcoming bookings, without the one the focus card shows. */
+  upcoming: BookingItem[];
+  hasFocus: boolean;
+  viewAllLabel: string;
+}) {
+  const t = useTranslations("next.home");
   const tCommon = useTranslations("next.shell.common");
-
-  const upcoming = useMemo(() => selectUpcoming(state.bookings), [state.bookings]);
+  const dateLocale = useDateFnsLocale();
+  const bookingTitle = useBookingTitle();
 
   const visible = upcoming.slice(0, VISIBLE_UPCOMING);
   const hiddenCount = upcoming.length - visible.length;
 
+  // With today's booking already at the top, an empty list says nothing new.
+  if (hasFocus && visible.length === 0) return null;
+
   return (
     <HomeGroup
-      title={t("title")}
+      title={t("comingUp.title")}
       right={<TextLink href="/dashboard/bookings">{viewAllLabel}</TextLink>}
     >
       {state.loading ? (
         <Card as="div" className="nx-home-card" aria-label={tCommon("loading")}>
-          <Skeleton width={72} height={72} style={{ borderRadius: 12, flexShrink: 0 }} />
+          <Skeleton width={56} height={56} style={{ borderRadius: 12, flexShrink: 0 }} />
           <span className="nx-home-card-text">
             <Skeleton width="55%" height={20} />
             <Skeleton width="80%" height={16} />
@@ -252,91 +369,51 @@ function ComingUp({ state, viewAllLabel }: { state: HomeBookingsState; viewAllLa
       ) : visible.length === 0 ? (
         <Card as="div" className="nx-home-card">
           <span className="nx-home-card-text">
-            <span className="nx-strong">{t("emptyTitle")}</span>
-            <span className="nx-muted">{t("emptyDescription")}</span>
+            <span className="nx-strong">{t("comingUp.emptyTitle")}</span>
+            <span className="nx-muted">{t("comingUp.emptyDescription")}</span>
           </span>
           <LinkBtn href="/dashboard/search" variant="tint">
-            {t("emptyAction")}
+            {t("comingUp.emptyAction")}
           </LinkBtn>
         </Card>
       ) : (
-        <ul className="nx-home-plain-list nx-home-stack">
-          {visible.map((booking) => (
-            <li key={booking.id}>
-              <UpcomingCard booking={booking} />
-            </li>
-          ))}
-        </ul>
+        <HomeRows>
+          {visible.map((booking) => {
+            const title = bookingTitle(booking);
+            const date = parseScheduledDate(booking.scheduledDate);
+            return (
+              <BookingRow
+                key={booking.id}
+                booking={booking}
+                title={title}
+                forWelper={false}
+                box={
+                  date
+                    ? { top: format(date, "MMM", { locale: dateLocale }), main: format(date, "d") }
+                    : { main: "–" }
+                }
+                details={[
+                  date ? formatWeekday(date, dateLocale) : null,
+                  formatTimeRange(booking),
+                  formatBookingAddress(booking.address),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+                messageLabel={t("comingUp.message")}
+                messageAria={t("comingUp.messageAria", { title })}
+                openLabel={t("comingUp.viewBooking")}
+                openAria={t("comingUp.viewBookingAria", { title })}
+              />
+            );
+          })}
+        </HomeRows>
       )}
       {hiddenCount > 0 ? (
         <p className="nx-muted" style={{ margin: 0 }}>
-          {t("more", { count: hiddenCount })}
+          {t("comingUp.more", { count: hiddenCount })}
         </p>
       ) : null}
     </HomeGroup>
-  );
-}
-
-function UpcomingCard({ booking }: { booking: BookingItem }) {
-  const t = useTranslations("next.home");
-  const dateLocale = useDateFnsLocale();
-  const statusText = useBookingStatusText();
-  const serviceLabel = useServiceLabel();
-
-  const date = parseScheduledDate(booking.scheduledDate);
-  const service = serviceLabel(booking.offeringLabel);
-  const welper = booking.welperDisplayName?.trim();
-  const title =
-    service && welper
-      ? t("booking.serviceWith", { service, welper })
-      : service
-        ? service
-        : welper
-          ? t("booking.bookingWith", { welper })
-          : t("booking.booking");
-  const details = [
-    date ? formatLongDate(date, dateLocale) : null,
-    formatTimeRange(booking),
-    formatBookingAddress(booking.address),
-  ].filter(Boolean);
-
-  return (
-    <Card as="article" className="nx-home-card">
-      <span className="nx-home-datebox" aria-hidden>
-        {date ? (
-          <>
-            <span className="nx-home-datebox-top">{format(date, "MMM", { locale: dateLocale })}</span>
-            <span className="nx-home-datebox-main">{format(date, "d")}</span>
-          </>
-        ) : (
-          <span className="nx-home-datebox-main">–</span>
-        )}
-      </span>
-      <div className="nx-home-card-text">
-        <div className="nx-row nx-gap-2">
-          <h3 className="nx-h3 nx-home-h3">{title}</h3>
-          <Badge tone={bookingStatusTone(booking.status)}>
-            {statusText(booking.status, false)}
-          </Badge>
-        </div>
-        {details.length > 0 ? <span className="nx-muted">{details.join(" · ")}</span> : null}
-      </div>
-      <div className="nx-row nx-gap-2 nx-home-card-actions">
-        <LinkBtn
-          href={`/dashboard/messages/${booking.id}`}
-          variant="secondary"
-          aria-label={t("comingUp.messageAria", { title })}
-        >
-          {t("comingUp.message")}
-        </LinkBtn>
-        <LinkBtn
-          href={`/dashboard/bookings/${booking.id}`}
-          aria-label={t("comingUp.viewBookingAria", { title })}
-        >
-          {t("comingUp.viewBooking")}
-        </LinkBtn>
-      </div>
-    </Card>
   );
 }
 

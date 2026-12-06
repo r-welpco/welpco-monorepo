@@ -34,7 +34,7 @@
     "rebookAria": "Réserver de nouveau {name}"
   },
   "requests": {
-    "title": "Demandes en attente",
+    "title": "Demandes",
     "emptyTitle": "Aucune demande en attente",
     "emptyDescription": "Les nouvelles demandes de réservation s'affichent ici pour que vous puissiez y répondre rapidement.",
     "total": "Total de la réservation",
@@ -64,5 +64,35 @@
   "nearby": {
     "title": "Welpers près de chez vous",
     "seeAll": "Tout voir"
+  },
+  "focus": {
+    "live": "En cours",
+    "todayAt": "Aujourd'hui à {time}",
+    "today": "Aujourd'hui",
+    "nextJob": "Prochain mandat",
+    "openJob": "Ouvrir le mandat",
+    "viewBooking": "Voir la réservation",
+    "message": "Message",
+    "requestsEyebrow": "En attente de votre réponse",
+    "requestsTitle": "{count, plural, one {# demande attend votre réponse} other {# demandes attendent votre réponse}}",
+    "earliest": "La plus proche est pour le {date}.",
+    "review": "Voir les demandes",
+    "freeEyebrow": "Rien de prévu pour l'instant",
+    "freeTitle": "Votre horaire est libre",
+    "freeDetail": "Trouvez des mandats dans le Marketplace et gardez vos heures à jour pour que les clients puissent vous réserver.",
+    "findJobs": "Trouver des mandats",
+    "alsoRequests": "{count, plural, one {# demande en attente} other {# demandes en attente}}",
+    "alsoToday": "{count, plural, one {# autre mandat aujourd'hui} other {# autres mandats aujourd'hui}}",
+    "alsoBookingsToday": "{count, plural, one {# autre réservation aujourd'hui} other {# autres réservations aujourd'hui}}",
+    "waitingEyebrow": "En attente d'une réponse",
+    "waitingTitle": "{count, plural, one {# réservation attend la réponse du Welper} other {# réservations attendent la réponse d'un Welper}}",
+    "waitingDetail": "La plus proche est pour le {date}. Nous vous aviserons dès qu'il y aura une réponse."
+  },
+  "schedule": {
+    "title": "Horaire d'aujourd'hui"
+  },
+  "upcomingJobs": {
+    "title": "À venir",
+    "more": "{count, plural, one {# autre mandat dans Mes mandats} other {# autres mandats dans Mes mandats}}"
   }
 }
