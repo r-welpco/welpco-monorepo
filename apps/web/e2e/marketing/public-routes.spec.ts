@@ -11,6 +11,11 @@ test.describe("Public routes", () => {
     await expect(page.getByRole("link", { name: "Back to home" })).toBeVisible();
   });
 
+  test("a missing blog post is a real 404 in both languages", async ({ request }) => {
+    expect((await request.get("/blog/no-such-post")).status()).toBe(404);
+    expect((await request.get("/fr/blog/no-such-post")).status()).toBe(404);
+  });
+
   for (const path of [
     "/",
     "/fr",

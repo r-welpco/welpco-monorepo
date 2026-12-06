@@ -31,7 +31,9 @@ test.describe('Next UI sign-in area', () => {
     await page.goto('/register');
     await expect(authFrame(page)).toBeVisible();
     await expect(page.locator('.nx-auth-tip').filter({ visible: true }).first()).toBeVisible();
-    await expect(page.getByLabel('How Welpco works')).toHaveCount(0);
+    await expect(
+      page.getByLabel('How Welpco works').filter({ visible: true }).first(),
+    ).toBeVisible();
 
     await page.goto('/forgot-password');
     await expect(authFrame(page)).toBeVisible();

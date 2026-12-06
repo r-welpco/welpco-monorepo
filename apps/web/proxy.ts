@@ -13,6 +13,7 @@ import {
 } from "@/i18n/locale-routes";
 import { resolveRequestLocale } from "@/i18n/resolve-locale";
 import { routing } from "@/i18n/routing";
+import { blogSlugFromPath, publishedBlogSlugs } from "@/lib/blog-slugs";
 import { safeNextPath, withNext } from "@/lib/auth/safe-next";
 import {
   UI_VERSION_COOKIE,
@@ -130,9 +131,12 @@ export default auth((req) => {
     return NextResponse.redirect(new URL(`/legal${pathname}`, nextUrl));
   }
 
-  // No route serves this address: send it to a path nothing matches, so the
+  // No route or blog post serves this address: send it to a path nothing matches, so the
   // site's 404 page is returned with a real 404 status.
-  if (isUnknownTopLevelPath(pathname)) {
+  const blogSlug = blogSlugFromPath(pathname);
+  const missingPost =
+    blogSlug !== null && publishedBlogSlugs()?.has(blogSlug) === false;
+  if (missingPost || isUnknownTopLevelPath(pathname)) {
     return NextResponse.rewrite(new URL("/en/_/not-found", nextUrl), {
       status: 404,
     });

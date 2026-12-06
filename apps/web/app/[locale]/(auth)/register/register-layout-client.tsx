@@ -75,8 +75,10 @@ export default function RegisterLayoutClient({
   // Educational side panel: shown on /register, /register/step/*, and
   // /register/finish; hidden on /register/complete (shell collapses back to
   // the single centered column).
-  // The redesign drops the panel for one short note under the step.
-  const showEduPanel = !isCompletePage && version !== "next";
+  const showEduPanel = !isCompletePage;
+  // The redesign keeps the side panel on wide screens; on a phone one short
+  // note under the step replaces the compact card.
+  const showCompactPanel = showEduPanel && version !== "next";
   const tipKey = version === "next" ? tipKeyFor(registerPath) : null;
   const tip = tipKey ? tips[tipKey] : undefined;
 
@@ -100,12 +102,13 @@ export default function RegisterLayoutClient({
         className={
           showEduPanel ? `${styles.shell} ${styles.withPanel}` : styles.shell
         }
+        data-register-panel={showEduPanel ? "" : undefined}
       >
         <div className={styles.formColumn}>
           <AuthBackground>
             <Container size="2" style={{ width: "100%" }}>
               <Flex direction="column" gap="5" style={{ width: "100%" }}>
-                {showEduPanel ? (
+                {showCompactPanel ? (
                   <Box
                     mx="auto"
                     className={styles.compactSlot}

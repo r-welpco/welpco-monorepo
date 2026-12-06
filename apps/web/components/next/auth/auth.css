@@ -151,3 +151,35 @@
   min-height: 0;
   width: 100%;
 }
+
+/* Sign-up on a wide screen: the info panel fills the left edge from top to
+   bottom, and the frame's header moves over the form column (its logo is
+   dropped, since the panel carries one). */
+@media (min-width: 1024px) {
+  .nx-auth:has([data-register-panel]) {
+    position: relative;
+  }
+
+  .nx-auth:has([data-register-panel]) .nx-auth-top {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 1;
+    width: auto;
+    margin: 0;
+    padding: 16px 24px;
+  }
+
+  .nx-auth:has([data-register-panel]) .nx-auth-top .nx-logo {
+    display: none;
+  }
+
+  .nx-auth:has([data-register-panel]) .nx-auth-main {
+    padding: 0;
+    align-items: stretch;
+  }
+
+  .nx-auth [data-register-panel] .nx-auth-frame {
+    padding: 72px 24px 64px;
+  }
+}
