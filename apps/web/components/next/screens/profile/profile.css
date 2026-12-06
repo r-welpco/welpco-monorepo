@@ -168,20 +168,718 @@
   }
 }
 
-/* ---------- service-area map ---------- */
+/* ---------- section panels ---------- */
 
-.nx-profile-area-map {
-  margin: 0 0 16px;
-  max-width: 640px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+.nx-panel {
+  border-radius: 20px;
+  border: 1px solid var(--nx-border);
+  background: var(--nx-surface);
+  min-width: 0;
 }
 
-.nx-profile-area-map img {
+.nx-panel-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 24px 28px 0;
+}
+
+.nx-panel-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: var(--nx-tint);
+  color: var(--nx-accent-text);
+  flex-shrink: 0;
+}
+
+.nx-panel-head-text {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nx-panel-title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+
+.nx-panel-lead {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--nx-muted);
+  text-wrap: pretty;
+}
+
+.nx-panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 24px 28px 28px;
+}
+
+/* Fields stacked in a column keep their own height. */
+.nx-panel-body > .nx-field,
+.nx-area-form > .nx-field,
+.nx-timeoff-form > .nx-field,
+.nx-panel-body > form > .nx-field {
+  flex: 0 0 auto;
+}
+
+.nx-panel-sub {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.nx-panel-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding: 16px 28px;
+  border-top: 1px solid var(--nx-divider);
+  background: var(--nx-surface-2);
+  border-radius: 0 0 20px 20px;
+}
+
+.nx-panel-foot-note {
+  flex: 1 1 160px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--nx-muted);
+}
+
+.nx-panel-foot-note[data-tone="good"] {
+  color: var(--nx-accent-text);
+}
+
+.nx-panel-foot-note[data-tone="bad"] {
+  color: var(--nx-danger);
+}
+
+.nx-panel-foot-note:empty {
+  display: none;
+}
+
+.nx-panel-foot-actions {
+  margin-left: auto;
+}
+
+.nx-panel-foot-actions,
+.nx-panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.nx-panel-inline-note {
+  font-size: 14px;
+  color: var(--nx-accent-text);
+}
+
+.nx-panel-inline-note:empty {
+  display: none;
+}
+
+.nx-pill {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--nx-gray-pill);
+  color: var(--nx-text-2);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.nx-pill-amber {
+  background: var(--nx-amber);
+  color: var(--nx-amber-text);
+}
+
+.nx-pill-green {
+  background: var(--nx-tint);
+  color: var(--nx-accent-text);
+}
+
+.nx-panel-facts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.nx-panel-facts li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.nx-panel-fact-tick,
+.nx-panel-step-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--nx-tint);
+  color: var(--nx-accent-text);
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.nx-panel-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.nx-panel-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.nx-panel-steps li[data-state="done"] .nx-panel-step-dot,
+.nx-panel-steps li[data-state="current"] .nx-panel-step-dot {
+  background: var(--nx-primary);
+  color: var(--nx-on-primary);
+}
+
+.nx-panel-steps li[data-state="todo"] .nx-panel-step-dot {
+  background: var(--nx-gray-pill);
+  color: var(--nx-text-2);
+}
+
+.nx-panel-step-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.nx-panel-step-title {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.nx-panel-steps li[data-state="todo"] .nx-panel-step-title {
+  color: var(--nx-muted);
+}
+
+.nx-panel-details {
+  border-top: 1px solid var(--nx-divider);
+  padding-top: 16px;
+}
+
+.nx-panel-details summary {
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--nx-accent-text);
+}
+
+.nx-panel-details[open] summary {
+  margin-bottom: 12px;
+}
+
+.nx-panel-buy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 16px 20px;
+  border-radius: 16px;
+  background: var(--nx-surface-2);
+}
+
+.nx-panel-summary {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+}
+
+.nx-panel-summary dt {
+  font-size: 13px;
+  color: var(--nx-muted);
+}
+
+.nx-panel-summary dd {
+  margin: 2px 0 0;
+  font-size: 16px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- area ---------- */
+
+.nx-area {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+
+.nx-area-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.nx-area-form .nx-panel-sub:not(:first-child) {
+  margin-top: 8px;
+}
+
+.nx-area-map {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.nx-area-map img {
   display: block;
   width: 100%;
   height: auto;
   border: 1px solid var(--nx-divider);
   border-radius: 16px;
+}
+
+.nx-area-dial {
+  position: relative;
+  aspect-ratio: 32 / 15;
+  min-height: 220px;
+  border-radius: 16px;
+  border: 1px solid var(--nx-divider);
+  background: var(--nx-surface-2);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nx-area-dial-ring {
+  position: absolute;
+  height: 78%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px solid var(--nx-primary);
+  background: color-mix(in srgb, var(--nx-primary) 10%, transparent);
+}
+
+.nx-area-dial-ring-inner {
+  height: 38%;
+  border: 1px dashed var(--nx-tint-border);
+  background: transparent;
+}
+
+.nx-area-dial-pin {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--nx-primary);
+  color: var(--nx-on-primary);
+}
+
+.nx-area-dial-km {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--nx-surface);
+  border: 1px solid var(--nx-border);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- weekly hours ---------- */
+
+.nx-week-summary {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.nx-week-presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.nx-week {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.nx-week-day {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 8px 16px;
+  align-items: start;
+  padding: 14px 0;
+  border-top: 1px solid var(--nx-divider);
+}
+
+.nx-week-day:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.nx-week-day:last-child {
+  padding-bottom: 0;
+}
+
+.nx-week-day[data-open="false"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.nx-week-day-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+}
+
+.nx-week-day-name {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.nx-week-day[data-open="false"] .nx-week-day-name {
+  min-width: 132px;
+  color: var(--nx-muted);
+}
+
+.nx-week-day-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.nx-week-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nx-week-slot-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.nx-input.nx-week-time {
+  width: 138px;
+  flex: 0 1 138px;
+  font-variant-numeric: tabular-nums;
+}
+
+.nx-week-day-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
+
+.nx-week-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--nx-accent-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.nx-week-link:hover {
+  text-decoration: underline;
+}
+
+.nx-week-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--nx-surface-2);
+}
+
+/* ---------- time off ---------- */
+
+.nx-timeoff {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.nx-timeoff li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--nx-divider);
+}
+
+.nx-timeoff li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.nx-timeoff-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.nx-timeoff-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  border-radius: 16px;
+  background: var(--nx-surface-2);
+}
+
+.nx-timeoff-holidays {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--nx-divider);
+}
+
+.nx-timeoff-holiday-date {
+  font-weight: 500;
+  color: var(--nx-muted);
+}
+
+/* ---------- services ---------- */
+
+.nx-services {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.nx-service {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px 24px;
+  padding: 18px 20px;
+  border-radius: 16px;
+  border: 1px solid var(--nx-border);
+}
+
+.nx-service[data-active="false"] {
+  background: var(--nx-surface-2);
+}
+
+.nx-service-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.nx-service-name {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.nx-service-rate {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+}
+
+.nx-service-rate-now {
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.nx-service[data-active="false"] .nx-service-name,
+.nx-service[data-active="false"] .nx-service-rate-now {
+  color: var(--nx-muted);
+}
+
+.nx-service-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.nx-service-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-right: 8px;
+  font-size: 14px;
+}
+
+.nx-service-confirm {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--nx-divider);
+  font-size: 15px;
+}
+
+.nx-service-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.nx-service-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  border-radius: 16px;
+  background: var(--nx-surface-2);
+}
+
+@media (max-width: 1100px) {
+  .nx-area {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .nx-area-map {
+    order: -1;
+  }
+}
+
+@media (max-width: 640px) {
+  .nx-panel-head {
+    flex-wrap: wrap;
+    padding: 20px 16px 0;
+    gap: 12px;
+  }
+
+  .nx-panel-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+  }
+
+  .nx-panel-head-text {
+    flex: 1 1 60%;
+  }
+
+  .nx-panel-title {
+    font-size: 21px;
+  }
+
+  .nx-panel-body {
+    padding: 20px 16px;
+  }
+
+  .nx-panel-foot {
+    padding: 14px 16px;
+  }
+
+  .nx-panel-foot-actions {
+    flex: 1 1 100%;
+  }
+
+  .nx-panel-foot-actions > * {
+    flex: 1 1 auto;
+  }
+
+  .nx-week-day {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .nx-input.nx-week-time {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    padding-inline: 12px;
+  }
+
+  /* Phones open their own time picker on tap; the icon only costs width. */
+  .nx-input.nx-week-time::-webkit-calendar-picker-indicator {
+    display: none;
+  }
+
+  .nx-week-slot-row {
+    gap: 6px;
+  }
+
+  .nx-service {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .nx-service-controls {
+    grid-column: 1 / -1;
+    justify-content: space-between;
+  }
+
+  .nx-service-switch {
+    margin-right: auto;
+  }
 }

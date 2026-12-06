@@ -5,14 +5,6 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useLocale, useTranslations } from "next-intl";
-import { Dialog, DialogContent } from "@welpco/ui/dialog";
-import { ActionConfirmDialog } from "@welpco/ui/platform/feedback";
-import {
-  resolveServiceAreaRadiusKm,
-  type ServiceArea,
-  type ServiceOfferingValues,
-  type WelperProfileValues,
-} from "@welpco/ui/platform/profile-management";
 import type { WelperSetupTaskDto, WelperSetupTaskId } from "@welpco/types";
 import {
   Avatar,
@@ -24,23 +16,8 @@ import {
   Page,
   Skeleton,
 } from "@/components/next/ui";
-import {
-  AvailabilityExceptions,
-  AvailabilityScheduleStats,
-  ServiceAreaCard,
-  ServiceOfferingForm,
-  ServiceOfferingList,
-  TimeSlotAvailability,
-  WelperProfileForm,
-  ProfilePhotoUpload,
-} from "@/components/features/profile/profile-forms-lazy";
-import {
-  WelperProfileBackgroundCheckPanel,
-  WelperProfileGuardianPanel,
-  WelperProfilePayoutPanel,
-} from "@/components/features/profile/welper-setup-tab-panels";
+import { ProfilePhotoUpload } from "@/components/features/profile/profile-forms-lazy";
 import { WelperProfilePortfolioPanel } from "@/components/features/profile/welper-portfolio-panel";
-import { ServiceAreaMap } from "./service-area-map";
 import { normalizeWelperSetupChecklist } from "@/lib/dashboard/normalize-welper-setup-checklist";
 import {
   WELPER_SETUP_TASK_LABEL_KEYS,
@@ -48,37 +25,17 @@ import {
 } from "@/lib/dashboard/setup-checklist-navigation";
 import { useWelperSetupChecklist } from "@/lib/hooks/use-signup";
 import { useShareProfileInfo } from "@/lib/hooks/use-share-hub";
-import {
-  useAddAvailabilityException,
-  useAvailability,
-  useAvailabilityExceptions,
-  useCreateServiceOffering,
-  useDeleteServiceOffering,
-  useHolidays,
-  useRemoveAvailabilityException,
-  useServiceOfferings,
-  useUpdateAvailability,
-  useUpdateServiceOffering,
-  useUpdateWelperProfile,
-  useWelperProfile,
-} from "@/lib/hooks/use-profile";
-import { useCategoriesByParent, useContentCategories } from "@/lib/hooks/use-content";
+import { useServiceOfferings, useUpdateWelperProfile, useWelperProfile } from "@/lib/hooks/use-profile";
 import { getPresignedUrl, uploadFileToS3 } from "@/lib/services/upload-service";
-import { useCategoryDisplayName } from "@/lib/i18n/category-display-name";
-import { useDateFnsLocale } from "@/lib/i18n/date-fns-locale";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
-import { useWelperServiceAreaStepLabels } from "@/lib/i18n/use-auth-labels";
-import {
-  useProfilePhotoUploadLabels,
-  useWelperAvailabilityExceptionsLabels,
-  useWelperAvailabilityScheduleLabels,
-  useWelperProfileFormLabels,
-  useWelperProfileLabels,
-  useWelperProfileOfferingLabels,
-  useWelperServiceOfferingFormLabels,
-} from "@/lib/i18n/use-dashboard-labels";
+import { useProfilePhotoUploadLabels, useWelperProfileLabels } from "@/lib/i18n/use-dashboard-labels";
 import type { Locale } from "@/i18n/routing";
-import type { ServiceArea as AppServiceArea } from "@/types";
+import { AboutPanel } from "./about-panel";
+import { AreaPanel } from "./area-panel";
+import { AvailabilityPanel } from "./availability-panel";
+import type { PanelStatus } from "./panel-parts";
+import { ServicesPanel } from "./services-panel";
+import { BackgroundCheckPanel, GuardianPanel, PayoutPanel } from "./verify-panels";
 
 /** Same `?tab=` values as the classic screen (setup checklist and emails link to them). */
 const WELPER_PROFILE_TABS = [
@@ -121,23 +78,6 @@ function HeaderAvatar({ src, name }: { src: string | null; name: string }) {
     };
   }, [src]);
   return <Avatar src={src && src !== failedSrc ? src : null} name={name} size={80} />;
-}
-
-/** Service offering form only supports radius areas; app `ServiceArea` also allows `"address"`. */
-function radiusServiceAreaForForm(area: AppServiceArea | undefined | null): ServiceArea | undefined {
-  if (!area || area.type !== "radius") return undefined;
-  return {
-    type: "radius",
-    centerAddress: area.centerAddress,
-    radiusKm: resolveServiceAreaRadiusKm(area),
-    description: area.description,
-  };
-}
-
-/** Full weekday name as written inside a sentence ("Monday", "lundi"); 0 = Sunday. */
-function weekdayName(dayOfWeek: number, locale: string): string {
-  // 1 January 2023 was a Sunday.
-  return new Intl.DateTimeFormat(locale, { weekday: "long" }).format(new Date(2023, 0, 1 + dayOfWeek));
 }
 
 export function WelperProfile({ userId }: { userId: string }) {
@@ -188,44 +128,8 @@ export function WelperProfile({ userId }: { userId: string }) {
     [searchParams, router],
   );
 
-  const [isOfferingDialogOpen, setIsOfferingDialogOpen] = useState(false);
-  const [editingOffering, setEditingOffering] = useState<
-    ({ id?: string } & ServiceOfferingValues) | null
-  >(null);
-  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
-  const [pendingDeleteOfferingId, setPendingDeleteOfferingId] = useState<string | null>(null);
-
-  const { data: allCategories = [] } = useContentCategories();
-  const mainCategories = useMemo(
-    () => allCategories.filter((cat) => cat.level === 1 && cat.parentId === null && cat.isActive),
-    [allCategories],
-  );
-  const categoryDisplayName = useCategoryDisplayName();
-  const categoryNameById = useMemo(
-    () => new Map(allCategories.map((cat) => [cat.id, categoryDisplayName(cat.name)])),
-    [allCategories, categoryDisplayName],
-  );
-  const { data: subcategoriesData = [] } = useCategoriesByParent(
-    selectedCategoryId,
-    !!selectedCategoryId,
-  );
-  const subcategories = useMemo(
-    () =>
-      subcategoriesData.filter(
-        (cat) => cat.level === 2 && cat.parentId === selectedCategoryId && cat.isActive,
-      ),
-    [subcategoriesData, selectedCategoryId],
-  );
-
   const profileLabels = useWelperProfileLabels();
   const photoLabels = useProfilePhotoUploadLabels();
-  const profileFormLabels = useWelperProfileFormLabels();
-  const offeringLabels = useWelperProfileOfferingLabels();
-  const offeringFormLabels = useWelperServiceOfferingFormLabels();
-  const availabilityLabels = useWelperAvailabilityScheduleLabels();
-  const exceptionsLabels = useWelperAvailabilityExceptionsLabels();
-  const dateFnsLocale = useDateFnsLocale();
-  const serviceAreaLabels = useWelperServiceAreaStepLabels();
   const apiErrorMessage = useApiErrorMessage();
 
   const setup = useMemo(
@@ -243,56 +147,9 @@ export function WelperProfile({ userId }: { userId: string }) {
     error: loadError,
   } = useWelperProfile(userId, sessionReady);
   const { data: serviceOfferings = [] } = useServiceOfferings(sessionReady ? userId : "");
-  const { data: availabilitySchedule } = useAvailability(sessionReady ? userId : "");
-  const { data: availabilityExceptions = [] } = useAvailabilityExceptions(
-    sessionReady && availabilitySchedule?.id ? availabilitySchedule.id : "",
-  );
   const { data: shareInfo } = useShareProfileInfo(sessionReady);
 
   const updateProfile = useUpdateWelperProfile();
-  const createOffering = useCreateServiceOffering();
-  const updateOffering = useUpdateServiceOffering();
-  const deleteOffering = useDeleteServiceOffering();
-  const updateAvailability = useUpdateAvailability(userId);
-  // Only use schedule.id as calendarId when real calendar rows (time slots) exist;
-  // otherwise the id is the welper id and the backend answers 404.
-  const hasAvailabilityCalendar = (availabilitySchedule?.timeSlots?.length ?? 0) > 0;
-  const calendarIdForExceptions = hasAvailabilityCalendar ? (availabilitySchedule?.id ?? "") : "";
-  const addException = useAddAvailabilityException(calendarIdForExceptions);
-  const removeException = useRemoveAvailabilityException(calendarIdForExceptions);
-
-  const holidayCountry = profile?.serviceArea?.centerAddress?.country || "CA";
-  const holidayProvince = profile?.serviceArea?.centerAddress?.stateProvince || undefined;
-  const yearStart = new Date();
-  yearStart.setMonth(0, 1);
-  yearStart.setHours(0, 0, 0, 0);
-  const yearEnd = new Date();
-  yearEnd.setMonth(11, 31);
-  yearEnd.setHours(23, 59, 59, 999);
-  const { data: holidaysData = [], isLoading: holidaysLoading } = useHolidays({
-    countryCode: holidayCountry,
-    provinceCode: holidayProvince ?? null,
-    from: yearStart.toISOString().slice(0, 10),
-    to: yearEnd.toISOString().slice(0, 10),
-  });
-  const holidaysForUi = useMemo(
-    () =>
-      holidaysData.map((h) => ({
-        id: h.id,
-        name: h.name,
-        date: h.date instanceof Date ? h.date : new Date(h.date as string),
-        endDate: h.endDate
-          ? h.endDate instanceof Date
-            ? h.endDate
-            : new Date(h.endDate as string)
-          : null,
-      })),
-    [holidaysData],
-  );
-
-  const handleServiceAreaSave = async (area: ServiceArea) => {
-    await updateProfile.mutateAsync({ userId, data: { serviceArea: area } });
-  };
 
   const handlePhotoUpload = useCallback(
     async (file: File) => {
@@ -309,166 +166,6 @@ export function WelperProfile({ userId }: { userId: string }) {
 
   // A background session refresh must not swap a rendered profile for the skeleton.
   const isLoading = profile == null && (sessionStatus === "loading" || profileLoading);
-
-  const handleProfileSubmit = useCallback(
-    async (values: WelperProfileValues) => {
-      // Parse the phone string into the PhoneNumber object the backend expects.
-      let phoneNumber: { countryCode: string; number: string; formatted: string } | undefined;
-      if (values.phone) {
-        const phoneDigits = values.phone.replace(/\D/g, "");
-        const countryCode = values.phone.startsWith("+")
-          ? values.phone.match(/^\+(\d{1,3})/)?.[0] || "+1"
-          : "+1";
-        const number = phoneDigits.replace(/^1/, "").slice(-10);
-        phoneNumber = { countryCode, number, formatted: values.phone };
-      }
-      await updateProfile.mutateAsync({
-        userId,
-        data: {
-          firstName: values.firstName,
-          lastName: values.lastName,
-          phoneNumber,
-          bio: values.bio,
-          photoUrl: values.photoUrl,
-          profileVisibility: values.profileVisibility,
-        },
-      });
-    },
-    [userId, updateProfile],
-  );
-
-  const handleAddOffering = useCallback(() => {
-    setEditingOffering(null);
-    setSelectedCategoryId(null);
-    setIsOfferingDialogOpen(true);
-  }, []);
-
-  const handleEditOffering = useCallback(
-    (id: string) => {
-      const offering = serviceOfferings.find((o) => o.id === id);
-      if (!offering) return;
-      const descriptionParts = offering.description.split(".");
-      const title = descriptionParts.length > 1 ? descriptionParts[0] : "";
-      const description =
-        descriptionParts.length > 1
-          ? descriptionParts.slice(1).join(".").trim()
-          : offering.description;
-      setSelectedCategoryId(offering.categoryId);
-      setEditingOffering({
-        id: offering.id,
-        title: title || offering.title,
-        category: offering.categoryId,
-        subcategories: offering.subcategoryIds || [],
-        hourlyRate: offering.hourlyRate,
-        experienceYears: offering.experienceYears,
-        description,
-        serviceAreaOverride: offering.serviceArea?.type === "radius" && !!offering.serviceArea,
-        serviceArea: radiusServiceAreaForForm(offering.serviceArea),
-        active: offering.active,
-      });
-      setIsOfferingDialogOpen(true);
-    },
-    [serviceOfferings],
-  );
-
-  const handleCategoryChange = useCallback((categoryId: string) => {
-    setSelectedCategoryId(categoryId);
-  }, []);
-
-  const defaultServiceTitle = profileLabels.defaultServiceTitle;
-  const handleOfferingSubmit = useCallback(
-    async (values: ServiceOfferingValues) => {
-      try {
-        const serviceDescription = values.title
-          ? `${values.title}. ${values.description}`
-          : values.description;
-        if (editingOffering) {
-          const offeringId =
-            editingOffering.id ||
-            serviceOfferings.find(
-              (o) =>
-                o.title === editingOffering.title && o.categoryId === editingOffering.category,
-            )?.id;
-          if (offeringId) {
-            await updateOffering.mutateAsync({
-              offeringId,
-              data: {
-                categoryId: values.category,
-                description: serviceDescription,
-                hourlyRate: values.hourlyRate,
-                experienceYears: values.experienceYears,
-                serviceArea: values.serviceAreaOverride ? values.serviceArea : undefined,
-                subcategoryIds: values.subcategories || [],
-                active: values.active,
-              },
-            });
-          }
-        } else {
-          await createOffering.mutateAsync({
-            welperId: userId,
-            data: {
-              title: values.title || defaultServiceTitle,
-              categoryId: values.category,
-              description: serviceDescription,
-              hourlyRate: values.hourlyRate,
-              experienceYears: values.experienceYears,
-              serviceArea: values.serviceAreaOverride ? values.serviceArea : undefined,
-              serviceAreaOverride: values.serviceAreaOverride,
-              subcategoryIds: values.subcategories || [],
-              active: values.active,
-            },
-          });
-        }
-        setIsOfferingDialogOpen(false);
-        setEditingOffering(null);
-      } catch (err) {
-        console.error("Error saving service offering:", err);
-      }
-    },
-    [userId, editingOffering, serviceOfferings, updateOffering, createOffering, defaultServiceTitle],
-  );
-
-  const handleConfirmDeleteOffering = useCallback(async () => {
-    if (!pendingDeleteOfferingId) return;
-    try {
-      await deleteOffering.mutateAsync(pendingDeleteOfferingId);
-      setPendingDeleteOfferingId(null);
-    } catch (err) {
-      console.error("Error deleting service offering:", err);
-    }
-  }, [pendingDeleteOfferingId, deleteOffering]);
-
-  const handleToggleOfferingActive = useCallback(
-    async (id: string, isActive: boolean) => {
-      if (!serviceOfferings.some((o) => o.id === id)) return;
-      try {
-        await updateOffering.mutateAsync({ offeringId: id, data: { active: isActive } });
-      } catch (err) {
-        console.error("Error toggling service offering:", err);
-      }
-    },
-    [serviceOfferings, updateOffering],
-  );
-
-  const handleOfferingDialogOpenChange = useCallback((open: boolean) => {
-    setIsOfferingDialogOpen(open);
-    if (!open) {
-      setEditingOffering(null);
-      setSelectedCategoryId(null);
-    }
-  }, []);
-
-  const profileFormDefaults = useMemo(() => {
-    if (!profile) return undefined;
-    return {
-      firstName: profile.firstName || "",
-      lastName: profile.lastName || "",
-      phone: profile.phoneNumber?.formatted || profile.phoneNumber?.number || "",
-      photoUrl: profile.photoUrl || null,
-      bio: profile.bio || "",
-      profileVisibility: profile.profileVisibility,
-    };
-  }, [profile]);
 
   /* ---------- header + navigation model ---------- */
 
@@ -501,17 +198,17 @@ export function WelperProfile({ userId }: { userId: string }) {
     return task.completed ? "done" : "todo";
   };
 
+  const panelStatus = (tab: WelperTab): PanelStatus | null => {
+    const status = sectionStatus(tab);
+    if (!status) return null;
+    return { tone: status === "done" ? "green" : "amber", label: t(`status.${status}`) };
+  };
+
   const fullName = `${profile?.firstName ?? ""} ${profile?.lastName ?? ""}`.trim();
   const publicPath = shareInfo?.handle ? `/w/${shareInfo.handle}` : `/welper/${shareInfo?.welperId ?? userId}`;
 
   const errorText =
-    loadError instanceof Error
-      ? apiErrorMessage(loadError)
-      : updateProfile.error instanceof Error
-        ? apiErrorMessage(updateProfile.error, "bio")
-        : loadError || updateProfile.error
-          ? profileLabels.loadError
-          : undefined;
+    loadError instanceof Error ? apiErrorMessage(loadError) : loadError ? profileLabels.loadError : undefined;
 
   if (isLoading) {
     return (
@@ -653,7 +350,7 @@ export function WelperProfile({ userId }: { userId: string }) {
           {activeTab === "profile" ? (
             <>
               <ProfilePhotoUpload
-                maxWidth="640px"
+                maxWidth="100%"
                 labels={photoLabels}
                 enableCrop
                 required
@@ -668,76 +365,12 @@ export function WelperProfile({ userId }: { userId: string }) {
                 onUpload={handlePhotoUpload}
                 onRemove={setupIncomplete ? undefined : handlePhotoRemove}
               />
-              <WelperProfileForm
-                defaultValues={profileFormDefaults}
-                loading={updateProfile.isPending}
-                error={
-                  loadError instanceof Error
-                    ? apiErrorMessage(loadError)
-                    : updateProfile.error instanceof Error
-                      ? apiErrorMessage(updateProfile.error, "bio")
-                      : undefined
-                }
-                onSubmit={handleProfileSubmit}
-                labels={profileFormLabels}
-              />
+              <AboutPanel userId={userId} profile={profile} />
             </>
           ) : null}
 
           {activeTab === "offerings" ? (
-            <ServiceOfferingList
-              labels={{
-                listTitle: offeringLabels.listTitle,
-                listDescription: offeringLabels.listDescription,
-                addOffering: offeringLabels.addOffering,
-                searchPlaceholder: offeringLabels.searchPlaceholder,
-                active: offeringLabels.active,
-                inactive: offeringLabels.inactive,
-                edit: offeringLabels.edit,
-                delete: offeringLabels.delete,
-                activeLabel: offeringLabels.activeLabel,
-                uncategorized: profileLabels.uncategorized,
-                allCategories: offeringLabels.allCategories,
-                allStatus: offeringLabels.allStatus,
-                activeOnly: offeringLabels.activeOnly,
-                inactiveOnly: offeringLabels.inactiveOnly,
-                filterByCategoryAria: offeringLabels.filterByCategoryAria,
-                filterByStatusAria: offeringLabels.filterByStatusAria,
-                showingCount: offeringLabels.showingCount,
-                noOfferingsFound: offeringLabels.noOfferingsFound,
-                emptyFirst: offeringLabels.emptyFirst,
-                emptyFiltered: offeringLabels.emptyFiltered,
-              }}
-              offerings={serviceOfferings.map((o) => ({
-                id: o.id,
-                title: o.title,
-                categoryId: o.categoryId,
-                categoryName:
-                  categoryNameById.get(o.categoryId) ??
-                  (o.category?.name
-                    ? categoryDisplayName(o.category.name)
-                    : profileLabels.uncategorized),
-                subcategories: (o.subcategoryIds ?? [])
-                  .map((id) => {
-                    const name = categoryNameById.get(id);
-                    return name ? { id, name } : null;
-                  })
-                  .filter((sub): sub is { id: string; name: string } => sub !== null),
-                description: o.description,
-                hourlyRate: o.hourlyRate,
-                experienceYears: o.experienceYears,
-                active: Boolean(o.active),
-              }))}
-              serviceCategories={mainCategories.map((cat) => ({
-                id: cat.id,
-                name: categoryDisplayName(cat.name),
-              }))}
-              loading={false}
-              onAdd={handleAddOffering}
-              onEdit={handleEditOffering}
-              onDelete={setPendingDeleteOfferingId}
-              onToggleActive={handleToggleOfferingActive}
-            />
+            <ServicesPanel userId={userId} status={panelStatus("offerings")} />
           ) : null}
 
           {activeTab === "portfolio" ? (
@@ -747,184 +380,18 @@ export function WelperProfile({ userId }: { userId: string }) {
           ) : null}
 
           {activeTab === "availability" ? (
-            <div className="nx-cols">
-              <div className="nx-cols-main" style={{ flexBasis: 400 }}>
-                <TimeSlotAvailability
-                  labels={{
-                    regularTitle: availabilityLabels.regularTitle,
-                    regularDescription: availabilityLabels.regularDescription,
-                    addSlotsTitle: availabilityLabels.addSlotsTitle,
-                    addSlotsHint: availabilityLabels.addSlotsHint,
-                    startTime: availabilityLabels.startTime,
-                    endTime: availabilityLabels.endTime,
-                    addSlotsButton: availabilityLabels.addSlotsButton,
-                    currentSlotsTitle: availabilityLabels.currentSlotsTitle,
-                    to: availabilityLabels.to,
-                    removeSlotAria: availabilityLabels.removeSlotAria,
-                    emptyCallout: availabilityLabels.emptyCallout,
-                    endAfterStart: availabilityLabels.endAfterStart,
-                    dayNames: availabilityLabels.dayNames,
-                    copyDays: {
-                      action: t("availabilityCopy.action"),
-                      actionAria: (_label, dayOfWeek) =>
-                        t("availabilityCopy.actionAria", { day: weekdayName(dayOfWeek, locale) }),
-                      title: t("availabilityCopy.title"),
-                      message: (_label, dayOfWeek) =>
-                        t("availabilityCopy.message", { day: weekdayName(dayOfWeek, locale) }),
-                      daysLabel: t("availabilityCopy.daysLabel"),
-                      selectAll: t("availabilityCopy.selectAll"),
-                      apply: t("availabilityCopy.apply"),
-                      cancel: t("availabilityCopy.cancel"),
-                      done: t("availabilityCopy.done"),
-                    },
-                  }}
-                  enableCopyDays
-                  defaultSchedule={availabilitySchedule || undefined}
-                  loading={updateAvailability.isPending}
-                  onChange={async (schedule) => {
-                    try {
-                      await updateAvailability.mutateAsync({
-                        timeSlots: schedule.timeSlots,
-                        recurringPattern: "weekly",
-                        effectiveStartDate: schedule.effectiveStartDate,
-                        effectiveEndDate: schedule.effectiveEndDate,
-                      });
-                    } catch (err) {
-                      console.error("Failed to update availability:", err);
-                    }
-                  }}
-                />
-                {availabilitySchedule ? (
-                  !hasAvailabilityCalendar ? (
-                    <Callout tone="amber">{profileLabels.availability.calendarHint}</Callout>
-                  ) : (
-                    <AvailabilityExceptions
-                      labels={exceptionsLabels}
-                      dateLocale={dateFnsLocale}
-                      exceptions={availabilityExceptions}
-                      holidays={holidaysForUi}
-                      holidaysLoading={holidaysLoading}
-                      loading={addException.isPending || removeException.isPending}
-                      onAdd={async (exception) => {
-                        if (!calendarIdForExceptions) return;
-                        try {
-                          await addException.mutateAsync(exception);
-                        } catch (err) {
-                          console.error("Failed to add availability exception:", err);
-                        }
-                      }}
-                      onRemove={async (id) => {
-                        try {
-                          await removeException.mutateAsync(id);
-                        } catch (err) {
-                          console.error("Failed to remove availability exception:", err);
-                        }
-                      }}
-                      onUpdate={() => {
-                        // Update is not implemented in the API; remove and re-add instead.
-                      }}
-                      onAddHoliday={async (holiday) => {
-                        if (!calendarIdForExceptions) return;
-                        try {
-                          await addException.mutateAsync({
-                            date: holiday.date,
-                            endDate: holiday.endDate ?? undefined,
-                            available: false,
-                            reason: holiday.name,
-                          });
-                        } catch (err) {
-                          console.error("Failed to add holiday as exception:", err);
-                        }
-                      }}
-                    />
-                  )
-                ) : null}
-              </div>
-              <div className="nx-cols-side" style={{ flexBasis: 240 }}>
-                <AvailabilityScheduleStats
-                  timeSlots={availabilitySchedule?.timeSlots ?? []}
-                  availabilityExceptions={availabilityExceptions}
-                  labels={{
-                    withExceptions: availabilityLabels.statsWithExceptions,
-                    regularOnly: availabilityLabels.statsRegularOnly,
-                    dayShort: availabilityLabels.dayLabels,
-                  }}
-                />
-              </div>
-            </div>
+            <AvailabilityPanel userId={userId} profile={profile} status={panelStatus("availability")} />
           ) : null}
 
           {activeTab === "serviceArea" ? (
-            <ServiceAreaMap
-              centre={profile?.serviceAreaCenter}
-              radiusKm={resolveServiceAreaRadiusKm(profile?.serviceArea)}
-              city={profile?.serviceArea?.centerAddress?.city}
-            />
-          ) : null}
-          {activeTab === "serviceArea" ? (
-            <ServiceAreaCard
-              defaultArea={radiusServiceAreaForForm(profile?.serviceArea)}
-              loading={updateProfile.isPending}
-              onSave={handleServiceAreaSave}
-              saveSuccessMessage={profileLabels.serviceArea.saved}
-              title={profileLabels.serviceArea.title}
-              description={profileLabels.serviceArea.description}
-              selectorLabels={serviceAreaLabels.selector}
-              addressLabels={serviceAreaLabels.address}
-              provinceLabels={serviceAreaLabels.provinceLabels}
-              error={
-                updateProfile.error instanceof Error
-                  ? apiErrorMessage(updateProfile.error)
-                  : undefined
-              }
-            />
+            <AreaPanel userId={userId} profile={profile} status={panelStatus("serviceArea")} />
           ) : null}
 
-          {activeTab === "backgroundCheck" ? <WelperProfileBackgroundCheckPanel /> : null}
-          {activeTab === "guardian" ? <WelperProfileGuardianPanel /> : null}
-          {activeTab === "payout" ? <WelperProfilePayoutPanel /> : null}
+          {activeTab === "backgroundCheck" ? <BackgroundCheckPanel /> : null}
+          {activeTab === "guardian" ? <GuardianPanel /> : null}
+          {activeTab === "payout" ? <PayoutPanel /> : null}
         </section>
       </div>
-
-      <Dialog open={isOfferingDialogOpen} onOpenChange={handleOfferingDialogOpenChange}>
-        <DialogContent
-          title={editingOffering ? offeringLabels.dialogEdit : offeringLabels.dialogAdd}
-        >
-          <ServiceOfferingForm
-            labels={offeringFormLabels}
-            defaultValues={editingOffering || undefined}
-            loading={createOffering.isPending || updateOffering.isPending}
-            error={
-              createOffering.error instanceof Error
-                ? apiErrorMessage(createOffering.error, "serviceOffering")
-                : updateOffering.error instanceof Error
-                  ? apiErrorMessage(updateOffering.error, "serviceOffering")
-                  : undefined
-            }
-            onSubmit={handleOfferingSubmit}
-            serviceCategories={mainCategories}
-            subcategories={subcategories}
-            getCategoryDisplayName={categoryDisplayName}
-            onCategoryChange={handleCategoryChange}
-            defaultServiceArea={radiusServiceAreaForForm(profile?.serviceArea)}
-            inDialog={true}
-          />
-        </DialogContent>
-      </Dialog>
-
-      <ActionConfirmDialog
-        open={pendingDeleteOfferingId !== null}
-        onOpenChange={(open) => {
-          if (!open) setPendingDeleteOfferingId(null);
-        }}
-        title={offeringLabels.deleteTitle}
-        description={offeringLabels.deleteDescription}
-        confirmLabel={offeringLabels.deleteConfirm}
-        cancelLabel={offeringLabels.deleteCancel}
-        variant="danger"
-        pending={deleteOffering.isPending}
-        onConfirm={handleConfirmDeleteOffering}
-      />
     </Page>
   );
 }
