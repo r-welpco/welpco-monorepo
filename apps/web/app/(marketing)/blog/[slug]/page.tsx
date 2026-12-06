@@ -55,6 +55,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return {
     title: `${post.meta.title} — Welpco`,
     description: post.meta.excerpt,
+    alternates: { canonical: `/blog/${slug}` },
     openGraph: {
       title: post.meta.title,
       description: post.meta.excerpt,

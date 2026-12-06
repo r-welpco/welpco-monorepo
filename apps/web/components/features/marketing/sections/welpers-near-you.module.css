@@ -175,7 +175,7 @@
 
 .postalLabel {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--fg-faint);
@@ -248,7 +248,7 @@
   margin: 8px 0 0;
   font-size: 15px;
   line-height: 1.55;
-  color: var(--fg-muted);
+  color: var(--evergreen);
 }
 
 @media (max-width: 640px) {

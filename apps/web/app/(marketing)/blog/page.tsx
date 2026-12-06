@@ -19,6 +19,7 @@ import styles from "./blog.module.css";
 export const metadata: Metadata = {
   title: "Welpco — Blog",
   description: "Notes from the team at Welpco — product, trust, and how we got here.",
+  alternates: { canonical: "/blog" },
   openGraph: {
     title: "Welpco — Blog",
     description: "Notes from the team at Welpco.",

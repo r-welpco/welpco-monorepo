@@ -26,6 +26,14 @@ const SOCIAL_LINKS = [
   },
 ] as const;
 
+/** Bottom-row links: padded so each is a comfortable tap target on a phone. */
+const footerLegalLinkStyle = {
+  color: "inherit",
+  textDecoration: "none",
+  display: "inline-block",
+  padding: "8px 0",
+} as const;
+
 export function Footer() {
   const t = useTranslations("marketing.footer");
   const tA11y = useTranslations("marketing.a11y");
@@ -55,7 +63,6 @@ export function Footer() {
       links: [
         { labelKey: "welperGuide", href: "/guides/welper" },
         { labelKey: "weeklyPayouts", href: "/how-it-works" },
-        { labelKey: "community" },
       ],
     },
     {
@@ -174,7 +181,7 @@ export function Footer() {
               <div
                 style={{
                   fontFamily: "var(--font-mono)",
-                  fontSize: 11,
+                  fontSize: 12,
                   letterSpacing: "0.18em",
                   textTransform: "uppercase",
                   color: "rgba(250,241,229,0.78)",
@@ -243,20 +250,29 @@ export function Footer() {
           <div style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: "rgba(250,241,229,0.72)" }}>
             {t("copyright")}
           </div>
-          <div style={{ display: "flex", gap: 24, fontSize: 13, color: "rgba(250,241,229,0.86)" }}>
-            <LocaleLink href="/legal/terms" style={{ color: "inherit", textDecoration: "none" }}>
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              columnGap: 24,
+              rowGap: 0,
+              fontSize: 13,
+              color: "rgba(250,241,229,0.86)",
+            }}
+          >
+            <LocaleLink href="/legal/terms" style={footerLegalLinkStyle}>
               {t("terms")}
             </LocaleLink>
-            <LocaleLink href="/legal/privacy" style={{ color: "inherit", textDecoration: "none" }}>
+            <LocaleLink href="/legal/privacy" style={footerLegalLinkStyle}>
               {t("privacy")}
             </LocaleLink>
-            <LocaleLink href="/legal/code-of-conduct" style={{ color: "inherit", textDecoration: "none" }}>
+            <LocaleLink href="/legal/code-of-conduct" style={footerLegalLinkStyle}>
               {t("codeOfConduct")}
             </LocaleLink>
-            <LocaleLink href="/legal/privacy#cookies" style={{ color: "inherit", textDecoration: "none" }}>
+            <LocaleLink href="/legal/privacy#cookies" style={footerLegalLinkStyle}>
               {t("cookies")}
             </LocaleLink>
-            <a href="mailto:support@welpco.com" style={{ color: "inherit", textDecoration: "none" }}>
+            <a href="mailto:support@welpco.com" style={footerLegalLinkStyle}>
               support@welpco.com
             </a>
           </div>

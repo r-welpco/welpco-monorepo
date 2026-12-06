@@ -42,7 +42,7 @@ export function StatBubble({ style }: StatBubbleProps) {
       <div
         style={{
           fontFamily: "var(--font-mono)",
-          fontSize: 10,
+          fontSize: 12,
           letterSpacing: "0.18em",
           textTransform: "uppercase",
           marginTop: 6,

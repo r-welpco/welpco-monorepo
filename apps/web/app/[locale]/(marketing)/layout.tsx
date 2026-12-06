@@ -137,7 +137,6 @@ export async function generateMetadata({
       description: t("twitterDescription"),
       images: [og.path],
     },
-    alternates: { canonical: "/" },
   };
 }
 

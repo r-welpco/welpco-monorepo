@@ -44,7 +44,7 @@ export function WelperCard({ name, role, imageSrc, tags, rating, jobs, area }: W
         <div
           style={{
             fontFamily: "var(--font-mono)",
-            fontSize: 11,
+            fontSize: 12,
             color: "var(--fg-faint)",
             marginTop: 8,
             letterSpacing: "0.06em",
@@ -59,7 +59,7 @@ export function WelperCard({ name, role, imageSrc, tags, rating, jobs, area }: W
               style={{
                 padding: "4px 10px",
                 borderRadius: 999,
-                fontSize: 11,
+                fontSize: 12,
                 background: "var(--pill-bg)",
                 color: "var(--fg-muted)",
                 border: "1px solid var(--line)",

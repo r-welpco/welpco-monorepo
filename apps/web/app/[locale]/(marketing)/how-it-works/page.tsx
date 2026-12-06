@@ -1,21 +1,18 @@
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
+import { marketingPageMetadata } from "@/lib/seo/marketing-metadata";
 import { HowItWorksPage } from "@/components/features/marketing/pages/how-it-works-page";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("marketing.howItWorksPage");
+  const locale = await getLocale();
 
-  return {
+  return marketingPageMetadata({
+    path: "/how-it-works",
+    locale,
     title: t("meta.title"),
     description: t("meta.description"),
-    alternates: { canonical: "/how-it-works" },
-    openGraph: {
-      title: `${t("meta.title")} — Welpco`,
-      description: t("meta.description"),
-      url: "/how-it-works",
-      type: "website",
-    },
-  };
+  });
 }
 
 export default function MarketingHowItWorksRoute() {

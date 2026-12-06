@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { marketingAlternates } from "@/lib/seo/marketing-metadata";
 import { HeroImmersive } from "@/components/features/marketing/hero/hero-immersive";
 import { CategoriesGrid } from "@/components/features/marketing/sections/categories-grid";
 import { HowItWorks } from "@/components/features/marketing/sections/how-it-works";
@@ -14,6 +16,15 @@ import { FAQTeaser } from "@/components/features/marketing/sections/faq-teaser";
  * Marketing homepage — mirrors `homepage.jsx` assembly order from the
  * design bundle. Hero is the immersive full-viewport variant only.
  */
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  return { alternates: marketingAlternates("/", locale) };
+}
 
 export default function MarketingNewHomePage() {
   return (

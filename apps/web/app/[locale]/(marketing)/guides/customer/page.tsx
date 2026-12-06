@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { marketingPageMetadata } from "@/lib/seo/marketing-metadata";
 import { setRequestLocale } from "next-intl/server";
 import {
   CustomerGuidePageContent,
@@ -14,7 +15,11 @@ type PageProps = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { locale } = await params;
-  return getCustomerGuideMetadata(locale as Locale);
+  return marketingPageMetadata({
+    path: "/guides/customer",
+    locale,
+    ...(await getCustomerGuideMetadata(locale as Locale)),
+  });
 }
 
 export default async function LocalizedCustomerGuidePage({ params }: PageProps) {

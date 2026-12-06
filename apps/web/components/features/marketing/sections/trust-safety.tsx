@@ -97,7 +97,7 @@ export function TrustSafety() {
                   fontSize: 12,
                   letterSpacing: "0.18em",
                   textTransform: "uppercase",
-                  color: "rgba(250,241,229,0.6)",
+                  color: "rgba(250,241,229,0.78)",
                   marginBottom: 18,
                 }}
               >
@@ -145,7 +145,7 @@ export function TrustSafety() {
                   >
                     <Icon name={ITEM_ICONS[index] ?? "shield"} />
                   </div>
-                  <h4 style={{ color: "var(--cream)", fontSize: 20, marginTop: 16 }}>{item.title}</h4>
+                  <h3 style={{ color: "var(--cream)", fontSize: 20, marginTop: 16 }}>{item.title}</h3>
                   <p
                     style={{
                       color: "rgba(250,241,229,0.72)",

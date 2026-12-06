@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { marketingPageMetadata } from "@/lib/seo/marketing-metadata";
 import { setRequestLocale } from "next-intl/server";
 import {
   getTermsMetadata,
@@ -14,7 +15,11 @@ type PageProps = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { locale } = await params;
-  return getTermsMetadata(locale as Locale);
+  return marketingPageMetadata({
+    path: "/legal/terms",
+    locale,
+    ...(await getTermsMetadata(locale as Locale)),
+  });
 }
 
 export default async function LocalizedTermsPage({ params }: PageProps) {

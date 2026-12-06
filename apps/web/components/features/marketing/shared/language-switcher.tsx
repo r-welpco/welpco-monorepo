@@ -61,7 +61,7 @@ export function LanguageSwitcher({ className }: { className?: string }) {
             borderRadius: 999,
             border: "none",
             fontFamily: "var(--font-mono)",
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: locale === code ? 600 : 400,
             letterSpacing: "0.06em",
             cursor: "pointer",

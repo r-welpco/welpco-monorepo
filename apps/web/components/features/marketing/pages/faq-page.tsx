@@ -145,7 +145,7 @@ export function FAQPage() {
                       borderRadius: 999,
                       background: TONE_BG[tone],
                       fontFamily: "var(--font-mono)",
-                      fontSize: 11,
+                      fontSize: 12,
                       letterSpacing: "0.18em",
                       textTransform: "uppercase",
                       color: "var(--evergreen)",
@@ -254,9 +254,9 @@ export function FAQPage() {
               <p style={{ color: "rgba(250,241,229,0.78)", marginTop: 8 }}>{t("cta.sub")}</p>
               <div
                 style={{
-                  marginTop: 16,
+                  marginTop: 6,
                   display: "flex",
-                  gap: 24,
+                  columnGap: 24,
                   flexWrap: "wrap",
                 }}
               >
@@ -267,6 +267,8 @@ export function FAQPage() {
                     fontSize: 15,
                     textDecoration: "underline",
                     textUnderlineOffset: 4,
+                    display: "inline-block",
+                    padding: "10px 0",
                   }}
                 >
                   {t("cta.customerGuideLink")}
@@ -278,6 +280,8 @@ export function FAQPage() {
                     fontSize: 15,
                     textDecoration: "underline",
                     textUnderlineOffset: 4,
+                    display: "inline-block",
+                    padding: "10px 0",
                   }}
                 >
                   {t("cta.welperGuideLink")}

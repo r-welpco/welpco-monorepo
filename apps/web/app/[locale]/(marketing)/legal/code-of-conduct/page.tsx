@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { marketingPageMetadata } from "@/lib/seo/marketing-metadata";
 import { setRequestLocale } from "next-intl/server";
 import {
   CodeOfConductPageContent,
@@ -10,7 +11,11 @@ type PageProps = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { locale } = await params;
-  return getCodeOfConductMetadata(locale as Locale);
+  return marketingPageMetadata({
+    path: "/legal/code-of-conduct",
+    locale,
+    ...(await getCodeOfConductMetadata(locale as Locale)),
+  });
 }
 
 export default async function LocalizedCodeOfConductPage({ params }: PageProps) {

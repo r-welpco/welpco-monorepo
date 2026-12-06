@@ -55,7 +55,7 @@ export function VideoFrame({ ratio = "4 / 5", radius = "var(--radius-lg)" }: Vid
           gap: 8,
           alignItems: "center",
           fontFamily: "var(--font-mono)",
-          fontSize: 10,
+          fontSize: 12,
           letterSpacing: "0.14em",
           textTransform: "uppercase",
           color: "rgba(250,241,229,0.55)",

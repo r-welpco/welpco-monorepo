@@ -54,7 +54,7 @@ export function MinorsBanner() {
                 background: "var(--evergreen)",
                 color: "var(--cream)",
                 fontFamily: "var(--font-mono)",
-                fontSize: 11,
+                fontSize: 12,
                 letterSpacing: "0.18em",
                 textTransform: "uppercase",
                 marginBottom: 24,
@@ -153,7 +153,7 @@ export function MinorsBanner() {
                   <div style={{ fontWeight: 600, fontSize: 13, color: "var(--evergreen)" }}>
                     {t("cardTitle")}
                   </div>
-                  <div style={{ fontSize: 11, color: "rgba(0,73,47,0.6)" }}>{t("cardSub")}
+                  <div style={{ fontSize: 12, color: "rgba(0,73,47,0.6)" }}>{t("cardSub")}
                   </div>
                 </div>
               </div>
