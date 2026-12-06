@@ -1,9 +1,8 @@
 "use client";
 
-import { formatClockRange } from "@/components/next/lib/clock";
+import { formatClockRange, formatDay as formatLongDay } from "@/components/next/lib/clock";
 import { useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
-import { format } from "date-fns";
 import { Check } from "lucide-react";
 import { KeyValue, LinkBtn, Page, Section, StepDot } from "@/components/next/ui";
 import { useDateFnsLocale } from "@/lib/i18n/date-fns-locale";
@@ -31,7 +30,7 @@ type DateLocale = ReturnType<typeof useDateFnsLocale>;
 function formatDay(value: string, locale: DateLocale): string {
   // Local midnight, so a date-only value does not slip a day in western time zones.
   const date = new Date(`${value}T00:00:00`);
-  return Number.isNaN(date.getTime()) ? value : format(date, "PPP", { locale });
+  return Number.isNaN(date.getTime()) ? value : formatLongDay(date, locale);
 }
 
 /** "Request sent": what was requested, what happens next, and where to follow it. */

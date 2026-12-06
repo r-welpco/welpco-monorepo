@@ -930,8 +930,25 @@ export function BookingNewScreen({
   // Nothing to collapse into once a code is typed or applied: keep it open.
   const promoExpanded = promoOpen || !!promo.code;
 
+  // What the disabled button is waiting for, in the order the form asks for it.
+  const missing = [
+    !selectedOffering ? t("missing.service") : null,
+    !scheduledDate || !startTime || !endTime ? t("missing.when") : null,
+    selectedOffering && questionsReady && !requiredQuestionsAnswered ? t("missing.questions") : null,
+  ].filter((item): item is string => item !== null);
+  const missingText =
+    missing.length > 0
+      ? t("missing.lead", {
+          items: new Intl.ListFormat(locale, { style: "long", type: "conjunction" }).format(missing),
+        })
+      : null;
+
   const side = (
-    <section className="nx-card nx-card-pad nx-bn-summary" aria-labelledby="booking-summary-heading">
+    <section
+      id="booking-summary"
+      className="nx-card nx-card-pad nx-bn-summary"
+      aria-labelledby="booking-summary-heading"
+    >
       <div className="nx-bn-welper">
         <Avatar src={profile.profilePhotoUrl} name={displayName} size={48} />
         <div className="nx-bn-welper-text">
@@ -1069,6 +1086,10 @@ export function BookingNewScreen({
         <p id="booking-ready-reason" role="status" className="nx-bn-ready-reason">
           {readiness.blockReason}
         </p>
+      ) : !canSubmit && missingText ? (
+        <p role="status" className="nx-bn-ready-reason">
+          {missingText}
+        </p>
       ) : null}
 
       <p className="nx-bn-note">{t("paymentNote")}</p>
@@ -1121,6 +1142,41 @@ export function BookingNewScreen({
       <div className="nx-bn-cols">
         <Columns main={main} side={side} />
       </div>
+      <SummaryBar
+        label={t("estimate.title")}
+        value={
+          hasEstimate && estimatedTotal !== null ? formatCurrency(estimatedTotal, locale) : t("bar.noEstimate")
+        }
+        action={t("bar.review")}
+      />
     </Page>
+  );
+}
+
+/**
+ * Phone only: the summary sits under the whole form, so a bar keeps the
+ * estimate in view and leads to it. It steps aside once the summary shows.
+ */
+function SummaryBar({ label, value, action }: { label: string; value: string; action: string }) {
+  const [summaryVisible, setSummaryVisible] = useState(false);
+  useEffect(() => {
+    const summary = document.getElementById("booking-summary");
+    if (!summary) return;
+    const observer = new IntersectionObserver(([entry]) => setSummaryVisible(!!entry?.isIntersecting), {
+      threshold: 0.15,
+    });
+    observer.observe(summary);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <div className="nx-bn-bar" data-hidden={summaryVisible || undefined}>
+      <span className="nx-bn-bar-text">
+        <span className="nx-small">{label}</span>
+        <span className="nx-bn-bar-value">{value}</span>
+      </span>
+      <a className="nx-btn nx-btn-primary nx-btn-sm" href="#booking-summary">
+        {action}
+      </a>
+    </div>
   );
 }

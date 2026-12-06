@@ -83,5 +83,15 @@
     "nextUpdates": "You'll see every update in Bookings.",
     "viewBooking": "View booking",
     "backToBookings": "Back to bookings"
+  },
+  "missing": {
+    "lead": "Still needed: {items}.",
+    "service": "a service",
+    "when": "a date, start and end time",
+    "questions": "answers to the required questions"
+  },
+  "bar": {
+    "review": "Review",
+    "noEstimate": "Add a date and time"
   }
 }

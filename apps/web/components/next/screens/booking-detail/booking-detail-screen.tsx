@@ -99,6 +99,7 @@ import { BookingTimeline } from "./timeline";
 import "./booking-detail.css";
 
 const BOOKINGS_HREF = "/dashboard/bookings";
+const ADDRESS_ORDER = ["line1", "line2", "city", "province", "region", "postalCode"];
 
 interface ConfirmConfig {
   title: string;
@@ -636,7 +637,15 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
     .join(" · ");
   const addressLine =
     booking.address && Object.keys(booking.address).length > 0
-      ? Object.values(booking.address).filter(Boolean).join(", ")
+      ? // Street first, then the city; unknown keys keep their place after them.
+        [
+          ...ADDRESS_ORDER.map((key) => booking.address?.[key]),
+          ...Object.entries(booking.address)
+            .filter(([key]) => !ADDRESS_ORDER.includes(key) && key !== "country")
+            .map(([, value]) => value),
+        ]
+          .filter(Boolean)
+          .join(", ")
       : null;
 
   const customerName = customerDisplayFirstName ?? t("yourCustomer");
@@ -880,15 +889,21 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
       ) : nextStep === "payment" ? (
         paymentCard
       ) : nextStep === "review" ? (
-        <Section className="nx-booking-detail-action" title={t("step.reviewTitle")}>
+        <Section
+          className="nx-booking-detail-action"
+          title={t("step.reviewTitle")}
+          gap={4}
+          right={
+            <Btn onClick={openNewReviewDialog}>
+              {isWelper ? welperDetail.reviewCustomer : customerDetail.reviewWelper}
+            </Btn>
+          }
+        >
           <p className="nx-muted nx-booking-detail-p">
             {isWelper
               ? welperDetail.reviewDialog.newDescription
               : customerDetail.reviewDialog.newDescription}
           </p>
-          <Btn className="nx-booking-detail-start" onClick={openNewReviewDialog}>
-            {isWelper ? welperDetail.reviewCustomer : customerDetail.reviewWelper}
-          </Btn>
         </Section>
       ) : null}
 

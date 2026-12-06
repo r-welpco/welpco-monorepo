@@ -1,4 +1,4 @@
-import { format } from "date-fns";
+import { formatClock, formatDay } from "@/components/next/lib/clock";
 import type { Locale } from "date-fns";
 import { useTranslations } from "next-intl";
 import { useCategoryDisplayName } from "@/lib/i18n/category-display-name";
@@ -12,7 +12,7 @@ export function formatBookingDate(dateStr: string | null, dateLocale: Locale): s
   if (!dateStr) return "—";
   try {
     const d = dateStr.length === 10 ? new Date(`${dateStr}T00:00:00`) : new Date(dateStr);
-    return format(d, "MMM d", { locale: dateLocale });
+    return Number.isNaN(d.getTime()) ? dateStr : formatDay(d, dateLocale, { short: true });
   } catch {
     return dateStr;
   }
@@ -59,14 +59,14 @@ export function formatStartTime(time: string | null): string | null {
   return match ? match[1]! : time;
 }
 
-/** "Dec 12 · 10:00", or null when the booking has no date yet. */
+/** "Sat, Dec 12 · 10:00 AM", or null when the booking has no date yet. */
 export function bookingWhen(
   booking: Pick<ChatInboxItem, "scheduledDate" | "scheduledStartTime">,
   dateLocale: Locale,
 ): string | null {
   const parts = [
     booking.scheduledDate ? formatBookingDate(booking.scheduledDate, dateLocale) : null,
-    formatStartTime(booking.scheduledStartTime),
+    booking.scheduledStartTime ? formatClock(booking.scheduledStartTime, dateLocale) : null,
   ].filter(Boolean);
   return parts.length > 0 ? parts.join(" · ") : null;
 }

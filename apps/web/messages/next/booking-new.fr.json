@@ -83,5 +83,15 @@
     "nextUpdates": "Vous verrez chaque mise à jour dans Réservations.",
     "viewBooking": "Voir la réservation",
     "backToBookings": "Retour aux réservations"
+  },
+  "missing": {
+    "lead": "Il manque : {items}.",
+    "service": "un service",
+    "when": "une date, une heure de début et de fin",
+    "questions": "les réponses aux questions obligatoires"
+  },
+  "bar": {
+    "review": "Vérifier",
+    "noEstimate": "Ajoutez date et heure"
   }
 }

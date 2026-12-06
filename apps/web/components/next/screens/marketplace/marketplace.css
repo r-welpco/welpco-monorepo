@@ -343,3 +343,17 @@
   flex: 0 0 auto;
   font-weight: 600;
 }
+
+/* Two filters don't need a card of their own. */
+.nx-marketplace-filters.nx-card {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+@media (min-width: 1000px) {
+  .nx-marketplace-jobs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

@@ -1,4 +1,4 @@
-import { formatClockRange } from "@/components/next/lib/clock";
+import { formatClockRange, formatDay } from "@/components/next/lib/clock";
 import type {
   JobApplicationStatus,
   JobPostingStatus,
@@ -13,17 +13,11 @@ function parseDate(value: string): Date {
 export function formatJobDate(
   value: string | null | undefined,
   locale: string,
-  withYear = false,
 ): string | undefined {
   if (!value) return undefined;
   const date = parseDate(value);
   if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleDateString(locale, {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-    ...(withYear ? { year: "numeric" as const } : {}),
-  });
+  return formatDay(date, locale);
 }
 
 export function formatShortDate(
@@ -33,7 +27,7 @@ export function formatShortDate(
   if (!value) return undefined;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return undefined;
-  return date.toLocaleDateString(locale, { month: "long", day: "numeric" });
+  return formatDay(date, locale, { weekday: false });
 }
 
 export function formatTimeRange(

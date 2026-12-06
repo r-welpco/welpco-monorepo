@@ -25,17 +25,29 @@ export function cx(...parts: Array<string | false | null | undefined>): string {
 
 /* ---------- layout ---------- */
 
+/** Width of the shell (header and footer); every page starts at its left edge. */
+const SHELL_WIDTH = 1200;
+
+/**
+ * A page narrower than the shell keeps its content narrow but starts at the
+ * same left edge as the header, so titles don't jump between screens. Short
+ * focused pages (a confirmation, a setup step) stay centred.
+ */
 export function Page({
   children,
-  maxWidth = 1200,
+  maxWidth = SHELL_WIDTH,
   className,
 }: {
   children: ReactNode;
   maxWidth?: number;
   className?: string;
 }) {
+  const aligned = maxWidth >= 700 && maxWidth < SHELL_WIDTH;
+  const style = aligned
+    ? ({ maxWidth: SHELL_WIDTH + 48, "--nx-page-content": `${maxWidth}px` } as CSSProperties)
+    : { maxWidth: maxWidth + 48 };
   return (
-    <div className={cx("nx-page", className)} style={{ maxWidth: maxWidth + 48 }}>
+    <div className={cx("nx-page", className)} data-aligned={aligned || undefined} style={style}>
       {children}
     </div>
   );

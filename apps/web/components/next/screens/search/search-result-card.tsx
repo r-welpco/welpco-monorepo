@@ -76,7 +76,7 @@ export function SearchResultCard({
           {hasRating ? (
             <>
               <span className="nx-sr">{labels.card.ratedAria(item.rating, item.reviews)}</span>
-              <span aria-hidden>
+              <span aria-hidden className="nx-search-rating">
                 <Star size={14} className="nx-search-star" fill="currentColor" style={{ verticalAlign: "-2px" }} />{" "}
                 {new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(
                   item.rating,
@@ -98,7 +98,7 @@ export function SearchResultCard({
           </div>
         ) : null}
         {item.weeklyAvailability ? (
-          <WeekStrip availability={item.weeklyAvailability} labels={availabilityLabels} locale={locale} />
+          <WeekStrip availability={item.weeklyAvailability} labels={availabilityLabels} locale={locale} showLabel={false} />
         ) : null}
       </div>
       <div className="nx-search-card-side">

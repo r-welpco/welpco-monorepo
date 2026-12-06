@@ -596,3 +596,13 @@ button.nx-offer-pick:hover {
     padding-right: 14px;
   }
 }
+
+/* The rating is what a customer weighs first; the price follows it. */
+.nx-search-rating {
+  color: var(--nx-text);
+  font-weight: 600;
+}
+
+.nx-search-price-amount {
+  font-size: 20px;
+}

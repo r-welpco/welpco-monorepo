@@ -1,6 +1,6 @@
 "use client";
 
-import { formatClockRange } from "@/components/next/lib/clock";
+import { formatClockRange, formatDay } from "@/components/next/lib/clock";
 import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -59,7 +59,7 @@ function parseDate(value: string | null): Date | null {
 function formatDateSafe(value: string | null, locale: Locale): string {
   const date = parseDate(value);
   if (!date) return value ?? "—";
-  return format(date, "PPP", { locale });
+  return formatDay(date, locale);
 }
 
 /** "14:00" or "14:00:00" in the reader's clock style; anything else is shown as received. */

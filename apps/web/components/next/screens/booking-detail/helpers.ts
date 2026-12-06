@@ -2,7 +2,7 @@
  * Pure helpers for the booking detail screen. Ported unchanged in behaviour
  * from the classic booking detail page so both UIs compute the same values.
  */
-import { format } from "date-fns";
+import { formatClock, formatDay } from "@/components/next/lib/clock";
 import type { Locale } from "date-fns";
 import { snapReceiptBillingWindow } from "@/lib/booking/booking-pricing";
 import type { ReceiptEvidenceFile } from "@/lib/services/booking-service";
@@ -17,11 +17,11 @@ function parseDate(dateStr: string): Date {
 export function formatDateTime(dateStr: string | null | undefined, locale?: Locale): string {
   if (!dateStr) return "—";
   try {
-    return format(
-      parseDate(dateStr),
-      dateStr.length === 10 ? "PPP" : "PPP · p",
-      locale ? { locale } : undefined,
-    );
+    const date = parseDate(dateStr);
+    if (Number.isNaN(date.getTime())) return dateStr;
+    if (dateStr.length === 10) return formatDay(date, locale ?? "en");
+    const clock = `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+    return `${formatDay(date, locale ?? "en", { short: true })} · ${formatClock(clock, locale ?? "en")}`;
   } catch {
     return dateStr;
   }
@@ -30,7 +30,8 @@ export function formatDateTime(dateStr: string | null | undefined, locale?: Loca
 export function formatDate(dateStr: string | null | undefined, locale?: Locale): string {
   if (!dateStr) return "—";
   try {
-    return format(parseDate(dateStr), "PPP", locale ? { locale } : undefined);
+    const date = parseDate(dateStr);
+    return Number.isNaN(date.getTime()) ? dateStr : formatDay(date, locale ?? "en");
   } catch {
     return dateStr;
   }

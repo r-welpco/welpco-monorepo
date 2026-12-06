@@ -5,10 +5,10 @@
  * card, quick links, the unread-notifications list and booking helpers.
  */
 
-import { formatClockRange } from "@/components/next/lib/clock";
+import { formatClockRange, formatDay } from "@/components/next/lib/clock";
 import { useId, useMemo, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { format, isSameDay, type Locale } from "date-fns";
+import { isSameDay, type Locale } from "date-fns";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 
@@ -127,7 +127,7 @@ export function formatBookingAddress(
 }
 
 export function formatLongDate(date: Date, locale: Locale): string {
-  return format(date, "PPPP", { locale });
+  return formatDay(date, locale);
 }
 
 function capitalize(text: string): string {

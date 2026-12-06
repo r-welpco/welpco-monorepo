@@ -54,7 +54,7 @@ export function ApplyDialog({
 
   const rawService = job.subcategoryLabel ?? job.categoryLabel;
   const service = rawService ? categoryDisplayName(rawService) : null;
-  const date = formatJobDate(job.scheduledDate, locale, true);
+  const date = formatJobDate(job.scheduledDate, locale);
   const when = [
     date,
     formatClockRange(job.scheduledStartTime, job.scheduledEndTime, locale),

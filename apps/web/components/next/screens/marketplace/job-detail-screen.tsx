@@ -1,6 +1,6 @@
 "use client";
 
-import { formatClockRange } from "@/components/next/lib/clock";
+import { formatClockRange, formatDay } from "@/components/next/lib/clock";
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -189,7 +189,7 @@ export function JobDetailScreen({ jobId }: { jobId: string }) {
           <span className="nx-muted">
             {rate}
             {" · "}
-            {labels.applicationReview.applied(new Date(app.createdAt).toLocaleDateString(locale))}
+            {labels.applicationReview.applied(formatDay(new Date(app.createdAt), locale, { short: true, weekday: false }))}
           </span>
           {app.proposalMessage ? (
             <p className="nx-marketplace-proposal">{app.proposalMessage}</p>
@@ -283,7 +283,7 @@ export function JobDetailScreen({ jobId }: { jobId: string }) {
       <Section title={t("detail.detailsTitle")}>
         <KeyValue
           label={labels.detail.date}
-          value={formatJobDate(job.scheduledDate, locale, true) ?? "—"}
+          value={formatJobDate(job.scheduledDate, locale) ?? "—"}
         />
         <KeyValue
           label={labels.detail.time}

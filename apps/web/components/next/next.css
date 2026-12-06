@@ -460,6 +460,10 @@
   min-width: 0;
 }
 
+.nx-page[data-aligned] > * {
+  max-width: var(--nx-page-content);
+}
+
 @media (max-width: 640px) {
   .nx-page {
     padding: 24px 16px 48px;

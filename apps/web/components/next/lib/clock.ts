@@ -23,3 +23,32 @@ export function formatClockRange(
   if (!start) return null;
   return end ? `${formatClock(start, locale)} – ${formatClock(end, locale)}` : formatClock(start, locale);
 }
+
+function localeCode(locale: LocaleLike): string {
+  return typeof locale === "string" ? locale : (locale.code ?? "en");
+}
+
+/**
+ * One way to write a day everywhere. Long: "Tuesday, December 8"; short:
+ * "Tue, Dec 8". The year only shows when it isn't the current one.
+ */
+export function formatDay(
+  date: Date,
+  locale: LocaleLike,
+  { short = false, weekday = true }: { short?: boolean; weekday?: boolean } = {},
+): string {
+  const text = new Intl.DateTimeFormat(localeCode(locale), {
+    ...(weekday ? { weekday: short ? ("short" as const) : ("long" as const) } : {}),
+    month: short ? "short" : "long",
+    day: "numeric",
+    ...(date.getFullYear() !== new Date().getFullYear() ? { year: "numeric" as const } : {}),
+  }).format(date);
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** A date-only string ("2026-12-08") as local midnight, or a full timestamp. */
+export function parseDay(value: string | null | undefined): Date | null {
+  if (!value) return null;
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T00:00:00`) : new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}

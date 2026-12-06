@@ -430,3 +430,71 @@
   line-height: 1.5;
   color: var(--nx-text-2);
 }
+
+/* ---------- phone: estimate bar above the tab bar ---------- */
+
+.nx-bn-bar {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  .nx-bn-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: calc(60px + env(safe-area-inset-bottom));
+    z-index: 19;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 16px;
+    background: var(--nx-surface);
+    border-top: 1px solid var(--nx-border);
+    box-shadow: 0 -6px 16px rgb(0 0 0 / 0.06);
+    transition: transform 0.2s ease, opacity 0.2s ease;
+  }
+
+  .nx-bn-bar[data-hidden] {
+    transform: translateY(100%);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .nx-bn-bar-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.25;
+  }
+
+  .nx-bn-bar-value {
+    font-weight: 700;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  #booking-summary {
+    scroll-margin-top: 80px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nx-bn-bar {
+    transition: none;
+  }
+}
+
+/* The arrow stays beside the label instead of dropping onto its own line. */
+.nx-root .nx-bn-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-align: left;
+}
+
+.nx-root .nx-bn-toggle .nx-bn-toggle-icon {
+  flex-shrink: 0;
+  margin-left: 0;
+}
