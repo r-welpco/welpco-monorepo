@@ -3,13 +3,11 @@
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Star } from "lucide-react";
-import {
-  WeeklyAvailabilityStrip,
-  type WeeklyAvailabilityDisplayLabels,
-  type WeeklyAvailabilitySummary,
-} from "@welpco/ui/platform";
+import type { WeeklyAvailabilityDisplayLabels, WeeklyAvailabilitySummary } from "@welpco/ui/platform";
 import { Avatar, Badge, Btn } from "@/components/next/ui";
+import { WeekStrip } from "@/components/next/ui/week";
 import { useSearchLabels } from "@/lib/i18n/use-dashboard-labels";
+import { formatHourlyRate } from "./helpers";
 
 export interface SearchResultCardItem {
   welperId: string;
@@ -49,14 +47,7 @@ export function SearchResultCard({
   // A photo that fails to load falls back to initials, as the classic avatar does.
   const [brokenPhoto, setBrokenPhoto] = useState<string | null>(null);
   const photo = item.imageUrl && item.imageUrl !== brokenPhoto ? item.imageUrl : undefined;
-  // Whole rates read "$32"; rates with cents keep both decimals.
-  const price = Number.isInteger(item.hourlyRate)
-    ? labels.filters.priceAmount(item.hourlyRate)
-    : new Intl.NumberFormat(locale, {
-        style: "currency",
-        currency: "CAD",
-        currencyDisplay: "narrowSymbol",
-      }).format(item.hourlyRate);
+  const price = formatHourlyRate(item.hourlyRate, locale, labels.filters.priceAmount);
   const hasRating = item.rating > 0 && item.reviews > 0;
   const tags = [item.title, ...item.specialties.filter((s) => s !== item.title)]
     .filter((tag, index, all) => tag && all.indexOf(tag) === index)
@@ -107,11 +98,7 @@ export function SearchResultCard({
           </div>
         ) : null}
         {item.weeklyAvailability ? (
-          <WeeklyAvailabilityStrip
-            availability={item.weeklyAvailability}
-            labels={availabilityLabels}
-            locale={locale}
-          />
+          <WeekStrip availability={item.weeklyAvailability} labels={availabilityLabels} locale={locale} />
         ) : null}
       </div>
       <div className="nx-search-card-side">

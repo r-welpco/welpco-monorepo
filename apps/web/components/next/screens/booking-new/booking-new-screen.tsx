@@ -2,8 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Avatar } from "@welpco/ui/avatar";
-import { WeeklyAvailabilityTable } from "@welpco/ui/platform";
 import {
   computeOneHourHoldSubtotal,
   computeSubtotalFromMinutes,
@@ -11,6 +9,7 @@ import {
   MIN_BOOKING_DURATION_MINUTES,
 } from "@welpco/domain";
 import {
+  Avatar,
   BackLink,
   Btn,
   Callout,
@@ -30,12 +29,13 @@ import {
   Textarea,
 } from "@/components/next/ui";
 import { EmailVerificationDialog } from "@/components/next/ui/email-verification-dialog";
-import { QuestionField } from "@/components/features/booking/question-field";
+import { QuestionField } from "@/components/next/ui/question-field";
+import { WeekTable } from "@/components/next/ui/week";
 import { ApiClientError } from "@/lib/api/client";
 import { publicWelperDisplayName } from "@/lib/display-name";
 import { useBookableAction } from "@/lib/hooks/use-bookable-action";
 import { useBookingPromo } from "@/lib/hooks/use-booking-promo";
-import { useBookingReadinessGate } from "@/lib/hooks/use-booking-readiness-gate";
+import { useBookingGate } from "@/components/next/lib/use-booking-gate";
 import { useCreateBooking, useServiceQuestions } from "@/lib/hooks/use-bookings";
 import { useBookingHandoff } from "@/lib/hooks/use-job-posting";
 import { usePublicWelperProfile } from "@/lib/hooks/use-service-discovery";
@@ -206,7 +206,7 @@ export function BookingNewScreen({
 
   const createBooking = useCreateBooking();
   const bookable = useBookableAction();
-  const bookingGate = useBookingReadinessGate({ enabled: user?.role === "customer" });
+  const bookingGate = useBookingGate({ enabled: user?.role === "customer" });
 
   // The address and card this request will use, shown in the summary. The
   // submit is only disabled once we know one of them is missing; while still
@@ -801,7 +801,7 @@ export function BookingNewScreen({
       <Step n={3} title={bookingLabels.whenTitle}>
         {profile.weeklyAvailability ? (
           <div className="nx-bn-availability">
-            <WeeklyAvailabilityTable
+            <WeekTable
               availability={profile.weeklyAvailability}
               labels={availabilityLabels}
               locale={locale}
@@ -935,12 +935,7 @@ export function BookingNewScreen({
   const side = (
     <section className="nx-card nx-card-pad nx-bn-summary" aria-labelledby="booking-summary-heading">
       <div className="nx-bn-welper">
-        <Avatar
-          size="3"
-          radius="full"
-          src={profile.profilePhotoUrl ?? undefined}
-          fallback={displayName.slice(0, 2).toUpperCase()}
-        />
+        <Avatar src={profile.profilePhotoUrl} name={displayName} size={48} />
         <div className="nx-bn-welper-text">
           <span className="nx-small">{t("welperLabel")}</span>
           <span className="nx-bn-welper-name">{displayName}</span>

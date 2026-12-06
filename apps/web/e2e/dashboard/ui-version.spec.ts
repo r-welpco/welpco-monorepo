@@ -22,7 +22,8 @@ test.describe('UI version switch (classic default)', () => {
     await page.goto('/dashboard/settings?tab=appearance', { waitUntil: 'domcontentloaded' });
     await page.getByRole('button', { name: 'Try the new design' }).click();
     await page.waitForURL(/\/dashboard$/);
-    await expect(page.locator('[data-ui="next"]')).toBeVisible();
+    // While the page streams in, a second hidden copy exists for a moment.
+    await expect(page.locator('[data-ui="next"]').first()).toBeVisible();
 
     await page.goto('/dashboard/settings?tab=appearance', { waitUntil: 'domcontentloaded' });
     await page.getByRole('button', { name: 'Back to the previous design' }).click();

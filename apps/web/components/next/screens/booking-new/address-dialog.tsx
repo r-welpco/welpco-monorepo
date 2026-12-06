@@ -15,6 +15,7 @@ import { Dialog } from "@/components/next/ui/dialog";
 import { useCustomerProfile, useUpdateCustomerProfile } from "@/lib/hooks/use-profile";
 import { useCustomerProfileLabels } from "@/lib/i18n/use-dashboard-labels";
 import { useAuthStore } from "@/stores/authStore";
+import type { CustomerProfile } from "@/types";
 
 /**
  * Home address without leaving the booking: saves to the customer profile,
@@ -25,11 +26,14 @@ export function AddressDialog({
   onOpenChange,
   title,
   description,
+  onSaved,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
   description?: string;
+  /** When given, the caller closes the dialog after a save (it gets the saved profile). */
+  onSaved?: (updated: CustomerProfile) => void;
 }) {
   const labels = useCustomerProfileLabels();
   const tCommon = useTranslations("next.shell.common");
@@ -58,7 +62,7 @@ export function AddressDialog({
     if (Object.keys(found).length > 0) return;
     setSaveError(null);
     try {
-      await update.mutateAsync({
+      const updated = await update.mutateAsync({
         userId,
         data: {
           firstName: profile.firstName,
@@ -73,7 +77,14 @@ export function AddressDialog({
           },
         },
       });
-      close();
+      if (onSaved) {
+        setDraft(null);
+        setErrors({});
+        setSaveError(null);
+        onSaved(updated);
+      } else {
+        close();
+      }
     } catch (err) {
       setSaveError(err instanceof Error && err.message ? err.message : labels.loadError);
     }

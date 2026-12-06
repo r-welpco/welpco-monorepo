@@ -1,10 +1,11 @@
 "use client";
 
-import { Children, useId, useState, type ReactNode } from "react";
+import { Children, useId, useState, type KeyboardEventHandler, type ReactNode } from "react";
 import * as RadixDialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { getPortalRoot } from "@/components/next/lib/portal-root";
 import { Btn, cx } from "@/components/next/ui";
 
 import "./dialog.css";
@@ -25,6 +26,8 @@ export interface DialogProps {
   alert?: boolean;
   /** Remove the body padding (maps, images, full-bleed lists). */
   flush?: boolean;
+  /** Keys pressed anywhere in the dialog (photo viewer arrows). */
+  onKeyDown?: KeyboardEventHandler;
   className?: string;
 }
 
@@ -43,6 +46,7 @@ export function Dialog({
   busy = false,
   alert = false,
   flush = false,
+  onKeyDown,
   className,
 }: DialogProps) {
   const t = useTranslations("next.shell.common");
@@ -59,13 +63,14 @@ export function Dialog({
         onOpenChange(next);
       }}
     >
-      <RadixDialog.Portal>
+      <RadixDialog.Portal container={getPortalRoot()}>
         <RadixDialog.Overlay className="nx-dialog-overlay" />
         <RadixDialog.Content
           className={cx("nx-dialog", className)}
           data-size={size}
           role={alert ? "alertdialog" : undefined}
           aria-describedby={description ? descriptionId : undefined}
+          onKeyDown={onKeyDown}
           onPointerDownOutside={blockDismiss}
           onInteractOutside={blockDismiss}
           onEscapeKeyDown={(event) => {

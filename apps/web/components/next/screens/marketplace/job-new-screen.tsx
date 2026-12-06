@@ -8,7 +8,7 @@ import { useServiceQuestions } from "@/lib/hooks/use-bookings";
 import { useCreateJobPosting } from "@/lib/hooks/use-job-posting";
 import { useCustomerProfile } from "@/lib/hooks/use-profile";
 import { useAuthStore } from "@/stores/authStore";
-import { QuestionField } from "@/components/features/booking/question-field";
+import { QuestionField } from "@/components/next/ui/question-field";
 import { useQuestionFieldLabels } from "@/lib/i18n/question-field-labels";
 import {
   areRequiredServiceQuestionsAnswered,

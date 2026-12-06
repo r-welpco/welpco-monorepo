@@ -48,5 +48,15 @@
     "reviewTitle": "Comment ça s'est passé?"
   },
   "getDirections": "Obtenir l'itinéraire",
-  "opensInNewTab": "(s'ouvre dans un nouvel onglet)"
+  "opensInNewTab": "(s'ouvre dans un nouvel onglet)",
+  "review": {
+    "pick": "Touchez une étoile pour noter",
+    "word": {
+      "1": "Mauvais",
+      "2": "Passable",
+      "3": "Bien",
+      "4": "Très bien",
+      "5": "Excellent"
+    }
+  }
 }

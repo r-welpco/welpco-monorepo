@@ -1,0 +1,121 @@
+/* A Welper's weekly availability: the day strip and the full table. */
+
+.nx-week {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.nx-week-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--nx-muted);
+}
+
+/* Seven equal pills that shrink together on a narrow card instead of spilling out. */
+.nx-week-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 32px));
+  gap: 6px;
+}
+
+.nx-week-day {
+  appearance: none;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 32px;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: var(--nx-gray-pill);
+  color: var(--nx-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  user-select: none;
+}
+
+.nx-week-day[data-on="true"] {
+  background: var(--nx-tint);
+  border-color: var(--nx-tint-border);
+  color: var(--nx-tint-text);
+}
+
+button.nx-week-day {
+  cursor: pointer;
+}
+
+button.nx-week-day:hover,
+button.nx-week-day[data-open="true"] {
+  background: var(--nx-primary);
+  border-color: var(--nx-primary);
+  color: var(--nx-on-primary);
+}
+
+.nx-week-hours {
+  font-size: 14px;
+  color: var(--nx-text-2);
+}
+
+.nx-week-hours:empty {
+  display: none;
+}
+
+.nx-week-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+.nx-week-table th,
+.nx-week-table td {
+  padding: 7px 0;
+  text-align: left;
+  vertical-align: top;
+  border-top: 1px solid var(--nx-divider);
+}
+
+.nx-week-table tbody tr:first-child th,
+.nx-week-table tbody tr:first-child td {
+  border-top: 0;
+}
+
+.nx-week-table th {
+  width: 38%;
+  padding-right: 12px;
+  font-weight: 600;
+  color: var(--nx-text);
+}
+
+.nx-week-table td {
+  color: var(--nx-text-2);
+}
+
+.nx-week-table tr[data-on="false"] th,
+.nx-week-table tr[data-on="false"] td {
+  color: var(--nx-muted);
+  font-weight: 400;
+}
+
+@media (max-width: 640px) {
+  .nx-week-day {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+/* The pills are small; give the tappable ones a full-size touch target. */
+button.nx-week-day {
+  position: relative;
+}
+
+button.nx-week-day::after {
+  content: "";
+  position: absolute;
+  inset: -6px -3px;
+}

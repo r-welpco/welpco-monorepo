@@ -17,7 +17,7 @@ import {
   Skeleton,
 } from "@/components/next/ui";
 import { PhotoPanel } from "@/components/next/ui/photo-upload";
-import { WelperProfilePortfolioPanel } from "@/components/features/profile/welper-portfolio-panel";
+import { PortfolioPanel } from "./portfolio-panel";
 import { normalizeWelperSetupChecklist } from "@/lib/dashboard/normalize-welper-setup-checklist";
 import {
   WELPER_SETUP_TASK_LABEL_KEYS,
@@ -370,7 +370,8 @@ export function WelperProfile({ userId }: { userId: string }) {
           ) : null}
 
           {activeTab === "portfolio" ? (
-            <WelperProfilePortfolioPanel
+            <PortfolioPanel
+              title={tabLabel("portfolio")}
               offerings={serviceOfferings.map((o) => ({ id: o.id, title: o.title }))}
             />
           ) : null}

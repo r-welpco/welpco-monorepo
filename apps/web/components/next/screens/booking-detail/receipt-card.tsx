@@ -2,7 +2,6 @@
 
 import { Download, Paperclip } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { Tooltip } from "@welpco/ui/tooltip";
 import type { BookingItem, ReceiptEvidenceFile } from "@/lib/services/booking-service";
 import {
   useCustomerBookingDetailLabels,
@@ -33,14 +32,14 @@ function ReceiptEvidence({ files }: { files: ReceiptEvidenceFile[] }) {
             const key = file.id ?? `${file.key}-${index}`;
             if (!file.signedUrl) {
               return (
-                <Tooltip key={key} content={welperDetail.previewUnavailable}>
                   <span
+                    key={key}
                     role="img"
                     tabIndex={0}
+                    title={welperDetail.previewUnavailable}
                     className="nx-booking-detail-thumb nx-booking-detail-disabled"
                     aria-label={t("evidenceUnavailableAria", { name: filename })}
                   />
-                </Tooltip>
               );
             }
             return (
@@ -66,16 +65,16 @@ function ReceiptEvidence({ files }: { files: ReceiptEvidenceFile[] }) {
             const key = file.id ?? `${file.key}-${index}`;
             if (!file.signedUrl) {
               return (
-                <Tooltip key={key} content={welperDetail.previewUnavailable}>
                   <span
+                    key={key}
                     tabIndex={0}
+                    title={welperDetail.previewUnavailable}
                     className="nx-booking-detail-file nx-booking-detail-disabled"
                     aria-label={t("evidenceUnavailableAria", { name: filename })}
                   >
                     <Paperclip size={16} aria-hidden />
                     {filename}
                   </span>
-                </Tooltip>
               );
             }
             return (

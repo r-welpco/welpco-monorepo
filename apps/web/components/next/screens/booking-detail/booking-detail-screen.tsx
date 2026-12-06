@@ -15,20 +15,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { loadStripe } from "@stripe/stripe-js";
 import { ChevronDown, MessageCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
-import {
-  Dialog,
-  DialogContent,
-  DisputeForm,
-  DisputeStatusBadge,
-  RatingForm,
-} from "@welpco/ui";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@welpco/ui/dropdown-menu";
 import { ConfirmDialog } from "@/components/next/ui/dialog";
 import { ApiClientError, EmailVerificationRequiredError } from "@/lib/api/client";
 import {
@@ -58,7 +44,6 @@ import { useCategoryDisplayName } from "@/lib/i18n/category-display-name";
 import { useDateFnsLocale } from "@/lib/i18n/date-fns-locale";
 import {
   useDisputeFormCategoryLabels,
-  useDisputeStatusLabel,
 } from "@/lib/i18n/dispute-labels";
 import { useServiceQuestionCopy } from "@/lib/i18n/service-question-copy";
 import {
@@ -72,8 +57,8 @@ import { uploadDisputeEvidence } from "@/lib/services/dispute-evidence-upload-se
 import { buildAnswerLabelMap } from "@/lib/services/service-questions-utils";
 import { formatOfferingCategoryLabel } from "@/lib/utils/category-utils";
 import { useAuthStore } from "@/stores/authStore";
-import { BookingPromoDetails } from "@/components/features/booking/booking-promo-details";
-import { CustomerPreviewDialog } from "@/components/features/dashboard/customer-preview-dialog";
+import { CustomerPreviewDialog } from "@/components/next/ui/customer-preview-dialog";
+import { Menu, MenuItem, MenuSeparator } from "@/components/next/ui/menu";
 import { EmailVerificationDialog } from "@/components/next/ui/email-verification-dialog";
 import { isLateCancellation } from "@/components/next/lib/booking-schedule";
 import { bookingStatusTone, useBookingStatusText } from "@/components/next/lib/booking-status";
@@ -103,8 +88,12 @@ import {
   type TimelineKey,
 } from "./helpers";
 import { PaymentCard } from "./payment-card";
+import { PromoDetails } from "./promo-details";
 import { ReceiptCard } from "./receipt-card";
 import { ReceiptDialog } from "./receipt-dialog";
+import { ReportDialog } from "./report-dialog";
+import { ReviewDialog } from "./review-dialog";
+import { DisputeStatusPill } from "../disputes/dispute-status";
 import { BookingTimeline } from "./timeline";
 import "./booking-detail.css";
 
@@ -222,7 +211,6 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
   const welperDetail = useWelperBookingDetailLabels();
   const customerDetail = useCustomerBookingDetailLabels();
   const disputeFormCategories = useDisputeFormCategoryLabels();
-  const disputeStatusLabel = useDisputeStatusLabel();
   const customerPreviewLabels = useCustomerPreviewLabels();
   const serviceQuestionCopy = useServiceQuestionCopy();
   const commonLabels = useDashboardCommonLabels();
@@ -752,10 +740,7 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
         {canDispute && hasDispute && bookingDispute ? (
           <div className="nx-row nx-gap-2">
             <span className="nx-muted">{welperDetail.reportInProgress}</span>
-            <DisputeStatusBadge
-              status={bookingDispute.status}
-              label={disputeStatusLabel(bookingDispute.status)}
-            />
+            <DisputeStatusPill status={bookingDispute.status} />
           </div>
         ) : null}
       </div>
@@ -769,50 +754,43 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
             </LinkBtn>
           ) : null}
           {showMoreActions ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger>
+            <Menu
+              onCloseAutoFocus={runMenuAction}
+              trigger={
                 <Btn variant="secondary">
                   {t("moreActions")}
                   <ChevronDown size={16} aria-hidden />
                 </Btn>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="start"
-                size="2"
-                style={{ minWidth: 220 }}
-                onCloseAutoFocus={runMenuAction}
-              >
-                {reviewInMenu ? (
-                  <DropdownMenuItem onSelect={() => queueMenuAction(openNewReviewDialog)}>
-                    {isWelper ? welperDetail.reviewCustomer : customerDetail.reviewWelper}
-                  </DropdownMenuItem>
-                ) : null}
-                {showCancelActions ? (
-                  <DropdownMenuItem onSelect={() => queueMenuAction(() => setConfirmKind("modify"))}>
-                    {welperBookings.modifyBooking}
-                  </DropdownMenuItem>
-                ) : null}
-                {canReportProblem ? (
-                  <DropdownMenuItem
-                    onSelect={() => queueMenuAction(() => setDisputeDialogOpen(true))}
+              }
+            >
+              {reviewInMenu ? (
+                <MenuItem onSelect={() => queueMenuAction(openNewReviewDialog)}>
+                  {isWelper ? welperDetail.reviewCustomer : customerDetail.reviewWelper}
+                </MenuItem>
+              ) : null}
+              {showCancelActions ? (
+                <MenuItem onSelect={() => queueMenuAction(() => setConfirmKind("modify"))}>
+                  {welperBookings.modifyBooking}
+                </MenuItem>
+              ) : null}
+              {canReportProblem ? (
+                <MenuItem onSelect={() => queueMenuAction(() => setDisputeDialogOpen(true))}>
+                  {welperDetail.reportProblem}
+                </MenuItem>
+              ) : null}
+              {showCancelActions ? (
+                <>
+                  <MenuSeparator />
+                  <MenuItem
+                    tone="danger"
+                    disabled={cancelMutation.isPending}
+                    onSelect={() => queueMenuAction(openCancelDialog)}
                   >
-                    {welperDetail.reportProblem}
-                  </DropdownMenuItem>
-                ) : null}
-                {showCancelActions ? (
-                  <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                      color="red"
-                      disabled={cancelMutation.isPending}
-                      onSelect={() => queueMenuAction(openCancelDialog)}
-                    >
-                      {welperBookings.cancelBooking}
-                    </DropdownMenuItem>
-                  </>
-                ) : null}
-              </DropdownMenuContent>
-            </DropdownMenu>
+                    {welperBookings.cancelBooking}
+                  </MenuItem>
+                </>
+              ) : null}
+            </Menu>
           ) : null}
         </div>
       ) : null}
@@ -1034,7 +1012,7 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
                   ) : null}
                 </Section>
 
-                <BookingPromoDetails booking={booking} />
+                <PromoDetails booking={booking} />
 
                 <BookingTimeline
                   events={timelineEvents}
@@ -1111,115 +1089,98 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
       />
 
       {/* Review */}
-      <Dialog
+      <ReviewDialog
+        key={bookingReview?.id ?? "new-review"}
         open={reviewDialogOpen}
-        onOpenChange={(open) => {
-          if (!open) closeReviewDialog();
+        onClose={closeReviewDialog}
+        title={
+          bookingReview
+            ? isWelper
+              ? welperDetail.reviewDialog.editTitle
+              : customerDetail.reviewDialog.editTitle
+            : reviewTarget === "customer"
+              ? welperDetail.reviewDialog.newTitle
+              : customerDetail.reviewDialog.newTitle
+        }
+        description={
+          bookingReview
+            ? isWelper
+              ? welperDetail.reviewDialog.editDescription
+              : customerDetail.reviewDialog.editDescription
+            : reviewTarget === "customer"
+              ? welperDetail.reviewDialog.newDescription
+              : customerDetail.reviewDialog.newDescription
+        }
+        labels={welperDetail.ratingForm}
+        defaultValues={
+          bookingReview
+            ? { rating: bookingReview.rating, comment: bookingReview.comment ?? "" }
+            : undefined
+        }
+        submitLabel={
+          bookingReview
+            ? isWelper
+              ? welperDetail.reviewDialog.saveChanges
+              : customerDetail.reviewDialog.saveChanges
+            : undefined
+        }
+        cancelLabel={
+          bookingReview
+            ? commonLabels.cancel
+            : isWelper
+              ? welperDetail.reviewDialog.skip
+              : customerDetail.reviewDialog.skip
+        }
+        pending={reviewMutationPending}
+        error={reviewMutationError}
+        onSubmit={async (values) => {
+          const payload = {
+            rating: values.rating,
+            comment: values.comment?.trim() || undefined,
+          };
+          try {
+            if (bookingReview) {
+              await updateReviewMutation.mutateAsync(payload);
+            } else {
+              await createReviewMutation.mutateAsync(payload);
+            }
+          } catch {
+            // The mutation's error is shown in the dialog.
+            return;
+          }
+          closeReviewDialog();
         }}
-      >
-        <DialogContent
-          title={
-            bookingReview
-              ? isWelper
-                ? welperDetail.reviewDialog.editTitle
-                : customerDetail.reviewDialog.editTitle
-              : reviewTarget === "customer"
-                ? welperDetail.reviewDialog.newTitle
-                : customerDetail.reviewDialog.newTitle
-          }
-          description={
-            bookingReview
-              ? isWelper
-                ? welperDetail.reviewDialog.editDescription
-                : customerDetail.reviewDialog.editDescription
-              : reviewTarget === "customer"
-                ? welperDetail.reviewDialog.newDescription
-                : customerDetail.reviewDialog.newDescription
-          }
-        >
-          <div className="nx-col nx-gap-4">
-            <RatingForm
-              key={bookingReview?.id ?? "new-review"}
-              defaultValues={
-                bookingReview
-                  ? { rating: bookingReview.rating, comment: bookingReview.comment ?? "" }
-                  : undefined
-              }
-              submitLabel={
-                bookingReview
-                  ? isWelper
-                    ? welperDetail.reviewDialog.saveChanges
-                    : customerDetail.reviewDialog.saveChanges
-                  : undefined
-              }
-              labels={welperDetail.ratingForm}
-              loading={reviewMutationPending}
-              error={reviewMutationError}
-              onSubmit={async (values) => {
-                const payload = {
-                  rating: values.rating,
-                  comment: values.comment?.trim() || undefined,
-                };
-                if (bookingReview) {
-                  await updateReviewMutation.mutateAsync(payload);
-                } else {
-                  await createReviewMutation.mutateAsync(payload);
-                }
-                closeReviewDialog();
-              }}
-            />
-            <div className="nx-row" style={{ justifyContent: "flex-end" }}>
-              <Btn
-                variant="secondary"
-                size="sm"
-                onClick={closeReviewDialog}
-                disabled={reviewMutationPending}
-              >
-                {bookingReview
-                  ? commonLabels.cancel
-                  : isWelper
-                    ? welperDetail.reviewDialog.skip
-                    : customerDetail.reviewDialog.skip}
-              </Btn>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+      />
 
       {/* Report a problem */}
-      <Dialog
+      <ReportDialog
         open={disputeDialogOpen}
-        onOpenChange={(open) => {
-          if (!open) setDisputeDialogOpen(false);
+        onClose={() => setDisputeDialogOpen(false)}
+        title={welperDetail.dispute.title}
+        description={welperDetail.dispute.description}
+        labels={welperDetail.disputeForm}
+        categoryLabels={isWelper ? welperDetail.dispute.categories : disputeFormCategories}
+        cancelLabel={commonLabels.cancel}
+        pending={createDisputeMutation.isPending}
+        uploadEvidence={uploadDisputeEvidence}
+        error={
+          createDisputeMutation.error instanceof Error ? createDisputeMutation.error.message : undefined
+        }
+        onSubmit={async (values) => {
+          try {
+            await createDisputeMutation.mutateAsync({
+              subject: values.subject,
+              category: values.category,
+              description: values.description || undefined,
+              evidence: values.evidence.length > 0 ? values.evidence : undefined,
+            });
+          } catch {
+            // The mutation's error is shown in the dialog.
+            return;
+          }
+          setDisputeDialogOpen(false);
         }}
-      >
-        <DialogContent
-          title={welperDetail.dispute.title}
-          description={welperDetail.dispute.description}
-        >
-          <DisputeForm
-            reporterRole={isWelper ? "welper" : "customer"}
-            categoryLabels={isWelper ? welperDetail.dispute.categories : disputeFormCategories}
-            labels={welperDetail.disputeForm}
-            loading={createDisputeMutation.isPending}
-            uploadEvidence={uploadDisputeEvidence}
-            error={
-              createDisputeMutation.error instanceof Error
-                ? createDisputeMutation.error.message
-                : undefined
-            }
-            onSubmit={async (values) => {
-              await createDisputeMutation.mutateAsync({
-                subject: values.subject,
-                category: values.category,
-                description: values.description || undefined,
-                evidence: values.evidence.length > 0 ? values.evidence : undefined,
-              });
-              setDisputeDialogOpen(false);
-            }}
-          />
-        </DialogContent>
-      </Dialog>
+      />
 
       {activeConfirm ? (
         <ConfirmDialog

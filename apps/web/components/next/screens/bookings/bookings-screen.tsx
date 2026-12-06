@@ -17,7 +17,7 @@ import type { BookingItem } from "@/lib/services/booking-service";
 import { useWelperBookingsLabels } from "@/lib/i18n/use-dashboard-labels";
 import { useCategoryDisplayName } from "@/lib/i18n/category-display-name";
 import { useDateFnsLocale } from "@/lib/i18n/date-fns-locale";
-import { CustomerPreviewDialog } from "@/components/features/dashboard/customer-preview-dialog";
+import { CustomerPreviewDialog } from "@/components/next/ui/customer-preview-dialog";
 import {
   Avatar,
   Badge,

@@ -1,24 +1,417 @@
-.nx-guides-reader {
+/* Guides: a section rail, then one card per chapter. */
+
+.nx-guide {
+  display: grid;
+  grid-template-columns: 264px minmax(0, 1fr);
+  gap: 40px;
+  align-items: start;
   width: 100%;
   min-width: 0;
 }
 
-/* The v2 root colours every link green; keep the reader's contents list calm
-   and let only the current section carry the accent. */
-.nx-root .nx-guides-reader nav a {
-  color: var(--nx-text-2);
+.nx-guide-kicker {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--nx-muted);
 }
 
-.nx-root .nx-guides-reader nav a[aria-current="true"] {
+/* ---------- section rail ---------- */
+
+.nx-guide-rail {
+  position: sticky;
+  top: 96px;
+  max-height: calc(100vh - 120px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.nx-guide-nav {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nx-root a.nx-guide-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 6px 12px 6px 8px;
+  border-radius: 12px;
+  color: var(--nx-text-2);
+  font-size: 15px;
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+.nx-root a.nx-guide-nav-link:hover {
+  background: var(--nx-gray-pill);
+  color: var(--nx-text);
+}
+
+.nx-root a.nx-guide-nav-link[aria-current="true"] {
+  background: var(--nx-tint);
+  color: var(--nx-accent-text);
+  font-weight: 600;
+}
+
+.nx-guide-num {
+  flex-shrink: 0;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--nx-gray-pill);
+  color: var(--nx-text-2);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.nx-guide-nav-link[aria-current="true"] .nx-guide-num {
+  background: var(--nx-primary);
+  color: var(--nx-on-primary);
+}
+
+.nx-guide-num[data-size="lg"] {
+  min-width: 44px;
+  height: 44px;
+  font-size: 15px;
+  background: var(--nx-tint);
   color: var(--nx-accent-text);
 }
 
-/* Same root link colour would paint the reader's solid call-to-action
-   buttons green on green; give them back the Radix high-contrast label. */
-.nx-root .nx-guides-reader a.rt-Button.rt-variant-solid {
-  color: var(--accent-contrast);
+/* Phone and tablet: the rail folds into a "Contents" disclosure. */
+.nx-guide-contents {
+  display: none;
+  position: sticky;
+  top: 72px;
+  z-index: 5;
+  border-radius: var(--nx-radius-card);
+  border: 1px solid var(--nx-border);
+  background: var(--nx-surface);
+  box-shadow: var(--nx-shadow);
 }
 
-.nx-root .nx-guides-reader a.rt-Button.rt-variant-solid.rt-high-contrast {
-  color: var(--gray-1);
+.nx-guide-contents > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 10px 16px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.nx-guide-contents > summary::-webkit-details-marker {
+  display: none;
+}
+
+.nx-guide-contents > summary > svg {
+  flex-shrink: 0;
+  color: var(--nx-muted);
+  transition: transform 0.15s ease;
+}
+
+.nx-guide-contents[open] > summary > svg {
+  transform: rotate(180deg);
+}
+
+.nx-guide-contents-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.nx-guide-contents-text > .nx-strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nx-guide-contents > nav {
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: 4px 8px 12px;
+  border-top: 1px solid var(--nx-divider);
+}
+
+/* ---------- reading column ---------- */
+
+.nx-guide-main {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 760px;
+  min-width: 0;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--nx-text-2);
+}
+
+.nx-guide-main p {
+  margin: 0;
+}
+
+.nx-guide-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 28px;
+  border-radius: var(--nx-radius-card);
+  background: var(--nx-cream);
+  border: 1px solid var(--nx-cream-border);
+  color: var(--nx-cream-text);
+}
+
+.nx-guide-eyebrow {
+  align-self: flex-start;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--nx-surface);
+  color: var(--nx-accent-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.nx-guide-title {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--nx-text);
+}
+
+.nx-guide-subtitle {
+  font-size: 18px;
+  line-height: 1.45;
+  color: var(--nx-text);
+}
+
+.nx-guide-overview {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.nx-guide-overview > .nx-strong {
+  color: var(--nx-text);
+}
+
+.nx-guide-jumps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.nx-root a.nx-guide-jump {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 100%;
+  min-height: 60px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--nx-border);
+  background: var(--nx-surface);
+  color: var(--nx-text);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+.nx-root a.nx-guide-jump:hover {
+  border-color: var(--nx-primary);
+  background: var(--nx-tint);
+}
+
+.nx-guide-jump-label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.nx-guide-jump > svg {
+  flex-shrink: 0;
+  color: var(--nx-accent-text);
+}
+
+.nx-guide-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 28px;
+  border-radius: var(--nx-radius-card);
+  border: 1px solid var(--nx-border);
+  background: var(--nx-surface);
+  box-shadow: var(--nx-shadow);
+  scroll-margin-top: 96px;
+  outline: none;
+}
+
+.nx-guide-section-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.nx-guide-h {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--nx-text);
+}
+
+.nx-guide-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  counter-reset: nx-guide-step;
+}
+
+.nx-guide-list > li {
+  position: relative;
+  padding-left: 36px;
+}
+
+.nx-guide-list > li::before {
+  content: "";
+  position: absolute;
+  left: 9px;
+  top: 0.6em;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--nx-primary);
+}
+
+.nx-guide-list[data-ordered] > li {
+  counter-increment: nx-guide-step;
+}
+
+.nx-guide-list[data-ordered] > li::before {
+  content: counter(nx-guide-step);
+  left: 0;
+  top: 0.05em;
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--nx-tint);
+  color: var(--nx-accent-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.nx-guide-callout {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--nx-tint-border);
+  background: var(--nx-tint);
+  color: var(--nx-tint-text);
+}
+
+.nx-guide-callout[data-variant="important"] {
+  border-color: var(--nx-amber-border);
+  background: var(--nx-amber);
+  color: var(--nx-amber-text);
+}
+
+.nx-guide-callout > svg {
+  flex-shrink: 0;
+  margin-top: 4px;
+}
+
+.nx-guide-cta,
+.nx-guide-mail {
+  align-self: flex-start;
+  max-width: 100%;
+}
+
+.nx-guide-support {
+  background: var(--nx-surface-2);
+  box-shadow: none;
+}
+
+.nx-root a.nx-guide-top {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--nx-text-2);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.nx-root a.nx-guide-top:hover {
+  color: var(--nx-accent-text);
+}
+
+@media (max-width: 1023px) {
+  .nx-guide {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .nx-guide-rail {
+    display: none;
+  }
+
+  .nx-guide-contents {
+    display: block;
+  }
+
+  .nx-guide-main {
+    max-width: none;
+  }
+
+  .nx-guide-section {
+    scroll-margin-top: 144px;
+  }
+}
+
+@media (max-width: 640px) {
+  .nx-guide-hero,
+  .nx-guide-section {
+    padding: 20px 16px;
+  }
+
+  .nx-guide-title {
+    font-size: 24px;
+  }
+
+  .nx-guide-h {
+    font-size: 20px;
+  }
+
+  .nx-guide-jumps {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

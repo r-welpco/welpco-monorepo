@@ -242,6 +242,7 @@ export function AddCardDialog({
   description,
   labels,
   onSaved,
+  closeOnSaved = true,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -249,6 +250,8 @@ export function AddCardDialog({
   description?: string;
   labels: CustomerPaymentMethodActionLabels;
   onSaved?: () => void;
+  /** False when the caller closes the dialog itself in `onSaved`. */
+  closeOnSaved?: boolean;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title={title} description={description}>
@@ -258,7 +261,7 @@ export function AddCardDialog({
           onCancel={() => onOpenChange(false)}
           onSaved={() => {
             onSaved?.();
-            onOpenChange(false);
+            if (closeOnSaved) onOpenChange(false);
           }}
         />
       ) : null}

@@ -48,5 +48,15 @@
     "reviewTitle": "How did it go?"
   },
   "getDirections": "Get directions",
-  "opensInNewTab": "(opens in a new tab)"
+  "opensInNewTab": "(opens in a new tab)",
+  "review": {
+    "pick": "Tap a star to rate",
+    "word": {
+      "1": "Poor",
+      "2": "Fair",
+      "3": "Good",
+      "4": "Very good",
+      "5": "Excellent"
+    }
+  }
 }

@@ -21,8 +21,29 @@ import {
 import { invalidateSetupChecklists } from "@/lib/hooks/use-signup";
 import type { CustomerProfile } from "@/types";
 
+/** What a host needs to draw the two readiness dialogs itself. */
+export interface BookingReadinessDialogProps {
+  address: {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    onSuccess: (updated: CustomerProfile) => void;
+    title: string;
+    description: string;
+  };
+  payment: {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    onSuccess: () => void;
+    title: string;
+    description: string;
+    labels: ReturnType<typeof useAddPaymentMethodDialogLabels>["actions"];
+  };
+}
+
 export interface BookingReadinessGateOptions {
   enabled?: boolean;
+  /** The host draws the two dialogs itself from `dialogProps` (same flow). */
+  customDialogs?: boolean;
 }
 
 type PendingAction = (() => void) | { type: "navigate"; url: string };
@@ -183,7 +204,25 @@ export function useBookingReadinessGate(options: BookingReadinessGateOptions = {
     if (!open) pendingActionRef.current = null;
   }, []);
 
-  const dialogs = (
+  const dialogProps: BookingReadinessDialogProps = {
+    address: {
+      open: addressDialogOpen,
+      onOpenChange: handleAddressOpenChange,
+      onSuccess: handleAddressSuccess,
+      title: addressLabels.addressTitle,
+      description: addressLabels.addressDescription,
+    },
+    payment: {
+      open: paymentDialogOpen,
+      onOpenChange: handlePaymentOpenChange,
+      onSuccess: handlePaymentSuccess,
+      title: paymentDialogLabels.title,
+      description: paymentDialogLabels.description,
+      labels: paymentDialogLabels.actions,
+    },
+  };
+
+  const dialogs = options.customDialogs ? null : (
     <>
       <CustomerAddressDialog
         open={addressDialogOpen}
@@ -208,6 +247,7 @@ export function useBookingReadinessGate(options: BookingReadinessGateOptions = {
     ensureBookingReady,
     openNextGap,
     dialogs,
+    dialogProps,
     isChecking,
     gaps,
     hasAddress: !gaps.includes("address"),

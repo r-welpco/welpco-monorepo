@@ -13,14 +13,7 @@ import {
   Share2,
   User,
 } from "lucide-react";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@welpco/ui/dropdown-menu";
+import { Menu, MenuHeader, MenuItem, MenuSeparator } from "@/components/next/ui/menu";
 import { MarketingLogo } from "@/components/features/marketing/shared/marketing-logo";
 import { Avatar } from "@/components/next/ui";
 import { isNavItemActive, navItemsFor, type NextRole } from "./nav";
@@ -117,58 +110,50 @@ export function NextHeader({
                 </span>
               ) : null}
             </Link>
-            <DropdownMenu>
-              <DropdownMenuTrigger>
+            <Menu
+              align="end"
+              minWidth={248}
+              trigger={
                 <button type="button" className="nx-avatar-btn" aria-label={t("accountMenu")}>
                   <Avatar src={photoUrl} name={displayName || email} size={40} />
                 </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" size="2" style={{ minWidth: 240 }}>
-                <DropdownMenuLabel style={{ height: "auto", padding: "8px 12px" }}>
-                  <span className="nx-col" style={{ gap: 2 }}>
-                    <span style={{ fontWeight: 600, color: "var(--gray-12)", fontSize: 15 }}>
-                      {displayName || email}
-                    </span>
-                    <span style={{ fontSize: 13 }}>
-                      {role === "welper" ? t("role.welper") : t("role.customer")}
-                    </span>
-                  </span>
-                </DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onSelect={() => onNavigate("/dashboard/profile")}>
-                  <User size={16} aria-hidden /> {t("menu.profile")}
-                </DropdownMenuItem>
-                {role === "welper" ? (
-                  <DropdownMenuItem onSelect={() => onNavigate("/dashboard/share")}>
-                    <Share2 size={16} aria-hidden /> {t("menu.share")}
-                  </DropdownMenuItem>
-                ) : null}
-                <DropdownMenuItem onSelect={() => onNavigate("/dashboard/settings")}>
-                  <Settings size={16} aria-hidden /> {t("menu.settings")}
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => onNavigate("/dashboard/guides")}>
-                  <BookOpen size={16} aria-hidden /> {t("menu.guides")}
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onSelect={() => onLocaleChange(locale === "fr" ? "en" : "fr")}
-                >
-                  <Languages size={16} aria-hidden />{" "}
-                  <span lang={locale === "fr" ? "en" : "fr"}>
-                    {locale === "fr" ? "English" : "Français"}
-                  </span>
-                </DropdownMenuItem>
-                {onRoleSwitch ? (
-                  <DropdownMenuItem onSelect={onRoleSwitch}>
-                    <Repeat size={16} aria-hidden />{" "}
-                    {role === "welper" ? t("menu.toCustomer") : t("menu.toWelper")}
-                  </DropdownMenuItem>
-                ) : null}
-                <DropdownMenuSeparator />
-                <DropdownMenuItem color="red" onSelect={onSignOut}>
-                  <LogOut size={16} aria-hidden /> {t("menu.signOut")}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+              }
+            >
+              <MenuHeader
+                title={displayName || email}
+                detail={role === "welper" ? t("role.welper") : t("role.customer")}
+              />
+              <MenuSeparator />
+              <MenuItem icon={<User size={18} />} onSelect={() => onNavigate("/dashboard/profile")}>
+                {t("menu.profile")}
+              </MenuItem>
+              {role === "welper" ? (
+                <MenuItem icon={<Share2 size={18} />} onSelect={() => onNavigate("/dashboard/share")}>
+                  {t("menu.share")}
+                </MenuItem>
+              ) : null}
+              <MenuItem icon={<Settings size={18} />} onSelect={() => onNavigate("/dashboard/settings")}>
+                {t("menu.settings")}
+              </MenuItem>
+              <MenuItem icon={<BookOpen size={18} />} onSelect={() => onNavigate("/dashboard/guides")}>
+                {t("menu.guides")}
+              </MenuItem>
+              <MenuItem
+                icon={<Languages size={18} />}
+                onSelect={() => onLocaleChange(locale === "fr" ? "en" : "fr")}
+              >
+                <span lang={locale === "fr" ? "en" : "fr"}>{locale === "fr" ? "English" : "Français"}</span>
+              </MenuItem>
+              {onRoleSwitch ? (
+                <MenuItem icon={<Repeat size={18} />} onSelect={onRoleSwitch}>
+                  {role === "welper" ? t("menu.toCustomer") : t("menu.toWelper")}
+                </MenuItem>
+              ) : null}
+              <MenuSeparator />
+              <MenuItem tone="danger" icon={<LogOut size={18} />} onSelect={onSignOut}>
+                {t("menu.signOut")}
+              </MenuItem>
+            </Menu>
           </div>
         </div>
       </header>

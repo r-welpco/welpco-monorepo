@@ -11,38 +11,108 @@
   flex: 1 1 240px;
   width: auto;
   min-width: 0;
+  font-weight: 500;
 }
 
 .nx-share-link-row > .nx-btn {
-  min-width: 132px;
-}
-
-.nx-share-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+  min-width: 120px;
 }
 
 .nx-share-divider {
   border-top: 1px solid var(--nx-divider);
-  padding-top: 16px;
+  padding-top: 20px;
   display: flex;
   flex-direction: column;
   gap: 12px;
   min-width: 0;
 }
 
-.nx-share-cards {
+/* Short link: the fixed part of the address sits inside the field. */
+.nx-share-handle-row {
   display: flex;
   flex-wrap: wrap;
+  gap: 8px;
+}
+
+.nx-share-handle {
+  flex: 1 1 260px;
+  max-width: 460px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: var(--nx-radius-control, 12px);
+  border: 1px solid var(--nx-border-strong);
+  background: var(--nx-surface);
+}
+
+.nx-share-handle:focus-within {
+  border-color: var(--nx-primary);
+  box-shadow: 0 0 0 1px var(--nx-primary);
+}
+
+.nx-share-handle[data-invalid] {
+  border-color: var(--nx-danger);
+}
+
+.nx-share-handle-prefix {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--nx-muted);
+}
+
+.nx-share-handle > input {
+  flex: 1 1 80px;
+  min-width: 80px;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--nx-text);
+  font: inherit;
+  font-weight: 600;
+}
+
+.nx-root .nx-share-handle > input:focus-visible {
+  outline: none;
+}
+
+.nx-share-qr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.nx-share-qr-tile {
+  display: block;
+  padding: 10px;
+  line-height: 0;
+  border-radius: 16px;
+  border: 1px solid var(--nx-border);
+  /* White in both themes: the quiet zone is part of the code. */
+  background: #fff;
+}
+
+/* The QR library writes its render size (512px) onto the canvas inline. */
+.nx-share-qr canvas {
+  display: block;
+  width: 176px !important;
+  height: 176px !important;
+}
+
+.nx-share-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
 }
 
 .nx-share-card {
-  flex: 1 1 200px;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -50,19 +120,33 @@
 }
 
 .nx-share-frame {
-  height: 132px;
-  border-radius: 12px;
+  height: 220px;
+  padding: 12px;
+  border-radius: 16px;
   background: var(--nx-surface-2);
-  border: 1px solid var(--nx-border);
+  border: 1px solid var(--nx-divider);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.nx-share-frame > span {
+.nx-share-frame > img,
+.nx-share-frame-outline {
   display: block;
-  height: 96px;
-  border-radius: 6px;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  border-radius: 8px;
+}
+
+.nx-share-frame > img {
+  box-shadow: var(--nx-shadow);
+  background: var(--nx-surface);
+}
+
+.nx-share-frame-outline {
+  height: 100%;
   border: 2px solid var(--nx-border-strong);
   background: var(--nx-surface);
 }
@@ -78,21 +162,25 @@
 }
 
 .nx-share-stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 200px));
+  gap: 10px;
   margin: 0;
 }
 
 .nx-share-stats > div {
-  flex: 1 1 140px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--nx-divider);
+  background: var(--nx-surface-2);
 }
 
 .nx-share-stats dt {
-  font-size: 15px;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--nx-muted);
 }
 
@@ -106,16 +194,66 @@
 
 .nx-share-src {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 520px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-/* The QR library writes its render size (512px) onto the canvas inline, which
-   overrides the 180px preview size the shared component asks for. */
-.nx-share-qr canvas {
-  width: 180px !important;
-  height: 180px !important;
+.nx-share-src > li {
+  display: grid;
+  grid-template-columns: minmax(96px, 140px) 1fr 40px;
+  align-items: center;
+  gap: 12px;
+  font-size: 15px;
+}
+
+.nx-share-src-bar {
+  display: block;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--nx-gray-pill);
+  overflow: hidden;
+}
+
+.nx-share-src-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--nx-primary);
+}
+
+.nx-share-src-count {
+  text-align: right;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 640px) {
+  .nx-share-link-row > .nx-btn {
+    flex: 1 1 120px;
+  }
+
+  .nx-share-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .nx-share-frame {
+    height: 200px;
+  }
+
+  .nx-share-handle-row > .nx-btn {
+    flex: 1 1 100%;
+  }
+
+  .nx-share-stats {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* .nx-field grows in a row by default; here it sits in a column. */
+.nx-share-divider > .nx-field {
+  flex: none;
 }

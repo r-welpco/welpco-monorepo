@@ -1,0 +1,43 @@
+/* Service questions: the required mark and the yes/no pair. */
+
+.nx-required {
+  color: var(--nx-danger);
+}
+
+.nx-yesno {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  max-width: 320px;
+}
+
+.nx-yesno-option {
+  appearance: none;
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: var(--nx-radius-control, 12px);
+  border: 1px solid var(--nx-border-strong);
+  background: var(--nx-surface);
+  color: var(--nx-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.nx-yesno-option:hover {
+  border-color: var(--nx-primary);
+}
+
+.nx-yesno-option[aria-pressed="true"] {
+  background: var(--nx-tint);
+  border-color: var(--nx-primary);
+  color: var(--nx-tint-text);
+  box-shadow: inset 0 0 0 1px var(--nx-primary);
+}
+
+/* Questions are stacked one under another; each field keeps its own height
+   (a field grows by default, which is meant for fields sitting in a row). */
+.nx-bn-questions > .nx-field,
+.nx-marketplace-questions > .nx-field {
+  flex: 0 0 auto;
+}

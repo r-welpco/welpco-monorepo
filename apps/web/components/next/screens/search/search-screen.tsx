@@ -16,7 +16,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useLocale, useTranslations } from "next-intl";
 import { MapPin, SearchX, SlidersHorizontal, X } from "lucide-react";
-import { LabeledSlider } from "@welpco/ui/slider";
 import {
   SEARCH_PRICE_MAX,
   SEARCH_PRICE_MIN,
@@ -41,10 +40,11 @@ import {
   Pager,
   Switch,
 } from "@/components/next/ui";
+import { RangeSlider } from "@/components/next/ui/range-slider";
 import { ApiClientError } from "@/lib/api/client";
 import { verificationHref } from "@/lib/auth/verification-href";
 import { maskCustomerWelperName, publicWelperDisplayName } from "@/lib/display-name";
-import { useBookingReadinessGate } from "@/lib/hooks/use-booking-readiness-gate";
+import { useBookingGate } from "@/components/next/lib/use-booking-gate";
 import {
   useDiscoveryCategories,
   usePublicWelperProfile,
@@ -81,8 +81,8 @@ const WelperPreviewDialog = dynamic(
   { ssr: false },
 );
 
-const ServiceSelectionDialog = dynamic(
-  () => import("@welpco/ui/platform").then((m) => ({ default: m.ServiceSelectionDialog })),
+const ServiceSelectDialog = dynamic(
+  () => import("./service-select-dialog").then((m) => ({ default: m.ServiceSelectDialog })),
   { ssr: false },
 );
 
@@ -192,7 +192,7 @@ const subscribeNever = () => () => {};
 export function SearchScreen() {
   const router = useRouter();
   const { data: session } = useSession();
-  const bookingGate = useBookingReadinessGate();
+  const bookingGate = useBookingGate();
   const searchAllowed = session?.user?.emailVerified === true;
   const sessionEmail = session?.user?.email ?? undefined;
   const t = useTranslations("next.search");
@@ -751,7 +751,7 @@ export function SearchScreen() {
             openServiceSelection(profileDialogWelperId);
           }}
         />
-        <ServiceSelectionDialog
+        <ServiceSelectDialog
           open={!!serviceSelectionWelperId}
           onOpenChange={(open) => !open && setServiceSelectionWelperId(null)}
           profile={serviceSelectionProfile}
@@ -951,24 +951,19 @@ export function SearchScreen() {
                     {priceValueText}
                   </span>
                 </div>
-                <LabeledSlider
+                <RangeSlider
                   thumbLabels={[
                     `${searchLabels.filters.priceAria} — min`,
                     `${searchLabels.filters.priceAria} — max`,
                   ]}
-                  getValueText={(amount) => (amount >= SEARCH_PRICE_MAX ? priceCapText : formatAmount(amount))}
+                  valueText={(amount) => (amount >= SEARCH_PRICE_MAX ? priceCapText : formatAmount(amount))}
                   value={localPrice}
-                  onValueChange={(next) => setLocalPrice([next[0] ?? SEARCH_PRICE_MIN, next[1] ?? SEARCH_PRICE_MAX])}
-                  onValueCommit={(next) =>
-                    handlePriceCommit([next[0] ?? SEARCH_PRICE_MIN, next[1] ?? SEARCH_PRICE_MAX])
-                  }
+                  onChange={setLocalPrice}
+                  onCommit={handlePriceCommit}
                   min={SEARCH_PRICE_MIN}
                   max={SEARCH_PRICE_MAX}
                   step={SEARCH_PRICE_STEP}
-                  size="2"
-                  variant={priceActive ? "surface" : "soft"}
-                  color={priceActive ? undefined : "gray"}
-                  style={{ width: "100%" }}
+                  active={priceActive}
                 />
                 <div className="nx-search-price-scale" aria-hidden>
                   <span>{formatAmount(SEARCH_PRICE_MIN)}</span>

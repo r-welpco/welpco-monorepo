@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { ChevronRight, FileText, Plus, Search, X } from "lucide-react";
-import { CustomerPreviewDialog } from "@/components/features/dashboard/customer-preview-dialog";
+import { CustomerPreviewDialog } from "@/components/next/ui/customer-preview-dialog";
 import { useAuthStore } from "@/stores/authStore";
 import { useBrowseJobPostings, useMyJobPostings } from "@/lib/hooks/use-job-posting";
 import { useContentCategories, useCategoriesByParent } from "@/lib/hooks/use-content";

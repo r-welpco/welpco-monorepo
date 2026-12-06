@@ -258,3 +258,85 @@ button.nx-booking-detail-person:hover .nx-booking-detail-person-name {
   width: fit-content;
   padding: 6px 0 0;
 }
+
+/* Promo code on the booking. */
+.nx-booking-detail-promo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--nx-tint-text);
+}
+
+.nx-booking-detail-saving {
+  color: var(--nx-tint-text);
+  font-weight: 600;
+}
+
+/* Report a problem: safety note and attachments. */
+.nx-report-safety {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.nx-report-safety > svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+
+.nx-evidence {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px dashed var(--nx-border-strong);
+  background: var(--nx-surface-2);
+}
+
+.nx-evidence-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nx-evidence-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 6px 8px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--nx-divider);
+  background: var(--nx-surface);
+}
+
+.nx-evidence-row[data-status="error"] {
+  border-color: var(--nx-red-border);
+}
+
+.nx-evidence-row[data-status="error"] .nx-small {
+  color: var(--nx-danger);
+}
+
+.nx-evidence-icon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  color: var(--nx-muted);
+}
+
+.nx-evidence-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.nx-evidence-name {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
