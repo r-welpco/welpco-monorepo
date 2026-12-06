@@ -2,7 +2,8 @@
   "loading": "Loading your profile",
   "status": {
     "done": "Done",
-    "todo": "To do"
+    "todo": "To do",
+    "optional": "Recommended"
   },
   "header": {
     "visible": "Visible in search",

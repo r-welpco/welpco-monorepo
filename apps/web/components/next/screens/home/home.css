@@ -579,3 +579,15 @@
   gap: 6px;
   white-space: nowrap;
 }
+
+.nx-home-group-title {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-width: 0;
+}
+
+.nx-home-group-lead {
+  margin: -6px 0 0;
+}

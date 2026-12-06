@@ -58,5 +58,7 @@
       "4": "Very good",
       "5": "Excellent"
     }
-  }
+  },
+  "bookAgain": "Book again",
+  "youEarn": "You earn"
 }

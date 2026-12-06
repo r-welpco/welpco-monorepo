@@ -191,17 +191,22 @@ export function WelperProfile({ userId }: { userId: string }) {
   });
 
   /** Done / to-do mark, only for sections that are a required setup step. */
-  const sectionStatus = (tab: WelperTab): "done" | "todo" | null => {
+  const sectionStatus = (tab: WelperTab): "done" | "todo" | "optional" | null => {
     const taskId = TASK_FOR_TAB[tab];
     const task = taskId ? taskById.get(taskId) : undefined;
-    if (!task?.required) return null;
-    return task.completed ? "done" : "todo";
+    if (!task) return null;
+    if (task.completed) return "done";
+    // A step that isn't required still says it is open, instead of a blank.
+    return task.required ? "todo" : "optional";
   };
 
   const panelStatus = (tab: WelperTab): PanelStatus | null => {
     const status = sectionStatus(tab);
     if (!status) return null;
-    return { tone: status === "done" ? "green" : "amber", label: t(`status.${status}`) };
+    return {
+      tone: status === "done" ? "green" : status === "todo" ? "amber" : "gray",
+      label: t(`status.${status}`),
+    };
   };
 
   const fullName = `${profile?.firstName ?? ""} ${profile?.lastName ?? ""}`.trim();

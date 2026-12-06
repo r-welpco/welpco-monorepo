@@ -57,5 +57,6 @@
       "message": "Les revenus de vos services terminés sont versés dans votre compte bancaire chaque semaine.",
       "cta": "Voir le compte de versement"
     }
-  }
+  },
+  "earnedTotal": "Total gagné"
 }

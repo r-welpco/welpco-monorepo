@@ -2,7 +2,8 @@
   "loading": "Chargement de votre profil",
   "status": {
     "done": "Terminé",
-    "todo": "À faire"
+    "todo": "À faire",
+    "optional": "Recommandé"
   },
   "header": {
     "visible": "Visible dans la recherche",

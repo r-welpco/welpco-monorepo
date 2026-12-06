@@ -9,6 +9,7 @@ import { cadLocale, formatCadFromCents, parseDateOnly } from "@welpco/domain";
 import { format } from "date-fns";
 
 import {
+  Badge,
   Avatar,
   Btn,
   Callout,
@@ -92,16 +93,21 @@ export function WelperHome({
   // The focus card already shows one job; the lists below carry the others.
   const scheduleRest = situation.today.filter((booking) => booking.id !== situation.focus?.id);
   const upcomingRest = situation.upcoming.filter((booking) => booking.id !== situation.focus?.id);
+  // With nothing on today, the requests are the first thing to deal with.
+  const requestsFirst = ready && situation.focusKind === "requests";
 
   return (
     <Columns
       main={
         <>
           <WelperFocus state={bookings} situation={situation} quickActions={quickActions} />
+          {requestsFirst ? (
+            <PendingRequests state={bookings} viewAllLabel={quickActions.viewJobs} lead />
+          ) : null}
           {/* Hides itself once payout and the background check are done. */}
           <WelperSetup />
           {ready && scheduleRest.length > 0 ? <TodaySchedule jobs={scheduleRest} /> : null}
-          <PendingRequests state={bookings} viewAllLabel={quickActions.viewJobs} />
+          {requestsFirst ? null : <PendingRequests state={bookings} viewAllLabel={quickActions.viewJobs} />}
           {ready && upcomingRest.length > 0 ? (
             <UpcomingJobs jobs={upcomingRest} viewAllLabel={quickActions.viewJobs} />
           ) : null}
@@ -231,18 +237,8 @@ function WelperFocus({
     );
   }
 
-  if (focusKind === "requests") {
-    const earliest = parseScheduledDate(pending[0]?.scheduledDate ?? null);
-    return (
-      <FocusCard
-        tone="amber"
-        eyebrow={t("requestsEyebrow")}
-        title={t("requestsTitle", { count: pending.length })}
-        detail={earliest ? t("earliest", { date: formatLongDate(earliest, dateLocale) }) : null}
-        actions={[{ href: `#${REQUESTS_ID}`, label: t("review") }]}
-      />
-    );
-  }
+  // Requests are answered in the list right below: its heading says how many.
+  if (focusKind === "requests") return null;
 
   if (focus && focusKind === "upcoming") {
     const title = jobTitle(focus);
@@ -343,11 +339,15 @@ function useJobTitle(): (booking: BookingItem) => string {
 function PendingRequests({
   state,
   viewAllLabel,
+  lead = false,
 }: {
   state: HomeBookingsState;
   viewAllLabel: string;
+  /** The list opens the page: its heading carries the count and the earliest date. */
+  lead?: boolean;
 }) {
   const t = useTranslations("next.home.requests");
+  const tFocus = useTranslations("next.home.focus");
   const labels = useWelperBookingsLabels();
   const dateLocale = useDateFnsLocale();
   const jobTitle = useJobTitle();
@@ -366,6 +366,7 @@ function PendingRequests({
   );
   const visible = requests.slice(0, VISIBLE_REQUESTS);
   const hiddenCount = requests.length - visible.length;
+  const earliest = parseScheduledDate(requests[0]?.scheduledDate ?? null);
 
   const openConfirm = (kind: PendingConfirm["kind"], bookingId: string) => {
     setMutationError(null);
@@ -415,7 +416,11 @@ function PendingRequests({
   return (
     <HomeGroup
       id={REQUESTS_ID}
-      title={t("title")}
+      title={lead && requests.length > 0 ? tFocus("requestsTitle", { count: requests.length }) : t("title")}
+      badge={lead && requests.length > 0 ? <Badge tone="amber">{tFocus("requestsEyebrow")}</Badge> : null}
+      lead={
+        lead && earliest ? tFocus("earliest", { date: formatLongDate(earliest, dateLocale) }) : null
+      }
       right={<TextLink href="/dashboard/bookings">{viewAllLabel}</TextLink>}
     >
       {payoutRequired ? (

@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { format } from "date-fns";
 
 import {
+  Badge,
   Avatar,
   Btn,
   Card,
@@ -98,8 +99,6 @@ export function CustomerHome({
     <>
       {focus ? (
         <CustomerFocus booking={focus} upcoming={upcoming} />
-      ) : ready && waiting.length > 0 ? (
-        <WaitingFocus waiting={waiting} viewAllLabel={quickActions.viewBookings} />
       ) : null}
       <SearchStart />
       {showChecklist ? <CustomerSetup /> : null}
@@ -110,6 +109,7 @@ export function CustomerHome({
               state={bookings}
               upcoming={rest}
               hasFocus={!!focus}
+              waiting={!focus && ready ? waiting : []}
               viewAllLabel={quickActions.viewBookings}
             />
             <NearbyWelpers postalCode={nearby.postalCode} enabled={nearby.enabled} />
@@ -178,37 +178,6 @@ function CustomerFocus({ booking, upcoming }: { booking: BookingItem; upcoming: 
           href: `/dashboard/messages/${booking.id}`,
           label: t("focus.message"),
           ariaLabel: t("comingUp.messageAria", { title }),
-        },
-      ]}
-    />
-  );
-}
-
-/** Nothing today, but requests are out with Welpers who have not answered yet. */
-function WaitingFocus({
-  waiting,
-  viewAllLabel,
-}: {
-  waiting: BookingItem[];
-  viewAllLabel: string;
-}) {
-  const t = useTranslations("next.home.focus");
-  const dateLocale = useDateFnsLocale();
-  const earliest = parseScheduledDate(waiting[0]?.scheduledDate ?? null);
-  const only = waiting.length === 1 ? waiting[0] : null;
-  return (
-    <FocusCard
-      tone="amber"
-      slim
-      eyebrow={t("waitingEyebrow")}
-      title={t("waitingTitle", { count: waiting.length })}
-      detail={
-        earliest ? t("waitingDetail", { date: formatLongDate(earliest, dateLocale) }) : null
-      }
-      actions={[
-        {
-          href: only ? `/dashboard/bookings/${only.id}` : "/dashboard/bookings",
-          label: only ? t("viewBooking") : viewAllLabel,
         },
       ]}
     />
@@ -328,12 +297,15 @@ function ComingUp({
   state,
   upcoming,
   hasFocus,
+  waiting,
   viewAllLabel,
 }: {
   state: HomeBookingsState;
   /** Upcoming bookings, without the one the focus card shows. */
   upcoming: BookingItem[];
   hasFocus: boolean;
+  /** Requests no Welper has answered yet; the heading says so instead of a banner. */
+  waiting: BookingItem[];
   viewAllLabel: string;
 }) {
   const t = useTranslations("next.home");
@@ -344,12 +316,27 @@ function ComingUp({
   const visible = upcoming.slice(0, VISIBLE_UPCOMING);
   const hiddenCount = upcoming.length - visible.length;
 
+  const earliestWaiting = parseScheduledDate(waiting[0]?.scheduledDate ?? null);
+
   // With today's booking already at the top, an empty list says nothing new.
   if (hasFocus && visible.length === 0) return null;
 
   return (
     <HomeGroup
       title={t("comingUp.title")}
+      badge={waiting.length > 0 ? <Badge tone="amber">{t("focus.waitingEyebrow")}</Badge> : null}
+      lead={
+        waiting.length > 0
+          ? [
+              t("focus.waitingTitle", { count: waiting.length }) + ".",
+              earliestWaiting
+                ? t("focus.waitingDetail", { date: formatLongDate(earliestWaiting, dateLocale) })
+                : null,
+            ]
+              .filter(Boolean)
+              .join(" ")
+          : null
+      }
       right={<TextLink href="/dashboard/bookings">{viewAllLabel}</TextLink>}
     >
       {state.loading ? (

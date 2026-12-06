@@ -57,5 +57,6 @@
       "message": "Earnings from completed jobs are sent to your bank account every week.",
       "cta": "View payout account"
     }
-  }
+  },
+  "earnedTotal": "Earned in total"
 }

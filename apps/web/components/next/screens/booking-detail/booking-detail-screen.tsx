@@ -1010,6 +1010,12 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
                       <KeyValue big label={welperDetail.agreedTotal} value={formattedTotal} />
                     </>
                   ) : null}
+                  {isWelper && typeof booking.welperEarningsCents === "number" ? (
+                    <KeyValue
+                      label={t("youEarn")}
+                      value={welperDetail.formatCurrency(booking.welperEarningsCents / 100)}
+                    />
+                  ) : null}
                 </Section>
 
                 <PromoDetails booking={booking} />
@@ -1056,6 +1062,15 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
                 <Avatar src={welperProfile?.profilePhotoUrl} name={welperDisplayName} size={44} />
                 <span className="nx-booking-detail-person-name">{welperName}</span>
               </div>
+              {bookingAllowsReview && isOwnCustomer ? (
+                <LinkBtn
+                  href={`/dashboard/booking/new?welperId=${encodeURIComponent(booking.welperId)}`}
+                  variant="tint"
+                  block
+                >
+                  {t("bookAgain")}
+                </LinkBtn>
+              ) : null}
             </Section>
           )
         }

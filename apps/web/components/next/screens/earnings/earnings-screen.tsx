@@ -97,7 +97,11 @@ export function EarningsScreen() {
 
       <div className="nx-earnings-stats">
         <Stat label={t("paidOut")} value={money(summary.paidCents)} />
-        <Stat label={t("onTheWay")} value={money(summary.upcomingCents)} />
+        {/* The same amount as the next payout above would only repeat it. */}
+        {summary.upcomingCents !== summary.nextPayoutCents ? (
+          <Stat label={t("onTheWay")} value={money(summary.upcomingCents)} />
+        ) : null}
+        <Stat label={t("earnedTotal")} value={money(summary.paidCents + summary.upcomingCents)} />
       </div>
 
       {state === "notConnected" || state === "actionNeeded" ? (

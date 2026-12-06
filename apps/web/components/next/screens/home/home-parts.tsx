@@ -378,20 +378,30 @@ export function QuickLinks({ title, links }: { title: string; links: HomeLink[] 
 export function HomeGroup({
   id,
   title,
+  badge,
+  lead,
   right,
   children,
 }: {
   id?: string;
   title: string;
+  /** What state the list is in ("Needs your answer"), beside the title. */
+  badge?: ReactNode;
+  /** One line under the title, in place of a separate announcement above the list. */
+  lead?: ReactNode;
   right?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <section id={id} className="nx-home-group">
       <div className="nx-home-group-head">
-        <h2 className="nx-h2 nx-home-h2">{title}</h2>
+        <span className="nx-home-group-title">
+          <h2 className="nx-h2 nx-home-h2">{title}</h2>
+          {badge}
+        </span>
         {right}
       </div>
+      {lead ? <p className="nx-muted nx-home-group-lead">{lead}</p> : null}
       {children}
     </section>
   );
