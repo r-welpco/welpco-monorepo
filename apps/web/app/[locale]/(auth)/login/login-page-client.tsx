@@ -1,6 +1,7 @@
 "use client";
 
-import { LoginForm, AuthBackground } from "@welpco/ui/platform/user-management";
+import { LoginForm } from "@welpco/ui/platform/user-management";
+import { AuthBackground } from "@/components/layout/auth-frame";
 import { Callout } from "@welpco/ui/callout";
 import { Flex } from "@welpco/ui/flex";
 import { Box } from "@welpco/ui/box";

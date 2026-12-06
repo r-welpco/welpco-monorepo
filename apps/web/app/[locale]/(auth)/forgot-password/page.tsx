@@ -1,6 +1,7 @@
 "use client";
 
-import { AuthBackground, AccountRecoveryForm } from "@welpco/ui/platform/user-management";
+import { AccountRecoveryForm } from "@welpco/ui/platform/user-management";
+import { AuthBackground } from "@/components/layout/auth-frame";
 import { AuthSearchParamsFallback } from "@/components/layout/auth-search-params-fallback";
 import { TurnstileWidget } from "@/components/security/turnstile-widget";
 import { Suspense, useState } from "react";

@@ -1,6 +1,7 @@
 "use client";
 
-import { AuthBackground, AccountVerification } from "@welpco/ui/platform/user-management";
+import { AccountVerification } from "@welpco/ui/platform/user-management";
+import { AuthBackground } from "@/components/layout/auth-frame";
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Link } from "@/i18n/navigation";

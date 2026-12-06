@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { AuthBackground } from "@welpco/ui/platform/user-management";
+import { AuthBackground } from "@/components/layout/auth-frame";
 import { Card } from "@welpco/ui/card";
 import { Heading } from "@welpco/ui/heading";
 import { Text } from "@welpco/ui/text";

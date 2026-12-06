@@ -1,0 +1,153 @@
+/*
+ * Redesigned sign-in area. The forms are the shared ones; this file only
+ * gives them the look of the redesigned dashboard. Everything is scoped to
+ * `.nx-auth`, which is mounted only when the redesign is on.
+ */
+.nx-auth-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 16px 20px;
+  /* Colours read by the shared language switch. */
+  --line: var(--nx-border);
+  --pill-bg: var(--nx-surface);
+  --fg: var(--nx-primary);
+  --bg: var(--nx-on-primary);
+  --fg-muted: var(--nx-muted);
+}
+
+.nx-auth-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  padding: clamp(8px, 4vh, 48px) 16px 64px;
+}
+
+.nx-auth-frame {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+/* Cards: flat white surface, hairline border, large corners. */
+.nx-auth .rt-BaseCard {
+  --base-card-border-radius: var(--nx-radius-card);
+}
+
+.nx-auth .rt-BaseCard:where(.rt-variant-surface) {
+  --base-card-surface-box-shadow: 0 0 0 1px var(--nx-border);
+  --base-card-surface-hover-box-shadow: 0 0 0 1px var(--nx-border);
+  --base-card-surface-active-box-shadow: 0 0 0 1px var(--nx-border);
+}
+
+.nx-auth .rt-BaseCard:where(.rt-variant-surface)::before {
+  background-color: var(--nx-surface);
+  backdrop-filter: none;
+}
+
+@media (max-width: 520px) {
+  .nx-auth .nx-auth-main .rt-Card:where(.rt-r-size-4) {
+    --base-card-padding-top: 20px;
+    --base-card-padding-right: 20px;
+    --base-card-padding-bottom: 20px;
+    --base-card-padding-left: 20px;
+  }
+}
+
+/* Fields: taller, rounder, readable on a phone without zooming. */
+.nx-auth .rt-TextFieldRoot {
+  --text-field-height: 44px;
+  --text-field-border-radius: var(--nx-radius-control);
+  font-size: 16px;
+}
+
+.nx-auth .rt-SelectTrigger {
+  --select-trigger-height: 44px;
+  border-radius: var(--nx-radius-control);
+  font-size: 16px;
+}
+
+.nx-auth .rt-TextAreaRoot {
+  border-radius: var(--nx-radius-control);
+  font-size: 16px;
+}
+
+/* Buttons: the main actions are as tall as the fields. */
+.nx-auth .rt-Button:where(.rt-variant-solid, .rt-variant-soft, .rt-variant-outline, .rt-variant-surface) {
+  --base-button-height: 46px;
+  border-radius: var(--nx-radius-control);
+  padding-left: 20px;
+  padding-right: 20px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+/* Sign in: one full-width action. */
+.nx-auth form > .rt-Button:where([type="submit"]) {
+  width: 100%;
+}
+
+.nx-auth .rt-Heading {
+  letter-spacing: -0.01em;
+}
+
+.nx-auth .rt-CalloutRoot {
+  border-radius: var(--nx-radius-control);
+}
+
+.nx-auth .rt-ProgressRoot {
+  --progress-height: 6px;
+  background-color: var(--nx-divider);
+}
+
+/* One short note under a sign-up step. */
+.nx-auth-tip {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--nx-cream-border);
+  border-radius: var(--nx-radius-control);
+  background: var(--nx-cream);
+  color: var(--nx-cream-text);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+/* Shared buttons name their own colour; give it the brand green in light mode. */
+.radix-themes:where(.light, .light-theme) .nx-auth [data-accent-color="grass"] {
+  --accent-9: #004b2d;
+  --accent-10: #003a23;
+  --accent-11: #00603a;
+  --accent-contrast: #ffffff;
+  --accent-indicator: #004b2d;
+  --accent-track: #004b2d;
+}
+
+/* Main actions use the same green as the redesigned dashboard, in both themes. */
+.nx-auth .rt-Button:where(.rt-variant-solid):where(:not([data-disabled])):where(:not([data-accent-color]), [data-accent-color="grass"]) {
+  background-color: var(--nx-primary);
+  color: var(--nx-on-primary);
+}
+
+.nx-auth .rt-Button:where(.rt-variant-solid):where(:not([data-disabled])):where(:not([data-accent-color]), [data-accent-color="grass"]):hover {
+  background-color: var(--nx-primary-hover);
+}
+
+/* Informational notes are neutral, not blue. */
+.nx-auth .rt-CalloutRoot[data-accent-color="blue"] {
+  --accent-a2: var(--nx-surface);
+  --accent-a6: var(--nx-border);
+  --accent-a11: var(--nx-text-2);
+}
+
+/* The sign-up layout no longer fills the screen by itself: the frame does. */
+.nx-auth-main > div {
+  min-height: 0;
+  width: 100%;
+}

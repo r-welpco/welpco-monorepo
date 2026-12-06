@@ -12,7 +12,8 @@ import { Container } from "@welpco/ui/container";
 import { Flex } from "@welpco/ui/flex";
 import { Progress } from "@welpco/ui/progress";
 import { Text } from "@welpco/ui/text";
-import { AuthBackground } from "@welpco/ui/platform/user-management";
+import { AuthBackground } from "@/components/layout/auth-frame";
+import { useAuthUi } from "@/lib/auth/auth-ui";
 import { SEMANTIC_COLOR } from "@welpco/ui/tokens";
 import { stripLocale } from "@/i18n/locale-routes";
 import type { SelectedRole } from "@welpco/types";
@@ -22,6 +23,14 @@ import styles from "./register-layout.module.css";
 
 function stripRegisterPath(pathname: string): string {
   return stripLocale(pathname);
+}
+
+/** Key of the short note the redesign shows under a sign-up screen. */
+function tipKeyFor(registerPath: string): string | null {
+  if (registerPath === "/register") return "begin";
+  if (registerPath === "/register/finish") return "finish";
+  const step = registerPath.match(/^\/register\/step\/([^/]+)$/);
+  return step ? step[1] : null;
 }
 import { useSignupState } from "@/lib/hooks/use-signup";
 
@@ -54,6 +63,7 @@ export default function RegisterLayoutClient({
   const { data: state } = useSignupState();
   const pathname = usePathname() ?? "/";
   const t = useTranslations("auth.register.chrome");
+  const { version, tips } = useAuthUi();
 
   const registerPath = stripRegisterPath(pathname);
   const isCompletePage = registerPath === "/register/complete";
@@ -65,7 +75,10 @@ export default function RegisterLayoutClient({
   // Educational side panel: shown on /register, /register/step/*, and
   // /register/finish; hidden on /register/complete (shell collapses back to
   // the single centered column).
-  const showEduPanel = !isCompletePage;
+  // The redesign drops the panel for one short note under the step.
+  const showEduPanel = !isCompletePage && version !== "next";
+  const tipKey = version === "next" ? tipKeyFor(registerPath) : null;
+  const tip = tipKey ? tips[tipKey] : undefined;
 
   // Uncommitted role preview (select-role step click) — cleared once the
   // committed role lands in the signup state.
@@ -151,6 +164,11 @@ export default function RegisterLayoutClient({
                 <Flex justify="center" style={{ width: "100%" }}>
                   {children}
                 </Flex>
+                {tip ? (
+                  <Box mx="auto" style={{ width: "100%", maxWidth: "560px" }}>
+                    <p className="nx-auth-tip">{tip}</p>
+                  </Box>
+                ) : null}
               </Flex>
             </Container>
           </AuthBackground>

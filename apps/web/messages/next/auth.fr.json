@@ -1,0 +1,16 @@
+{
+  "tips": {
+    "begin": "Votre progression est enregistrée après chaque étape; vous pouvez arrêter et revenir.",
+    "select-role": "Les clients réservent de l'aide locale. Les Welpers offrent des services et sont payés.",
+    "identity": "Welpco met en relation de vrais voisins; dites-nous qui vous êtes.",
+    "welper-bio": "Les clients comparent les services, les tarifs et les avis avant de choisir un Welper.",
+    "welper-service-area": "Indiquez la zone où vous pouvez vous déplacer de façon fiable.",
+    "welper-offering": "Les clients comparent les services, les tarifs et les avis avant de choisir un Welper.",
+    "welper-availability": "Offrez seulement les heures que vous pouvez respecter. La ponctualité bâtit votre réputation.",
+    "background-check": "Facultative, mais recommandée. Elle vous donne un badge que les clients recherchent.",
+    "welper-payout": "Un compte de paiement Stripe complet est requis pour accepter des réservations.",
+    "optional-profile": "Un profil complet aide les autres à savoir à qui ils ont affaire.",
+    "customer-payment": "Aucuns frais à la réservation. Vous êtes facturé seulement une fois le travail terminé.",
+    "finish": "Des questions? Écrivez à support@welpco.com; notre équipe vous répond dans un délai de 48 heures."
+  }
+}

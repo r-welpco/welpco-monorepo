@@ -9,6 +9,9 @@
  *  - `opt-in`  classic by default; a per-browser cookie turns the new UI on.
  *  - `on`      new UI by default; the cookie can turn it back off.
  * Unset means `opt-in` in development and `off` in production builds.
+ *
+ * The sign-in area (`app/[locale]/(auth)`) follows the same switch: its layout
+ * reads the cookie and mounts the redesigned frame around the shared forms.
  */
 
 export type UiVersion = "classic" | "next";

@@ -1,0 +1,16 @@
+{
+  "tips": {
+    "begin": "Your progress is saved after each step, so you can stop and come back.",
+    "select-role": "Customers book local help. Welpers offer services and get paid.",
+    "identity": "Welpco connects real neighbours, so tell us who you are.",
+    "welper-bio": "Clients compare services, rates and reviews before they choose a Welper.",
+    "welper-service-area": "Set the area you can reliably travel to.",
+    "welper-offering": "Clients compare services, rates and reviews before they choose a Welper.",
+    "welper-availability": "Offer only the hours you can keep. Arriving on time builds your reputation.",
+    "background-check": "Optional but recommended. Completing it earns you a badge clients look for.",
+    "welper-payout": "A completed Stripe payout account is required to accept bookings.",
+    "optional-profile": "A complete profile helps others know who they're dealing with.",
+    "customer-payment": "No charge when you book. You're only charged after the job is done.",
+    "finish": "Questions? Write to support@welpco.com and our team gets back to you within 48 hours."
+  }
+}
