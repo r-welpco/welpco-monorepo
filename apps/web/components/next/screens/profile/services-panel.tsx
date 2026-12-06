@@ -19,10 +19,10 @@ import {
   Field,
   FormLine,
   Input,
-  NativeSelect,
   Switch,
   Textarea,
 } from "@/components/next/ui";
+import { Select } from "@/components/next/ui/select";
 import { useCategoriesByParent, useContentCategories } from "@/lib/hooks/use-content";
 import {
   useCreateServiceOffering,
@@ -251,13 +251,13 @@ export function ServicesPanel({ userId, status }: { userId: string; status: Pane
 
         <Field label={t("category")} error={errors.categoryId}>
           {(ids) => (
-            <NativeSelect
+            <Select
               id={ids.id}
               aria-describedby={ids.describedBy}
               aria-invalid={ids.invalid}
               value={values.categoryId}
-              onChange={(event) => {
-                set("categoryId", event.target.value);
+              onChange={(next) => {
+                set("categoryId", next);
                 setValues((current) => ({ ...current, subcategoryIds: [] }));
               }}
             >
@@ -267,7 +267,7 @@ export function ServicesPanel({ userId, status }: { userId: string; status: Pane
                   {categoryDisplayName(cat.name)}
                 </option>
               ))}
-            </NativeSelect>
+            </Select>
           )}
         </Field>
 

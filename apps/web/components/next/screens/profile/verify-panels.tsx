@@ -18,9 +18,9 @@ import {
   FormLine,
   Input,
   LinkBtn,
-  NativeSelect,
   Skeleton,
 } from "@/components/next/ui";
+import { Select } from "@/components/next/ui/select";
 import {
   invalidateSetupChecklists,
   useBackgroundCheckStatus,
@@ -573,15 +573,15 @@ export function GuardianPanel() {
                 </Field>
                 <Field label={t("relationship")}>
                   {(ids) => (
-                    <NativeSelect
+                    <Select
                       id={ids.id}
                       value={values.relationship}
-                      onChange={(event) => set({ relationship: event.target.value as Relationship })}
+                      onChange={(next) => set({ relationship: next as Relationship })}
                       disabled={submit.isPending}
                     >
                       <option value="Parent">{t("relationshipParent")}</option>
                       <option value="Legal Guardian">{t("relationshipLegalGuardian")}</option>
-                    </NativeSelect>
+                    </Select>
                   )}
                 </Field>
               </FormLine>

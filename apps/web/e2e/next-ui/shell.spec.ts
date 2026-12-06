@@ -26,7 +26,7 @@ test.describe('Next UI shell', () => {
     await loginWelperNextUi(page);
     await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
 
-    await expect(page.locator('[data-ui="next"][data-role="welper"]')).toBeVisible();
+    await expect(page.locator('[data-ui="next"][data-role="welper"]').filter({ visible: true }).first()).toBeVisible();
     const nav = page.getByRole('navigation', { name: 'Main' }).first();
     for (const label of ['Today', 'My jobs', 'Find jobs', 'Messages', 'Earnings']) {
       await expect(nav.getByRole('link', { name: label, exact: true })).toBeVisible();

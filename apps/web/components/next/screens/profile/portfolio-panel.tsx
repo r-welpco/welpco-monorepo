@@ -4,7 +4,8 @@ import { useRef, useState, type DragEvent } from "react";
 import { ArrowLeft, ArrowRight, Clock, ImagePlus, Images, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Btn, Callout, Field, Input, NativeSelect, Skeleton } from "@/components/next/ui";
+import { Btn, Callout, Field, Input, Skeleton } from "@/components/next/ui";
+import { Select } from "@/components/next/ui/select";
 import { ConfirmDialog } from "@/components/next/ui/dialog";
 import { Panel, Pill, type PanelTone } from "@/components/next/ui/panel";
 import { ApiClientError } from "@/lib/api/client";
@@ -292,11 +293,11 @@ export function PortfolioPanel({ title, offerings }: { title: string; offerings:
         {offerings.length > 0 ? (
           <Field label={t("offeringLabel")} flex="0 1 280px">
             {(ids) => (
-              <NativeSelect
+              <Select
                 id={ids.id}
                 value={offeringId}
                 disabled={uploading}
-                onChange={(event) => setOfferingId(event.target.value)}
+                onChange={(next) => setOfferingId(next)}
               >
                 <option value={ANY_OFFERING}>{t("offeringAny")}</option>
                 {offerings.map((offering) => (
@@ -304,7 +305,7 @@ export function PortfolioPanel({ title, offerings }: { title: string; offerings:
                     {offering.title}
                   </option>
                 ))}
-              </NativeSelect>
+              </Select>
             )}
           </Field>
         ) : null}

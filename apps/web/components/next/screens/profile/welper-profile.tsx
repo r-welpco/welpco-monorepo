@@ -12,10 +12,10 @@ import {
   Card,
   Divider,
   LinkBtn,
-  NativeSelect,
   Page,
   Skeleton,
 } from "@/components/next/ui";
+import { Select } from "@/components/next/ui/select";
 import { PhotoPanel } from "@/components/next/ui/photo-upload";
 import { PortfolioPanel } from "./portfolio-panel";
 import { normalizeWelperSetupChecklist } from "@/lib/dashboard/normalize-welper-setup-checklist";
@@ -294,12 +294,12 @@ export function WelperProfile({ userId }: { userId: string }) {
 
       {/* One flat list of sections: a rail on wide screens, a select on narrow ones. */}
       <div className="nx-profile-body">
-        <NativeSelect
+        <Select
           className="nx-profile-pick"
           aria-label={t("sections.label")}
           value={activeTab}
-          onChange={(event) => {
-            if (isWelperTab(event.target.value)) handleTabChange(event.target.value);
+          onChange={(next) => {
+            if (isWelperTab(next)) handleTabChange(next);
           }}
         >
           {sections.map((tab) => {
@@ -315,7 +315,7 @@ export function WelperProfile({ userId }: { userId: string }) {
               </option>
             );
           })}
-        </NativeSelect>
+        </Select>
 
         <Card as="div" className="nx-profile-nav">
           <nav aria-label={t("sections.label")} className="nx-col" style={{ gap: 2 }}>

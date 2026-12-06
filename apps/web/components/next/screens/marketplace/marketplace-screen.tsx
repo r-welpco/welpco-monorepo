@@ -24,7 +24,6 @@ import {
   ErrorState,
   Field,
   LinkBtn,
-  NativeSelect,
   Page,
   PageHeader,
   Pager,
@@ -32,6 +31,7 @@ import {
   Switch,
   cx,
 } from "@/components/next/ui";
+import { Select } from "@/components/next/ui/select";
 import {
   formatJobDate,
   formatLocation,
@@ -418,10 +418,10 @@ function WelperFilters({
       <Card aria-label={labels.filters.title} className="nx-marketplace-filters">
         <Field label={labels.new.category}>
           {({ id }) => (
-            <NativeSelect
+            <Select
               id={id}
               value={categoryId}
-              onChange={(event) => onCategoryChange(event.target.value)}
+              onChange={(next) => onCategoryChange(next)}
             >
               <option value="">{labels.filters.allCategories}</option>
               {parentCategories.map((c) => (
@@ -429,16 +429,16 @@ function WelperFilters({
                   {categoryDisplayName(c.name)}
                 </option>
               ))}
-            </NativeSelect>
+            </Select>
           )}
         </Field>
         {categoryId && subcategories.length > 0 ? (
           <Field label={t("list.service")}>
             {({ id }) => (
-              <NativeSelect
+              <Select
                 id={id}
                 value={subcategoryId}
-                onChange={(event) => onSubcategoryChange(event.target.value)}
+                onChange={(next) => onSubcategoryChange(next)}
               >
                 <option value="">{labels.filters.allServices}</option>
                 {subcategories.map((c) => (
@@ -446,7 +446,7 @@ function WelperFilters({
                     {categoryDisplayName(c.name)}
                   </option>
                 ))}
-              </NativeSelect>
+              </Select>
             )}
           </Field>
         ) : null}

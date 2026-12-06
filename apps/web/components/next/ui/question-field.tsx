@@ -1,6 +1,7 @@
 "use client";
 
-import { Field, Input, NativeSelect } from "@/components/next/ui";
+import { Field, Input } from "@/components/next/ui";
+import { Select } from "@/components/next/ui/select";
 import type { QuestionFieldLabels } from "@/lib/i18n/question-field-labels";
 import { useServiceQuestionCopy } from "@/lib/i18n/service-question-copy";
 import type { ServiceQuestion } from "@/lib/services/booking-service";
@@ -101,7 +102,7 @@ export function QuestionField({
         };
         if (is("CHOICE")) {
           return (
-            <NativeSelect {...shared} value={text} onChange={(event) => onChange(event.target.value)}>
+            <Select {...shared} value={text} onChange={(next) => onChange(next)}>
               <option value="" disabled>
                 {labels.select}
               </option>
@@ -110,7 +111,7 @@ export function QuestionField({
                   {option.label}
                 </option>
               ))}
-            </NativeSelect>
+            </Select>
           );
         }
         if (is("NUMBER")) {

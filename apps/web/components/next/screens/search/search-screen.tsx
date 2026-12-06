@@ -35,11 +35,11 @@ import {
   FormLine,
   Input,
   LinkBtn,
-  NativeSelect,
   Page,
   Pager,
   Switch,
 } from "@/components/next/ui";
+import { Select } from "@/components/next/ui/select";
 import { RangeSlider } from "@/components/next/ui/range-slider";
 import { ApiClientError } from "@/lib/api/client";
 import { verificationHref } from "@/lib/auth/verification-href";
@@ -808,10 +808,10 @@ export function SearchScreen() {
               </div>
               <Field label={searchLabels.filters.serviceCategory} flex="2 1 220px">
                 {({ id }) => (
-                  <NativeSelect
+                  <Select
                     id={id}
                     value={validCategoryId ?? ANY}
-                    onChange={(e) => handleCategoryChange(e.target.value || undefined)}
+                    onChange={(next) => handleCategoryChange(next || undefined)}
                   >
                     <option value={ANY}>{searchLabels.filters.anyCategory}</option>
                     {categoryOptions.map((c) => (
@@ -819,7 +819,7 @@ export function SearchScreen() {
                         {c.name}
                       </option>
                     ))}
-                  </NativeSelect>
+                  </Select>
                 )}
               </Field>
               <div className="nx-search-form-actions">
@@ -851,12 +851,12 @@ export function SearchScreen() {
               {t("filtersButton", { count: filterCount })}
             </Btn>
             {showResultsRegion ? (
-              <NativeSelect
+              <Select
                 className="nx-search-sort"
                 aria-label={searchLabels.toolbar.sortAria}
                 value={sort}
                 disabled={toolbarLoading}
-                onChange={(e) => updateParams({ sort: e.target.value as SortValue, page: undefined })}
+                onChange={(next) => updateParams({ sort: next as SortValue, page: undefined })}
               >
                 <option value="relevance">
                   {t("sortOption", { label: searchLabels.toolbar.sortRelevance })}
@@ -867,7 +867,7 @@ export function SearchScreen() {
                     {t("sortOption", { label: searchLabels.toolbar.sortDistance })}
                   </option>
                 ) : null}
-              </NativeSelect>
+              </Select>
             ) : null}
           </div>
 
@@ -972,11 +972,11 @@ export function SearchScreen() {
               </div>
               <Field label={searchLabels.filters.minRating} flex="1 1 160px">
                 {({ id }) => (
-                  <NativeSelect
+                  <Select
                     id={id}
                     value={ratingFromUrl}
-                    onChange={(e) => {
-                      const rating = e.target.value as RatingValue;
+                    onChange={(next) => {
+                      const rating = next as RatingValue;
                       updateParams({
                         minRating: rating === "any" ? undefined : parseFloat(rating),
                         page: undefined,
@@ -988,7 +988,7 @@ export function SearchScreen() {
                         {opt === "any" ? searchLabels.filters.anyRating : searchLabels.filters.starsPlus(opt)}
                       </option>
                     ))}
-                  </NativeSelect>
+                  </Select>
                 )}
               </Field>
               <div className="nx-search-verified">

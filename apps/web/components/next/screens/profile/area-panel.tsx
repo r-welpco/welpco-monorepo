@@ -8,7 +8,8 @@ import { forwardGeocode, reverseGeocode } from "@welpco/api-client/services/geoc
 import { resolveServiceAreaRadiusKm } from "@welpco/ui/platform/profile-management";
 import { CANADIAN_PROVINCES, CANADIAN_PROVINCE_CODES } from "@welpco/validation";
 
-import { Btn, Callout, Field, FormLine, Input, NativeSelect } from "@/components/next/ui";
+import { Btn, Callout, Field, FormLine, Input } from "@/components/next/ui";
+import { Select } from "@/components/next/ui/select";
 import { useUpdateWelperProfile } from "@/lib/hooks/use-profile";
 import { useCanadianProvinceLabels } from "@/lib/i18n/use-canadian-provinces";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
@@ -236,12 +237,12 @@ export function AreaPanel({
           </FormLine>
           <Field label={t("province")} error={errors.province}>
             {(ids) => (
-              <NativeSelect
+              <Select
                 id={ids.id}
                 aria-describedby={ids.describedBy}
                 aria-invalid={ids.invalid}
                 value={values.province}
-                onChange={(event) => set("province", event.target.value)}
+                onChange={(next) => set("province", next)}
                 autoComplete="address-level1"
               >
                 <option value="">{t("provincePlaceholder")}</option>
@@ -250,7 +251,7 @@ export function AreaPanel({
                     {provinceLabels[province.code] ?? province.label}
                   </option>
                 ))}
-              </NativeSelect>
+              </Select>
             )}
           </Field>
           <div className="nx-panel-actions">

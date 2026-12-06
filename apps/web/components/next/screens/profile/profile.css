@@ -77,7 +77,7 @@
   align-items: start;
 }
 
-.nx-profile-pick {
+.nx-input.nx-profile-pick {
   display: none;
 }
 
@@ -164,8 +164,8 @@
     gap: 16px;
   }
 
-  .nx-profile-pick {
-    display: block;
+  .nx-input.nx-profile-pick {
+    display: flex;
   }
 
   .nx-profile-nav {

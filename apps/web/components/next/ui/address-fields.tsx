@@ -2,7 +2,8 @@
 
 import { CANADIAN_PROVINCES, CANADIAN_PROVINCE_CODES } from "@welpco/validation";
 
-import { Field, FormLine, Input, NativeSelect } from "@/components/next/ui";
+import { Field, FormLine, Input } from "@/components/next/ui";
+import { Select } from "@/components/next/ui/select";
 import { useCanadianProvinceLabels } from "@/lib/i18n/use-canadian-provinces";
 
 export interface AddressValue {
@@ -125,12 +126,12 @@ export function AddressFields({
       </FormLine>
       <Field label={labels.stateProvince} error={errors.stateProvince}>
         {(ids) => (
-          <NativeSelect
+          <Select
             id={ids.id}
             aria-describedby={ids.describedBy}
             aria-invalid={ids.invalid}
             value={value.stateProvince}
-            onChange={(event) => onChange("stateProvince", event.target.value)}
+            onChange={(next) => onChange("stateProvince", next)}
             autoComplete="address-level1"
             disabled={disabled}
           >
@@ -140,7 +141,7 @@ export function AddressFields({
                 {provinceLabels[province.code] ?? province.label}
               </option>
             ))}
-          </NativeSelect>
+          </Select>
         )}
       </Field>
     </>

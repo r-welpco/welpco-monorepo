@@ -31,12 +31,12 @@ import {
   Field,
   FormLine,
   Input,
-  NativeSelect,
   Page,
   PageHeader,
   Skeleton,
   TextLink,
 } from "@/components/next/ui";
+import { Select } from "@/components/next/ui/select";
 import "./marketplace.css";
 
 type WizardStep = 1 | 2;
@@ -242,11 +242,11 @@ export function JobNewScreen() {
           <FormLine>
             <Field label={labels.new.category}>
               {({ id }) => (
-                <NativeSelect
+                <Select
                   id={id}
                   value={categoryId}
-                  onChange={(event) => {
-                    setCategoryId(event.target.value);
+                  onChange={(next) => {
+                    setCategoryId(next);
                     setSubcategoryId("");
                   }}
                 >
@@ -258,16 +258,16 @@ export function JobNewScreen() {
                       {categoryDisplayName(c.name)}
                     </option>
                   ))}
-                </NativeSelect>
+                </Select>
               )}
             </Field>
             <Field label={labels.new.subcategory}>
               {({ id }) => (
-                <NativeSelect
+                <Select
                   id={id}
                   value={subcategoryId}
                   disabled={!categoryId}
-                  onChange={(event) => setSubcategoryId(event.target.value)}
+                  onChange={(next) => setSubcategoryId(next)}
                 >
                   <option value="" disabled>
                     {labels.new.selectSubcategory}
@@ -277,7 +277,7 @@ export function JobNewScreen() {
                       {categoryDisplayName(c.name)}
                     </option>
                   ))}
-                </NativeSelect>
+                </Select>
               )}
             </Field>
           </FormLine>

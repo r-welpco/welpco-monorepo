@@ -20,7 +20,6 @@ import {
   Input,
   KeyValue,
   LinkBtn,
-  NativeSelect,
   Page,
   PageHeader,
   Section,
@@ -28,6 +27,7 @@ import {
   StepDot,
   Textarea,
 } from "@/components/next/ui";
+import { Select } from "@/components/next/ui/select";
 import { EmailVerificationDialog } from "@/components/next/ui/email-verification-dialog";
 import { QuestionField } from "@/components/next/ui/question-field";
 import { WeekTable } from "@/components/next/ui/week";
@@ -663,13 +663,12 @@ export function BookingNewScreen({
               }
             >
               {({ id }) => (
-                <NativeSelect
+                <Select
                   id={id}
                   required
-                  aria-required="true"
                   value={selectedOfferingId}
-                  onChange={(event) => {
-                    setSelectedOfferingId(event.target.value);
+                  onChange={(next) => {
+                    setSelectedOfferingId(next);
                     setSelectedQuestionCategoryId("");
                     setAnswers({});
                     setSubmitError(null);
@@ -685,7 +684,7 @@ export function BookingNewScreen({
                       {rate(o.hourlyRate)}
                     </option>
                   ))}
-                </NativeSelect>
+                </Select>
               )}
             </Field>
           )}
@@ -715,13 +714,12 @@ export function BookingNewScreen({
                 }
               >
                 {({ id }) => (
-                  <NativeSelect
+                  <Select
                     id={id}
                     required
-                    aria-required="true"
                     value={selectedQuestionCategoryId}
-                    onChange={(event) => {
-                      setSelectedQuestionCategoryId(event.target.value);
+                    onChange={(next) => {
+                      setSelectedQuestionCategoryId(next);
                       setAnswers({});
                       setSubmitError(null);
                     }}
@@ -734,7 +732,7 @@ export function BookingNewScreen({
                         {option.name}
                       </option>
                     ))}
-                  </NativeSelect>
+                  </Select>
                 )}
               </Field>
             )
