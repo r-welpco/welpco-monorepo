@@ -16,7 +16,6 @@ import {
   Skeleton,
   TextLink,
 } from "@/components/next/ui";
-import { CustomerSetupChecklist } from "@/components/features/dashboard/customer-setup-checklist";
 import { useDiscoveryCategories } from "@/lib/hooks/use-service-discovery";
 import { useCategoryDisplayName } from "@/lib/i18n/category-display-name";
 import { useDateFnsLocale } from "@/lib/i18n/date-fns-locale";
@@ -44,6 +43,7 @@ import {
   type HomeNumbers,
 } from "./home-parts";
 import { NearbyWelpers } from "./nearby-welpers";
+import { CustomerSetup } from "./setup-path";
 
 const VISIBLE_UPCOMING = 3;
 const VISIBLE_FAVORITES = 3;
@@ -81,7 +81,7 @@ export function CustomerHome({
   const upcoming = useMemo(() => selectUpcoming(bookings.bookings), [bookings.bookings]);
 
   if (hideExtras) {
-    return showChecklist ? <CustomerSetupChecklist variant="full" /> : null;
+    return showChecklist ? <CustomerSetup /> : null;
   }
 
   const ready = !bookings.loading && !bookings.error;
@@ -102,7 +102,7 @@ export function CustomerHome({
         <WaitingFocus waiting={waiting} viewAllLabel={quickActions.viewBookings} />
       ) : null}
       <SearchStart />
-      {showChecklist ? <CustomerSetupChecklist variant="full" /> : null}
+      {showChecklist ? <CustomerSetup /> : null}
       <Columns
         main={
           <>

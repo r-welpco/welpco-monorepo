@@ -7,25 +7,34 @@ import { useSetupReadiness } from "@/lib/dashboard/use-setup-readiness";
 import { isDashboardHomePath } from "@/lib/dashboard/setup-checklist-navigation";
 import type { NextRole } from "./nav";
 
-/** Amber strip shown on every screen until the required setup steps are done. */
+/**
+ * Slim progress strip on every screen but Home (which shows the setup path
+ * itself) until the required setup steps are done.
+ */
 export function NextSetupBanner({ role }: { role: NextRole }) {
   const pathname = usePathname();
-  const t = useTranslations("dashboard.setup.headerBanner");
+  const t = useTranslations("next.home.setup.banner");
   const { isLoading, requiredIncomplete, completedRequired, totalRequired, nextTask } =
     useSetupReadiness(role);
 
   if (isLoading || !requiredIncomplete || !nextTask) return null;
+  if (isDashboardHomePath(pathname)) return null;
+
+  const percent = totalRequired > 0 ? Math.round((completedRequired / totalRequired) * 100) : 0;
 
   return (
     <div className="nx-banner" role="status">
       <div className="nx-banner-inner">
-        <span className="nx-grow" style={{ flexBasis: 260 }}>
-          {role === "customer" ? t("customer") : t("welper")}{" "}
-          {t("progress", { done: completedRequired, total: totalRequired })}
+        <span className="nx-banner-track" aria-hidden>
+          <span style={{ width: `${percent}%` }} />
         </span>
-        {isDashboardHomePath(pathname) ? null : (
-          <Link href="/dashboard">{t("viewChecklist")}</Link>
-        )}
+        <span className="nx-grow" style={{ flexBasis: 220 }}>
+          {t(role === "customer" ? "customer" : "welper", {
+            done: completedRequired,
+            total: totalRequired,
+          })}
+        </span>
+        <Link href="/dashboard">{t("continue")}</Link>
       </div>
     </div>
   );

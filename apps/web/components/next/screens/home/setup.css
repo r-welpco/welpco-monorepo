@@ -1,0 +1,371 @@
+/* Setup path on the home screen (v2). Colours only through --nx-* tokens. */
+
+.nx-setup {
+  border-radius: 20px;
+  border: 1px solid var(--nx-border);
+  background: var(--nx-surface);
+  overflow: hidden;
+  min-width: 0;
+}
+
+/* ---------- head: how far along ---------- */
+
+.nx-setup-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 24px;
+  padding: 28px;
+  background: var(--nx-primary);
+  color: var(--nx-on-primary);
+}
+
+.nx-setup-head-text {
+  flex: 1 1 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.nx-setup-eyebrow {
+  font-size: 14px;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--nx-on-primary) 86%, transparent);
+}
+
+.nx-setup-title {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.nx-setup-subtitle {
+  margin: 0;
+  font-size: 16px;
+  color: color-mix(in srgb, var(--nx-on-primary) 86%, transparent);
+}
+
+.nx-setup-ring {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  flex-shrink: 0;
+}
+
+.nx-setup-ring svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.nx-setup-ring circle {
+  fill: none;
+  stroke-width: 6;
+}
+
+.nx-setup-ring-track {
+  stroke: color-mix(in srgb, var(--nx-on-primary) 22%, transparent);
+}
+
+.nx-setup-ring-value {
+  stroke: var(--nx-on-primary);
+  stroke-linecap: round;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nx-setup-ring-value {
+    transition: stroke-dashoffset 600ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+.nx-setup-ring-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- body: the next step, then the whole path ---------- */
+
+.nx-setup-body {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 24px 28px 28px;
+}
+
+.nx-setup-next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 20px;
+}
+
+.nx-setup-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: var(--nx-tint);
+  color: var(--nx-accent-text);
+  flex-shrink: 0;
+}
+
+.nx-setup-next-text {
+  flex: 1 1 240px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
+.nx-setup-next-eyebrow {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--nx-accent-text);
+}
+
+.nx-setup-next-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+.nx-setup-next-cta {
+  min-width: 200px;
+}
+
+.nx-setup-email {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.nx-setup-turnstile {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 65px;
+}
+
+.nx-setup-note {
+  margin: 0;
+  font-size: 14px;
+  color: var(--nx-accent-text);
+}
+
+.nx-setup-note-error {
+  color: var(--nx-danger);
+}
+
+.nx-setup-pill {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--nx-gray-pill);
+  color: var(--nx-text-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.nx-setup-pill-amber {
+  background: var(--nx-amber);
+  color: var(--nx-amber-text);
+}
+
+.nx-setup-pill-green {
+  background: var(--nx-tint);
+  color: var(--nx-accent-text);
+}
+
+/* The path: every step as a chip, finished ones ticked. */
+.nx-setup-steps {
+  list-style: none;
+  margin: 0;
+  padding: 20px 0 0;
+  border-top: 1px solid var(--nx-divider);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.nx-setup-chip,
+.nx-root a.nx-setup-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px 0 8px;
+  border-radius: 999px;
+  border: 1px solid var(--nx-border);
+  background: var(--nx-surface);
+  color: var(--nx-muted);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.nx-root a.nx-setup-chip:hover {
+  border-color: var(--nx-border-strong);
+  color: var(--nx-text);
+}
+
+.nx-setup-chip-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--nx-gray-pill);
+  color: var(--nx-text-2);
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.nx-setup-chip-done {
+  border-color: transparent;
+  background: var(--nx-tint);
+  color: var(--nx-tint-text);
+}
+
+.nx-setup-chip-done .nx-setup-chip-dot {
+  background: var(--nx-primary);
+  color: var(--nx-on-primary);
+}
+
+.nx-root a.nx-setup-chip-current {
+  border-color: var(--nx-primary);
+  color: var(--nx-text);
+  font-weight: 600;
+}
+
+.nx-setup-chip-current .nx-setup-chip-dot {
+  background: var(--nx-primary);
+  color: var(--nx-on-primary);
+}
+
+.nx-setup-skeleton {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 28px;
+}
+
+.nx-setup-guide {
+  margin: 0;
+}
+
+/* ---------- "you're live" ---------- */
+
+.nx-home-focus.nx-setup-live {
+  flex-wrap: nowrap;
+  border-color: var(--nx-tint-border);
+  background: var(--nx-tint);
+}
+
+.nx-setup-icon-live {
+  background: var(--nx-primary);
+  color: var(--nx-on-primary);
+}
+
+/* ---------- payout and verified badge ---------- */
+
+.nx-setup-boosts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.nx-setup-boost {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+}
+
+.nx-setup-boost-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.nx-setup-boost-top .nx-setup-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+}
+
+.nx-setup-boost-top .nx-setup-pill {
+  margin-top: 0;
+  border-radius: 14px;
+  text-align: right;
+}
+
+.nx-setup-boost-title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.nx-setup-boost-actions {
+  margin-top: auto;
+}
+
+@media (max-width: 640px) {
+  .nx-home-focus.nx-setup-live {
+    flex-wrap: wrap;
+  }
+
+  .nx-setup-head {
+    padding: 20px;
+  }
+
+  .nx-setup-title {
+    font-size: 23px;
+  }
+
+  .nx-setup-body {
+    padding: 20px;
+  }
+
+  .nx-setup-next-cta,
+  .nx-setup-email {
+    flex: 1 1 100%;
+  }
+
+  .nx-setup-email .nx-row > * {
+    flex: 1 1 auto;
+  }
+}
+
+.nx-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

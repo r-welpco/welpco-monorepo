@@ -17,7 +17,6 @@ import {
   LinkBtn,
   TextLink,
 } from "@/components/next/ui";
-import { WelperSetupChecklist } from "@/components/features/dashboard/welper-setup-checklist";
 import { ApiClientError } from "@/lib/api/client";
 import { useAcceptBooking, useDeclineBooking } from "@/lib/hooks/use-bookings";
 import { useWelperEarnings } from "@/lib/hooks/use-payouts";
@@ -25,6 +24,7 @@ import { useDateFnsLocale } from "@/lib/i18n/date-fns-locale";
 import { useWelperBookingsLabels } from "@/lib/i18n/use-dashboard-labels";
 import type { BookingItem } from "@/lib/services/booking-service";
 
+import { WelperSetup } from "./setup-path";
 import {
   BookingRow,
   FocusCard,
@@ -85,7 +85,7 @@ export function WelperHome({
   const situation = useMemo(() => readSituation(bookings.bookings), [bookings.bookings]);
 
   if (hideExtras) {
-    return showChecklist ? <WelperSetupChecklist variant="full" /> : null;
+    return showChecklist ? <WelperSetup /> : null;
   }
 
   const ready = !bookings.loading && !bookings.error;
@@ -98,12 +98,13 @@ export function WelperHome({
       main={
         <>
           <WelperFocus state={bookings} situation={situation} quickActions={quickActions} />
+          {/* Hides itself once payout and the background check are done. */}
+          <WelperSetup />
           {ready && scheduleRest.length > 0 ? <TodaySchedule jobs={scheduleRest} /> : null}
           <PendingRequests state={bookings} viewAllLabel={quickActions.viewJobs} />
           {ready && upcomingRest.length > 0 ? (
             <UpcomingJobs jobs={upcomingRest} viewAllLabel={quickActions.viewJobs} />
           ) : null}
-          {showChecklist ? <WelperSetupChecklist variant="full" /> : null}
           <HomeNotifications />
         </>
       }

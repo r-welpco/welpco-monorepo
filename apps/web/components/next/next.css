@@ -317,25 +317,41 @@
 }
 
 .nx-banner {
-  background: var(--nx-amber);
-  color: var(--nx-amber-text);
-  border-bottom: 1px solid var(--nx-amber-border);
+  background: var(--nx-surface-2);
+  color: var(--nx-text-2);
+  border-bottom: 1px solid var(--nx-border);
 }
 
 .nx-banner-inner {
   max-width: 1088px;
   margin: 0 auto;
-  padding: 8px 24px;
+  padding: 4px 24px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 16px;
+  gap: 4px 12px;
   font-size: 14px;
+}
+
+.nx-banner-track {
+  width: 72px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--nx-border);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.nx-banner-track > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--nx-primary);
 }
 
 .nx-root .nx-banner a {
   font-weight: 600;
-  color: var(--nx-amber-text);
+  color: var(--nx-accent-text);
   text-decoration: underline;
   padding: 6px 0;
 }

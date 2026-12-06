@@ -94,5 +94,81 @@
   "upcomingJobs": {
     "title": "Coming up",
     "more": "{count, plural, one {# more job in My jobs} other {# more jobs in My jobs}}"
+  },
+  "setup": {
+    "welper": {
+      "eyebrow": "Go live",
+      "titleAll": "Let's get you live",
+      "title": "{count, plural, one {One step from going live} other {# steps from going live}}",
+      "subtitle": "Finish these steps to appear in search and receive jobs."
+    },
+    "customer": {
+      "eyebrow": "Get ready to book",
+      "titleAll": "Let's get you ready to book",
+      "title": "{count, plural, one {One step from your first booking} other {# steps from your first booking}}",
+      "subtitle": "A few steps so you can book in a couple of clicks."
+    },
+    "progressAria": "{done} of {total} steps done",
+    "next": "Next step",
+    "path": "All steps",
+    "done": "Done",
+    "guide": "Read the Welper guide",
+    "reasons": {
+      "emailVerification": "Needed before you can take bookings.",
+      "optionalProfile": "Customers book people they can see.",
+      "welperServiceArea": "Where you're willing to travel.",
+      "welperOffering": "What you offer and your hourly rate.",
+      "welperAvailability": "When customers can book you.",
+      "welperGuardian": "A parent or guardian approves your account.",
+      "welperPayout": "Required to accept bookings and get paid.",
+      "welperBackgroundCheck": "Adds a verified badge to your profile."
+    },
+    "cta": {
+      "emailVerification": "Enter code",
+      "optionalProfile": "Add your photo",
+      "welperServiceArea": "Set your service area",
+      "welperOffering": "Add a service",
+      "welperAvailability": "Set your hours",
+      "welperGuardian": "Continue",
+      "welperPayout": "Connect Stripe",
+      "welperBackgroundCheck": "Start the check",
+      "welperBackgroundCheckContinue": "Continue the check"
+    },
+    "customerReasons": {
+      "emailVerification": "Needed to book and pay.",
+      "optionalProfile": "Where your Welper will come.",
+      "customerPayment": "You're only charged after the job."
+    },
+    "customerCta": {
+      "emailVerification": "Enter code",
+      "optionalProfile": "Add your address",
+      "customerPayment": "Add a card"
+    },
+    "live": {
+      "eyebrow": "You're live",
+      "title": "Customers can now find you",
+      "body": "Share your profile to get your first requests sooner.",
+      "share": "Share your profile",
+      "dismiss": "Got it"
+    },
+    "boost": {
+      "title": "Get more from Welpco",
+      "payout": {
+        "title": "Get paid weekly",
+        "body": "Connect Stripe so your earnings reach your bank account.",
+        "pill": "Needed to accept bookings"
+      },
+      "badge": {
+        "title": "Earn the Verified badge",
+        "body": "A background check adds a badge to your profile that customers look for.",
+        "pill": "Recommended",
+        "later": "Not now"
+      }
+    },
+    "banner": {
+      "welper": "Go live: {done} of {total} steps done",
+      "customer": "Get ready to book: {done} of {total} steps done",
+      "continue": "Continue setup"
+    }
   }
 }

@@ -12,8 +12,6 @@ import { buildWelperSetupGroupedView } from "@/lib/dashboard/welper-setup-groups
 import {
   computeCustomerStatsFromBookings,
   computeWelperStatsFromBookings,
-  countPendingForWelper,
-  countUpcomingBookings,
   type DashboardStatItem,
 } from "@/lib/dashboard/booking-dashboard";
 import { useBookings } from "@/lib/hooks/use-bookings";
@@ -192,55 +190,6 @@ export function HomeScreen({ user: serverUser }: { user: DashboardServerUser }) 
       : customerHome.statsFootnote(bookings.length);
   }, [bookingsResponse, bookings.length, isWelper, welperHome, customerHome]);
 
-  const upcomingCount = useMemo(() => countUpcomingBookings(bookings), [bookings]);
-  const pendingForWelper = useMemo(
-    () => (isWelper ? countPendingForWelper(bookings) : 0),
-    [isWelper, bookings],
-  );
-
-  /* ----- the single concrete state line under the greeting (classic logic) ----- */
-
-  const stateLine = useMemo(() => {
-    if (bookingsLoading) return isWelper ? welperHome.loading : customerHome.loading;
-    if (isWelper) {
-      const active = bookings.filter((b) => ["accepted", "in_progress"].includes(b.status)).length;
-      if (welperShowSetupChecklist) {
-        if (pendingForWelper > 0) return welperHome.pendingJobs(pendingForWelper);
-        if (active > 0) return welperHome.activeJobs(active);
-        return welperSectionAIncomplete
-          ? welperHome.setupIncomplete
-          : welperHome.recommendedSetupRemaining;
-      }
-      if (welperSectionAIncomplete) return welperHome.setupIncomplete;
-      if (pendingForWelper > 0) return welperHome.pendingJobs(pendingForWelper);
-      if (active > 0) return welperHome.activeJobs(active);
-      return normalizedWelperSetup?.discoverable
-        ? welperHome.noJobsDiscoverable
-        : welperHome.noJobsNotDiscoverable;
-    }
-    if (customerSectionAIncomplete && !customerShowSetupChecklist) {
-      return customerHome.setupIncomplete;
-    }
-    if (customerShowSetupChecklist && !customerSectionAIncomplete) {
-      return customerHome.recommendedSetupRemaining;
-    }
-    if (upcomingCount > 0) return customerHome.upcomingBookings(upcomingCount);
-    return customerHome.noUpcomingBookings;
-  }, [
-    bookingsLoading,
-    isWelper,
-    bookings,
-    upcomingCount,
-    pendingForWelper,
-    welperSectionAIncomplete,
-    welperShowSetupChecklist,
-    customerSectionAIncomplete,
-    customerShowSetupChecklist,
-    normalizedWelperSetup?.discoverable,
-    welperHome,
-    customerHome,
-  ]);
-
   const greetingName = (() => {
     if (isCustomer) {
       const first = customerProfile?.firstName?.trim();
@@ -274,12 +223,6 @@ export function HomeScreen({ user: serverUser }: { user: DashboardServerUser }) 
         <h1 className="nx-h1 nx-home-h1">
           {isWelper ? welperHome.greeting(greetingName) : customerHome.greeting(greetingName)}
         </h1>
-        {/* Once setup is done the focus card below says what is going on. */}
-        {hideExtras ? (
-          <p className="nx-lead" aria-live="polite">
-            {stateLine}
-          </p>
-        ) : null}
       </header>
 
       {isWelper ? (

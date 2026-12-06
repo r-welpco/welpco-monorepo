@@ -94,5 +94,81 @@
   "upcomingJobs": {
     "title": "À venir",
     "more": "{count, plural, one {# autre mandat dans Mes mandats} other {# autres mandats dans Mes mandats}}"
+  },
+  "setup": {
+    "welper": {
+      "eyebrow": "Passez en ligne",
+      "titleAll": "Mettons votre profil en ligne",
+      "title": "{count, plural, one {Plus qu'une étape avant d'être en ligne} other {# étapes avant d'être en ligne}}",
+      "subtitle": "Terminez ces étapes pour apparaître dans la recherche et recevoir des mandats."
+    },
+    "customer": {
+      "eyebrow": "Préparez-vous à réserver",
+      "titleAll": "Préparons votre première réservation",
+      "title": "{count, plural, one {Plus qu'une étape avant votre première réservation} other {# étapes avant votre première réservation}}",
+      "subtitle": "Quelques étapes pour réserver en quelques clics."
+    },
+    "progressAria": "{done} étapes sur {total} terminées",
+    "next": "Prochaine étape",
+    "path": "Toutes les étapes",
+    "done": "Terminé",
+    "guide": "Lire le guide du Welper",
+    "reasons": {
+      "emailVerification": "Nécessaire avant d'accepter des réservations.",
+      "optionalProfile": "Les clients réservent les gens qu'ils voient.",
+      "welperServiceArea": "Jusqu'où vous êtes prêt à vous déplacer.",
+      "welperOffering": "Ce que vous offrez et votre taux horaire.",
+      "welperAvailability": "Quand les clients peuvent vous réserver.",
+      "welperGuardian": "Un parent ou tuteur approuve votre compte.",
+      "welperPayout": "Nécessaire pour accepter des réservations et être payé.",
+      "welperBackgroundCheck": "Ajoute un badge vérifié à votre profil."
+    },
+    "cta": {
+      "emailVerification": "Entrer le code",
+      "optionalProfile": "Ajouter votre photo",
+      "welperServiceArea": "Définir votre zone de service",
+      "welperOffering": "Ajouter un service",
+      "welperAvailability": "Définir vos heures",
+      "welperGuardian": "Continuer",
+      "welperPayout": "Connecter Stripe",
+      "welperBackgroundCheck": "Commencer la vérification",
+      "welperBackgroundCheckContinue": "Poursuivre la vérification"
+    },
+    "customerReasons": {
+      "emailVerification": "Requis pour réserver et payer.",
+      "optionalProfile": "Là où votre Welper se présentera.",
+      "customerPayment": "Vous payez seulement une fois le travail fait."
+    },
+    "customerCta": {
+      "emailVerification": "Entrer le code",
+      "optionalProfile": "Ajouter votre adresse",
+      "customerPayment": "Ajouter une carte"
+    },
+    "live": {
+      "eyebrow": "Vous êtes en ligne",
+      "title": "Les clients peuvent maintenant vous trouver",
+      "body": "Partagez votre profil pour recevoir vos premières demandes plus vite.",
+      "share": "Partager votre profil",
+      "dismiss": "Compris"
+    },
+    "boost": {
+      "title": "Tirez le maximum de Welpco",
+      "payout": {
+        "title": "Soyez payé chaque semaine",
+        "body": "Connectez Stripe pour que vos revenus soient versés à votre compte bancaire.",
+        "pill": "Nécessaire pour accepter des réservations"
+      },
+      "badge": {
+        "title": "Obtenez le badge Vérifié",
+        "body": "Une vérification des antécédents ajoute à votre profil un badge que les clients recherchent.",
+        "pill": "Recommandé",
+        "later": "Pas maintenant"
+      }
+    },
+    "banner": {
+      "welper": "Mise en ligne : {done} étapes sur {total} terminées",
+      "customer": "Avant de réserver : {done} étapes sur {total} terminées",
+      "continue": "Continuer la configuration"
+    }
   }
 }
