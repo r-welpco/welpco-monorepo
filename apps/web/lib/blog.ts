@@ -114,9 +114,10 @@ function parseFrontmatter(
   };
 }
 
-async function readPostFile(fileName: string): Promise<BlogPost> {
-  const fullPath = path.join(BLOG_DIR, fileName);
-  const raw = await readFile(fullPath, "utf8");
+export type BlogLocale = "en" | "fr";
+
+async function readPostFile(dir: string, fileName: string): Promise<BlogPost> {
+  const raw = await readFile(path.join(dir, fileName), "utf8");
   const parsed = matter(raw);
   const meta = parseFrontmatter(
     fileName,
@@ -126,39 +127,55 @@ async function readPostFile(fileName: string): Promise<BlogPost> {
   return { meta, content: parsed.content };
 }
 
-/** Lists all posts, newest first by `publishedAt`. */
-export async function getAllPosts(): Promise<BlogPostMeta[]> {
+async function readPostsIn(dir: string): Promise<BlogPost[]> {
   let files: string[];
   try {
-    files = await readdir(BLOG_DIR);
+    files = await readdir(dir);
   } catch {
     return [];
   }
-  const mdxFiles = files.filter((f) => f.endsWith(".mdx"));
-  const posts = await Promise.all(
-    mdxFiles.map(async (f) => (await readPostFile(f)).meta),
-  );
-  return posts.sort((a, b) =>
-    a.publishedAt < b.publishedAt ? 1 : a.publishedAt > b.publishedAt ? -1 : 0,
+  return Promise.all(
+    files.filter((f) => f.endsWith(".mdx")).map((f) => readPostFile(dir, f)),
   );
 }
 
-/** Returns the post with the matching slug, or `null` if none exists. */
-export async function getPostBySlug(slug: string): Promise<BlogPost | null> {
-  let files: string[];
-  try {
-    files = await readdir(BLOG_DIR);
-  } catch {
-    return null;
-  }
-  for (const file of files) {
-    if (!file.endsWith(".mdx")) continue;
-    const post = await readPostFile(file);
-    if (post.meta.slug === slug) {
-      return post;
+/**
+ * Every post in one language, newest first. English files are the source of
+ * truth; a French file in `content/blog/fr/` with the same slug replaces the
+ * English one, and a post without a translation is shown in English.
+ */
+async function readPosts(locale: BlogLocale): Promise<BlogPost[]> {
+  const posts = await readPostsIn(BLOG_DIR);
+  if (locale === "fr") {
+    const french = new Map(
+      (await readPostsIn(path.join(BLOG_DIR, "fr"))).map((p) => [p.meta.slug, p]),
+    );
+    for (let i = 0; i < posts.length; i++) {
+      posts[i] = french.get(posts[i].meta.slug) ?? posts[i];
     }
   }
-  return null;
+  return posts.sort((a, b) =>
+    a.meta.publishedAt < b.meta.publishedAt
+      ? 1
+      : a.meta.publishedAt > b.meta.publishedAt
+        ? -1
+        : 0,
+  );
+}
+
+/** Lists all posts, newest first by `publishedAt`. */
+export async function getAllPosts(
+  locale: BlogLocale = "en",
+): Promise<BlogPostMeta[]> {
+  return (await readPosts(locale)).map((p) => p.meta);
+}
+
+/** Returns the post with the matching slug, or `null` if none exists. */
+export async function getPostBySlug(
+  slug: string,
+  locale: BlogLocale = "en",
+): Promise<BlogPost | null> {
+  return (await readPosts(locale)).find((p) => p.meta.slug === slug) ?? null;
 }
 
 /**
@@ -168,8 +185,9 @@ export async function getPostBySlug(slug: string): Promise<BlogPost | null> {
 export async function getRelatedPosts(
   currentSlug: string,
   count = 2,
+  locale: BlogLocale = "en",
 ): Promise<BlogPostMeta[]> {
-  const all = await getAllPosts();
+  const all = await getAllPosts(locale);
   const current = all.find((p) => p.slug === currentSlug);
   const others = all.filter((p) => p.slug !== currentSlug);
   if (!current) return others.slice(0, count);

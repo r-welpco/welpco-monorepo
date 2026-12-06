@@ -9,6 +9,7 @@ const MARKETING_SLUGS = [
   "contact",
   "legal",
   "guides",
+  "blog",
 ] as const;
 
 /** Auth paths (locale-stripped). */
@@ -47,6 +48,39 @@ export function isAuthRoute(pathname: string): boolean {
   const path = stripLocale(pathname);
   const segment = path.slice(1).split("/")[0];
   return AUTH_PREFIXES.includes(segment as (typeof AUTH_PREFIXES)[number]);
+}
+
+/**
+ * First path segments served outside the locale folder: app routes and the
+ * folders in `public/`. Add a new top-level route here.
+ */
+const OTHER_TOP_LEVEL_SEGMENTS = new Set([
+  "en",
+  "fr",
+  "dashboard",
+  "next-ui",
+  "api",
+  "embed",
+  "search",
+  "w",
+  "welper",
+  "logos",
+  "marketing",
+  "og",
+  "_next",
+]);
+
+/**
+ * True for an address no route serves, such as `/typo`. Left alone it would be
+ * read as a language code and answered with a streamed "not found" page under
+ * a 200 status; the proxy uses this to answer 404 instead. Files (a dot in the
+ * first segment) are never matched.
+ */
+export function isUnknownTopLevelPath(pathname: string): boolean {
+  const segment = pathname.split("/")[1] ?? "";
+  if (segment === "" || segment.includes(".")) return false;
+  if (OTHER_TOP_LEVEL_SEGMENTS.has(segment)) return false;
+  return !isLocaleAwareRoute(pathname);
 }
 
 export function isLocaleAwareRoute(pathname: string): boolean {

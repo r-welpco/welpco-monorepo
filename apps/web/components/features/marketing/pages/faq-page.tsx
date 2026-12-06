@@ -110,7 +110,7 @@ export function FAQPage() {
 
   return (
     <>
-      <section className="section">
+      <section className="section section-intro">
         <div className="container">
           <div className="eyebrow">{t("hero.eyebrow")}</div>
           <h1 style={{ marginTop: 16, maxWidth: 1100 }}>

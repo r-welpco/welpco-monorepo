@@ -82,7 +82,7 @@ export function Footer() {
       style={{
         background: "var(--evergreen)",
         color: "var(--cream)",
-        padding: "88px 0 32px",
+        padding: "64px 0 32px",
         marginTop: 0,
         position: "relative",
         overflow: "hidden",

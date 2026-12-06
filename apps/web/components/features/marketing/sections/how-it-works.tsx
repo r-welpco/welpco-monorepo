@@ -74,7 +74,7 @@ export function HowItWorks() {
             display: "grid",
             gridTemplateColumns: "repeat(3, 1fr)",
             gap: 24,
-            marginTop: 64,
+            marginTop: 40,
           }}
         >
           {steps.map((s) => (
@@ -84,7 +84,7 @@ export function HowItWorks() {
                   fontFamily: "var(--font-display)",
                   fontStyle: "italic",
                   fontSize: 80,
-                  color: "var(--accent)",
+                  color: "var(--accent-ink, var(--accent))",
                   lineHeight: 0.9,
                 }}
               >

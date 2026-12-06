@@ -85,3 +85,11 @@
   font-size: 16px;
   color: var(--gray-11);
 }
+
+/* The marketing display sizes and zeroed margins (`.welpco h1…`, `.welpco p`)
+   outrank the shared type components, so the blog sets its own scale here.
+   The doubled class is only there to win that contest. */
+.title.title {
+  margin-top: 12px;
+  font-size: clamp(32px, 4.4vw, 50px);
+}

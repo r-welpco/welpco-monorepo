@@ -1,10 +1,11 @@
 import type { MetadataRoute } from "next";
+import { getAllPosts } from "@/lib/blog";
 
 /**
  * `sitemap.xml` for the public site.
  *
  * Core marketing routes include English (unprefixed) URLs with French
- * `/fr` alternates. Blog and legal stubs are English-only for now.
+ * `/fr` alternates, and so do the blog and its posts.
  */
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://welpco.com";
@@ -30,10 +31,15 @@ const GUIDE_ROUTES: RouteEntry[] = [
   { path: "/guides/welper", changeFrequency: "monthly", priority: 0.7 },
 ];
 
+const BLOG_INDEX_ROUTE: RouteEntry = {
+  path: "/blog",
+  changeFrequency: "weekly",
+  priority: 0.5,
+};
+
 const OTHER_ROUTES: RouteEntry[] = [
   // Public welper search — top-of-funnel entry (English-only, like /welper/[id]).
   { path: "/search", changeFrequency: "daily", priority: 0.9 },
-  { path: "/blog", changeFrequency: "weekly", priority: 0.5 },
   { path: "/legal/terms", changeFrequency: "yearly", priority: 0.3 },
 ];
 
@@ -75,7 +81,7 @@ function bilingualEntry(route: RouteEntry): MetadataRoute.Sitemap[number] {
   };
 }
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const coreEntries: MetadataRoute.Sitemap = CORE_MARKETING_ROUTES.map(bilingualEntry);
 
   const guideEntries: MetadataRoute.Sitemap = GUIDE_ROUTES.map(bilingualEntry);
@@ -101,5 +107,24 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
   };
 
-  return [...coreEntries, ...guideEntries, ...otherEntries, privacyEntry];
+  const posts = await getAllPosts();
+  const blogEntries: MetadataRoute.Sitemap = [
+    bilingualEntry(BLOG_INDEX_ROUTE),
+    ...posts.map((post) => ({
+      ...bilingualEntry({
+        path: `/blog/${post.slug}`,
+        changeFrequency: "yearly",
+        priority: 0.4,
+      }),
+      lastModified: post.publishedAt,
+    })),
+  ];
+
+  return [
+    ...coreEntries,
+    ...guideEntries,
+    ...blogEntries,
+    ...otherEntries,
+    privacyEntry,
+  ];
 }

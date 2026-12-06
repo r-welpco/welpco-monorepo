@@ -75,7 +75,7 @@ export function CategoriesGrid() {
             display: "grid",
             gridTemplateColumns: "repeat(4, 1fr)",
             gap: 18,
-            marginTop: 56,
+            marginTop: 40,
           }}
         >
           {categories.map((cat) => (

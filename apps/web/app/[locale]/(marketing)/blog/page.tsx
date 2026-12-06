@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { getLocale } from "next-intl/server";
+import { Link } from "@/i18n/navigation";
 import { Container } from "@welpco/ui/container";
 import { Heading } from "@welpco/ui/heading";
 import { Text } from "@welpco/ui/text";
 import { Box } from "@welpco/ui/box";
 import { Grid } from "@welpco/ui/grid";
 import { getAllPosts } from "@/lib/blog";
+import { BLOG_COPY, blogLocale, formatBlogDate } from "@/lib/blog-copy";
+import { marketingPageMetadata } from "@/lib/seo/marketing-metadata";
 import styles from "./blog.module.css";
 
 /**
@@ -16,47 +19,38 @@ import styles from "./blog.module.css";
  * category pill. The post body is not loaded here — only the typed metadata.
  */
 
-export const metadata: Metadata = {
-  title: "Welpco — Blog",
-  description: "Notes from the team at Welpco — product, trust, and how we got here.",
-  alternates: { canonical: "/blog" },
-  openGraph: {
-    title: "Welpco — Blog",
-    description: "Notes from the team at Welpco.",
-    type: "website",
-  },
-};
-
-function formatDate(iso: string): string {
-  const d = new Date(`${iso}T00:00:00Z`);
-  return d.toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    timeZone: "UTC",
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = blogLocale(await getLocale());
+  const copy = BLOG_COPY[locale];
+  return marketingPageMetadata({
+    path: "/blog",
+    locale,
+    title: copy.title,
+    description: copy.description,
   });
 }
 
 export default async function BlogIndexPage() {
-  const posts = await getAllPosts();
+  const locale = blogLocale(await getLocale());
+  const copy = BLOG_COPY[locale];
+  const posts = await getAllPosts(locale);
 
   return (
-    <main>
+    <>
       {/* Hero strip */}
       <section className={styles.hero}>
-        <Container size="3" px={{ initial: "4", sm: "6" }} py={{ initial: "9", md: "9" }}>
+        <Container size="3" px={{ initial: "4", sm: "6" }} py={{ initial: "7", md: "8" }}>
           <Heading
             as="h1"
             size={{ initial: "7", md: "8" }}
             weight="regular"
             className={styles.heroHeadline}
           >
-            Notes from the team.
+            {copy.headline}
           </Heading>
           <Box style={{ maxWidth: "60ch" }} mt="4">
             <Text as="p" size={{ initial: "3", md: "4" }} color="gray" highContrast>
-              Why we&rsquo;re building Welpco, what trust means in practice, and
-              what we&rsquo;ve decided to do differently.
+              {copy.intro}
             </Text>
           </Box>
         </Container>
@@ -64,14 +58,14 @@ export default async function BlogIndexPage() {
 
       {/* Post grid */}
       <section className={styles.list} aria-labelledby="blog-list-heading">
-        <Container size="3" px={{ initial: "4", sm: "6" }} py={{ initial: "8", md: "9" }}>
+        <Container size="3" px={{ initial: "4", sm: "6" }} py={{ initial: "6", md: "8" }}>
           <span id="blog-list-heading" className={styles.srOnly}>
-            Posts
+            {copy.posts}
           </span>
           {posts.length === 0 ? (
             <Box>
               <Text as="p" size="3" color="gray" highContrast>
-                No posts yet. Check back soon.
+                {copy.empty}
               </Text>
             </Box>
           ) : (
@@ -100,7 +94,8 @@ export default async function BlogIndexPage() {
                     </Box>
                     <Box mt="4">
                       <Text size="1" color="gray" highContrast>
-                        {post.author.name} · {formatDate(post.publishedAt)} · {post.readingTimeMinutes}m read
+                        {post.author.name} · {formatBlogDate(post.publishedAt, locale)} ·{" "}
+                        {copy.readTime(post.readingTimeMinutes)}
                       </Text>
                     </Box>
                   </article>
@@ -110,6 +105,6 @@ export default async function BlogIndexPage() {
           )}
         </Container>
       </section>
-    </main>
+    </>
   );
 }

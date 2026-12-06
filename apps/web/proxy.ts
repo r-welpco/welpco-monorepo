@@ -7,6 +7,7 @@ import {
   hasFrenchPrefix,
   isLocaleAwareRoute,
   isMarketingRoute,
+  isUnknownTopLevelPath,
   localizedPathFromRequest,
   stripLocale,
 } from "@/i18n/locale-routes";
@@ -123,6 +124,19 @@ export default auth((req) => {
 
   const { nextUrl } = req;
   const pathname = nextUrl.pathname;
+
+  // Short addresses used by the sign-up forms and the dashboard footer.
+  if (pathname === "/terms" || pathname === "/privacy") {
+    return NextResponse.redirect(new URL(`/legal${pathname}`, nextUrl));
+  }
+
+  // No route serves this address: send it to a path nothing matches, so the
+  // site's 404 page is returned with a real 404 status.
+  if (isUnknownTopLevelPath(pathname)) {
+    return NextResponse.rewrite(new URL("/en/_/not-found", nextUrl), {
+      status: 404,
+    });
+  }
   let intlResponse: NextResponse | null = null;
 
     if (isLocaleAwareRoute(pathname)) {

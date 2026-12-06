@@ -48,3 +48,21 @@
   font-size: inherit;
   color: inherit;
 }
+
+/* The marketing display sizes and zeroed margins (`.welpco h1…`, `.welpco p`)
+   outrank the shared type components, so the blog sets its own scale here.
+   The doubled class is only there to win that contest. */
+.serifHeading.serifHeading {
+  margin: 36px 0 12px;
+  font-size: clamp(24px, 2.4vw, 30px);
+}
+
+h3.serifHeading.serifHeading {
+  margin-top: 28px;
+  font-size: clamp(20px, 1.9vw, 23px);
+}
+
+.paragraph.paragraph {
+  margin: 0 0 16px;
+  line-height: 1.7;
+}

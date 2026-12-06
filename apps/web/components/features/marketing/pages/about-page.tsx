@@ -36,7 +36,7 @@ export async function AboutPage() {
               display: "grid",
               gridTemplateColumns: "1fr 1fr",
               gap: 56,
-              marginTop: 56,
+              marginTop: 40,
               alignItems: "flex-start",
             }}
           >
@@ -112,7 +112,7 @@ export async function AboutPage() {
               display: "grid",
               gridTemplateColumns: "repeat(3, 1fr)",
               gap: 24,
-              marginTop: 56,
+              marginTop: 40,
             }}
           >
             {personas.map((p, i) => (
@@ -177,7 +177,7 @@ export async function AboutPage() {
                     fontFamily: "var(--font-display)",
                     fontStyle: "italic",
                     fontSize: 56,
-                    color: "var(--accent)",
+                    color: "var(--accent-ink, var(--accent))",
                     lineHeight: 0.9,
                     flex: "0 0 auto",
                   }}

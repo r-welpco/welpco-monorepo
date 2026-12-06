@@ -78,7 +78,7 @@ export function CommunitySpotlight() {
             display: "grid",
             gridTemplateColumns: "repeat(4, 1fr)",
             gap: 20,
-            marginTop: 56,
+            marginTop: 40,
           }}
         >
           {WELPERS.map((w) => (

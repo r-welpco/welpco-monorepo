@@ -81,7 +81,7 @@ export const mdxComponents = {
     </Heading>
   ),
   p: ({ children }: ParagraphProps) => (
-    <Text as="p" size="3" mb="3" color="gray" highContrast>
+    <Text as="p" size="3" color="gray" highContrast className={styles.paragraph}>
       {children as ReactNode}
     </Text>
   ),

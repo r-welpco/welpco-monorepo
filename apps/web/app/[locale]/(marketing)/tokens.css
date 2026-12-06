@@ -41,6 +41,8 @@
   --fg-muted: rgba(0, 73, 47, 0.78);
   --fg-faint: rgba(0, 73, 47, 0.74);
   --accent: var(--spring);
+  /* Spring green deep enough to read as large text on white or cream (3:1). */
+  --accent-ink: #5E9600;
   --accent-soft: var(--spring-soft);
   --line: rgba(0, 73, 47, 0.14);
   --line-strong: rgba(0, 73, 47, 0.4);
@@ -207,8 +209,10 @@
   margin: 0 auto;
   padding: 0 32px;
 }
-.welpco .section { padding: 96px 0; }
-.welpco .section-tight { padding: 64px 0; }
+.welpco .section { padding: 72px 0; }
+.welpco .section-tight { padding: 48px 0; }
+/* A page's title block: the content below it follows closely. */
+.welpco .section.section-intro { padding-bottom: 40px; }
 
 /* Selection */
 .welpco ::selection { background: var(--accent); color: var(--evergreen); }

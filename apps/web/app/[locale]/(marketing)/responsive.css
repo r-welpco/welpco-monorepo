@@ -21,8 +21,8 @@
     padding: 0 24px;
     --container-pad: 24px;
   }
-  .welpco .section { padding: 72px 0; }
-  .welpco .section-tight { padding: 48px 0; }
+  .welpco .section { padding: 64px 0; }
+  .welpco .section-tight { padding: 40px 0; }
 }
 
 @media (max-width: 640px) {
@@ -30,8 +30,9 @@
     padding: 0 18px;
     --container-pad: 18px;
   }
-  .welpco .section { padding: 56px 0; }
-  .welpco .section-tight { padding: 40px 0; }
+  .welpco .section { padding: 48px 0; }
+  .welpco .section-tight { padding: 32px 0; }
+  .welpco .section.section-intro { padding-bottom: 24px; }
 }
 
 /* ---------- Marquee — guard horizontal overflow ---------- */
@@ -96,7 +97,6 @@
   .welpco [data-grid="categories-grid"],
   .welpco [data-grid="welper-grid"],
   .welpco [data-grid="trust-items"],
-  .welpco [data-grid="footer-cols"],
   .welpco [data-grid="contact-name-row"],
   .welpco [data-grid="becomewelper-grid"] {
     grid-template-columns: 1fr !important;
