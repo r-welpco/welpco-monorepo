@@ -1,3 +1,4 @@
+import { formatClockRange } from "@/components/next/lib/clock";
 import type {
   JobApplicationStatus,
   JobPostingStatus,
@@ -36,11 +37,11 @@ export function formatShortDate(
 }
 
 export function formatTimeRange(
-  start?: string | null,
-  end?: string | null,
+  start: string | null | undefined,
+  end: string | null | undefined,
+  locale: string,
 ): string | undefined {
-  if (start && end) return `${start}–${end}`;
-  return start ?? end ?? undefined;
+  return formatClockRange(start ?? end, start ? end : null, locale) ?? undefined;
 }
 
 export function formatLocation(

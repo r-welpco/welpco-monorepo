@@ -803,7 +803,9 @@ export function SearchScreen() {
               <div className="nx-search-form-actions">
                 <Btn variant="secondary" onClick={handleUseMyLocation} disabled={locationLoading}>
                   <MapPin size={16} aria-hidden />
-                  {locationLoading ? searchLabels.hero.detecting : searchLabels.hero.useMyLocation}
+                  <span className="nx-search-locate-text">
+                    {locationLoading ? searchLabels.hero.detecting : searchLabels.hero.useMyLocation}
+                  </span>
                 </Btn>
               </div>
               <Field label={searchLabels.filters.serviceCategory} flex="2 1 220px">

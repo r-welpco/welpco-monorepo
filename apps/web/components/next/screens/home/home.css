@@ -591,3 +591,29 @@
 .nx-home-group-lead {
   margin: -6px 0 0;
 }
+
+.nx-home-chip svg {
+  color: var(--nx-accent-text);
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  /* One scrolling line of shortcuts instead of several wrapped rows. */
+  .nx-home-shortcuts {
+    flex-wrap: nowrap;
+    margin: 0 -16px;
+    padding: 0 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .nx-home-shortcuts::-webkit-scrollbar {
+    display: none;
+  }
+
+  .nx-home-shortcuts > * {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+}

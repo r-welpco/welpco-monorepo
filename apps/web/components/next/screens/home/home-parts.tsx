@@ -5,6 +5,7 @@
  * card, quick links, the unread-notifications list and booking helpers.
  */
 
+import { formatClockRange } from "@/components/next/lib/clock";
 import { useId, useMemo, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { format, isSameDay, type Locale } from "date-fns";
@@ -113,11 +114,8 @@ export function byScheduledAsc(a: BookingItem, b: BookingItem): number {
   return (a.scheduledStartTime ?? "").localeCompare(b.scheduledStartTime ?? "");
 }
 
-export function formatTimeRange(booking: BookingItem): string | null {
-  if (!booking.scheduledStartTime) return null;
-  return booking.scheduledEndTime
-    ? `${booking.scheduledStartTime} – ${booking.scheduledEndTime}`
-    : booking.scheduledStartTime;
+export function formatTimeRange(booking: BookingItem, locale: Locale): string | null {
+  return formatClockRange(booking.scheduledStartTime, booking.scheduledEndTime, locale);
 }
 
 export function formatBookingAddress(

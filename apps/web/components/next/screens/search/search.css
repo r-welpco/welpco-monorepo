@@ -541,3 +541,58 @@ button.nx-offer-pick:hover {
     border-top: 1px solid var(--nx-divider);
   }
 }
+
+@media (max-width: 520px) {
+  /* Two short rows instead of four: postal code + locate, category + search. */
+  .nx-search-form .nx-form-line {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+  }
+
+  .nx-search-form .nx-search-form-actions,
+  .nx-search-form .nx-search-form-actions > .nx-btn {
+    flex: 0 0 auto;
+  }
+
+  .nx-search-locate-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 520px) {
+  /* Price on the left, both actions on the right, always on one line. */
+  .nx-search-card {
+    align-items: flex-start;
+  }
+
+  .nx-search-card-side {
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding-top: 12px;
+    border-top: 1px solid var(--nx-divider);
+  }
+
+  .nx-search-price-tag {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    line-height: 1.2;
+    min-width: 0;
+  }
+
+  .nx-search-card-side > .nx-row {
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+  }
+
+  .nx-search-card-side .nx-btn {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+}

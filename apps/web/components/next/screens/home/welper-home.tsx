@@ -1,5 +1,6 @@
 "use client";
 
+import { formatClock } from "@/components/next/lib/clock";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
@@ -214,7 +215,7 @@ function WelperFocus({
         live={focusKind === "live"}
         eyebrow={eyebrow}
         title={title}
-        detail={[formatTimeRange(focus), formatBookingAddress(focus.address)]
+        detail={[formatTimeRange(focus, dateLocale), formatBookingAddress(focus.address)]
           .filter(Boolean)
           .join(" · ")}
         also={[
@@ -250,7 +251,7 @@ function WelperFocus({
         title={title}
         detail={[
           date ? formatLongDate(date, dateLocale) : null,
-          formatTimeRange(focus),
+          formatTimeRange(focus, dateLocale),
           formatBookingAddress(focus.address),
         ]
           .filter(Boolean)
@@ -455,7 +456,7 @@ function PendingRequests({
             const date = parseScheduledDate(booking.scheduledDate);
             const details = [
               date ? formatShortDate(date, dateLocale) : null,
-              formatTimeRange(booking),
+              formatTimeRange(booking, dateLocale),
               booking.durationMinutes != null && booking.durationMinutes > 0
                 ? labels.formatDuration(booking.durationMinutes)
                 : null,
@@ -565,6 +566,7 @@ function PendingRequests({
 
 function TodaySchedule({ jobs }: { jobs: BookingItem[] }) {
   const t = useTranslations("next.home");
+  const dateLocale = useDateFnsLocale();
   const jobTitle = useJobTitle();
   return (
     <HomeGroup title={t("schedule.title")}>
@@ -577,8 +579,8 @@ function TodaySchedule({ jobs }: { jobs: BookingItem[] }) {
               booking={booking}
               title={title}
               forWelper
-              box={{ main: booking.scheduledStartTime ?? "–", tone: "green" }}
-              details={[formatTimeRange(booking), formatBookingAddress(booking.address)]
+              box={{ main: booking.scheduledStartTime ? formatClock(booking.scheduledStartTime, dateLocale) : "–", tone: "green" }}
+              details={[formatTimeRange(booking, dateLocale), formatBookingAddress(booking.address)]
                 .filter(Boolean)
                 .join(" · ")}
               messageLabel={t("focus.message")}
@@ -621,7 +623,7 @@ function UpcomingJobs({ jobs, viewAllLabel }: { jobs: BookingItem[]; viewAllLabe
               }
               details={[
                 date ? formatWeekday(date, dateLocale) : null,
-                formatTimeRange(booking),
+                formatTimeRange(booking, dateLocale),
                 formatBookingAddress(booking.address),
               ]
                 .filter(Boolean)

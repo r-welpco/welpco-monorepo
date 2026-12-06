@@ -1,5 +1,6 @@
 "use client";
 
+import { formatClockRange } from "@/components/next/lib/clock";
 import { useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { format } from "date-fns";
@@ -31,12 +32,6 @@ function formatDay(value: string, locale: DateLocale): string {
   // Local midnight, so a date-only value does not slip a day in western time zones.
   const date = new Date(`${value}T00:00:00`);
   return Number.isNaN(date.getTime()) ? value : format(date, "PPP", { locale });
-}
-
-function formatClock(value: string, locale: DateLocale): string {
-  const match = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
-  if (!match) return value;
-  return format(new Date(2000, 0, 1, Number(match[1]), Number(match[2])), "p", { locale });
 }
 
 /** "Request sent": what was requested, what happens next, and where to follow it. */
@@ -80,7 +75,7 @@ export function BookingConfirmation({ data }: { data: BookingConfirmationData })
         <KeyValue label={bookingLabels.dateLabel} value={formatDay(data.scheduledDate, dateLocale)} />
         <KeyValue
           label={t("confirm.timeLabel")}
-          value={`${formatClock(data.startTime, dateLocale)} – ${formatClock(data.endTime, dateLocale)}`}
+          value={formatClockRange(data.startTime, data.endTime, dateLocale) ?? ""}
         />
         {data.address ? <KeyValue label={t("ready.addressLabel")} value={data.address} /> : null}
         {data.estimatedTotal !== null && data.durationMinutes !== null ? (

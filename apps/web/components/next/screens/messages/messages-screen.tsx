@@ -15,7 +15,6 @@ import {
   Card,
   EmptyState,
   ErrorState,
-  LinkBtn,
   ListSkeleton,
   Page,
   PageHeader,
@@ -232,11 +231,6 @@ export function MessagesScreen() {
         <PageHeader
           title={labels.title}
           subtitle={labels.subtitle}
-          actions={
-            <LinkBtn href="/dashboard/bookings" variant="secondary" size="sm">
-              {labels.backToBookings}
-            </LinkBtn>
-          }
         />
       </div>
 

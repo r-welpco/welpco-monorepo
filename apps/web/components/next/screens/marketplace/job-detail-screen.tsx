@@ -1,5 +1,6 @@
 "use client";
 
+import { formatClockRange } from "@/components/next/lib/clock";
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -286,7 +287,7 @@ export function JobDetailScreen({ jobId }: { jobId: string }) {
         />
         <KeyValue
           label={labels.detail.time}
-          value={`${job.scheduledStartTime}–${job.scheduledEndTime}`}
+          value={formatClockRange(job.scheduledStartTime, job.scheduledEndTime, locale) ?? ""}
         />
         <KeyValue
           label={labels.detail.duration}

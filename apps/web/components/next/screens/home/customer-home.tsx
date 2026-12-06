@@ -1,5 +1,6 @@
 "use client";
 
+import { CategoryIcon } from "@/components/next/lib/category-icon";
 import { useId, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -140,6 +141,7 @@ function useBookingTitle(): (booking: BookingItem) => string {
 function CustomerFocus({ booking, upcoming }: { booking: BookingItem; upcoming: BookingItem[] }) {
   const t = useTranslations("next.home");
   const locale = useLocale();
+  const dateLocale = useDateFnsLocale();
   const bookingTitle = useBookingTitle();
   const title = bookingTitle(booking);
   const live = booking.status === "in_progress";
@@ -164,7 +166,7 @@ function CustomerFocus({ booking, upcoming }: { booking: BookingItem; upcoming: 
               .join(" · ")
       }
       title={title}
-      detail={[formatTimeRange(booking), formatBookingAddress(booking.address)]
+      detail={[formatTimeRange(booking, dateLocale), formatBookingAddress(booking.address)]
         .filter(Boolean)
         .join(" · ")}
       also={othersToday > 0 ? [t("focus.alsoBookingsToday", { count: othersToday })] : undefined}
@@ -253,13 +255,14 @@ function SearchStart() {
           {t("submit")}
         </Btn>
       </form>
-      <nav aria-label={t("shortcuts")} className="nx-row nx-gap-2">
+      <nav aria-label={t("shortcuts")} className="nx-row nx-gap-2 nx-home-shortcuts">
         {categories.map((category) => (
           <Link
             key={category.id}
             href={`/dashboard/search?categoryId=${encodeURIComponent(category.id)}`}
             className="nx-chip nx-home-chip"
           >
+            <CategoryIcon name={category.name} />
             {categoryDisplayName(category.name)}
           </Link>
         ))}
@@ -381,7 +384,7 @@ function ComingUp({
                 }
                 details={[
                   date ? formatWeekday(date, dateLocale) : null,
-                  formatTimeRange(booking),
+                  formatTimeRange(booking, dateLocale),
                   formatBookingAddress(booking.address),
                 ]
                   .filter(Boolean)

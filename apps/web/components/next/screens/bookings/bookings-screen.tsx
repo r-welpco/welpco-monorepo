@@ -1,5 +1,6 @@
 "use client";
 
+import { formatClockRange } from "@/components/next/lib/clock";
 import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -62,15 +63,6 @@ function formatDateSafe(value: string | null, locale: Locale): string {
 }
 
 /** "14:00" or "14:00:00" in the reader's clock style; anything else is shown as received. */
-function formatClock(value: string, locale: Locale): string {
-  const match = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(value.trim());
-  if (!match) return value;
-  const hours = Number(match[1]);
-  const minutes = Number(match[2]);
-  if (hours > 23 || minutes > 59) return value;
-  return format(new Date(2000, 0, 1, hours, minutes), "p", { locale });
-}
-
 function formatAddress(address: Record<string, string> | null | undefined): string | null {
   if (!address) return null;
   return [address.line1, address.city, address.region].filter(Boolean).join(", ") || null;
@@ -378,14 +370,7 @@ function BookingRow({
       .map((part) => categoryName(part.trim()))
       .join(" · ") || t("serviceFallback");
 
-  const time = booking.scheduledStartTime
-    ? booking.scheduledEndTime
-      ? t("timeRange", {
-          start: formatClock(booking.scheduledStartTime, dateLocale),
-          end: formatClock(booking.scheduledEndTime, dateLocale),
-        })
-      : formatClock(booking.scheduledStartTime, dateLocale)
-    : null;
+  const time = formatClockRange(booking.scheduledStartTime, booking.scheduledEndTime, dateLocale);
 
   const when = [
     time,
@@ -484,6 +469,24 @@ function BookingRow({
       )}
 
       <div className="nx-bookings-actions">
+        <Link
+          className="nx-btn nx-btn-secondary nx-btn-sm"
+          href={`/dashboard/bookings/${booking.id}`}
+          aria-describedby={titleId}
+        >
+          {labels.viewDetails}
+        </Link>
+        {canDecline ? (
+          <Btn
+            size="sm"
+            variant="secondary"
+            aria-describedby={titleId}
+            disabled={busy.decline}
+            onClick={() => onConfirm("decline", booking.id)}
+          >
+            {labels.decline}
+          </Btn>
+        ) : null}
         {canAccept ? (
           <Btn
             size="sm"
@@ -494,24 +497,6 @@ function BookingRow({
             {labels.accept}
           </Btn>
         ) : null}
-        {canDecline ? (
-          <Btn
-            size="sm"
-            variant="danger"
-            aria-describedby={titleId}
-            disabled={busy.decline}
-            onClick={() => onConfirm("decline", booking.id)}
-          >
-            {labels.decline}
-          </Btn>
-        ) : null}
-        <Link
-          className="nx-btn nx-btn-secondary nx-btn-sm"
-          href={`/dashboard/bookings/${booking.id}`}
-          aria-describedby={titleId}
-        >
-          {labels.viewDetails}
-        </Link>
       </div>
     </li>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatClockRange } from "@/components/next/lib/clock";
 import { useId, useState, type FormEvent } from "react";
 import { CalendarDays, MapPin } from "lucide-react";
 import { useLocale } from "next-intl";
@@ -56,7 +57,7 @@ export function ApplyDialog({
   const date = formatJobDate(job.scheduledDate, locale, true);
   const when = [
     date,
-    `${job.scheduledStartTime}–${job.scheduledEndTime}`,
+    formatClockRange(job.scheduledStartTime, job.scheduledEndTime, locale),
     job.durationMinutes ? labels.reviewSummary.formatDuration(job.durationMinutes) : null,
   ]
     .filter(Boolean)

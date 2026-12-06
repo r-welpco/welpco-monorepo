@@ -143,7 +143,7 @@ export function MarketplaceScreen() {
     const category = rawCategory ? categoryDisplayName(rawCategory) : labels.card.defaultCategory;
     const when = [
       formatJobDate(job.scheduledDate, locale),
-      formatTimeRange(job.scheduledStartTime, job.scheduledEndTime),
+      formatTimeRange(job.scheduledStartTime, job.scheduledEndTime, locale),
       formatLocation(job.locationCity, job.locationRegion),
     ]
       .filter(Boolean)

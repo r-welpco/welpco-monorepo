@@ -10,6 +10,7 @@
  * "More actions" menu.
  */
 
+import { formatClock } from "@/components/next/lib/clock";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { loadStripe } from "@stripe/stripe-js";
@@ -209,6 +210,8 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
   const isCustomer = user?.role === "customer";
   const welperBookings = useWelperBookingsLabels();
   const welperDetail = useWelperBookingDetailLabels();
+  // The Welper's list is called "My jobs" in the menu; the way back says the same.
+  const backLabel = isWelper ? t("backToJobs") : welperDetail.backToBookings;
   const customerDetail = useCustomerBookingDetailLabels();
   const disputeFormCategories = useDisputeFormCategoryLabels();
   const customerPreviewLabels = useCustomerPreviewLabels();
@@ -406,7 +409,7 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
   if (isLoading) {
     return (
       <Page>
-        <BackLink href={BOOKINGS_HREF}>{welperDetail.backToBookings}</BackLink>
+        <BackLink href={BOOKINGS_HREF}>{backLabel}</BackLink>
         <div role="status" aria-label={tCommon("loading")} className="nx-col nx-gap-6">
           <div className="nx-col nx-gap-3">
             <Skeleton width={96} height={26} />
@@ -434,7 +437,7 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
   if (isError || !booking) {
     return (
       <Page>
-        <BackLink href={BOOKINGS_HREF}>{welperDetail.backToBookings}</BackLink>
+        <BackLink href={BOOKINGS_HREF}>{backLabel}</BackLink>
         <Card as="div">
           <div role="alert">
             <EmptyState
@@ -445,7 +448,7 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
                     <Btn onClick={() => void refetchBooking()}>{tCommon("retry")}</Btn>
                   ) : null}
                   <LinkBtn href={BOOKINGS_HREF} variant="secondary">
-                    {welperDetail.backToBookings}
+                    {backLabel}
                   </LinkBtn>
                 </div>
               }
@@ -625,7 +628,7 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
   const whenLine = [
     booking.scheduledDate ? formatDate(booking.scheduledDate, dateLocale) : welperDetail.scheduleTbd,
     booking.scheduledStartTime
-      ? `${booking.scheduledStartTime}${booking.scheduledEndTime ? ` – ${booking.scheduledEndTime}` : ""}`
+      ? `${formatClock(booking.scheduledStartTime, dateLocale)}${booking.scheduledEndTime ? ` – ${formatClock(booking.scheduledEndTime, dateLocale)}` : ""}`
       : null,
     booking.durationMinutes != null ? welperDetail.formatDuration(booking.durationMinutes) : null,
   ]
@@ -701,7 +704,7 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
         onResend={bookable.resend}
       />
 
-      <BackLink href={BOOKINGS_HREF}>{welperDetail.backToBookings}</BackLink>
+      <BackLink href={BOOKINGS_HREF}>{backLabel}</BackLink>
 
       {/* aria-live so status changes after an action are announced. */}
       <div className="nx-col nx-gap-2" aria-live="polite">
