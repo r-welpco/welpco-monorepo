@@ -14,6 +14,7 @@ import {
 } from "@welpco/ui/platform/profile-management";
 
 import {
+  Badge,
   Btn,
   Callout,
   Field,
@@ -226,12 +227,61 @@ export function ServicesPanel({ userId, status }: { userId: string; status: Pane
 
   if (editing !== null) {
     const rate = parseAmount(values.rate);
-    const charge = customerHourlyChargeFromWelperRate(Number.isFinite(rate) ? rate : 0);
+    const validRate = Number.isFinite(rate) && rate > 0 ? rate : 0;
+    const charge = customerHourlyChargeFromWelperRate(validRate);
+    const previewCategory = nameById.get(values.categoryId) ?? null;
+    const previewTags = [
+      values.name.trim() ? previewCategory : null,
+      ...values.subcategoryIds.map((id) => {
+        const sub = subcategories.find((cat) => cat.id === id);
+        return sub ? categoryDisplayName(sub.name) : null;
+      }),
+    ].filter((tag): tag is string => !!tag);
+    const years = Number(values.experience.trim());
     return (
       <Panel
         Icon={Briefcase}
         title={editing === "new" ? t("newTitle") : t("editTitle")}
         lead={t("editorLead")}
+        aside={
+          <>
+            <span className="nx-panel-kicker">{t("previewTitle")}</span>
+            <div className="nx-preview-card" data-muted={!values.active}>
+              <span className="nx-preview-title">
+                {values.name.trim() || previewCategory || (
+                  <span className="nx-preview-empty">{t("previewNameEmpty")}</span>
+                )}
+              </span>
+              {previewTags.length > 0 ? (
+                <div className="nx-row nx-gap-2">
+                  {previewTags.map((tag) => (
+                    <Badge key={tag}>{tag}</Badge>
+                  ))}
+                </div>
+              ) : null}
+              <p className="nx-preview-text">
+                {values.description.trim() || (
+                  <span className="nx-preview-empty">{t("previewDescriptionEmpty")}</span>
+                )}
+              </p>
+              {values.experience.trim() && Number.isInteger(years) && years > 0 ? (
+                <span className="nx-small">{t("previewYears", { count: years })}</span>
+              ) : null}
+              {charge > 0 ? <span className="nx-preview-price">{t("perHour", { rate: money(charge) })}</span> : null}
+              {!values.active ? <Badge tone="amber">{t("previewHidden")}</Badge> : null}
+            </div>
+            <dl className="nx-preview-rows">
+              <div data-strong="true">
+                <dt>{t("previewYouEarn")}</dt>
+                <dd>{validRate > 0 ? t("perHour", { rate: money(validRate) }) : "—"}</dd>
+              </div>
+              <div>
+                <dt>{t("previewCustomerPays")}</dt>
+                <dd>{charge > 0 ? t("perHour", { rate: money(charge) }) : "—"}</dd>
+              </div>
+            </dl>
+          </>
+        }
         footer={
           <SaveFoot>
             <Btn variant="secondary" disabled={saving} onClick={() => setEditing(null)}>
@@ -340,7 +390,7 @@ export function ServicesPanel({ userId, status }: { userId: string; status: Pane
           )}
         </Field>
 
-        <FormLine>
+        <FormLine fit>
           <Field
             label={t("rate")}
             hint={charge > 0 ? t("rateHint", { charge: money(charge) }) : t("rateHintEmpty")}

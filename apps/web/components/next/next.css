@@ -119,7 +119,7 @@
 }
 
 .nx-header-inner {
-  max-width: 1088px;
+  max-width: 1248px;
   margin: 0 auto;
   padding: 0 24px;
   min-height: 64px;
@@ -323,7 +323,7 @@
 }
 
 .nx-banner-inner {
-  max-width: 1088px;
+  max-width: 1248px;
   margin: 0 auto;
   padding: 4px 24px;
   display: flex;
@@ -363,7 +363,7 @@
 }
 
 .nx-footer-inner {
-  max-width: 1088px;
+  max-width: 1248px;
   margin: 0 auto;
   padding: 20px 24px 28px;
   display: flex;
@@ -960,6 +960,10 @@ textarea.nx-input {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
+}
+
+.nx-form-line[data-fit] > .nx-field {
+  flex: 0 1 260px;
 }
 
 .nx-switch {

@@ -27,7 +27,7 @@ export function cx(...parts: Array<string | false | null | undefined>): string {
 
 export function Page({
   children,
-  maxWidth = 1040,
+  maxWidth = 1200,
   className,
 }: {
   children: ReactNode;
@@ -721,8 +721,13 @@ export const NativeSelect = forwardRef<
   );
 });
 
-export function FormLine({ children }: { children: ReactNode }) {
-  return <div className="nx-form-line">{children}</div>;
+/** `fit` keeps short values (a rate, a phone number) in short fields instead of stretching them. */
+export function FormLine({ children, fit }: { children: ReactNode; fit?: boolean }) {
+  return (
+    <div className="nx-form-line" data-fit={fit || undefined}>
+      {children}
+    </div>
+  );
 }
 
 /* ---------- misc ---------- */

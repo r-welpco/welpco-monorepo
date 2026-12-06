@@ -782,3 +782,32 @@
     flex: 1 1 100%;
   }
 }
+
+/* Wide screens: a day's hours and its actions share one line. */
+@media (min-width: 1120px) {
+  .nx-week-day {
+    grid-template-columns: 200px minmax(0, 1fr);
+    padding: 8px 0;
+  }
+
+  .nx-week-day-body {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px 20px;
+  }
+
+  .nx-week-day-body > * {
+    grid-column: 1 / -1;
+  }
+
+  .nx-week-day-body > .nx-week-slot {
+    grid-column: 1;
+  }
+
+  .nx-week-day-body > .nx-week-day-actions {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    align-self: center;
+  }
+}

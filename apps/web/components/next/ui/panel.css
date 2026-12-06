@@ -410,3 +410,132 @@
     flex: 1 1 auto;
   }
 }
+
+/* ---------- aside: a live preview beside the controls ---------- */
+
+.nx-panel-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.nx-panel-aside {
+  padding: 0 28px 28px;
+  min-width: 0;
+}
+
+.nx-panel-aside-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.nx-panel-kicker {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--nx-muted);
+}
+
+.nx-preview-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px;
+  border-radius: 16px;
+  background: var(--nx-cream);
+  color: var(--nx-text);
+  min-width: 0;
+}
+
+.nx-preview-card[data-muted="true"] {
+  opacity: 0.7;
+}
+
+.nx-preview-title {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.nx-preview-text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--nx-text-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.nx-preview-empty {
+  color: var(--nx-muted);
+}
+
+.nx-preview-price {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--nx-accent-text);
+}
+
+.nx-preview-rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  border: 1px solid var(--nx-border);
+  border-radius: 14px;
+}
+
+.nx-preview-rows > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+}
+
+.nx-preview-rows > div + div {
+  border-top: 1px solid var(--nx-divider);
+}
+
+.nx-preview-rows dt {
+  color: var(--nx-muted);
+}
+
+.nx-preview-rows dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.nx-preview-rows > div[data-strong="true"] dd {
+  font-size: 18px;
+  color: var(--nx-accent-text);
+}
+
+@media (min-width: 1120px) {
+  .nx-panel-split {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+
+  .nx-panel-aside {
+    padding: 24px 28px 28px 4px;
+  }
+
+  .nx-panel-aside-inner {
+    position: sticky;
+    top: 88px;
+  }
+}
+
+@media (max-width: 640px) {
+  .nx-panel-aside {
+    padding: 0 16px 20px;
+  }
+}

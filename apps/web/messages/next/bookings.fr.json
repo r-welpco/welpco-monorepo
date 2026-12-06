@@ -33,5 +33,7 @@
     "upcoming": "Rien à venir. Vos nouvelles réservations apparaîtront ici.",
     "past": "Aucune réservation passée pour l’instant.",
     "cancelled": "Aucune réservation annulée ou refusée."
-  }
+  },
+  "youEarn": "Vous gagnez",
+  "total": "Total"
 }

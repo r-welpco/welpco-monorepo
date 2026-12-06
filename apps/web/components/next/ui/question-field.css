@@ -41,3 +41,8 @@
 .nx-marketplace-questions > .nx-field {
   flex: 0 0 auto;
 }
+
+/* A count, a date or a time is a short value: the field is sized to it. */
+.nx-input.nx-q-short {
+  max-width: 220px;
+}

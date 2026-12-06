@@ -212,7 +212,14 @@
         "descriptionMax": "Le nom et la description doivent compter moins de {max} caractères ensemble.",
         "rate": "Entrez un tarif entre {min} $ et {max} $.",
         "experience": "Entrez un nombre d'années entier, jusqu'à {max}."
-      }
+      },
+      "previewTitle": "Ce que voient les clients",
+      "previewNameEmpty": "Votre service",
+      "previewDescriptionEmpty": "Votre description apparaîtra ici.",
+      "previewYouEarn": "Vous gagnez",
+      "previewCustomerPays": "Les clients paient",
+      "previewHidden": "Masqué dans la recherche",
+      "previewYears": "{count, plural, one {# an d'expérience} other {# ans d'expérience}}"
     },
     "about": {
       "title": "À propos de vous",

@@ -509,3 +509,35 @@ button.nx-offer-pick:hover {
   margin: 0;
   overflow-wrap: anywhere;
 }
+
+/* Wide screens: two results side by side, price and actions along the foot. */
+.nx-search-results > li {
+  display: flex;
+}
+
+.nx-search-results > li > .nx-search-card {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+@media (min-width: 1000px) {
+  .nx-search-results > li {
+    flex: 1 1 calc(50% - 6px);
+    max-width: calc(50% - 6px);
+  }
+
+  .nx-search-card {
+    align-items: flex-start;
+  }
+
+  .nx-search-card-side {
+    flex: 1 1 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    margin-left: 0;
+    padding-top: 14px;
+    border-top: 1px solid var(--nx-divider);
+  }
+}

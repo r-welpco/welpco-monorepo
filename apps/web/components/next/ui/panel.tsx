@@ -26,6 +26,7 @@ export function Panel({
   tone,
   children,
   footer,
+  aside,
 }: {
   Icon: LucideIcon;
   title: string;
@@ -35,6 +36,8 @@ export function Panel({
   tone?: "danger";
   children: ReactNode;
   footer?: ReactNode;
+  /** Sits beside the controls on wide screens (a live preview), below them otherwise. */
+  aside?: ReactNode;
 }) {
   const titleId = useId();
   return (
@@ -51,7 +54,16 @@ export function Panel({
         </div>
         {status ? <Pill tone={status.tone}>{status.label}</Pill> : null}
       </header>
-      <div className="nx-panel-body">{children}</div>
+      {aside ? (
+        <div className="nx-panel-split">
+          <div className="nx-panel-body">{children}</div>
+          <aside className="nx-panel-aside">
+            <div className="nx-panel-aside-inner">{aside}</div>
+          </aside>
+        </div>
+      ) : (
+        <div className="nx-panel-body">{children}</div>
+      )}
       {footer ? <footer className="nx-panel-foot">{footer}</footer> : null}
     </section>
   );

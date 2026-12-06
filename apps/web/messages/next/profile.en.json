@@ -212,7 +212,14 @@
         "descriptionMax": "Keep the name and description under {max} characters together.",
         "rate": "Enter a rate between ${min} and ${max}.",
         "experience": "Enter whole years, up to {max}."
-      }
+      },
+      "previewTitle": "How customers see it",
+      "previewNameEmpty": "Your service",
+      "previewDescriptionEmpty": "Your description will show here.",
+      "previewYouEarn": "You earn",
+      "previewCustomerPays": "Customers pay",
+      "previewHidden": "Hidden from search",
+      "previewYears": "{count, plural, one {# year of experience} other {# years of experience}}"
     },
     "about": {
       "title": "About you",

@@ -387,15 +387,16 @@ function BookingRow({
       : formatClock(booking.scheduledStartTime, dateLocale)
     : null;
 
-  const meta = [
-    date ? formatDateSafe(booking.scheduledDate, dateLocale) : t("dateTbd"),
+  const when = [
     time,
     booking.durationMinutes != null && booking.durationMinutes > 0
       ? labels.formatDuration(booking.durationMinutes)
       : null,
-    booking.totalPrice != null ? labels.formatCurrency(booking.totalPrice) : null,
-  ]
-    .filter((part): part is string => Boolean(part));
+  ].filter((part): part is string => Boolean(part));
+  // A Welper sees what they take home once the receipt is in; before that, the booking total.
+  const earned =
+    isWelper && typeof booking.welperEarningsCents === "number" ? booking.welperEarningsCents / 100 : null;
+  const amount = earned ?? booking.totalPrice;
 
   return (
     <li className="nx-bookings-row">
@@ -411,7 +412,7 @@ function BookingRow({
             ) : null}
           </>
         ) : (
-          <CalendarDays size={24} />
+          <CalendarDays size={22} />
         )}
       </div>
 
@@ -433,15 +434,27 @@ function BookingRow({
             aria-label={t("viewCustomer", { name: customerName })}
             onClick={() => onPreview(customerName)}
           >
-            <Avatar src={booking.customerPhotoUrl} name={customerName} size={32} tone="cream" />
+            <Avatar src={booking.customerPhotoUrl} name={customerName} size={24} tone="cream" />
             <span>{customerName}</span>
           </button>
         ) : null}
+      </div>
 
-        <span className="nx-muted nx-bookings-meta">
-          {meta.map((part, index) => (
+      <div className="nx-bookings-when">
+        <span className="nx-bookings-meta">
+          <span className="nx-sr">{date ? formatDateSafe(booking.scheduledDate, dateLocale) : t("dateTbd")}</span>
+          {date ? (
+            <span className="nx-bookings-nowrap nx-bookings-weekday" aria-hidden>
+              {format(date, "EEEE", { locale: dateLocale })}
+            </span>
+          ) : (
+            <span className="nx-bookings-nowrap" aria-hidden>
+              {t("dateTbd")}
+            </span>
+          )}
+          {when.map((part) => (
             <span key={part}>
-              {index > 0 ? " · " : null}
+              {" · "}
               <span className="nx-bookings-nowrap">{part}</span>
             </span>
           ))}
@@ -454,9 +467,21 @@ function BookingRow({
           </span>
         ) : null}
 
-        {notes ? <p className="nx-muted nx-bookings-notes">{notes}</p> : null}
-
+        {notes ? (
+          <p className="nx-muted nx-bookings-notes" title={notes}>
+            {notes}
+          </p>
+        ) : null}
       </div>
+
+      {amount != null ? (
+        <div className="nx-bookings-amount">
+          <span className="nx-bookings-amount-value">{labels.formatCurrency(amount)}</span>
+          <span className="nx-small">{earned != null ? t("youEarn") : t("total")}</span>
+        </div>
+      ) : (
+        <span className="nx-bookings-amount" aria-hidden />
+      )}
 
       <div className="nx-bookings-actions">
         {canAccept ? (

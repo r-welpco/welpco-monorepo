@@ -118,6 +118,7 @@ export function QuestionField({
           return (
             <Input
               {...shared}
+              className="nx-q-short"
               type="text"
               inputMode="numeric"
               pattern="[0-9]*"
@@ -140,6 +141,7 @@ export function QuestionField({
           return (
             <Input
               {...shared}
+              className="nx-q-short"
               type={is("DATE") ? "date" : "time"}
               value={text}
               onChange={(event) => onChange(event.target.value)}

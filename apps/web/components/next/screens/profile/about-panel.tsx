@@ -146,23 +146,22 @@ export function AboutPanel({
             />
           )}
         </Field>
+        <Field label={t("phone")} hint={t("phoneHint")} error={errors.phone}>
+          {(ids) => (
+            <Input
+              id={ids.id}
+              aria-describedby={ids.describedBy}
+              aria-invalid={ids.invalid}
+              type="tel"
+              inputMode="tel"
+              value={values.phone}
+              onChange={(event) => set("phone", event.target.value)}
+              placeholder="+1 (416) 555-0100"
+              autoComplete="tel"
+            />
+          )}
+        </Field>
       </FormLine>
-
-      <Field label={t("phone")} hint={t("phoneHint")} error={errors.phone}>
-        {(ids) => (
-          <Input
-            id={ids.id}
-            aria-describedby={ids.describedBy}
-            aria-invalid={ids.invalid}
-            type="tel"
-            inputMode="tel"
-            value={values.phone}
-            onChange={(event) => set("phone", event.target.value)}
-            placeholder="+1 (416) 555-0100"
-            autoComplete="tel"
-          />
-        )}
-      </Field>
 
       <Field
         label={t("bio")}
