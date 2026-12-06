@@ -121,12 +121,12 @@
 
 /* Shared buttons name their own colour; give it the brand green in light mode. */
 .radix-themes:where(.light, .light-theme) .nx-auth [data-accent-color="grass"] {
-  --accent-9: #004b2d;
+  --accent-9: #00492f;
   --accent-10: #003a23;
   --accent-11: #00603a;
   --accent-contrast: #ffffff;
-  --accent-indicator: #004b2d;
-  --accent-track: #004b2d;
+  --accent-indicator: #00492f;
+  --accent-track: #00492f;
 }
 
 /* Main actions use the same green as the redesigned dashboard, in both themes. */

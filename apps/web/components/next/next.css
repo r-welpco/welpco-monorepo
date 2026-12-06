@@ -15,14 +15,14 @@
   --nx-text-2: #474c46;
   --nx-muted: #60655f;
   --nx-disabled: #8b918a;
-  --nx-primary: #004b2d;
+  --nx-primary: #00492f;
   --nx-primary-hover: #003a23;
   --nx-on-primary: #ffffff;
-  --nx-accent-text: #004b2d;
+  --nx-accent-text: #00492f;
   --nx-tint: #e9f6e9;
   --nx-tint-border: #c9e8ca;
   --nx-tint-text: #0b2a1b;
-  --nx-cream: #fbf0e3;
+  --nx-cream: #faf1e5;
   --nx-cream-border: #ecdcc5;
   --nx-cream-text: #3d3222;
   --nx-amber: #fff1c9;
@@ -1127,12 +1127,12 @@ textarea.nx-input {
 
 /* ---------- shared Radix widgets inside the redesign ---------- */
 :root:has([data-ui="next"]) .radix-themes:where(.light, .light-theme) {
-  --accent-9: #004b2d;
+  --accent-9: #00492f;
   --accent-10: #003a23;
   --accent-11: #00603a;
   --accent-contrast: #ffffff;
-  --accent-indicator: #004b2d;
-  --accent-track: #004b2d;
+  --accent-indicator: #00492f;
+  --accent-track: #00492f;
 }
 
 .nx-root .rt-Card,

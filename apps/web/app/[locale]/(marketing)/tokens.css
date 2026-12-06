@@ -38,8 +38,8 @@
   --bg: #ffffff;
   --bg-soft: #f5f5f4;
   --fg: var(--evergreen);
-  --fg-muted: rgba(0, 73, 47, 0.62);
-  --fg-faint: rgba(0, 73, 47, 0.38);
+  --fg-muted: rgba(0, 73, 47, 0.78);
+  --fg-faint: rgba(0, 73, 47, 0.74);
   --accent: var(--spring);
   --accent-soft: var(--spring-soft);
   --line: rgba(0, 73, 47, 0.14);
