@@ -1,38 +1,18 @@
 "use client";
 
 import { useState } from "react";
+import { CreditCard, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Button } from "@welpco/ui/button";
-import { Callout } from "@welpco/ui/callout";
-import { Dialog, DialogContent } from "@welpco/ui/dialog";
-import { Flex } from "@welpco/ui/flex";
-import { Text } from "@welpco/ui/text";
-import {
-  PaymentMethodEmailVerificationDialog,
-  usePaymentMethodWriteGuard,
-} from "@/components/features/payments/add-payment-method-shared";
+
+import { usePaymentMethodWriteGuard } from "@/components/features/payments/add-payment-method-shared";
+import { cardBrandName } from "@/components/next/lib/card-brand";
+import { Btn, Callout } from "@/components/next/ui";
+import { Dialog } from "@/components/next/ui/dialog";
+import { EmailVerificationDialog } from "@/components/next/ui/email-verification-dialog";
+import { Pill } from "@/components/next/ui/panel";
 import { useSetDefaultPaymentMethod } from "@/lib/hooks/use-payments";
 
-const BRAND_NAMES: Record<string, string> = {
-  visa: "Visa",
-  mastercard: "Mastercard",
-  amex: "American Express",
-  american_express: "American Express",
-  discover: "Discover",
-  diners: "Diners Club",
-  diners_club: "Diners Club",
-  jcb: "JCB",
-  unionpay: "UnionPay",
-  interac: "Interac",
-  cartes_bancaires: "Cartes Bancaires",
-};
-
-/** Stripe brand id ("visa", "amex") → display name; `fallback` when unknown or missing. */
-export function cardBrandName(brand: string | null | undefined, fallback: string): string {
-  const key = brand?.trim().toLowerCase();
-  if (!key || key === "unknown") return fallback;
-  return BRAND_NAMES[key] ?? key.charAt(0).toUpperCase() + key.slice(1);
-}
+export { cardBrandName };
 
 export interface PaymentCardsDialogCard {
   id: string;
@@ -44,7 +24,7 @@ export interface PaymentCardsDialogCard {
 /**
  * Pick which saved card a booking uses. Bookings always use the account's
  * default card, so choosing one here sets it as the default (same mutation as
- * Settings → Payment). Adding a card is handed to the shared add-card dialog.
+ * Settings → Payment). Adding a card is handed to the add-card dialog.
  */
 export function PaymentCardsDialog({
   open,
@@ -85,88 +65,73 @@ export function PaymentCardsDialog({
 
   return (
     <>
-      <PaymentMethodEmailVerificationDialog bookable={bookable} />
-      <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
-        <DialogContent
-          size="3"
-          style={{ maxWidth: "min(480px, calc(100vw - 24px))" }}
-          title={t("cardsTitle")}
-          description={t("cardsDescription")}
-          closeButtonLabel={tCommon("close")}
-        >
-          <Flex direction="column" gap="3">
-            <Flex direction="column" gap="2" asChild>
-              <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
-                {cards.map((card) => {
-                  const name = t("cardValue", {
-                    brand: cardBrandName(card.brand, brandFallback),
-                    last4: card.last4 ?? "",
-                  });
-                  return (
-                    <li key={card.id}>
-                      <Flex
-                        align="center"
-                        justify="between"
-                        gap="3"
-                        wrap="wrap"
-                        p="3"
-                        style={{
-                          border: "1px solid var(--gray-6)",
-                          borderRadius: "var(--radius-3)",
-                          minHeight: 56,
-                        }}
-                      >
-                        <Text size="2" weight="medium">
-                          {name}
-                        </Text>
-                        {card.isDefault ? (
-                          <Text size="2" color="gray">
-                            {t("cardInUse")}
-                          </Text>
-                        ) : (
-                          <Button
-                            size="2"
-                            variant="soft"
-                            aria-label={t("useCardAria", { card: name })}
-                            loading={pendingId === card.id}
-                            disabled={setDefault.isPending}
-                            onClick={() => choose(card.id)}
-                          >
-                            {t("useCard")}
-                          </Button>
-                        )}
-                      </Flex>
-                    </li>
-                  );
-                })}
-              </ul>
-            </Flex>
-            {failed ? (
-              <Callout.Root color="red" variant="surface" role="alert">
-                <Callout.Text>{t("cardChangeError")}</Callout.Text>
-              </Callout.Root>
-            ) : null}
-            <Flex gap="2" wrap="wrap">
-              <Button size="2" variant="outline" disabled={setDefault.isPending}
-                onClick={() => {
-                  setFailed(false);
-                  onAddNew();
-                }}
-              >
-                {t("addNewCard")}
-              </Button>
-              <Button
-                size="2"
-                variant="soft"
-                color="gray"
-                disabled={setDefault.isPending}
-                onClick={close}
-              >
-                {tCommon("close")}
-              </Button>
-            </Flex>
-          </Flex>
-        </DialogContent>
+      <EmailVerificationDialog
+        open={bookable.dialogOpen}
+        onOpenChange={bookable.setDialogOpen}
+        email={bookable.email}
+        pending={bookable.resendPending}
+        onResend={bookable.resend}
+      />
+      <Dialog
+        open={open}
+        onOpenChange={(next) => (next ? onOpenChange(true) : close())}
+        title={t("cardsTitle")}
+        description={t("cardsDescription")}
+        busy={setDefault.isPending}
+        footer={
+          <>
+            <Btn variant="secondary" disabled={setDefault.isPending} onClick={close}>
+              {tCommon("close")}
+            </Btn>
+            <Btn
+              variant="tint"
+              disabled={setDefault.isPending}
+              onClick={() => {
+                setFailed(false);
+                onAddNew();
+              }}
+            >
+              <Plus size={18} aria-hidden />
+              {t("addNewCard")}
+            </Btn>
+          </>
+        }
+      >
+        <ul className="nx-cards">
+          {cards.map((card) => {
+            const name = t("cardValue", {
+              brand: cardBrandName(card.brand, brandFallback),
+              last4: card.last4 ?? "",
+            });
+            return (
+              <li key={card.id} className="nx-card-row" data-default={card.isDefault}>
+                <span className="nx-card-row-icon" aria-hidden>
+                  <CreditCard size={20} />
+                </span>
+                <span className="nx-card-row-name">{name}</span>
+                {card.isDefault ? (
+                  <Pill tone="green">{t("cardInUse")}</Pill>
+                ) : (
+                  <Btn
+                    size="sm"
+                    variant="secondary"
+                    aria-label={t("useCardAria", { card: name })}
+                    loading={pendingId === card.id}
+                    disabled={setDefault.isPending}
+                    onClick={() => choose(card.id)}
+                  >
+                    {t("useCard")}
+                  </Btn>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        {failed ? (
+          <Callout tone="red" role="alert">
+            {t("cardChangeError")}
+          </Callout>
+        ) : null}
       </Dialog>
     </>
   );

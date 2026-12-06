@@ -31,7 +31,7 @@ import {
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import type { WelperProfile } from "@/types";
 
-import { Panel, SaveFoot, type PanelStatus } from "./panel-parts";
+import { Panel, SaveFoot, type PanelStatus } from "@/components/next/ui/panel";
 
 const WEEKDAYS = [0, 1, 2, 3, 4];
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];

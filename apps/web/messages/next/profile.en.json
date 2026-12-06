@@ -19,7 +19,14 @@
     "withStatus": "{section} — {status}"
   },
   "customer": {
-    "tabsLabel": "Profile sections"
+    "tabsLabel": "Profile sections",
+    "personalTitle": "About you",
+    "personalLead": "Your Welper sees your name, phone and address once a booking is accepted.",
+    "phoneHint": "Include the area code.",
+    "addressTitle": "Home address",
+    "addressLead": "Where your Welper comes for a booking.",
+    "unsaved": "Unsaved changes",
+    "fixErrors": "Fix the fields marked in red"
   },
   "favorites": {
     "searchLabel": "Search your favourites",

@@ -16,7 +16,6 @@ import { loadStripe } from "@stripe/stripe-js";
 import { ChevronDown, MessageCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
-  ActionConfirmDialog,
   Dialog,
   DialogContent,
   DisputeForm,
@@ -30,6 +29,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@welpco/ui/dropdown-menu";
+import { ConfirmDialog } from "@/components/next/ui/dialog";
 import { ApiClientError, EmailVerificationRequiredError } from "@/lib/api/client";
 import {
   canMessageBookingParticipant,
@@ -74,7 +74,7 @@ import { formatOfferingCategoryLabel } from "@/lib/utils/category-utils";
 import { useAuthStore } from "@/stores/authStore";
 import { BookingPromoDetails } from "@/components/features/booking/booking-promo-details";
 import { CustomerPreviewDialog } from "@/components/features/dashboard/customer-preview-dialog";
-import { EmailVerificationRequiredDialog } from "@/components/features/dashboard/email-verification-required-dialog";
+import { EmailVerificationDialog } from "@/components/next/ui/email-verification-dialog";
 import { isLateCancellation } from "@/components/next/lib/booking-schedule";
 import { bookingStatusTone, useBookingStatusText } from "@/components/next/lib/booking-status";
 import { directionsDestination, directionsUrl, isTravelStatus } from "@/components/next/lib/maps";
@@ -705,7 +705,7 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
 
   return (
     <Page>
-      <EmailVerificationRequiredDialog
+      <EmailVerificationDialog
         open={bookable.dialogOpen}
         onOpenChange={bookable.setDialogOpen}
         email={bookable.email}
@@ -1222,7 +1222,7 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
       </Dialog>
 
       {activeConfirm ? (
-        <ActionConfirmDialog
+        <ConfirmDialog
           open={confirmKind != null}
           onOpenChange={(open) => {
             if (!open && !activeConfirm.pending) setConfirmKind(null);

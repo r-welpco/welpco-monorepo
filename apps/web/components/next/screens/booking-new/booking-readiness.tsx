@@ -4,8 +4,8 @@ import { useCallback, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { CreditCard, Home } from "lucide-react";
 import { Skeleton } from "@/components/next/ui";
-import { CustomerAddressDialog } from "@/components/features/booking/customer-address-dialog";
-import { AddPaymentMethodDialog } from "@/components/features/payments/add-payment-method-shared";
+import { DEFAULT_PAYMENT_METHOD_LABELS } from "@/components/features/payments/add-payment-method-shared";
+import { AddCardDialog } from "@/components/next/ui/add-card";
 import { usePaymentMethods } from "@/lib/hooks/use-payments";
 import { useCustomerProfile } from "@/lib/hooks/use-profile";
 import {
@@ -14,6 +14,7 @@ import {
   useDashboardSettingsLabels,
 } from "@/lib/i18n/use-dashboard-labels";
 import { useAuthStore } from "@/stores/authStore";
+import { AddressDialog } from "./address-dialog";
 import { PaymentCardsDialog, cardBrandName } from "./payment-cards-dialog";
 
 type AddressParts = {
@@ -236,18 +237,22 @@ export function useBookingReadiness({
 
   const dialogs = !enabled ? null : (
     <>
-      <CustomerAddressDialog
+      <AddressDialog
         open={addressOpen}
         onOpenChange={setAddressOpen}
         title={hasAnyAddress ? t("addressDialogTitle") : addressLabels.addressTitle}
         description={t("addressDialogDescription")}
       />
-      <AddPaymentMethodDialog
+      <AddCardDialog
         open={addCardOpen}
         onOpenChange={setAddCardOpen}
         title={paymentDialogLabels.title}
         description={paymentDialogLabels.description}
-        labels={paymentDialogLabels.actions}
+        labels={{
+          ...DEFAULT_PAYMENT_METHOD_LABELS,
+          ...settingsLabels.paymentMethods,
+          ...paymentDialogLabels.actions,
+        }}
       />
       <PaymentCardsDialog
         open={cardsOpen}

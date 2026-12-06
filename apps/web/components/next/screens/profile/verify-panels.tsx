@@ -42,7 +42,7 @@ import {
   useWelperPayoutStepLabels,
 } from "@/lib/i18n/use-auth-labels";
 
-import { Facts, Panel, Steps, type PanelStatus } from "./panel-parts";
+import { Facts, Panel, Steps, type PanelStatus } from "@/components/next/ui/panel";
 
 import "../setup/setup.css";
 

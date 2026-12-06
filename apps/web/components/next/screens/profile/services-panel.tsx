@@ -34,7 +34,7 @@ import { useCategoryDisplayName } from "@/lib/i18n/category-display-name";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import type { ServiceOffering } from "@/types";
 
-import { Panel, SaveFoot, type PanelStatus } from "./panel-parts";
+import { Panel, SaveFoot, type PanelStatus } from "@/components/next/ui/panel";
 
 /** Same bounds as the BFF's service offering rules. */
 const NAME_MAX = 80;

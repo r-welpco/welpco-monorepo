@@ -14,7 +14,7 @@ import { useCanadianProvinceLabels } from "@/lib/i18n/use-canadian-provinces";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import type { ServiceArea, WelperProfile } from "@/types";
 
-import { Panel, SaveFoot, type PanelStatus } from "./panel-parts";
+import { Panel, SaveFoot, type PanelStatus } from "@/components/next/ui/panel";
 import { ServiceAreaMap } from "./service-area-map";
 
 /** How far a Welper travels, in kilometres (same choices as the phone app). */

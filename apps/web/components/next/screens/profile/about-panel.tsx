@@ -9,7 +9,7 @@ import { useUpdateWelperProfile } from "@/lib/hooks/use-profile";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 import type { WelperProfile } from "@/types";
 
-import { Panel, SaveFoot } from "./panel-parts";
+import { Panel, SaveFoot } from "@/components/next/ui/panel";
 
 /** Same limits as the BFF profile rules. */
 const BIO_MIN = 20;

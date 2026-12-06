@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { format, type Locale } from "date-fns";
 import { CalendarDays, MapPin } from "lucide-react";
-import { ActionConfirmDialog } from "@welpco/ui";
+import { ConfirmDialog } from "@/components/next/ui/dialog";
 import { ApiClientError } from "@/lib/api/client";
 import { useAuthStore } from "@/stores/authStore";
 import {
@@ -295,7 +295,7 @@ export function BookingsScreen() {
       ) : null}
 
       {pendingConfirm?.kind === "accept" && isWelper ? (
-        <ActionConfirmDialog
+        <ConfirmDialog
           open
           onOpenChange={(open) => !open && !acceptMutation.isPending && closeConfirm()}
           title={labels.confirm.acceptTitle}
@@ -308,7 +308,7 @@ export function BookingsScreen() {
         />
       ) : null}
       {pendingConfirm?.kind === "decline" && isWelper ? (
-        <ActionConfirmDialog
+        <ConfirmDialog
           open
           onOpenChange={(open) => !open && !declineMutation.isPending && closeConfirm()}
           title={labels.confirm.declineTitle}

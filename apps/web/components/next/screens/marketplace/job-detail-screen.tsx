@@ -4,9 +4,8 @@ import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { MapPin, Users2 } from "lucide-react";
-import { ActionConfirmDialog } from "@welpco/ui";
+import { ConfirmDialog, Dialog } from "@/components/next/ui/dialog";
 import { customerHourlyChargeFromWelperRate } from "@welpco/ui/pricing/welper-customer-rate";
-import { ApplyBlockedDialog } from "@/components/features/marketplace/apply-blocked-dialog";
 import { useAuthStore } from "@/stores/authStore";
 import type {
   JobApplication,
@@ -373,7 +372,7 @@ export function JobDetailScreen({ jobId }: { jobId: string }) {
       ) : null}
 
       {cancelOpen ? (
-        <ActionConfirmDialog
+        <ConfirmDialog
           open
           onOpenChange={(open) => {
             if (!open && !cancelMutation.isPending) setCancelOpen(false);
@@ -396,13 +395,32 @@ export function JobDetailScreen({ jobId }: { jobId: string }) {
         />
       ) : null}
 
-      <ApplyBlockedDialog
-        open={applyBlockedReason != null}
-        onOpenChange={(open) => {
-          if (!open) setApplyBlockedReason(null);
-        }}
-        reason={applyBlockedReason}
-      />
+      {applyBlockedReason ? (
+        <Dialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setApplyBlockedReason(null);
+          }}
+          size="sm"
+          title={labels.applyBlocked.title}
+          description={labels.applyBlocked.message(applyBlockedReason)}
+          footer={
+            <>
+              <Btn variant="secondary" onClick={() => setApplyBlockedReason(null)}>
+                {labels.applyBlocked.close}
+              </Btn>
+              {applyBlockedReason === "NO_MATCHING_OFFERING" ? (
+                <LinkBtn href="/dashboard/profile?tab=offerings">
+                  {labels.applyBlocked.manageOfferings}
+                </LinkBtn>
+              ) : null}
+              {applyBlockedReason === "NOT_DISCOVERABLE" ? (
+                <LinkBtn href="/dashboard/profile">{labels.applyBlocked.completeProfile}</LinkBtn>
+              ) : null}
+            </>
+          }
+        />
+      ) : null}
     </Page>
   );
 }

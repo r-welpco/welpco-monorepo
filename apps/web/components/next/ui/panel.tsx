@@ -5,7 +5,9 @@ import { Check, type LucideIcon } from "lucide-react";
 
 import { cx } from "@/components/next/ui";
 
-export type PanelTone = "green" | "amber" | "gray";
+import "./panel.css";
+
+export type PanelTone = "green" | "amber" | "gray" | "red";
 
 export interface PanelStatus {
   tone: PanelTone;
@@ -21,6 +23,7 @@ export function Panel({
   title,
   lead,
   status,
+  tone,
   children,
   footer,
 }: {
@@ -28,12 +31,14 @@ export function Panel({
   title: string;
   lead?: ReactNode;
   status?: PanelStatus | null;
+  /** "danger" marks a section whose action can’t be undone. */
+  tone?: "danger";
   children: ReactNode;
   footer?: ReactNode;
 }) {
   const titleId = useId();
   return (
-    <section className="nx-panel" aria-labelledby={titleId}>
+    <section className="nx-panel" data-tone={tone} aria-labelledby={titleId}>
       <header className="nx-panel-head">
         <span className="nx-panel-icon" aria-hidden>
           <Icon size={24} strokeWidth={1.9} />

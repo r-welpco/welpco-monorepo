@@ -16,7 +16,7 @@ import {
   Page,
   Skeleton,
 } from "@/components/next/ui";
-import { ProfilePhotoUpload } from "@/components/features/profile/profile-forms-lazy";
+import { PhotoPanel } from "@/components/next/ui/photo-upload";
 import { WelperProfilePortfolioPanel } from "@/components/features/profile/welper-portfolio-panel";
 import { normalizeWelperSetupChecklist } from "@/lib/dashboard/normalize-welper-setup-checklist";
 import {
@@ -33,7 +33,7 @@ import type { Locale } from "@/i18n/routing";
 import { AboutPanel } from "./about-panel";
 import { AreaPanel } from "./area-panel";
 import { AvailabilityPanel } from "./availability-panel";
-import type { PanelStatus } from "./panel-parts";
+import type { PanelStatus } from "@/components/next/ui/panel";
 import { ServicesPanel } from "./services-panel";
 import { BackgroundCheckPanel, GuardianPanel, PayoutPanel } from "./verify-panels";
 
@@ -349,19 +349,15 @@ export function WelperProfile({ userId }: { userId: string }) {
 
           {activeTab === "profile" ? (
             <>
-              <ProfilePhotoUpload
-                maxWidth="100%"
+              <PhotoPanel
                 labels={photoLabels}
-                enableCrop
-                required
-                currentPhotoUrl={profile?.photoUrl ?? null}
-                currentPhotoAlt={fullName || profileLabels.photo.alt}
+                photoUrl={profile?.photoUrl ?? null}
+                name={fullName}
                 description={
                   setupIncomplete
                     ? profileLabels.photo.requiredDescription
                     : profileLabels.photo.optionalDescription
                 }
-                loading={updateProfile.isPending}
                 onUpload={handlePhotoUpload}
                 onRemove={setupIncomplete ? undefined : handlePhotoRemove}
               />

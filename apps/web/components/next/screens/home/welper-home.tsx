@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { ActionConfirmDialog } from "@welpco/ui";
+import { ConfirmDialog } from "@/components/next/ui/dialog";
 import { cadLocale, formatCadFromCents, parseDateOnly } from "@welpco/domain";
 
 import { format } from "date-fns";
@@ -519,7 +519,7 @@ function PendingRequests({
 
       {/* Same confirmation dialogs as the bookings list. */}
       {pendingConfirm?.kind === "accept" ? (
-        <ActionConfirmDialog
+        <ConfirmDialog
           open
           onOpenChange={(open) => {
             if (!open && !acceptMutation.isPending) setPendingConfirm(null);
@@ -534,7 +534,7 @@ function PendingRequests({
         />
       ) : null}
       {pendingConfirm?.kind === "decline" ? (
-        <ActionConfirmDialog
+        <ConfirmDialog
           open
           onOpenChange={(open) => {
             if (!open && !declineMutation.isPending) setPendingConfirm(null);

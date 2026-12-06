@@ -19,7 +19,14 @@
     "withStatus": "{section} — {status}"
   },
   "customer": {
-    "tabsLabel": "Sections du profil"
+    "tabsLabel": "Sections du profil",
+    "personalTitle": "À propos de vous",
+    "personalLead": "Votre Welper voit votre nom, votre téléphone et votre adresse une fois la réservation acceptée.",
+    "phoneHint": "Incluez l’indicatif régional.",
+    "addressTitle": "Adresse du domicile",
+    "addressLead": "Là où votre Welper se rend pour une réservation.",
+    "unsaved": "Modifications non enregistrées",
+    "fixErrors": "Corrigez les champs en rouge"
   },
   "favorites": {
     "searchLabel": "Rechercher dans vos favoris",

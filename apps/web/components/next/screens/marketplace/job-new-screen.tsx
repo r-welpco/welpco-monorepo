@@ -18,7 +18,7 @@ import {
 } from "@/lib/services/service-questions-utils";
 import type { ServiceQuestion } from "@/lib/services/booking-service";
 import { useBookableAction } from "@/lib/hooks/use-bookable-action";
-import { EmailVerificationRequiredDialog } from "@/components/features/dashboard/email-verification-required-dialog";
+import { EmailVerificationDialog } from "@/components/next/ui/email-verification-dialog";
 import { MIN_BOOKING_DURATION_MINUTES } from "@/lib/booking/booking-pricing";
 import { useMarketplaceLabels } from "@/lib/i18n/use-dashboard-labels";
 import { useCategoryDisplayName } from "@/lib/i18n/category-display-name";
@@ -410,7 +410,7 @@ export function JobNewScreen() {
         </form>
       )}
 
-      <EmailVerificationRequiredDialog
+      <EmailVerificationDialog
         open={bookable.dialogOpen}
         onOpenChange={bookable.setDialogOpen}
         email={bookable.email}

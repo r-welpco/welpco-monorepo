@@ -5,7 +5,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
 import { Heart } from "lucide-react";
-import type { CustomerProfileValues } from "@welpco/ui/platform/profile-management";
 import {
   Avatar,
   Btn,
@@ -22,10 +21,7 @@ import {
   TabPanel,
   Tabs,
 } from "@/components/next/ui";
-import {
-  CustomerProfileForm,
-  ProfilePhotoUpload,
-} from "@/components/features/profile/profile-forms-lazy";
+import { PhotoPanel } from "@/components/next/ui/photo-upload";
 import {
   useCustomerProfile,
   useFavoriteWelpers,
@@ -39,6 +35,7 @@ import {
   useWelperProfileLabels,
 } from "@/lib/i18n/use-dashboard-labels";
 import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
+import { CustomerPersonalPanel } from "./customer-personal-panel";
 
 const CUSTOMER_PROFILE_TABS = ["personal", "favorites"] as const;
 type CustomerTab = (typeof CUSTOMER_PROFILE_TABS)[number];
@@ -109,39 +106,8 @@ export function CustomerProfile({ userId }: { userId: string }) {
     await updateProfile.mutateAsync({ userId, data: { photoUrl: null } });
   }, [userId, updateProfile]);
 
-  const handleSubmit = useCallback(
-    async (values: CustomerProfileValues) => {
-      await updateProfile.mutateAsync({
-        userId,
-        data: {
-          firstName: values.firstName,
-          lastName: values.lastName,
-          phone: values.phone,
-          address: values.address,
-        },
-      });
-    },
-    [userId, updateProfile],
-  );
-
-  const formDefaults = useMemo(() => {
-    if (!profile) return undefined;
-    return {
-      firstName: profile.firstName || "",
-      lastName: profile.lastName || "",
-      phone: profile.phone || "",
-      address: profile.address,
-    };
-  }, [profile]);
-
   const errorText =
-    loadError instanceof Error
-      ? apiErrorMessage(loadError)
-      : updateProfile.error instanceof Error
-        ? apiErrorMessage(updateProfile.error)
-        : loadError || updateProfile.error
-          ? labels.loadError
-          : undefined;
+    loadError instanceof Error ? apiErrorMessage(loadError) : loadError ? labels.loadError : undefined;
 
   if (isLoading) {
     return (
@@ -178,36 +144,15 @@ export function CustomerProfile({ userId }: { userId: string }) {
 
       {activeTab === "personal" ? (
         <TabPanel idPrefix={TAB_ID_PREFIX} value="personal">
-          <div className="nx-col nx-gap-4">
-            <ProfilePhotoUpload
-              maxWidth="640px"
-              labels={photoLabels}
-              enableCrop
-              currentPhotoUrl={profile?.photoUrl ?? null}
-              currentPhotoAlt={
-                profile?.firstName
-                  ? `${profile.firstName} profile photo`
-                  : welperProfileLabels.photo.alt
-              }
-              description={welperProfileLabels.photo.customerDescription}
-              loading={updateProfile.isPending}
-              onUpload={handlePhotoUpload}
-              onRemove={handlePhotoRemove}
-            />
-            <CustomerProfileForm
-              labels={labels.form}
-              defaultValues={formDefaults}
-              loading={updateProfile.isPending}
-              error={
-                loadError instanceof Error
-                  ? apiErrorMessage(loadError)
-                  : updateProfile.error instanceof Error
-                    ? apiErrorMessage(updateProfile.error)
-                    : undefined
-              }
-              onSubmit={handleSubmit}
-            />
-          </div>
+          <PhotoPanel
+            labels={photoLabels}
+            photoUrl={profile?.photoUrl ?? null}
+            name={[profile?.firstName, profile?.lastName].filter(Boolean).join(" ")}
+            description={welperProfileLabels.photo.customerDescription}
+            onUpload={handlePhotoUpload}
+            onRemove={handlePhotoRemove}
+          />
+          <CustomerPersonalPanel userId={userId} profile={profile} />
         </TabPanel>
       ) : (
         <TabPanel idPrefix={TAB_ID_PREFIX} value="favorites">

@@ -13,19 +13,6 @@
   gap: 2px;
 }
 
-.nx-settings-danger-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--nx-danger);
-}
-
-/* Shared settings cards size themselves; keep them inside the column. */
-.nx-settings-shared > * {
-  max-width: 100%;
-  min-width: 0;
-}
-
 /* Notifications: a category per row, Email and Text switches on the right. */
 .nx-settings-notif-intro {
   margin: 0;
@@ -75,4 +62,70 @@
     min-width: 0;
     flex: 1 1 0;
   }
+}
+
+/* Account panels */
+.nx-settings-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 460px;
+}
+
+.nx-settings-form > .nx-field {
+  flex: 0 0 auto;
+}
+
+/* Three steps that fill as the new password gets stronger. */
+.nx-settings-strength {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.nx-settings-strength i {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--nx-border);
+}
+
+.nx-settings-strength[data-level="1"] i:nth-child(-n + 1) {
+  background: var(--nx-danger);
+}
+
+.nx-settings-strength[data-level="2"] i:nth-child(-n + 2) {
+  background: var(--nx-amber-text);
+}
+
+.nx-settings-strength[data-level="3"] i {
+  background: var(--nx-primary);
+}
+
+.nx-settings-link {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--nx-accent-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.nx-settings-link:hover {
+  text-decoration: underline;
+}
+
+.nx-settings-consequences {
+  color: var(--nx-text-2);
+}
+
+.nx-settings-note {
+  margin: 0;
 }

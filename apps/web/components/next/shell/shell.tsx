@@ -4,8 +4,9 @@ import { useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { Theme } from "@radix-ui/themes";
 import { useQueryClient } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
 import { useUnreadConversationCount } from "@/components/next/lib/chat";
-import { RoleSwitchDialog } from "@/components/features/dashboard/role-switch-dialog";
+import { ConfirmDialog } from "@/components/next/ui/dialog";
 import { performClientSignOut } from "@/lib/auth/client-sign-out";
 import { useDashboardUser, type DashboardServerUser } from "@/lib/hooks/use-dashboard-user";
 import { useUnreadCount } from "@/lib/hooks/use-notifications";
@@ -34,6 +35,7 @@ export function NextShell({ children, user: serverUser }: NextShellProps) {
   const { data: unread } = useUnreadCount();
   const unreadConversations = useUnreadConversationCount(user.id);
   const { locale, setLocale } = useDashboardLocale();
+  const tRole = useTranslations("dashboard.nav.roleSwitch");
   const roleSwitch = useRoleSwitch({
     currentRole: role,
     serverAccountType: serverUser.accountType,
@@ -83,12 +85,15 @@ export function NextShell({ children, user: serverUser }: NextShellProps) {
       </main>
       <NextFooter />
       {roleSwitch.canSwitch ? (
-        <RoleSwitchDialog
+        <ConfirmDialog
           open={roleSwitch.dialogOpen}
           onOpenChange={roleSwitch.setDialogOpen}
-          targetRole={roleSwitch.targetRole}
+          title={tRole(roleSwitch.targetRole === "customer" ? "confirmToCustomerTitle" : "confirmToWelperTitle")}
+          description={tRole(roleSwitch.targetRole === "customer" ? "confirmToCustomerBody" : "confirmToWelperBody")}
+          confirmLabel={tRole("confirm")}
+          cancelLabel={tRole("cancel")}
+          pending={roleSwitch.isSwitching}
           onConfirm={roleSwitch.confirmSwitch}
-          isSwitching={roleSwitch.isSwitching}
         />
       ) : null}
     </div>

@@ -2,13 +2,13 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Dialog, DialogContent } from "@welpco/ui";
 import {
   MIN_BOOKING_DURATION_MINUTES,
   RECEIPT_BILLING_STEP_MINUTES,
   receiptBillingDurationMinutes,
   snapReceiptBillingWindow,
 } from "@/lib/booking/booking-pricing";
+import { Dialog } from "@/components/next/ui/dialog";
 import { useServiceReceiptDraft } from "@/lib/hooks/use-bookings";
 import { usePromoReceiptPricing } from "@/lib/hooks/use-promo-receipt-pricing";
 import {
@@ -312,21 +312,19 @@ export function ReceiptDialog({
       onOpenChange={(next) => {
         if (!next) onClose();
       }}
+      title={welperDetail.receiptDialog.title}
+      description={welperDetail.receiptDialog.description}
+      busy={submitting}
     >
-      <DialogContent
-        title={welperDetail.receiptDialog.title}
-        description={welperDetail.receiptDialog.description}
-      >
-        {open ? (
-          <ReceiptForm
-            booking={booking}
-            enabled={enabled}
-            submitting={submitting}
-            onSubmit={onSubmit}
-            onCancel={onClose}
-          />
-        ) : null}
-      </DialogContent>
+      {open ? (
+        <ReceiptForm
+          booking={booking}
+          enabled={enabled}
+          submitting={submitting}
+          onSubmit={onSubmit}
+          onCancel={onClose}
+        />
+      ) : null}
     </Dialog>
   );
 }

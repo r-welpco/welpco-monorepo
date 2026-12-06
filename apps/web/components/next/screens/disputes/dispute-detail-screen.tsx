@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { format } from "date-fns";
 import { useLocale, useTranslations } from "next-intl";
-import { ActionConfirmDialog } from "@welpco/ui";
+import { ConfirmDialog } from "@/components/next/ui/dialog";
 import {
   BackLink,
   Btn,
@@ -195,7 +195,7 @@ export function DisputeDetailScreen({ disputeId }: { disputeId: string }) {
         </>
       )}
 
-      <ActionConfirmDialog
+      <ConfirmDialog
         open={withdrawConfirmOpen}
         onOpenChange={(open) => {
           if (!open && !withdrawMutation.isPending) setWithdrawConfirmOpen(false);

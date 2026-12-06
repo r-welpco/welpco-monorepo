@@ -29,7 +29,7 @@ import {
   StepDot,
   Textarea,
 } from "@/components/next/ui";
-import { EmailVerificationRequiredDialog } from "@/components/features/dashboard/email-verification-required-dialog";
+import { EmailVerificationDialog } from "@/components/next/ui/email-verification-dialog";
 import { QuestionField } from "@/components/features/booking/question-field";
 import { ApiClientError } from "@/lib/api/client";
 import { publicWelperDisplayName } from "@/lib/display-name";
@@ -1101,7 +1101,7 @@ export function BookingNewScreen({
 
   return (
     <Page>
-      <EmailVerificationRequiredDialog
+      <EmailVerificationDialog
         open={bookable.dialogOpen}
         onOpenChange={bookable.setDialogOpen}
         email={bookable.email}
