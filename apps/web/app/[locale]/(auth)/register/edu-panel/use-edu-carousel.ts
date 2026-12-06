@@ -57,6 +57,7 @@ export function useEduCarousel(
   count: number,
   auto: boolean,
   resetKey: string,
+  intervalMs: number = AUTO_ADVANCE_MS,
 ): EduCarousel {
   const [index, setIndex] = useState(0);
   const [hovered, setHovered] = useState(false);
@@ -89,9 +90,9 @@ export function useEduCarousel(
     if (paused || count <= 1) return;
     const id = setInterval(() => {
       setIndex((i) => (i + 1) % count);
-    }, AUTO_ADVANCE_MS);
+    }, intervalMs);
     return () => clearInterval(id);
-  }, [paused, count]);
+  }, [paused, count, intervalMs]);
 
   const next = useCallback(
     () => setIndex((i) => (i + 1) % count),

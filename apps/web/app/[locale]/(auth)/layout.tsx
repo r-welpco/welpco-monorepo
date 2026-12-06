@@ -5,6 +5,7 @@ import { LanguageSwitcher } from "@/components/features/marketing/shared/languag
 import { NextAuthShell } from "@/components/next/auth/auth-shell";
 import { UI_VERSION_COOKIE, resolveUiVersion } from "@/lib/ui-version";
 import { nextMessages } from "@/messages/next";
+import type { AuthTour } from "@/lib/auth/auth-ui";
 
 export default async function AuthLayout({
   children,
@@ -18,8 +19,12 @@ export default async function AuthLayout({
 
   if (version === "next") {
     const { locale } = await params;
-    const tips = nextMessages[locale === "fr" ? "fr" : "en"].auth.tips;
-    return <NextAuthShell tips={tips}>{children}</NextAuthShell>;
+    const { tips, tour } = nextMessages[locale === "fr" ? "fr" : "en"].auth;
+    return (
+      <NextAuthShell tips={tips} tour={tour as AuthTour}>
+        {children}
+      </NextAuthShell>
+    );
   }
 
   return (

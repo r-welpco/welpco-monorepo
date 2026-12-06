@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { Link } from "@/i18n/navigation";
 import { LanguageSwitcher } from "@/components/features/marketing/shared/language-switcher";
 import { MarketingLogo } from "@/components/features/marketing/shared/marketing-logo";
-import { AuthUiProvider, type AuthTips } from "@/lib/auth/auth-ui";
+import { AuthUiProvider, type AuthTips, type AuthTour } from "@/lib/auth/auth-ui";
 import { NextBodyFont } from "../body-font";
 import "../next.css";
 import "./auth.css";
@@ -13,11 +13,16 @@ import "./auth.css";
 export function NextAuthShell({
   children,
   tips,
+  tour,
 }: {
   children: React.ReactNode;
   tips: AuthTips;
+  tour: AuthTour;
 }) {
-  const value = useMemo(() => ({ version: "next" as const, tips }), [tips]);
+  const value = useMemo(
+    () => ({ version: "next" as const, tips, tour }),
+    [tips, tour],
+  );
 
   return (
     <AuthUiProvider value={value}>

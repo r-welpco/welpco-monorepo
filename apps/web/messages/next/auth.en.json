@@ -12,5 +12,255 @@
     "optional-profile": "A complete profile helps others know who they're dealing with.",
     "customer-payment": "No charge when you book. You're only charged after the job is done.",
     "finish": "Questions? Write to support@welpco.com and our team gets back to you within 48 hours."
+  },
+  "tour": {
+    "sets": {
+      "generic": [
+        {
+          "title": "Help is just around the corner.",
+          "body": "Find a trusted Welper nearby for cleaning, moving, yard work and more.",
+          "art": {
+            "kind": "search",
+            "query": "What do you need a hand with?",
+            "results": [
+              {
+                "name": "Maya R.",
+                "meta": "Home cleaning · 2 km",
+                "rating": "4.9"
+              },
+              {
+                "name": "Daniel T.",
+                "meta": "Moving help · 3 km",
+                "rating": "4.8"
+              },
+              {
+                "name": "Sofia L.",
+                "meta": "Yard work · 5 km",
+                "rating": "5.0"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Choose with confidence.",
+          "body": "See each Welper’s verified badge, rating and reviews before you decide.",
+          "art": {
+            "kind": "profile",
+            "name": "Maya R.",
+            "service": "Home cleaning",
+            "badge": "Verified",
+            "rating": "4.9 · 38 reviews",
+            "quote": "“On time, careful and friendly.”"
+          }
+        },
+        {
+          "title": "Book in a few steps.",
+          "body": "Pick a time, see the full price before you send a request, and chat with your Welper.",
+          "art": {
+            "kind": "list",
+            "lines": [
+              {
+                "icon": "calendar",
+                "text": "Sat, 10:00 AM – 12:00 PM"
+              },
+              {
+                "icon": "tag",
+                "text": "Full price shown before you send"
+              },
+              {
+                "icon": "chat",
+                "text": "Chat with your Welper"
+              }
+            ],
+            "badge": "Request sent"
+          }
+        },
+        {
+          "title": "Or earn with Welpco.",
+          "body": "Offer your services, set your own hours and get paid after every job.",
+          "art": {
+            "kind": "list",
+            "lines": [
+              {
+                "icon": "briefcase",
+                "text": "Yard work request"
+              },
+              {
+                "icon": "calendar",
+                "text": "Sat, 10:00 AM – 12:00 PM"
+              },
+              {
+                "icon": "map-pin",
+                "text": "3 km from you"
+              }
+            ],
+            "badge": "Booking accepted"
+          }
+        }
+      ],
+      "customer": [
+        {
+          "title": "Find help close to home.",
+          "body": "Search by service and see Welpers who work in your area.",
+          "art": {
+            "kind": "search",
+            "query": "What do you need a hand with?",
+            "results": [
+              {
+                "name": "Maya R.",
+                "meta": "Home cleaning · 2 km",
+                "rating": "4.9"
+              },
+              {
+                "name": "Daniel T.",
+                "meta": "Moving help · 3 km",
+                "rating": "4.8"
+              },
+              {
+                "name": "Sofia L.",
+                "meta": "Yard work · 5 km",
+                "rating": "5.0"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Choose with confidence.",
+          "body": "See each Welper’s verified badge, rating and reviews before you decide.",
+          "art": {
+            "kind": "profile",
+            "name": "Maya R.",
+            "service": "Home cleaning",
+            "badge": "Verified",
+            "rating": "4.9 · 38 reviews",
+            "quote": "“On time, careful and friendly.”"
+          }
+        },
+        {
+          "title": "Book in a few steps.",
+          "body": "Pick a time, see the full price before you send a request, and chat with your Welper.",
+          "art": {
+            "kind": "list",
+            "lines": [
+              {
+                "icon": "calendar",
+                "text": "Sat, 10:00 AM – 12:00 PM"
+              },
+              {
+                "icon": "tag",
+                "text": "Full price shown before you send"
+              },
+              {
+                "icon": "chat",
+                "text": "Chat with your Welper"
+              }
+            ],
+            "badge": "Request sent"
+          }
+        },
+        {
+          "title": "Pay only after the job.",
+          "body": "No charge when you book. You’re only charged once the job is done, for the time worked.",
+          "art": {
+            "kind": "list",
+            "lines": [
+              {
+                "icon": "calendar-check",
+                "text": "Booking confirmed · no charge"
+              },
+              {
+                "icon": "clock",
+                "text": "Job done · time worked recorded"
+              },
+              {
+                "icon": "receipt",
+                "text": "Invoice sent to you"
+              }
+            ],
+            "badge": "Paid securely by card"
+          }
+        }
+      ],
+      "welper": [
+        {
+          "title": "Earn on your own schedule.",
+          "body": "Choose your services, your rates and the hours you can keep.",
+          "art": {
+            "kind": "list",
+            "lines": [
+              {
+                "icon": "briefcase",
+                "text": "Home cleaning · Yard work"
+              },
+              {
+                "icon": "tag",
+                "text": "You set your hourly rate"
+              },
+              {
+                "icon": "clock",
+                "text": "Sat and Sun, 9:00 AM – 5:00 PM"
+              }
+            ],
+            "badge": "Profile live"
+          }
+        },
+        {
+          "title": "Find work near you.",
+          "body": "Clients book you directly, or you apply to their requests in the Marketplace.",
+          "art": {
+            "kind": "list",
+            "lines": [
+              {
+                "icon": "briefcase",
+                "text": "Yard work request"
+              },
+              {
+                "icon": "calendar",
+                "text": "Sat, 10:00 AM – 12:00 PM"
+              },
+              {
+                "icon": "map-pin",
+                "text": "3 km from you"
+              }
+            ],
+            "badge": "Booking accepted"
+          }
+        },
+        {
+          "title": "Stand out with a verified badge.",
+          "body": "The optional background check earns you a badge clients look for, and reviews build your reputation.",
+          "art": {
+            "kind": "profile",
+            "name": "Maya R.",
+            "service": "Home cleaning",
+            "badge": "Verified",
+            "rating": "4.9 · 38 reviews",
+            "quote": "“On time, careful and friendly.”"
+          }
+        },
+        {
+          "title": "Get paid after every job.",
+          "body": "Submit your hours when the job is done and your payout goes to your bank through Stripe.",
+          "art": {
+            "kind": "list",
+            "lines": [
+              {
+                "icon": "check",
+                "text": "Job completed"
+              },
+              {
+                "icon": "clock",
+                "text": "2 hours worked"
+              },
+              {
+                "icon": "wallet",
+                "text": "Payout to your bank account"
+              }
+            ],
+            "badge": "Payout on its way"
+          }
+        }
+      ]
+    }
   }
 }

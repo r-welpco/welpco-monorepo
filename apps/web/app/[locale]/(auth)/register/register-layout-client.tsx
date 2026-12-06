@@ -19,6 +19,7 @@ import { stripLocale } from "@/i18n/locale-routes";
 import type { SelectedRole } from "@welpco/types";
 import { RegisterEduContext } from "./register-edu-context";
 import { RegisterEduPanel } from "./edu-panel/register-edu-panel";
+import { RegisterTourPanel } from "./edu-panel/register-tour-panel";
 import styles from "./register-layout.module.css";
 
 function stripRegisterPath(pathname: string): string {
@@ -63,7 +64,7 @@ export default function RegisterLayoutClient({
   const { data: state } = useSignupState();
   const pathname = usePathname() ?? "/";
   const t = useTranslations("auth.register.chrome");
-  const { version, tips } = useAuthUi();
+  const { version, tips, tour } = useAuthUi();
 
   const registerPath = stripRegisterPath(pathname);
   const isCompletePage = registerPath === "/register/complete";
@@ -178,7 +179,11 @@ export default function RegisterLayoutClient({
         </div>
         {showEduPanel ? (
           <div className={styles.panelColumn}>
-            <RegisterEduPanel role={effectiveRole} variant="full" />
+            {version === "next" && tour ? (
+              <RegisterTourPanel role={effectiveRole} tour={tour} />
+            ) : (
+              <RegisterEduPanel role={effectiveRole} variant="full" />
+            )}
           </div>
         ) : null}
       </div>

@@ -12,5 +12,255 @@
     "optional-profile": "Un profil complet aide les autres à savoir à qui ils ont affaire.",
     "customer-payment": "Aucuns frais à la réservation. Vous êtes facturé seulement une fois le travail terminé.",
     "finish": "Des questions? Écrivez à support@welpco.com; notre équipe vous répond dans un délai de 48 heures."
+  },
+  "tour": {
+    "sets": {
+      "generic": [
+        {
+          "title": "De l’aide, tout près de chez vous.",
+          "body": "Trouvez un Welper de confiance près de chez vous pour le ménage, le déménagement, l’entretien du terrain et plus encore.",
+          "art": {
+            "kind": "search",
+            "query": "De quoi avez-vous besoin?",
+            "results": [
+              {
+                "name": "Maya R.",
+                "meta": "Ménage · 2 km",
+                "rating": "4,9"
+              },
+              {
+                "name": "Daniel T.",
+                "meta": "Aide au déménagement · 3 km",
+                "rating": "4,8"
+              },
+              {
+                "name": "Sofia L.",
+                "meta": "Entretien du terrain · 5 km",
+                "rating": "5,0"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Choisissez en toute confiance.",
+          "body": "Consultez le badge de vérification, la note et les avis de chaque Welper avant de décider.",
+          "art": {
+            "kind": "profile",
+            "name": "Maya R.",
+            "service": "Ménage",
+            "badge": "Vérifiée",
+            "rating": "4,9 · 38 avis",
+            "quote": "« Ponctuelle, soigneuse et aimable. »"
+          }
+        },
+        {
+          "title": "Réservez en quelques étapes.",
+          "body": "Choisissez un moment, voyez le prix complet avant d’envoyer votre demande et discutez avec votre Welper.",
+          "art": {
+            "kind": "list",
+            "lines": [
+              {
+                "icon": "calendar",
+                "text": "Sam., 10 h – 12 h"
+              },
+              {
+                "icon": "tag",
+                "text": "Prix complet affiché avant l’envoi"
+              },
+              {
+                "icon": "chat",
+                "text": "Écrivez à votre Welper"
+              }
+            ],
+            "badge": "Demande envoyée"
+          }
+        },
+        {
+          "title": "Ou gagnez de l’argent avec Welpco.",
+          "body": "Offrez vos services, choisissez vos heures et soyez payé après chaque travail.",
+          "art": {
+            "kind": "list",
+            "lines": [
+              {
+                "icon": "briefcase",
+                "text": "Demande d’entretien du terrain"
+              },
+              {
+                "icon": "calendar",
+                "text": "Sam., 10 h – 12 h"
+              },
+              {
+                "icon": "map-pin",
+                "text": "À 3 km de vous"
+              }
+            ],
+            "badge": "Réservation acceptée"
+          }
+        }
+      ],
+      "customer": [
+        {
+          "title": "Trouvez de l’aide près de chez vous.",
+          "body": "Cherchez par service et voyez les Welpers qui travaillent dans votre secteur.",
+          "art": {
+            "kind": "search",
+            "query": "De quoi avez-vous besoin?",
+            "results": [
+              {
+                "name": "Maya R.",
+                "meta": "Ménage · 2 km",
+                "rating": "4,9"
+              },
+              {
+                "name": "Daniel T.",
+                "meta": "Aide au déménagement · 3 km",
+                "rating": "4,8"
+              },
+              {
+                "name": "Sofia L.",
+                "meta": "Entretien du terrain · 5 km",
+                "rating": "5,0"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Choisissez en toute confiance.",
+          "body": "Consultez le badge de vérification, la note et les avis de chaque Welper avant de décider.",
+          "art": {
+            "kind": "profile",
+            "name": "Maya R.",
+            "service": "Ménage",
+            "badge": "Vérifiée",
+            "rating": "4,9 · 38 avis",
+            "quote": "« Ponctuelle, soigneuse et aimable. »"
+          }
+        },
+        {
+          "title": "Réservez en quelques étapes.",
+          "body": "Choisissez un moment, voyez le prix complet avant d’envoyer votre demande et discutez avec votre Welper.",
+          "art": {
+            "kind": "list",
+            "lines": [
+              {
+                "icon": "calendar",
+                "text": "Sam., 10 h – 12 h"
+              },
+              {
+                "icon": "tag",
+                "text": "Prix complet affiché avant l’envoi"
+              },
+              {
+                "icon": "chat",
+                "text": "Écrivez à votre Welper"
+              }
+            ],
+            "badge": "Demande envoyée"
+          }
+        },
+        {
+          "title": "Payez seulement après le travail.",
+          "body": "Aucuns frais à la réservation. Vous êtes facturé une fois le travail terminé, pour le temps travaillé.",
+          "art": {
+            "kind": "list",
+            "lines": [
+              {
+                "icon": "calendar-check",
+                "text": "Réservation confirmée · aucuns frais"
+              },
+              {
+                "icon": "clock",
+                "text": "Travail terminé · temps travaillé noté"
+              },
+              {
+                "icon": "receipt",
+                "text": "Facture envoyée"
+              }
+            ],
+            "badge": "Paiement sécurisé par carte"
+          }
+        }
+      ],
+      "welper": [
+        {
+          "title": "Gagnez selon votre horaire.",
+          "body": "Choisissez vos services, vos tarifs et les heures que vous pouvez respecter.",
+          "art": {
+            "kind": "list",
+            "lines": [
+              {
+                "icon": "briefcase",
+                "text": "Ménage · Entretien du terrain"
+              },
+              {
+                "icon": "tag",
+                "text": "Vous fixez votre tarif horaire"
+              },
+              {
+                "icon": "clock",
+                "text": "Sam. et dim., 9 h – 17 h"
+              }
+            ],
+            "badge": "Profil en ligne"
+          }
+        },
+        {
+          "title": "Trouvez du travail près de chez vous.",
+          "body": "Les clients vous réservent directement, ou vous répondez à leurs demandes dans le Marketplace.",
+          "art": {
+            "kind": "list",
+            "lines": [
+              {
+                "icon": "briefcase",
+                "text": "Demande d’entretien du terrain"
+              },
+              {
+                "icon": "calendar",
+                "text": "Sam., 10 h – 12 h"
+              },
+              {
+                "icon": "map-pin",
+                "text": "À 3 km de vous"
+              }
+            ],
+            "badge": "Réservation acceptée"
+          }
+        },
+        {
+          "title": "Démarquez-vous avec un badge vérifié.",
+          "body": "La vérification des antécédents, facultative, vous donne un badge que les clients recherchent, et les avis bâtissent votre réputation.",
+          "art": {
+            "kind": "profile",
+            "name": "Maya R.",
+            "service": "Ménage",
+            "badge": "Vérifiée",
+            "rating": "4,9 · 38 avis",
+            "quote": "« Ponctuelle, soigneuse et aimable. »"
+          }
+        },
+        {
+          "title": "Soyez payé après chaque travail.",
+          "body": "Soumettez vos heures une fois le travail terminé; votre paiement est versé à votre banque par Stripe.",
+          "art": {
+            "kind": "list",
+            "lines": [
+              {
+                "icon": "check",
+                "text": "Travail terminé"
+              },
+              {
+                "icon": "clock",
+                "text": "2 heures travaillées"
+              },
+              {
+                "icon": "wallet",
+                "text": "Versement à votre compte bancaire"
+              }
+            ],
+            "badge": "Versement en route"
+          }
+        }
+      ]
+    }
   }
 }
