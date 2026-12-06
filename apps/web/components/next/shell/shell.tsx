@@ -15,6 +15,7 @@ import { useDashboardLocale } from "@/lib/i18n/dashboard-locale";
 import { NextFooter } from "./footer";
 import { NextHeader } from "./header";
 import type { NextRole } from "./nav";
+import { NextBodyFont } from "../body-font";
 import "../next.css";
 
 export interface NextShellProps {
@@ -63,6 +64,7 @@ export function NextShell({ children, user: serverUser }: NextShellProps) {
     // controls of the redesign, including when they render in a portal.
     <Theme radius="large" hasBackground={false}>
     <div className="nx-root" data-ui="next" data-role={role}>
+      <NextBodyFont />
       <NextHeader
         role={role}
         displayName={displayName}

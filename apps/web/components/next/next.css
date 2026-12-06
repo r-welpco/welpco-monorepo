@@ -5,6 +5,8 @@
  */
 :root:has([data-ui="next"]),
 :root:has([data-ui="next"]) .radix-themes {
+  --default-font-family: var(--nx-font-body, var(--font-geist-sans, system-ui)), sans-serif;
+  --heading-font-family: var(--default-font-family);
   --nx-bg: #f8faf8;
   --nx-surface: #ffffff;
   --nx-surface-2: #f1f8f1;
@@ -244,6 +246,7 @@
 }
 
 .nx-avatar-btn {
+  font-family: inherit;
   padding: 0;
   border: 0;
   background: transparent;

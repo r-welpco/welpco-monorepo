@@ -5,6 +5,7 @@ import { Link } from "@/i18n/navigation";
 import { LanguageSwitcher } from "@/components/features/marketing/shared/language-switcher";
 import { MarketingLogo } from "@/components/features/marketing/shared/marketing-logo";
 import { AuthUiProvider, type AuthTips } from "@/lib/auth/auth-ui";
+import { NextBodyFont } from "../body-font";
 import "../next.css";
 import "./auth.css";
 
@@ -21,6 +22,7 @@ export function NextAuthShell({
   return (
     <AuthUiProvider value={value}>
       <div className="nx-root nx-auth" data-ui="next">
+        <NextBodyFont />
         <header className="nx-auth-top">
           <Link href="/" className="nx-logo" aria-label="Welpco">
             <MarketingLogo height={28} variant="light" className="nx-only-light" />
