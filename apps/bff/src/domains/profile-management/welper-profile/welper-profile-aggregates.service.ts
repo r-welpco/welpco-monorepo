@@ -23,6 +23,8 @@ export interface WelperTrustAggregates {
   responseTimeMinutes: number | null;
 }
 
+const REVIEW_SNIPPET_MIN_RATING = 4;
+const REVIEW_SNIPPET_LENGTH = 140;
 const RESPONSE_TIME_MIN_BOOKINGS = 5;
 const RESPONSE_TIME_WINDOW_DAYS = 90;
 const COMPLETED_BOOKING_STATUSES: BookingRequestStatus[] = [
@@ -147,6 +149,34 @@ export class WelperProfileAggregatesService {
         completedBookingsCount: countByWelper.get(welperId) ?? 0,
         responseTimeMinutes: averageResponseMinutes(rowsByWelper.get(welperId) ?? []),
       });
+    }
+    return out;
+  }
+
+  /**
+   * The most recent customer review with a comment and at least four stars,
+   * per Welper, cut to a line for search cards. Welpers without one are absent.
+   */
+  async getReviewSnippetsForWelpers(welperIds: string[]): Promise<Map<string, string>> {
+    const out = new Map<string, string>();
+    if (welperIds.length === 0) return out;
+    const rows = await this.reviewRepo
+      .createQueryBuilder('r')
+      .select('r.reviewee_id', 'welperId')
+      .addSelect('r.comment', 'comment')
+      .where('r.reviewee_id IN (:...welperIds)', { welperIds })
+      .andWhere('r.reviewer_type = :reviewerType', { reviewerType: ReviewerType.CUSTOMER })
+      .andWhere('r.rating >= :minRating', { minRating: REVIEW_SNIPPET_MIN_RATING })
+      .andWhere("r.comment IS NOT NULL AND btrim(r.comment) <> ''")
+      .orderBy('r.created_at', 'DESC')
+      .getRawMany<{ welperId: string; comment: string }>();
+    for (const row of rows) {
+      if (out.has(row.welperId)) continue;
+      const text = row.comment.trim().replace(/\s+/g, ' ');
+      out.set(
+        row.welperId,
+        text.length > REVIEW_SNIPPET_LENGTH ? `${text.slice(0, REVIEW_SNIPPET_LENGTH).trimEnd()}…` : text,
+      );
     }
     return out;
   }

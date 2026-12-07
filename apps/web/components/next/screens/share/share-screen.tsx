@@ -158,7 +158,7 @@ export function ShareScreen({ user }: { user: DashboardServerUser }) {
   const srcMax = srcTotals.reduce((max, row) => Math.max(max, row.count), 0);
 
   return (
-    <Page maxWidth={860}>
+    <Page>
       <PageHeader title={t("title")} subtitle={t("subtitle")} />
 
       {/* 1. Link and handle */}

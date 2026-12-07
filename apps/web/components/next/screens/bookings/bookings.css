@@ -273,3 +273,92 @@
     min-width: 276px;
   }
 }
+
+/* Wide screens: the list on the left, the chosen booking in full on the right. */
+.nx-bookings-preview {
+  display: none;
+}
+
+@media (min-width: 1180px) {
+  .nx-bookings-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 24px;
+    align-items: start;
+  }
+
+  .nx-bookings-preview {
+    position: sticky;
+    top: 88px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 24px;
+  }
+
+  /* The panel carries the address and the note in full. */
+  .nx-bookings-split .nx-bookings-address,
+  .nx-bookings-split .nx-bookings-notes {
+    display: none;
+  }
+
+  .nx-bookings-split .nx-bookings-row {
+    cursor: pointer;
+  }
+
+  .nx-bookings-split .nx-bookings-list[data-role="welper"] .nx-bookings-actions {
+    min-width: 0;
+  }
+
+  /* With Accept and Decline in the row, the panel's button opens the booking. */
+  .nx-bookings-split .nx-bookings-actions:has(button) > a {
+    display: none;
+  }
+
+  .nx-bookings-split .nx-bookings-row[data-selected="true"] {
+    background: var(--nx-tint);
+    box-shadow: inset 3px 0 0 var(--nx-primary);
+  }
+}
+
+.nx-bookings-preview-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.nx-bookings-preview-person {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.nx-bookings-preview-facts {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.nx-bookings-preview-facts dt {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--nx-muted);
+}
+
+.nx-bookings-preview-facts dd {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.nx-bookings-preview-notes {
+  white-space: pre-line;
+}
+
+.nx-bookings-preview-amount {
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}

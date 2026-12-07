@@ -59,6 +59,9 @@ export class SearchResultItemDto {
   })
   responseTimeMinutes?: number | null;
 
+  @ApiPropertyOptional({ description: 'Line from the most recent customer review of four stars or more; null when there is none.' })
+  reviewSnippet?: string | null;
+
   @ApiProperty({ type: WeeklyAvailabilitySummaryDto })
   weeklyAvailability!: WeeklyAvailabilitySummaryDto;
 }

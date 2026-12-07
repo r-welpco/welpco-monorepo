@@ -85,6 +85,7 @@ export function BookingsScreen() {
   const acceptMutation = useAcceptBooking();
   const declineMutation = useDeclineBooking();
 
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mutationError, setMutationError] = useState<string | null>(null);
   // Accepting needs a finished payout account; the BFF answers with a stable code.
   const [payoutRequired, setPayoutRequired] = useState(false);
@@ -154,6 +155,9 @@ export function BookingsScreen() {
       },
     );
   };
+
+  // The panel beside the list on wide screens shows this one; the first by default.
+  const selected = bookings.find((booking) => booking.id === selectedId) ?? bookings[0] ?? null;
 
   if (!user) {
     return (
@@ -234,33 +238,39 @@ export function BookingsScreen() {
           </EmptyState>
         </Card>
       ) : (
-        <Card aria-label={isWelper ? t("titleWelper") : t("listLabel")} className="nx-card-list">
-          <ul className="nx-bookings-list" data-role={isWelper ? "welper" : "customer"}>
-            {bookings.map((booking) => (
-              <BookingRow
-                key={booking.id}
-                booking={booking}
-                isWelper={isWelper}
-                isCustomer={isCustomer}
-                labels={labels}
-                busy={{
-                  accept: acceptMutation.isPending,
-                  decline: declineMutation.isPending,
-                }}
-                onConfirm={openConfirm}
-                onPreview={(name) =>
-                  setPreview({
-                    customerId: booking.customerId,
-                    name,
-                    photoUrl: booking.customerPhotoUrl ?? null,
-                  })
-                }
-              />
-            ))}
-          </ul>
-        </Card>
+        <div className="nx-bookings-split">
+          <Card aria-label={isWelper ? t("titleWelper") : t("listLabel")} className="nx-card-list">
+            <ul className="nx-bookings-list" data-role={isWelper ? "welper" : "customer"}>
+              {bookings.map((booking) => (
+                <BookingRow
+                  key={booking.id}
+                  booking={booking}
+                  isWelper={isWelper}
+                  isCustomer={isCustomer}
+                  labels={labels}
+                  selected={booking.id === selected?.id}
+                  onSelect={() => setSelectedId(booking.id)}
+                  busy={{
+                    accept: acceptMutation.isPending,
+                    decline: declineMutation.isPending,
+                  }}
+                  onConfirm={openConfirm}
+                  onPreview={(name) =>
+                    setPreview({
+                      customerId: booking.customerId,
+                      name,
+                      photoUrl: booking.customerPhotoUrl ?? null,
+                    })
+                  }
+                />
+              ))}
+            </ul>
+          </Card>
+          {selected ? (
+            <BookingPreview booking={selected} isWelper={isWelper} labels={labels} />
+          ) : null}
+        </div>
       )}
-
 
       {!isError && totalPages > 1 ? (
         <Pager
@@ -337,12 +347,16 @@ function BookingRow({
   isCustomer,
   labels,
   busy,
+  selected,
+  onSelect,
   onConfirm,
   onPreview,
 }: {
   booking: BookingItem;
   isWelper: boolean;
   isCustomer: boolean;
+  selected: boolean;
+  onSelect: () => void;
   labels: ReturnType<typeof useWelperBookingsLabels>;
   busy: { accept: boolean; decline: boolean };
   onConfirm: (kind: ConfirmKind, bookingId: string) => void;
@@ -389,7 +403,12 @@ function BookingRow({
   const amount = earned ?? estimated ?? booking.totalPrice;
 
   return (
-    <li className="nx-bookings-row">
+    <li
+      className="nx-bookings-row"
+      data-selected={selected ? "true" : undefined}
+      onClick={onSelect}
+      onFocus={onSelect}
+    >
       <div className="nx-bookings-date" aria-hidden>
         {date ? (
           <>
@@ -504,5 +523,92 @@ function BookingRow({
         ) : null}
       </div>
     </li>
+  );
+}
+
+/** Wide screens only: the chosen booking in full, beside the list. */
+function BookingPreview({
+  booking,
+  isWelper,
+  labels,
+}: {
+  booking: BookingItem;
+  isWelper: boolean;
+  labels: ReturnType<typeof useWelperBookingsLabels>;
+}) {
+  const t = useTranslations("next.bookings");
+  const dateLocale = useDateFnsLocale();
+  const categoryName = useCategoryDisplayName();
+  const statusText = useBookingStatusText();
+
+  const service =
+    booking.offeringLabel
+      ?.split(" · ")
+      .map((part) => categoryName(part.trim()))
+      .join(" · ") || t("serviceFallback");
+  const person = isWelper
+    ? booking.customerFirstName?.trim() || labels.customerFallback
+    : booking.welperDisplayName?.trim() || null;
+  const photo = isWelper ? booking.customerPhotoUrl : null;
+  const date = parseDate(booking.scheduledDate);
+  const time = formatClockRange(booking.scheduledStartTime, booking.scheduledEndTime, dateLocale);
+  const address = formatAddress(booking.address);
+  const notes = booking.notes?.trim();
+  const earned =
+    isWelper && typeof booking.welperEarningsCents === "number" ? booking.welperEarningsCents / 100 : null;
+  const estimated =
+    isWelper && earned == null && typeof booking.welperEstimatedEarningsCents === "number"
+      ? booking.welperEstimatedEarningsCents / 100
+      : null;
+  const amount = earned ?? estimated ?? booking.totalPrice;
+
+  return (
+    <aside className="nx-card nx-bookings-preview" aria-label={t("preview.label")}>
+      <div className="nx-bookings-preview-head">
+        <Badge tone={bookingStatusTone(booking.status)}>{statusText(booking.status, isWelper)}</Badge>
+        <h2 className="nx-h2">{service}</h2>
+        {person ? (
+          <span className="nx-bookings-preview-person">
+            <Avatar src={photo} name={person} size={32} tone="cream" />
+            <span>{person}</span>
+          </span>
+        ) : null}
+      </div>
+
+      <dl className="nx-bookings-preview-facts">
+        <div>
+          <dt>{t("preview.when")}</dt>
+          <dd>
+            {date ? formatDateSafe(booking.scheduledDate, dateLocale) : t("dateTbd")}
+            {time ? <span className="nx-muted"> · {time}</span> : null}
+            {booking.durationMinutes != null && booking.durationMinutes > 0 ? (
+              <span className="nx-muted"> · {labels.formatDuration(booking.durationMinutes)}</span>
+            ) : null}
+          </dd>
+        </div>
+        {address ? (
+          <div>
+            <dt>{t("preview.where")}</dt>
+            <dd>{address}</dd>
+          </div>
+        ) : null}
+        {notes ? (
+          <div>
+            <dt>{t("preview.notes")}</dt>
+            <dd className="nx-bookings-preview-notes">{notes}</dd>
+          </div>
+        ) : null}
+        {amount != null ? (
+          <div>
+            <dt>{earned != null ? t("youEarn") : estimated != null ? t("estEarn") : t("total")}</dt>
+            <dd className="nx-bookings-preview-amount">{labels.formatCurrency(amount)}</dd>
+          </div>
+        ) : null}
+      </dl>
+
+      <LinkBtn href={`/dashboard/bookings/${booking.id}`} block>
+        {t("preview.open")}
+      </LinkBtn>
+    </aside>
   );
 }

@@ -36,5 +36,12 @@
   },
   "youEarn": "Vous gagnez",
   "total": "Total",
-  "estEarn": "Gain estimé"
+  "estEarn": "Gain estimé",
+  "preview": {
+    "label": "Réservation sélectionnée",
+    "when": "Quand",
+    "where": "Où",
+    "notes": "Notes",
+    "open": "Ouvrir la réservation"
+  }
 }

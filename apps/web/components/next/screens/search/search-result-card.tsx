@@ -23,6 +23,8 @@ export interface SearchResultCardItem {
   bio?: string | null;
   completedJobs?: number;
   responseTimeMinutes?: number | null;
+  /** What a recent customer wrote about them. */
+  reviewSnippet?: string | null;
   specialties: string[];
   imageUrl?: string;
   verified: boolean;
@@ -110,7 +112,14 @@ export function SearchResultCard({
             ))}
           </span>
         ) : null}
-        {item.bio ? <p className="nx-search-bio">{item.bio}</p> : null}
+        {/* A customer's words persuade more than the Welper's own. */}
+        {item.reviewSnippet ? (
+          <blockquote className="nx-search-quote">
+            <span className="nx-sr">{t("customerSaid")} </span>“{item.reviewSnippet}”
+          </blockquote>
+        ) : item.bio ? (
+          <p className="nx-search-bio">{item.bio}</p>
+        ) : null}
         {tags.length > 0 ? (
           <div className="nx-row nx-gap-2">
             {tags.map((tag) => (

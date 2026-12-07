@@ -41,7 +41,7 @@ export function DisputesScreen() {
   const total = data?.total ?? 0;
 
   return (
-    <Page maxWidth={900}>
+    <Page>
       <BackLink href="/dashboard/bookings">{labels.backToBookings}</BackLink>
       <PageHeader title={labels.title} subtitle={labels.description} />
 

@@ -242,6 +242,7 @@
 
 .nx-marketplace-form-actions > .nx-marketplace-grow {
   flex: 1 1 200px;
+  max-width: 420px;
 }
 
 @media (max-width: 520px) {

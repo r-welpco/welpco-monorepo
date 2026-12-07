@@ -27,5 +27,6 @@
   "closePhoto": "Fermer la photo",
   "jobsDone": "{count, plural, one {# service réalisé} other {# services réalisés}}",
   "repliesMinutes": "Répond en général en {minutes} min",
-  "repliesHours": "Répond en général en {hours} h"
+  "repliesHours": "Répond en général en {hours} h",
+  "customerSaid": "Un client a écrit :"
 }

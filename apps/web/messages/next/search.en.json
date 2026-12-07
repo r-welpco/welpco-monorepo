@@ -27,5 +27,6 @@
   "closePhoto": "Close photo",
   "jobsDone": "{count, plural, one {# job done} other {# jobs done}}",
   "repliesMinutes": "Usually replies in {minutes} min",
-  "repliesHours": "Usually replies in {hours} h"
+  "repliesHours": "Usually replies in {hours} h",
+  "customerSaid": "A customer wrote:"
 }

@@ -70,6 +70,13 @@
   flex: 0 0 auto;
 }
 
+/* A form reads best at a line length, however wide the page is. */
+.nx-panel-body > :is(.nx-field, .nx-form-line),
+.nx-panel-body > form > :is(.nx-field, .nx-form-line) {
+  width: 100%;
+  max-width: 760px;
+}
+
 .nx-panel-sub {
   margin: 0;
   font-size: 17px;

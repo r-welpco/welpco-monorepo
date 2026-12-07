@@ -36,5 +36,12 @@
   },
   "youEarn": "You earn",
   "total": "Total",
-  "estEarn": "Est. you earn"
+  "estEarn": "Est. you earn",
+  "preview": {
+    "label": "Selected booking",
+    "when": "When",
+    "where": "Where",
+    "notes": "Notes",
+    "open": "Open booking"
+  }
 }

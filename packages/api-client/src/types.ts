@@ -326,6 +326,8 @@ export interface SearchResultItem {
   completedJobs?: number;
   /** Average minutes to accept a request; null below five accepted bookings. */
   responseTimeMinutes?: number | null;
+  /** Line from the most recent customer review of four stars or more. */
+  reviewSnippet?: string | null;
   weeklyAvailability?: WeeklyAvailabilitySummary;
 }
 

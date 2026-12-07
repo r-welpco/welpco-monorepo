@@ -18,7 +18,7 @@ const AppearancePanel = dynamic(
   { ssr: false },
 );
 
-const PAGE_WIDTH = 860;
+const PAGE_WIDTH = 1200;
 const TAB_ID_PREFIX = "nx-settings";
 
 type SettingsTab = "account" | "notifications" | "appearance" | "payment";

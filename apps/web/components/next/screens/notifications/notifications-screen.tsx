@@ -65,7 +65,7 @@ export function NotificationsScreen() {
   const showEmpty = !isLoading && !isError && visible.length === 0;
 
   return (
-    <Page maxWidth={760}>
+    <Page>
       <PageHeader
         title={labels.title}
         subtitle={

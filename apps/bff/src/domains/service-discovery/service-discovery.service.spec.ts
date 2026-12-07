@@ -73,6 +73,7 @@ describe('ServiceDiscoveryService', () => {
 
   const mockAggregatesService = {
     getActivityForWelpers: jest.fn().mockResolvedValue(new Map()),
+    getReviewSnippetsForWelpers: jest.fn().mockResolvedValue(new Map()),
     getAggregates: jest.fn().mockResolvedValue({
       averageRating: null,
       reviewCount: 0,

@@ -593,6 +593,7 @@ export function SearchScreen() {
       bio: item.bioSnippet?.trim() || null,
       completedJobs: item.completedJobs ?? 0,
       responseTimeMinutes: item.responseTimeMinutes ?? null,
+      reviewSnippet: item.reviewSnippet?.trim() || null,
       hourlyRate: item.hourlyRate,
       rating: item.rating ?? 0,
       reviews: item.reviewCount ?? 0,

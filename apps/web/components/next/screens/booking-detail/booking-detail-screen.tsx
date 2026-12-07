@@ -94,6 +94,7 @@ import { ReceiptCard } from "./receipt-card";
 import { ReceiptDialog } from "./receipt-dialog";
 import { ReportDialog } from "./report-dialog";
 import { ReviewDialog } from "./review-dialog";
+import { StarsInput } from "@/components/next/ui/stars";
 import { DisputeStatusPill } from "../disputes/dispute-status";
 import { BookingTimeline } from "./timeline";
 import "./booking-detail.css";
@@ -133,6 +134,9 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
   // showing the generic error.
   const [payoutRequired, setPayoutRequired] = useState(false);
   const [reviewDialogOpen, setReviewDialogOpen] = useState(false);
+  // Stars tapped on the page itself carry into the review dialog.
+  const [presetRating, setPresetRating] = useState(0);
+  const inlineStarsLabelId = useId();
   const [reviewTarget, setReviewTarget] = useState<"customer" | "welper" | null>(null);
   const [disputeDialogOpen, setDisputeDialogOpen] = useState(false);
   const [paymentActionError, setPaymentActionError] = useState<string | null>(null);
@@ -483,6 +487,7 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
   };
   const closeReviewDialog = () => {
     setReviewDialogOpen(false);
+    setPresetRating(0);
     setReviewTarget(null);
   };
 
@@ -917,11 +922,24 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
             </Btn>
           }
         >
-          <p className="nx-muted nx-booking-detail-p">
+          <p id={inlineStarsLabelId} className="nx-muted nx-booking-detail-p">
             {isWelper
               ? welperDetail.reviewDialog.newDescription
               : customerDetail.reviewDialog.newDescription}
           </p>
+          <StarsInput
+            value={presetRating}
+            onChange={(value) => {
+              setPresetRating(value);
+              openNewReviewDialog();
+            }}
+            labelledBy={inlineStarsLabelId}
+            starLabel={(count) =>
+              count > 1
+                ? welperDetail.ratingForm.starAriaPlural(count)
+                : welperDetail.ratingForm.starAria(count)
+            }
+          />
         </Section>
       ) : null}
 
@@ -1166,7 +1184,7 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
 
       {/* Review */}
       <ReviewDialog
-        key={bookingReview?.id ?? "new-review"}
+        key={bookingReview?.id ?? `new-review-${presetRating}`}
         open={reviewDialogOpen}
         onClose={closeReviewDialog}
         title={
@@ -1191,7 +1209,9 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
         defaultValues={
           bookingReview
             ? { rating: bookingReview.rating, comment: bookingReview.comment ?? "" }
-            : undefined
+            : presetRating > 0
+              ? { rating: presetRating }
+              : undefined
         }
         submitLabel={
           bookingReview

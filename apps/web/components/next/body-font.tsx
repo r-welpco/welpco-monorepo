@@ -1,7 +1,7 @@
-import { Inter_Tight } from "next/font/google";
+import { Geist } from "next/font/google";
 
-/** Brand body font, the same face the marketing site uses for text. */
-const bodyFont = Inter_Tight({ subsets: ["latin"], display: "swap" });
+/** Body font of the signed-in product: the same face the mobile app is set in. */
+const bodyFont = Geist({ subsets: ["latin"], display: "swap" });
 
 /**
  * Exposes the font to the whole document while a redesigned frame is mounted,

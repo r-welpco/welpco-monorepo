@@ -204,7 +204,7 @@ export function JobNewScreen() {
   ]);
 
   return (
-    <Page maxWidth={step === 1 ? 960 : 720}>
+    <Page>
       <BackLink href="/dashboard/marketplace">{t("detail.backCustomer")}</BackLink>
       <PageHeader
         title={labels.new.title}

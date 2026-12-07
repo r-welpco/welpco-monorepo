@@ -71,7 +71,7 @@ export function DisputeDetailScreen({ disputeId }: { disputeId: string }) {
   }
 
   return (
-    <Page maxWidth={1000}>
+    <Page>
       <BackLink href="/dashboard/disputes">{d.backToReports}</BackLink>
 
       {dispute ? (

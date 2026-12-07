@@ -128,6 +128,7 @@ export class ServiceDiscoveryService {
     weeklyAvailabilityByWelperId: Map<string, WeeklyAvailabilitySummaryDto>,
     distanceKmByWelperId: Map<string, number> = new Map(),
     activityByWelperId: Map<string, { completedBookingsCount: number; responseTimeMinutes: number | null }> = new Map(),
+    reviewSnippetByWelperId: Map<string, string> = new Map(),
   ): SearchResultItemDto[] {
     return pageIds.map((welperId) => {
       const profile = profileByWelperId.get(welperId);
@@ -167,6 +168,7 @@ export class ServiceDiscoveryService {
         city: profile?.serviceAreaCity?.trim() || null,
         completedJobs: activityByWelperId.get(welperId)?.completedBookingsCount ?? 0,
         responseTimeMinutes: activityByWelperId.get(welperId)?.responseTimeMinutes ?? null,
+        reviewSnippet: reviewSnippetByWelperId.get(welperId) ?? null,
         weeklyAvailability:
           weeklyAvailabilityByWelperId.get(welperId) ??
           emptyWeeklyAvailabilitySummary(),
@@ -456,6 +458,7 @@ export class ServiceDiscoveryService {
       await this.availabilityService.getWeeklySummariesForWelpers(pageIds);
 
     const activityByWelperId = await this.aggregatesService.getActivityForWelpers(pageIds);
+    const reviewSnippetByWelperId = await this.aggregatesService.getReviewSnippetsForWelpers(pageIds);
 
     const items = this.buildSearchResultItems(
       pageIds,
@@ -466,6 +469,7 @@ export class ServiceDiscoveryService {
       weeklyAvailabilityByWelperId,
       distanceKmByWelperId,
       activityByWelperId,
+      reviewSnippetByWelperId,
     );
     return { items, total, page, limit };
   }

@@ -111,7 +111,7 @@ export function CustomerProfile({ userId }: { userId: string }) {
 
   if (isLoading) {
     return (
-      <Page maxWidth={860}>
+      <Page>
         <PageHeader title={labels.title} subtitle={labels.subtitle} />
         <div role="status" aria-label={t("loading")} className="nx-col nx-gap-4">
           <Skeleton height={140} />
@@ -122,7 +122,7 @@ export function CustomerProfile({ userId }: { userId: string }) {
   }
 
   return (
-    <Page maxWidth={860}>
+    <Page>
       <PageHeader title={labels.title} subtitle={labels.subtitle} />
 
       {errorText ? (
