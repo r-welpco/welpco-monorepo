@@ -31,7 +31,11 @@
   "favorites": {
     "title": "Vos Welpers favoris",
     "all": "Tous les favoris",
-    "rebookAria": "Réserver de nouveau {name}"
+    "rebookAria": "Réserver de nouveau {name}",
+    "yourWelpers": "Vos Welpers",
+    "bookAgain": "Réserver",
+    "saved": "Enregistré",
+    "lastJob": "Dernier service : {service}"
   },
   "requests": {
     "title": "Demandes",
@@ -170,5 +174,9 @@
       "customer": "Avant de réserver : {done} étapes sur {total} terminées",
       "continue": "Continuer la configuration"
     }
+  },
+  "messages": {
+    "unread": "{count, plural, one {# conversation non lue} other {# conversations non lues}}",
+    "reply": "Quelqu'un attend votre réponse."
   }
 }

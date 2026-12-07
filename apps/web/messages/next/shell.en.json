@@ -49,5 +49,13 @@
     "saving": "Saving…",
     "close": "Close",
     "viewAll": "View all"
+  },
+  "when": {
+    "pickDay": "Pick a day",
+    "today": "Today",
+    "dayOff": "{day}, not available",
+    "pickStart": "Start time",
+    "howLong": "How long",
+    "hours": "{count} h"
   }
 }

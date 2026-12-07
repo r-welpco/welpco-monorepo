@@ -617,3 +617,71 @@
     white-space: nowrap;
   }
 }
+
+/* ---------- side column: people and unread messages ---------- */
+
+.nx-home-people {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.nx-home-person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.nx-home-person-who {
+  flex: 1 1 auto;
+  gap: 0;
+  min-width: 0;
+}
+
+.nx-root a.nx-home-unread,
+.nx-home-unread {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px 16px;
+  border-radius: var(--nx-radius-card);
+  border: 1px solid var(--nx-tint-border);
+  background: var(--nx-tint);
+  color: var(--nx-text);
+  text-decoration: none;
+}
+
+.nx-root a.nx-home-unread:hover {
+  border-color: var(--nx-primary);
+}
+
+.nx-home-unread-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: var(--nx-primary);
+  color: var(--nx-on-primary);
+}
+
+.nx-home-unread-chevron {
+  margin-left: auto;
+  flex-shrink: 0;
+  color: var(--nx-muted);
+}
+
+.nx-home-person .nx-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.nx-home-person-who .nx-small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -31,6 +31,7 @@ import { Select } from "@/components/next/ui/select";
 import { EmailVerificationDialog } from "@/components/next/ui/email-verification-dialog";
 import { QuestionField } from "@/components/next/ui/question-field";
 import { WeekTable } from "@/components/next/ui/week";
+import { DayChips, DurationChips, StartChips } from "@/components/next/ui/when-picker";
 import { ApiClientError } from "@/lib/api/client";
 import { publicWelperDisplayName } from "@/lib/display-name";
 import { useBookableAction } from "@/lib/hooks/use-bookable-action";
@@ -806,6 +807,31 @@ export function BookingNewScreen({
             />
           </div>
         ) : null}
+        <DayChips
+          value={scheduledDate}
+          schedule={profile.weeklyAvailability?.schedule}
+          onChange={(iso) => {
+            setScheduledDate(iso);
+            setSubmitError(null);
+          }}
+        />
+        <StartChips
+          date={scheduledDate}
+          schedule={profile.weeklyAvailability?.schedule}
+          value={startTime}
+          onChange={(time) => {
+            setStartTime(time);
+            setSubmitError(null);
+          }}
+        />
+        <DurationChips
+          start={startTime}
+          end={endTime}
+          onChange={(time) => {
+            setEndTime(time);
+            setSubmitError(null);
+          }}
+        />
         <FormLine>
           <Field
             htmlFor="booking-date"

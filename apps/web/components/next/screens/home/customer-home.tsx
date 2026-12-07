@@ -15,6 +15,7 @@ import {
   Columns,
   ErrorState,
   LinkBtn,
+  Section,
   Skeleton,
   TextLink,
 } from "@/components/next/ui";
@@ -31,6 +32,7 @@ import {
   HomeNotifications,
   HomeRows,
   NumbersSection,
+  UnreadMessagesCard,
   byScheduledAsc,
   formatBookingAddress,
   formatLongDate,
@@ -115,10 +117,19 @@ export function CustomerHome({
             />
             <NearbyWelpers postalCode={nearby.postalCode} enabled={nearby.enabled} />
             <HomeNotifications />
-            <Favorites items={favorites.items} loading={favorites.loading} />
           </>
         }
-        side={<NumbersSection {...numbers} />}
+        side={
+          <>
+            <UnreadMessagesCard />
+            <YourWelpers
+              favorites={favorites.items}
+              loading={favorites.loading}
+              bookings={bookings.bookings}
+            />
+            <NumbersSection {...numbers} />
+          </>
+        }
       />
     </>
   );
@@ -407,52 +418,88 @@ function ComingUp({
   );
 }
 
-/* ---------- favourites ---------- */
+/* ---------- your Welpers: favourites and people booked before ---------- */
 
-function Favorites({ items, loading }: { items: FavoriteWelper[]; loading: boolean }) {
+interface KnownWelper {
+  id: string;
+  name: string;
+  photoUrl?: string | null;
+  detail: string | null;
+}
+
+function YourWelpers({
+  favorites,
+  loading,
+  bookings,
+}: {
+  favorites: FavoriteWelper[];
+  loading: boolean;
+  bookings: BookingItem[];
+}) {
   const t = useTranslations("next.home.favorites");
   const tFav = useTranslations("dashboard.profile.customer.favorites");
+  const serviceLabel = useServiceLabel();
 
-  // Nothing to show until the customer has saved someone.
-  if (loading || items.length === 0) return null;
+  const people = useMemo(() => {
+    const out: KnownWelper[] = [];
+    for (const favorite of favorites) {
+      const id = favorite.welper?.id;
+      if (!id || out.some((person) => person.id === id)) continue;
+      out.push({
+        id,
+        name: favorite.welper?.displayName?.trim() || tFav("unknownWelper"),
+        photoUrl: favorite.welper?.photoUrl,
+        detail: favorite.welper?.serviceArea?.centerAddress?.city ?? t("saved"),
+      });
+    }
+    // Then anyone who finished a job for them, most recent first.
+    const done = bookings
+      .filter((booking) => booking.status === "completed" && booking.welperId)
+      .sort((a, b) => -byScheduledAsc(a, b));
+    for (const booking of done) {
+      if (out.some((person) => person.id === booking.welperId)) continue;
+      const service = serviceLabel(booking.offeringLabel);
+      out.push({
+        id: booking.welperId,
+        name: booking.welperDisplayName?.trim() || tFav("unknownWelper"),
+        detail: service ? t("lastJob", { service }) : null,
+      });
+    }
+    return out.slice(0, VISIBLE_FAVORITES);
+  }, [favorites, bookings, serviceLabel, t, tFav]);
 
-  const visible = items.slice(0, VISIBLE_FAVORITES);
+  // Nothing to show until the customer has saved or booked someone.
+  if (loading || people.length === 0) return null;
 
   return (
-    <HomeGroup
-      title={t("title")}
-      right={<TextLink href="/dashboard/profile?tab=favorites">{t("all")}</TextLink>}
+    <Section
+      title={t("yourWelpers")}
+      right={
+        favorites.length > 0 ? (
+          <TextLink href="/dashboard/profile?tab=favorites">{t("all")}</TextLink>
+        ) : undefined
+      }
     >
-      <ul className="nx-home-plain-list nx-grid">
-        {visible.map((favorite) => {
-          const name = favorite.welper?.displayName?.trim() || tFav("unknownWelper");
-          const city = favorite.welper?.serviceArea?.centerAddress?.city;
-          return (
-            <li key={favorite.id}>
-              <Card as="div" className="nx-card-pad nx-home-fav">
-                <div className="nx-home-fav-who">
-                  <Avatar src={favorite.welper?.photoUrl} name={name} size={48} />
-                  <span className="nx-col" style={{ gap: 2 }}>
-                    <span className="nx-strong nx-home-wrap">{name}</span>
-                    {city ? <span className="nx-muted">{city}</span> : null}
-                  </span>
-                </div>
-                {favorite.welper?.id ? (
-                  // Same destination the classic Favourites tab uses for a rebook.
-                  <LinkBtn
-                    href={`/dashboard/booking/new?welperId=${encodeURIComponent(favorite.welper.id)}`}
-                    variant="tint"
-                    block
-                    aria-label={t("rebookAria", { name })}
-                  >
-                    {tFav("quickRebook")}
-                  </LinkBtn>
-                ) : null}
-              </Card>
-            </li>
-          );
-        })}
+      <ul className="nx-home-plain-list nx-home-people">
+        {people.map((person) => (
+          <li key={person.id} className="nx-home-person">
+            <Avatar src={person.photoUrl} name={person.name} size={40} />
+            <span className="nx-col nx-home-person-who">
+              <span className="nx-strong nx-home-wrap">{person.name}</span>
+              {person.detail ? <span className="nx-small">{person.detail}</span> : null}
+            </span>
+            {/* Same destination the classic Favourites tab uses for a rebook. */}
+            <LinkBtn
+              href={`/dashboard/booking/new?welperId=${encodeURIComponent(person.id)}`}
+              variant="tint"
+              size="sm"
+              aria-label={t("rebookAria", { name: person.name })}
+            >
+              {t("bookAgain")}
+            </LinkBtn>
+          </li>
+        ))}
       </ul>
-    </HomeGroup>
+    </Section>
   );
 }

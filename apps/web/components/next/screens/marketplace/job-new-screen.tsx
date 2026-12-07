@@ -36,7 +36,8 @@ import {
   Skeleton,
   TextLink,
 } from "@/components/next/ui";
-import { Select } from "@/components/next/ui/select";
+import { CategoryIcon } from "@/components/next/lib/category-icon";
+import { DayChips, DurationChips } from "@/components/next/ui/when-picker";
 import "./marketplace.css";
 
 type WizardStep = 1 | 2;
@@ -203,7 +204,7 @@ export function JobNewScreen() {
   ]);
 
   return (
-    <Page maxWidth={720}>
+    <Page maxWidth={step === 1 ? 960 : 720}>
       <BackLink href="/dashboard/marketplace">{t("detail.backCustomer")}</BackLink>
       <PageHeader
         title={labels.new.title}
@@ -239,48 +240,54 @@ export function JobNewScreen() {
               onRetry={() => void categoriesQuery.refetch()}
             />
           ) : null}
-          <FormLine>
-            <Field label={labels.new.category}>
-              {({ id }) => (
-                <Select
-                  id={id}
-                  value={categoryId}
-                  onChange={(next) => {
-                    setCategoryId(next);
-                    setSubcategoryId("");
-                  }}
-                >
-                  <option value="" disabled>
-                    {labels.new.selectCategory}
-                  </option>
-                  {parentCategories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {categoryDisplayName(c.name)}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </Field>
-            <Field label={labels.new.subcategory}>
-              {({ id }) => (
-                <Select
-                  id={id}
-                  value={subcategoryId}
-                  disabled={!categoryId}
-                  onChange={(next) => setSubcategoryId(next)}
-                >
-                  <option value="" disabled>
-                    {labels.new.selectSubcategory}
-                  </option>
-                  {subcategories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {categoryDisplayName(c.name)}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </Field>
-          </FormLine>
+          <fieldset className="nx-marketplace-pick">
+            <legend className="nx-h2">{labels.new.category}</legend>
+            {categoriesQuery.isLoading ? (
+              <div className="nx-marketplace-tiles" role="status" aria-label={tCommon("loading")}>
+                {Array.from({ length: 8 }, (_, index) => (
+                  <Skeleton key={index} height={92} style={{ borderRadius: 14 }} />
+                ))}
+              </div>
+            ) : (
+              <div className="nx-marketplace-tiles">
+                {parentCategories.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    className="nx-marketplace-tile"
+                    aria-pressed={categoryId === c.id}
+                    onClick={() => {
+                      setCategoryId(c.id);
+                      setSubcategoryId("");
+                    }}
+                  >
+                    <span className="nx-marketplace-tile-icon" aria-hidden="true">
+                      <CategoryIcon name={c.name} size={22} />
+                    </span>
+                    <span>{categoryDisplayName(c.name)}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </fieldset>
+          {categoryId ? (
+            <fieldset className="nx-marketplace-pick">
+              <legend className="nx-h2">{labels.new.subcategory}</legend>
+              <div className="nx-chips">
+                {subcategories.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    className="nx-chip"
+                    aria-pressed={subcategoryId === c.id}
+                    onClick={() => setSubcategoryId(c.id)}
+                  >
+                    {categoryDisplayName(c.name)}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          ) : null}
           <div className="nx-marketplace-form-actions">
             <Btn
               className="nx-marketplace-grow"
@@ -342,6 +349,8 @@ export function JobNewScreen() {
 
           <div className="nx-marketplace-form-group">
             <h2 className="nx-h2">{labels.new.when}</h2>
+            <DayChips value={scheduledDate} onChange={setScheduledDate} />
+            <DurationChips start={startTime} end={endTime} onChange={setEndTime} />
             <FormLine>
               <Field label={labels.new.date} flex="1 1 180px">
                 {({ id }) => (

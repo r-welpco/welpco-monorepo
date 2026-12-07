@@ -35,6 +35,7 @@ import {
   HomeNotifications,
   HomeRows,
   NumbersSection,
+  UnreadMessagesCard,
   QuickLinks,
   byScheduledAsc,
   formatBookingAddress,
@@ -118,6 +119,7 @@ export function WelperHome({
       side={
         <>
           <NextPayoutCard />
+          <UnreadMessagesCard />
           <NumbersSection {...numbers} />
           <QuickLinks
             title={quickActions.title}

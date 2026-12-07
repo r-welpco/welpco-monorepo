@@ -10,7 +10,7 @@ import { useId, useMemo, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { isSameDay, type Locale } from "date-fns";
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, MessageCircle } from "lucide-react";
 
 import {
   Badge,
@@ -37,6 +37,8 @@ import {
   mapNotificationToCardProps,
 } from "@/lib/notifications/notification-card-mapper";
 import type { BookingItem } from "@/lib/services/booking-service";
+import { useAuthStore } from "@/stores/authStore";
+import { useUnreadConversationCount } from "@/components/next/lib/chat";
 import { bookingStatusTone, useBookingStatusText } from "@/components/next/lib/booking-status";
 
 /* ---------- shared prop shapes ---------- */
@@ -517,5 +519,27 @@ export function HomeNotifications() {
         </div>
       ) : null}
     </ListSection>
+  );
+}
+
+/* ---------- unread conversations ---------- */
+
+/** One line in the side column when someone is waiting for a reply. */
+export function UnreadMessagesCard() {
+  const t = useTranslations("next.home.messages");
+  const { user } = useAuthStore();
+  const count = useUnreadConversationCount(user?.id);
+  if (count <= 0) return null;
+  return (
+    <Link href="/dashboard/messages" className="nx-home-unread">
+      <span className="nx-home-unread-icon" aria-hidden="true">
+        <MessageCircle size={20} />
+      </span>
+      <span className="nx-col" style={{ gap: 2, minWidth: 0 }}>
+        <span className="nx-strong">{t("unread", { count })}</span>
+        <span className="nx-small">{t("reply")}</span>
+      </span>
+      <ChevronRight size={18} aria-hidden className="nx-home-unread-chevron" />
+    </Link>
   );
 }

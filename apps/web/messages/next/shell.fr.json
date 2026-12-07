@@ -49,5 +49,13 @@
     "saving": "Enregistrement…",
     "close": "Fermer",
     "viewAll": "Tout voir"
+  },
+  "when": {
+    "pickDay": "Choisir un jour",
+    "today": "Auj.",
+    "dayOff": "{day}, non disponible",
+    "pickStart": "Heure de début",
+    "howLong": "Durée",
+    "hours": "{count} h"
   }
 }

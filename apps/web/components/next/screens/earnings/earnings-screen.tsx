@@ -26,6 +26,7 @@ import { useStripeConnectStatus } from "@/lib/hooks/use-signup";
 import { useCategoryDisplayName } from "@/lib/i18n/category-display-name";
 
 import { EARNING_TONE, PAYOUT_TONE, earningDate, payoutState } from "./helpers";
+import { EarningsWeeks } from "./earnings-weeks";
 import "./earnings.css";
 
 const PAYOUT_SETUP_HREF = "/dashboard/setup/payout";
@@ -119,6 +120,8 @@ export function EarningsScreen() {
       {summary.onHoldCents > 0 ? (
         <Callout tone="cream">{t("onHoldNote", { amount: money(summary.onHoldCents) })}</Callout>
       ) : null}
+
+      <EarningsWeeks items={items} complete={!earnings.hasNextPage} />
 
       {items.length === 0 ? (
         <EmptyState icon={<Banknote size={28} />} title={t("emptyTitle")}>

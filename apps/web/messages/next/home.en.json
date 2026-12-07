@@ -31,7 +31,11 @@
   "favorites": {
     "title": "Your favourite Welpers",
     "all": "All favourites",
-    "rebookAria": "Book {name} again"
+    "rebookAria": "Book {name} again",
+    "yourWelpers": "Your Welpers",
+    "bookAgain": "Book again",
+    "saved": "Saved",
+    "lastJob": "Last job: {service}"
   },
   "requests": {
     "title": "Requests",
@@ -170,5 +174,9 @@
       "customer": "Get ready to book: {done} of {total} steps done",
       "continue": "Continue setup"
     }
+  },
+  "messages": {
+    "unread": "{count, plural, one {# unread conversation} other {# unread conversations}}",
+    "reply": "Someone is waiting for your reply."
   }
 }

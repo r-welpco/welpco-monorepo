@@ -58,5 +58,14 @@
       "cta": "View payout account"
     }
   },
-  "earnedTotal": "Earned in total"
+  "earnedTotal": "Earned in total",
+  "weeks": {
+    "title": "Week by week",
+    "thisWeek": "This week",
+    "lastWeek": "Last week: {amount}",
+    "thisMonth": "This month",
+    "chartLabel": "Earnings for each of the last eight weeks",
+    "weekOf": "Week of",
+    "note": "By job date. What you receive for each job, after refunds."
+  }
 }

@@ -58,5 +58,14 @@
       "cta": "Voir le compte de versement"
     }
   },
-  "earnedTotal": "Total gagné"
+  "earnedTotal": "Total gagné",
+  "weeks": {
+    "title": "Semaine par semaine",
+    "thisWeek": "Cette semaine",
+    "lastWeek": "Semaine dernière : {amount}",
+    "thisMonth": "Ce mois-ci",
+    "chartLabel": "Revenus pour chacune des huit dernières semaines",
+    "weekOf": "Semaine du",
+    "note": "Selon la date du service. Ce que vous recevez pour chaque service, après remboursements."
+  }
 }
