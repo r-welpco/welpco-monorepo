@@ -25,6 +25,9 @@ export class ChatInboxItemDto {
   @ApiPropertyOptional({ nullable: true, description: 'Counterparty first name for inbox display' })
   otherPartyFirstName?: string | null;
 
+  @ApiPropertyOptional({ nullable: true, description: 'Counterparty first name and last initial ("Jane D."), as the bookings list shows it' })
+  otherPartyDisplayName?: string | null;
+
   @ApiPropertyOptional({ nullable: true, description: 'Counterparty profile photo URL for inbox display' })
   otherPartyPhotoUrl?: string | null;
 

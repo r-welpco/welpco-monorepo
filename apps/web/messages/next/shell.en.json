@@ -56,6 +56,8 @@
     "dayOff": "{day}, not available",
     "pickStart": "Start time",
     "howLong": "How long",
-    "hours": "{count} h"
+    "hours": "{count} h",
+    "exact": "Enter another date or exact times",
+    "picked": "{date} · {time}"
   }
 }

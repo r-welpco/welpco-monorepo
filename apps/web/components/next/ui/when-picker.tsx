@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { weeklyHoursForDate, type WeeklyHoursSchedule } from "@welpco/domain";
 
@@ -10,6 +10,7 @@ import "./when-picker.css";
 
 const DAYS_AHEAD = 14;
 const DURATIONS = [1, 2, 3, 4] as const;
+const DEFAULT_STARTS = Array.from({ length: 12 }, (_, index) => `${String(8 + index).padStart(2, "0")}:00`);
 
 function isoDay(date: Date): string {
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -94,7 +95,8 @@ export function StartChips({
   onChange,
 }: {
   date: string;
-  schedule: WeeklyHoursSchedule;
+  /** Leave out, or pass hours with no slots at all, to offer the usual daytime starts. */
+  schedule?: WeeklyHoursSchedule;
   value: string;
   onChange: (time: string) => void;
 }) {
@@ -102,6 +104,9 @@ export function StartChips({
   const locale = useLocale();
   const starts = useMemo(() => {
     const out: string[] = [];
+    // A Welper who works by request has no set hours: offer the daytime.
+    const hasHours = !!schedule && schedule.some((day) => day.slots.length > 0);
+    if (!hasHours) return DEFAULT_STARTS;
     for (const slot of weeklyHoursForDate(schedule, date)) {
       const from = toMinutes(slot.startTime);
       let to = toMinutes(slot.endTime);
@@ -169,5 +174,21 @@ export function DurationChips({
         ))}
       </div>
     </div>
+  );
+}
+
+/** The date and time fields, folded away under the chips for anything they do not cover. */
+export function ExactWhen({ forceOpen, children }: { forceOpen?: boolean; children: ReactNode }) {
+  const t = useTranslations("next.shell.when");
+  const [open, setOpen] = useState(false);
+  return (
+    <details
+      className="nx-when-exact"
+      open={open || forceOpen}
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
+      <summary>{t("exact")}</summary>
+      <div className="nx-when-exact-body">{children}</div>
+    </details>
   );
 }

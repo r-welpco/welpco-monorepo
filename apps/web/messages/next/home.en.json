@@ -91,7 +91,8 @@
     "alsoBookingsToday": "{count, plural, one {# more booking today} other {# more bookings today}}",
     "waitingEyebrow": "Waiting for an answer",
     "waitingTitle": "{count, plural, one {# booking is waiting for the Welper's answer} other {# bookings are waiting for a Welper's answer}}",
-    "waitingDetail": "The earliest is for {date}. We'll notify you as soon as there is an answer."
+    "waitingDetail": "The earliest is for {date}. We'll notify you as soon as there is an answer.",
+    "worth": "Together they are worth about {amount} to you."
   },
   "schedule": {
     "title": "Today's schedule"

@@ -37,7 +37,7 @@ import {
   TextLink,
 } from "@/components/next/ui";
 import { CategoryIcon } from "@/components/next/lib/category-icon";
-import { DayChips, DurationChips } from "@/components/next/ui/when-picker";
+import { DayChips, DurationChips, ExactWhen, StartChips } from "@/components/next/ui/when-picker";
 import "./marketplace.css";
 
 type WizardStep = 1 | 2;
@@ -350,7 +350,9 @@ export function JobNewScreen() {
           <div className="nx-marketplace-form-group">
             <h2 className="nx-h2">{labels.new.when}</h2>
             <DayChips value={scheduledDate} onChange={setScheduledDate} />
+            <StartChips date={scheduledDate} value={startTime} onChange={setStartTime} />
             <DurationChips start={startTime} end={endTime} onChange={setEndTime} />
+            <ExactWhen forceOpen={!!timeError}>
             <FormLine>
               <Field label={labels.new.date} flex="1 1 180px">
                 {({ id }) => (
@@ -387,6 +389,7 @@ export function JobNewScreen() {
                 )}
               </Field>
             </FormLine>
+            </ExactWhen>
             {timeError ? (
               <span id="nx-marketplace-time-error" className="nx-error" role="alert">
                 {timeError}

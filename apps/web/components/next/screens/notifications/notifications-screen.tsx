@@ -1,5 +1,6 @@
 "use client";
 
+import { humanizeDates } from "@/components/next/lib/clock";
 import { useId, useMemo, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -140,7 +141,7 @@ export function NotificationsScreen() {
                       {!item.isRead ? <span className="nx-sr">{t("unread")} </span> : null}
                       {item.title}
                     </span>
-                    <span className="nx-notifications-body">{item.message}</span>
+                    <span className="nx-notifications-body">{humanizeDates(item.message, dateLocale)}</span>
                     <span className="nx-notifications-time">{item.timestamp}</span>
                   </span>
                 </>

@@ -1,3 +1,4 @@
+import { formatWelperDisplayNameForCustomer } from '../../common/display-name.util';
 import {
   Injectable,
   Logger,
@@ -394,10 +395,16 @@ export class CommunicationService {
       if (booking.customerId === userId) {
         const welper = welperById.get(booking.welperId);
         item.otherPartyFirstName = welper?.firstName?.trim() || null;
+        item.otherPartyDisplayName = welper?.firstName?.trim()
+          ? formatWelperDisplayNameForCustomer(welper.firstName, welper.lastName)
+          : null;
         item.otherPartyPhotoUrl = welper?.profilePhotoUrl ?? null;
       } else {
         const customer = customerById.get(booking.customerId);
         item.otherPartyFirstName = customer?.firstName?.trim() || null;
+        item.otherPartyDisplayName = customer?.firstName?.trim()
+          ? formatWelperDisplayNameForCustomer(customer.firstName, customer.lastName)
+          : null;
         item.otherPartyPhotoUrl = customer?.profilePhotoUrl ?? null;
       }
     }

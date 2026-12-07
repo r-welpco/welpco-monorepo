@@ -46,7 +46,7 @@ export function counterpartyName(
   viewerRole: ViewerRole,
   text: MessagesText,
 ): string {
-  const name = item.otherPartyFirstName?.trim();
+  const name = item.otherPartyDisplayName?.trim() || item.otherPartyFirstName?.trim();
   if (name) return name;
   // An account can be on either side of different bookings.
   return text.otherPartyFallback(item.myRole ?? viewerRole);

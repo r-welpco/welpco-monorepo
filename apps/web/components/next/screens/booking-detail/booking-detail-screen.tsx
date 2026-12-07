@@ -114,6 +114,7 @@ interface ConfirmConfig {
 
 export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
   const t = useTranslations("next.bookingDetail");
+  const tHomeBooking = useTranslations("next.home.booking");
   const tCommon = useTranslations("next.shell.common");
   const queryClient = useQueryClient();
   const { user } = useAuthStore();
@@ -625,7 +626,20 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
     booking.totalPrice != null ? welperDetail.formatCurrency(booking.totalPrice) : null;
   const formattedRate =
     booking.hourlyRate != null ? welperDetail.formatCurrency(booking.hourlyRate) : null;
-  const serviceTitle = serviceOfferingName ?? t("bookingFallback");
+  // Same wording as the Home rows: "Pet Care · Dog Walks with Jane D.".
+  const offeringText =
+    booking.offeringLabel
+      ?.split(" · ")
+      .map((part) => categoryDisplayName(part.trim()))
+      .join(" · ") || serviceOfferingName;
+  const serviceTitle = offeringText ?? t("bookingFallback");
+  const otherName = isWelper ? booking.customerFirstName?.trim() : booking.welperDisplayName?.trim();
+  const pageTitle =
+    offeringText && otherName
+      ? isWelper
+        ? tHomeBooking("serviceFor", { service: offeringText, customer: otherName })
+        : tHomeBooking("serviceWith", { service: offeringText, welper: otherName })
+      : serviceTitle;
   const whenLine = [
     booking.scheduledDate ? formatDate(booking.scheduledDate, dateLocale) : welperDetail.scheduleTbd,
     booking.scheduledStartTime
@@ -722,7 +736,7 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
             {bookingStatusText(booking.status, isWelper)}
           </Badge>
         </div>
-        <h1 className="nx-h1">{serviceTitle}</h1>
+        <h1 className="nx-h1">{pageTitle}</h1>
         <p className="nx-lead">{whenLine}</p>
         {isCustomer && booking.status === "pending" ? (
           <p className="nx-muted nx-booking-detail-p">
@@ -927,6 +941,27 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
                   <dt>{t("when")}</dt>
                   <dd>{whenLine}</dd>
                 </div>
+                {/* The amount that matters to this reader, without opening "More details". */}
+                {isWelper && typeof booking.welperEarningsCents === "number" ? (
+                  <div className="nx-booking-detail-dl-row">
+                    <dt>{t("youEarn")}</dt>
+                    <dd className="nx-strong">
+                      {welperDetail.formatCurrency(booking.welperEarningsCents / 100)}
+                    </dd>
+                  </div>
+                ) : isWelper && typeof booking.welperEstimatedEarningsCents === "number" ? (
+                  <div className="nx-booking-detail-dl-row">
+                    <dt>{t("estEarn")}</dt>
+                    <dd className="nx-strong">
+                      {welperDetail.formatCurrency(booking.welperEstimatedEarningsCents / 100)}
+                    </dd>
+                  </div>
+                ) : !isWelper && formattedTotal ? (
+                  <div className="nx-booking-detail-dl-row">
+                    <dt>{welperDetail.agreedTotal}</dt>
+                    <dd className="nx-strong">{formattedTotal}</dd>
+                  </div>
+                ) : null}
                 {addressLine ? (
                   <div className="nx-booking-detail-dl-row">
                     <dt>{customerDetail.serviceAddress}</dt>
@@ -1088,7 +1123,6 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
               {bookingAllowsReview && isOwnCustomer ? (
                 <LinkBtn
                   href={`/dashboard/booking/new?welperId=${encodeURIComponent(booking.welperId)}`}
-                  variant="tint"
                   block
                 >
                   {t("bookAgain")}

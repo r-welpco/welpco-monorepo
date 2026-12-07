@@ -824,3 +824,35 @@
     display: none;
   }
 }
+
+/* The payout card sits in the side column on wide screens and first on narrow ones. */
+.nx-home-narrow-only {
+  display: none;
+}
+
+.nx-home-narrow-only:empty,
+.nx-home-wide-only:empty {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .nx-home-narrow-only {
+    display: block;
+  }
+
+  .nx-home-wide-only {
+    display: none;
+  }
+
+  .nx-home-narrow-only .nx-home-payout {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+    padding: 14px 16px;
+  }
+
+  .nx-home-narrow-only .nx-home-payout-amount {
+    font-size: 22px;
+  }
+}

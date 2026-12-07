@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -175,7 +175,18 @@ export function MessagesScreen() {
   const splitWide = useSplitPaneWide();
   const { status: sessionStatus } = useSession();
   const user = useAuthStore((s) => s.user);
-  const { data: inbox = [], isLoading, isError, error, refetch } = useNextChatInbox();
+  const { data: inboxData, isLoading, isError, error, refetch } = useNextChatInbox();
+  // Most recent conversation first; threads with no message yet go last, soonest booking first.
+  const inbox = useMemo(
+    () =>
+      [...(inboxData ?? [])].sort((a, b) => {
+        const left = a.lastMessageAt ? Date.parse(a.lastMessageAt) : 0;
+        const right = b.lastMessageAt ? Date.parse(b.lastMessageAt) : 0;
+        if (left !== right) return right - left;
+        return (a.scheduledDate ?? "").localeCompare(b.scheduledDate ?? "");
+      }),
+    [inboxData],
+  );
   const t = useTranslations("next.messages");
   const tCommon = useTranslations("next.shell.common");
 

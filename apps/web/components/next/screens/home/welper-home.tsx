@@ -103,6 +103,10 @@ export function WelperHome({
     <Columns
       main={
         <>
+          {/* On a phone the side column falls below everything: keep the payout first. */}
+          <div className="nx-home-narrow-only">
+            <NextPayoutCard />
+          </div>
           <WelperFocus state={bookings} situation={situation} quickActions={quickActions} />
           {requestsFirst ? (
             <PendingRequests state={bookings} viewAllLabel={quickActions.viewJobs} lead />
@@ -119,7 +123,9 @@ export function WelperHome({
       }
       side={
         <>
-          <NextPayoutCard />
+          <div className="nx-home-wide-only">
+            <NextPayoutCard />
+          </div>
           <UnreadMessagesCard />
           {ready ? <WeekCard bookings={bookings.bookings} /> : null}
           <NumbersSection {...numbers} />
@@ -437,6 +443,10 @@ function PendingRequests({
   const visible = requests.slice(0, VISIBLE_REQUESTS);
   const hiddenCount = requests.length - visible.length;
   const earliest = parseScheduledDate(requests[0]?.scheduledDate ?? null);
+  const worthCents = requests.reduce(
+    (sum, booking) => sum + (booking.welperEstimatedEarningsCents ?? 0),
+    0,
+  );
 
   const openConfirm = (kind: PendingConfirm["kind"], bookingId: string) => {
     setMutationError(null);
@@ -489,7 +499,16 @@ function PendingRequests({
       title={lead && requests.length > 0 ? tFocus("requestsTitle", { count: requests.length }) : t("title")}
       badge={lead && requests.length > 0 ? <Badge tone="amber">{tFocus("requestsEyebrow")}</Badge> : null}
       lead={
-        lead && earliest ? tFocus("earliest", { date: formatLongDate(earliest, dateLocale) }) : null
+        lead && earliest
+          ? [
+              tFocus("earliest", { date: formatLongDate(earliest, dateLocale) }),
+              worthCents > 0
+                ? tFocus("worth", { amount: labels.formatCurrency(worthCents / 100) })
+                : null,
+            ]
+              .filter(Boolean)
+              .join(" ")
+          : null
       }
       right={<TextLink href="/dashboard/bookings">{viewAllLabel}</TextLink>}
     >

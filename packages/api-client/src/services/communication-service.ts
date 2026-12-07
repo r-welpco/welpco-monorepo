@@ -52,6 +52,8 @@ export interface ChatInboxItem {
   /** The requesting user's side of this booking (an account can be on both sides of different bookings). */
   myRole?: "customer" | "welper";
   otherPartyFirstName?: string | null;
+  /** First name and last initial ("Jane D."), as the bookings list shows it. */
+  otherPartyDisplayName?: string | null;
   otherPartyPhotoUrl?: string | null;
   /**
    * Service label of the booking, same value as the bookings list

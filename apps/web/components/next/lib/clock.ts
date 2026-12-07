@@ -52,3 +52,18 @@ export function parseDay(value: string | null | undefined): Date | null {
   const date = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T00:00:00`) : new Date(value);
   return Number.isNaN(date.getTime()) ? null : date;
 }
+
+/**
+ * Notification text from the API carries raw values ("2026-12-16, 10:00 – 12:00").
+ * Rewrites them the way the rest of the screens show dates and times.
+ */
+export function humanizeDates(text: string, locale: LocaleLike): string {
+  return text
+    .replace(/\b(\d{2}:\d{2})\s*[–-]\s*(\d{2}:\d{2})\b/g, (whole: string, start: string, end: string) =>
+      formatClockRange(start, end, locale) ?? whole,
+    )
+    .replace(/\b\d{4}-\d{2}-\d{2}\b/g, (iso) => {
+      const date = parseDay(iso);
+      return date ? formatDay(date, locale, { short: true }) : iso;
+    });
+}

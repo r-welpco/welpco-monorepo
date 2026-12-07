@@ -91,7 +91,8 @@
     "alsoBookingsToday": "{count, plural, one {# autre réservation aujourd'hui} other {# autres réservations aujourd'hui}}",
     "waitingEyebrow": "En attente d'une réponse",
     "waitingTitle": "{count, plural, one {# réservation attend la réponse du Welper} other {# réservations attendent la réponse d'un Welper}}",
-    "waitingDetail": "La plus proche est pour le {date}. Nous vous aviserons dès qu'il y aura une réponse."
+    "waitingDetail": "La plus proche est pour le {date}. Nous vous aviserons dès qu'il y aura une réponse.",
+    "worth": "Ensemble, elles représentent environ {amount} pour vous."
   },
   "schedule": {
     "title": "Horaire d'aujourd'hui"

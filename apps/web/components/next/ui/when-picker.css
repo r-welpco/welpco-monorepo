@@ -114,3 +114,33 @@
     min-height: 44px;
   }
 }
+
+.nx-when-exact > summary {
+  width: fit-content;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--nx-accent-text);
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  list-style: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.nx-when-exact > summary::-webkit-details-marker {
+  display: none;
+}
+
+.nx-when-exact-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+}
+
+.nx-when-picked {
+  margin: 0;
+  font-weight: 600;
+}

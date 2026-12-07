@@ -5,7 +5,7 @@
  * card, quick links, the unread-notifications list and booking helpers.
  */
 
-import { formatClockRange, formatDay } from "@/components/next/lib/clock";
+import { formatClockRange, formatDay, humanizeDates } from "@/components/next/lib/clock";
 import { useId, useMemo, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { isSameDay, type Locale } from "date-fns";
@@ -478,7 +478,7 @@ export function HomeNotifications() {
                 <span className="nx-home-unread-dot" aria-hidden />
                 <span className="nx-list-row-text">
                   <span className="nx-list-row-title">{row.title}</span>
-                  <span className="nx-muted nx-home-clamp">{row.message}</span>
+                  <span className="nx-muted nx-home-clamp">{humanizeDates(row.message, dateFnsLocale)}</span>
                   <span className="nx-small">{row.timestamp}</span>
                 </span>
               </>

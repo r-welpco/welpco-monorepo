@@ -56,6 +56,8 @@
     "dayOff": "{day}, non disponible",
     "pickStart": "Heure de début",
     "howLong": "Durée",
-    "hours": "{count} h"
+    "hours": "{count} h",
+    "exact": "Saisir une autre date ou des heures précises",
+    "picked": "{date} · {time}"
   }
 }

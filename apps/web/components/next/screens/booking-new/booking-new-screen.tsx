@@ -31,7 +31,7 @@ import { Select } from "@/components/next/ui/select";
 import { EmailVerificationDialog } from "@/components/next/ui/email-verification-dialog";
 import { QuestionField } from "@/components/next/ui/question-field";
 import { WeekTable } from "@/components/next/ui/week";
-import { DayChips, DurationChips, StartChips } from "@/components/next/ui/when-picker";
+import { DayChips, DurationChips, ExactWhen, StartChips } from "@/components/next/ui/when-picker";
 import { ApiClientError } from "@/lib/api/client";
 import { publicWelperDisplayName } from "@/lib/display-name";
 import { useBookableAction } from "@/lib/hooks/use-bookable-action";
@@ -832,6 +832,7 @@ export function BookingNewScreen({
             setSubmitError(null);
           }}
         />
+        <ExactWhen forceOpen={!!timeError}>
         <FormLine>
           <Field
             htmlFor="booking-date"
@@ -911,6 +912,7 @@ export function BookingNewScreen({
             )}
           </Field>
         </FormLine>
+        </ExactWhen>
         {timeError ? (
           <span id="booking-time-error" role="alert" className="nx-error">
             {timeError}
