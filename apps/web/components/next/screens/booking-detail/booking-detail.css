@@ -340,3 +340,9 @@ button.nx-booking-detail-person:hover .nx-booking-detail-person-name {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Nothing to do yet: the next-step box loses its emphasis until check-in opens. */
+.nx-root .nx-booking-detail-action.nx-booking-detail-action-quiet {
+  border-color: var(--nx-border);
+  box-shadow: none;
+}

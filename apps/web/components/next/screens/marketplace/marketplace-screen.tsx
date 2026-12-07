@@ -144,6 +144,13 @@ export function MarketplaceScreen() {
     const when = [
       formatJobDate(job.scheduledDate, locale),
       formatTimeRange(job.scheduledStartTime, job.scheduledEndTime, locale),
+      job.durationMinutes
+        ? t("list.hours", {
+            hours: new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(
+              job.durationMinutes / 60,
+            ),
+          })
+        : null,
       formatLocation(job.locationCity, job.locationRegion),
     ]
       .filter(Boolean)
@@ -205,6 +212,12 @@ export function MarketplaceScreen() {
                 </span>
               ) : null}
               {applied ? <Badge tone="green">{labels.card.applied}</Badge> : null}
+            </div>
+          ) : isWelper ? (
+            <div className="nx-marketplace-job-side">
+              <LinkBtn href={href} size="sm" aria-label={t("list.viewApplyAria", { title: job.title })}>
+                {t("list.viewApply")}
+              </LinkBtn>
             </div>
           ) : null}
           <ChevronRight size={20} aria-hidden className="nx-marketplace-chevron" />

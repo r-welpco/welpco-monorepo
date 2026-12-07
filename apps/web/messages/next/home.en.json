@@ -182,12 +182,12 @@
     "reply": "Someone is waiting for your reply."
   },
   "week": {
-    "title": "This week",
+    "title": "Booked this week",
     "jobs": "Jobs",
     "hours": "Hours",
-    "earnings": "Earnings",
+    "earnings": "Est. earnings",
     "lastWeek": "Last week: {count, plural, one {# job} other {# jobs}}, {amount}.",
     "lastWeekNone": "No jobs last week.",
-    "note": "Booked and done jobs; earnings are estimates until each receipt is confirmed."
+    "note": "Jobs you accepted or finished this week. Earnings are estimates until each receipt is confirmed."
   }
 }

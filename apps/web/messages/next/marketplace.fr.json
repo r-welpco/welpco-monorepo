@@ -17,7 +17,10 @@
       "open": "Ouvertes",
       "booked": "Réservées",
       "closed": "Fermées"
-    }
+    },
+    "viewApply": "Voir et postuler",
+    "viewApplyAria": "Voir et postuler : {title}",
+    "hours": "{hours} h"
   },
   "new": {
     "changeAddress": "Modifier",

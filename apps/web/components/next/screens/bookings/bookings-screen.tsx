@@ -235,7 +235,7 @@ export function BookingsScreen() {
         </Card>
       ) : (
         <Card aria-label={isWelper ? t("titleWelper") : t("listLabel")} className="nx-card-list">
-          <ul className="nx-bookings-list">
+          <ul className="nx-bookings-list" data-role={isWelper ? "welper" : "customer"}>
             {bookings.map((booking) => (
               <BookingRow
                 key={booking.id}

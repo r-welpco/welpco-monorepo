@@ -844,7 +844,11 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
       {/* The one thing to do next. */}
       {nextStep === "welper" ? (
         <Section
-          className="nx-booking-detail-action"
+          className={
+            showCheckIn && !canCheckIn
+              ? "nx-booking-detail-action nx-booking-detail-action-quiet"
+              : "nx-booking-detail-action"
+          }
           title={
             showCheckIn
               ? t("step.checkInTitle")

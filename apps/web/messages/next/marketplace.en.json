@@ -17,7 +17,10 @@
       "open": "Open",
       "booked": "Booked",
       "closed": "Closed"
-    }
+    },
+    "viewApply": "View and apply",
+    "viewApplyAria": "View and apply: {title}",
+    "hours": "{hours} h"
   },
   "new": {
     "changeAddress": "Change",

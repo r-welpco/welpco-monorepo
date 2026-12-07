@@ -182,12 +182,12 @@
     "reply": "Quelqu'un attend votre réponse."
   },
   "week": {
-    "title": "Cette semaine",
+    "title": "Réservé cette semaine",
     "jobs": "Services",
     "hours": "Heures",
-    "earnings": "Revenus",
+    "earnings": "Revenus estimés",
     "lastWeek": "Semaine dernière : {count, plural, one {# service} other {# services}}, {amount}.",
     "lastWeekNone": "Aucun service la semaine dernière.",
-    "note": "Services réservés et réalisés; les revenus sont estimés jusqu'à la confirmation de chaque reçu."
+    "note": "Services acceptés ou réalisés cette semaine. Les revenus sont estimés jusqu'à la confirmation de chaque reçu."
   }
 }

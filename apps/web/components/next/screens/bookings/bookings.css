@@ -266,3 +266,10 @@
     min-height: 44px;
   }
 }
+
+/* A Welper's rows can carry three buttons: reserve the room so every row's columns line up. */
+@media (min-width: 960px) {
+  .nx-bookings-list[data-role="welper"] .nx-bookings-actions {
+    min-width: 276px;
+  }
+}
