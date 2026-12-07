@@ -2,6 +2,7 @@
 
 import { CategoryIcon } from "@/components/next/lib/category-icon";
 import { useId, useMemo, useState, type FormEvent } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -103,7 +104,7 @@ export function CustomerHome({
       {focus ? (
         <CustomerFocus booking={focus} upcoming={upcoming} />
       ) : null}
-      <SearchStart />
+      <SearchStart quiet={!!focus} />
       {showChecklist ? <CustomerSetup /> : null}
       <Columns
         main={
@@ -199,7 +200,7 @@ function CustomerFocus({ booking, upcoming }: { booking: BookingItem; upcoming: 
 
 /* ---------- search ---------- */
 
-function SearchStart() {
+function SearchStart({ quiet }: { /** Something is already leading the page in evergreen. */ quiet: boolean }) {
   const t = useTranslations("next.home.search");
   const router = useRouter();
   const headingId = useId();
@@ -229,8 +230,9 @@ function SearchStart() {
   };
 
   return (
-    <section className="nx-home-search" aria-labelledby={headingId}>
-      <h2 id={headingId} className="nx-h2 nx-home-h2">
+    <section className="nx-home-hero" data-quiet={quiet || undefined} aria-labelledby={headingId}>
+      <div className="nx-home-search">
+      <h2 id={headingId} className="nx-home-hero-title">
         {t("title")}
       </h2>
       <form role="search" className="nx-card nx-home-search-form" onSubmit={onSubmit}>
@@ -283,6 +285,19 @@ function SearchStart() {
           </TextLink>
         </span>
       </nav>
+      </div>
+      {/* Decorative: the same photograph the public site uses for its community section. */}
+      <div className="nx-home-hero-photo" aria-hidden="true">
+        <Image
+          src="/marketing/about-community.jpg"
+          alt=""
+          width={680}
+          height={453}
+          sizes="340px"
+          loading="lazy"
+          style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "70% 30%" }}
+        />
+      </div>
     </section>
   );
 }

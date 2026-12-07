@@ -179,5 +179,14 @@
   "messages": {
     "unread": "{count, plural, one {# unread conversation} other {# unread conversations}}",
     "reply": "Someone is waiting for your reply."
+  },
+  "week": {
+    "title": "This week",
+    "jobs": "Jobs",
+    "hours": "Hours",
+    "earnings": "Earnings",
+    "lastWeek": "Last week: {count, plural, one {# job} other {# jobs}}, {amount}.",
+    "lastWeekNone": "No jobs last week.",
+    "note": "Booked and done jobs; earnings are estimates until each receipt is confirmed."
   }
 }

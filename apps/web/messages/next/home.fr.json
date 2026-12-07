@@ -179,5 +179,14 @@
   "messages": {
     "unread": "{count, plural, one {# conversation non lue} other {# conversations non lues}}",
     "reply": "Quelqu'un attend votre réponse."
+  },
+  "week": {
+    "title": "Cette semaine",
+    "jobs": "Services",
+    "hours": "Heures",
+    "earnings": "Revenus",
+    "lastWeek": "Semaine dernière : {count, plural, one {# service} other {# services}}, {amount}.",
+    "lastWeekNone": "Aucun service la semaine dernière.",
+    "note": "Services réservés et réalisés; les revenus sont estimés jusqu'à la confirmation de chaque reçu."
   }
 }

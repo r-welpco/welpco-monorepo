@@ -18,6 +18,7 @@ import {
   ErrorState,
   LinkBtn,
   TextLink,
+  Section,
 } from "@/components/next/ui";
 import { ApiClientError } from "@/lib/api/client";
 import { useAcceptBooking, useDeclineBooking } from "@/lib/hooks/use-bookings";
@@ -120,6 +121,7 @@ export function WelperHome({
         <>
           <NextPayoutCard />
           <UnreadMessagesCard />
+          {ready ? <WeekCard bookings={bookings.bookings} /> : null}
           <NumbersSection {...numbers} />
           <QuickLinks
             title={quickActions.title}
@@ -322,6 +324,71 @@ function NextPayoutCard() {
       <span className="nx-home-payout-amount">{formatCadFromCents(cents, locale)}</span>
       <span className="nx-home-payout-note">{note}</span>
     </Link>
+  );
+}
+
+/* ---------- this week against last week ---------- */
+
+const WEEK_STATUSES = new Set(["accepted", "in_progress", "completed", "payment_released"]);
+
+function weekTotals(bookings: BookingItem[], from: Date, to: Date) {
+  let jobs = 0;
+  let minutes = 0;
+  let cents = 0;
+  for (const booking of bookings) {
+    if (!WEEK_STATUSES.has(booking.status)) continue;
+    const date = parseScheduledDate(booking.scheduledDate);
+    if (!date || date < from || date >= to) continue;
+    jobs += 1;
+    minutes += booking.durationMinutes ?? 0;
+    cents += booking.welperEarningsCents ?? booking.welperEstimatedEarningsCents ?? 0;
+  }
+  return { jobs, minutes, cents };
+}
+
+/** Jobs, hours and earnings for the current week, with last week for comparison. */
+function WeekCard({ bookings }: { bookings: BookingItem[] }) {
+  const t = useTranslations("next.home.week");
+  const locale = useLocale();
+  const { now, last } = useMemo(() => {
+    const today = new Date();
+    const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+    const next = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 7);
+    const previous = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() - 7);
+    return {
+      now: weekTotals(bookings, monday, next),
+      last: weekTotals(bookings, previous, monday),
+    };
+  }, [bookings]);
+
+  if (now.jobs === 0 && last.jobs === 0) return null;
+  const hours = (minutes: number) =>
+    new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(minutes / 60);
+
+  return (
+    <Section title={t("title")}>
+      <dl className="nx-home-week">
+        <div>
+          <dt className="nx-small">{t("jobs")}</dt>
+          <dd>{now.jobs}</dd>
+        </div>
+        <div>
+          <dt className="nx-small">{t("hours")}</dt>
+          <dd>{hours(now.minutes)}</dd>
+        </div>
+        <div>
+          <dt className="nx-small">{t("earnings")}</dt>
+          <dd>{formatCadFromCents(now.cents, locale)}</dd>
+        </div>
+      </dl>
+      <p className="nx-small" style={{ margin: 0 }}>
+        {last.jobs > 0
+          ? t("lastWeek", { count: last.jobs, amount: formatCadFromCents(last.cents, locale) })
+          : t("lastWeekNone")}{" "}
+        {t("note")}
+      </p>
+    </Section>
   );
 }
 
