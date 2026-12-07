@@ -121,7 +121,7 @@ export function StartChips({
     return out.sort();
   }, [schedule, date]);
 
-  if (!date || starts.length === 0) return null;
+  if (starts.length === 0) return null;
   return (
     <div className="nx-when-row" role="group" aria-label={t("pickStart")}>
       <span className="nx-when-row-label">{t("pickStart")}</span>
