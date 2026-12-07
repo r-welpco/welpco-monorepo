@@ -24,7 +24,7 @@
     "emptyAction": "Trouver de l'aide",
     "message": "Écrire",
     "messageAria": "Écrire au sujet de : {title}",
-    "viewBooking": "Voir la réservation",
+    "viewBooking": "Voir les détails",
     "viewBookingAria": "Voir la réservation : {title}",
     "more": "{count, plural, one {# autre réservation à venir} other {# autres réservations à venir}}"
   },
@@ -71,7 +71,7 @@
     "today": "Aujourd'hui",
     "nextJob": "Prochain mandat",
     "openJob": "Ouvrir le mandat",
-    "viewBooking": "Voir la réservation",
+    "viewBooking": "Voir les détails",
     "message": "Message",
     "requestsEyebrow": "En attente de votre réponse",
     "requestsTitle": "{count, plural, one {# demande attend votre réponse} other {# demandes attendent votre réponse}}",

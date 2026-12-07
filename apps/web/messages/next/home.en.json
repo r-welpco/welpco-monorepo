@@ -20,16 +20,16 @@
   "comingUp": {
     "title": "Coming up",
     "emptyTitle": "Nothing coming up",
-    "emptyDescription": "When you book a welper, the booking shows here.",
+    "emptyDescription": "When you book a Welper, the booking shows here.",
     "emptyAction": "Find help",
     "message": "Message",
     "messageAria": "Message about {title}",
-    "viewBooking": "View booking",
+    "viewBooking": "View details",
     "viewBookingAria": "View booking: {title}",
     "more": "{count, plural, one {# more upcoming booking} other {# more upcoming bookings}}"
   },
   "favorites": {
-    "title": "Your favourite welpers",
+    "title": "Your favourite Welpers",
     "all": "All favourites",
     "rebookAria": "Book {name} again"
   },
@@ -71,7 +71,7 @@
     "today": "Today",
     "nextJob": "Next job",
     "openJob": "Open job",
-    "viewBooking": "View booking",
+    "viewBooking": "View details",
     "message": "Message",
     "requestsEyebrow": "Needs your answer",
     "requestsTitle": "{count, plural, one {# request is waiting for your answer} other {# requests are waiting for your answer}}",

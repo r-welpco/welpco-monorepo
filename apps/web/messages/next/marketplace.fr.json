@@ -31,7 +31,7 @@
     "applicationsCount": "Candidatures ({count})",
     "applicationsFailed": "Impossible de charger les candidatures. Vérifiez votre connexion et réessayez.",
     "cancelTitle": "Annuler cette offre?",
-    "cancelDescription": "Les welpers ne pourront plus postuler, et une offre annulée ne peut pas être rouverte.",
+    "cancelDescription": "Les Welpers ne pourront plus postuler, et une offre annulée ne peut pas être rouverte.",
     "cancelKeep": "Garder l’offre",
     "cancelFailed": "Impossible d’annuler cette offre. Réessayez.",
     "withdrawFailed": "Impossible de retirer votre candidature. Réessayez.",
