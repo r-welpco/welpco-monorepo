@@ -41,6 +41,8 @@ export class BookingResponseDto {
   @ApiPropertyOptional() declineReason!: string | null;
 
   @ApiPropertyOptional() acceptedAt!: Date | null;
+  @ApiPropertyOptional({ description: 'First time the Welper opened the request' })
+  welperSeenAt?: Date | null;
   @ApiPropertyOptional() declinedAt!: Date | null;
   @ApiPropertyOptional() cancelledAt!: Date | null;
   @ApiPropertyOptional() checkedInAt!: Date | null;

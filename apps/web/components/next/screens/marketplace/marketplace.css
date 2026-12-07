@@ -430,3 +430,10 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+.nx-marketplace-budget {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--nx-text);
+  font-variant-numeric: tabular-nums;
+}

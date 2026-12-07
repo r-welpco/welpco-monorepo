@@ -33,6 +33,7 @@ import {
 } from "@/components/next/ui";
 import { Select } from "@/components/next/ui/select";
 import {
+  formatBudget,
   formatJobDate,
   formatLocation,
   formatShortDate,
@@ -155,6 +156,7 @@ export function MarketplaceScreen() {
     ]
       .filter(Boolean)
       .join(" · ");
+    const budget = formatBudget(job, locale, t);
     const posted = formatShortDate(job.publishedAt, locale);
     const applied = isWelper && Boolean(job.myApplicationId);
     const href = `/dashboard/marketplace/${job.id}`;
@@ -173,6 +175,12 @@ export function MarketplaceScreen() {
               </h2>
               <Badge tone="gray">{category}</Badge>
             </div>
+            {budget ? (
+              <span className="nx-marketplace-budget">
+                <span className="nx-sr">{t("list.budgetLabel")} </span>
+                {budget}
+              </span>
+            ) : null}
             {when ? <span className="nx-muted">{when}</span> : null}
             <span className="nx-muted nx-marketplace-meta">
               {customerName ? (

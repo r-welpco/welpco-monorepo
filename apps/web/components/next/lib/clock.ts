@@ -67,3 +67,12 @@ export function humanizeDates(text: string, locale: LocaleLike): string {
       return date ? formatDay(date, locale, { short: true }) : iso;
     });
 }
+
+/** A moment as "Dec 6, 2:14 PM", for short notes such as when a request was seen. */
+export function formatMoment(value: string | Date | null | undefined, locale: LocaleLike): string | null {
+  if (!value) return null;
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  const clock = `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+  return `${formatDay(date, locale, { short: true, weekday: false })}, ${formatClock(clock, locale)}`;
+}

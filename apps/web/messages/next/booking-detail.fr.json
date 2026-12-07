@@ -62,5 +62,6 @@
   "bookAgain": "Réserver à nouveau",
   "youEarn": "Vous gagnez",
   "backToJobs": "Retour à mes mandats",
-  "estEarn": "Gain estimé"
+  "estEarn": "Gain estimé",
+  "seenBy": "Vu par {name} · {when}"
 }

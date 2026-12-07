@@ -3,6 +3,7 @@ import type {
   JobApplicationStatus,
   JobPostingStatus,
 } from "@/lib/services/job-posting.service";
+import { cadLocale } from "@welpco/domain";
 import type { Tone } from "@/components/next/ui";
 
 /** Date-only values are pinned to midday so the local day never shifts. */
@@ -103,4 +104,19 @@ export function applicationStatusTone(status: JobApplicationStatus): Tone {
     default:
       return "gray";
   }
+}
+
+/** "$25/h" or "$80 total", or nothing when the customer gave no budget. */
+export function formatBudget(
+  job: { budgetCents?: number | null; budgetUnit?: "hourly" | "total" | null },
+  locale: string,
+  t: (key: "list.budgetHourly" | "list.budgetTotal", values: { amount: string }) => string,
+): string | null {
+  if (job.budgetCents == null || job.budgetCents <= 0) return null;
+  const amount = new Intl.NumberFormat(cadLocale(locale), {
+    style: "currency",
+    currency: "CAD",
+    minimumFractionDigits: job.budgetCents % 100 === 0 ? 0 : 2,
+  }).format(job.budgetCents / 100);
+  return t(job.budgetUnit === "total" ? "list.budgetTotal" : "list.budgetHourly", { amount });
 }

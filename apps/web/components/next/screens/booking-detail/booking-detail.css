@@ -346,3 +346,11 @@ button.nx-booking-detail-person:hover .nx-booking-detail-person-name {
   border-color: var(--nx-border);
   box-shadow: none;
 }
+
+.nx-booking-detail-seen {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--nx-accent-text);
+}

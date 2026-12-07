@@ -42,6 +42,7 @@
     "when": "When",
     "where": "Where",
     "notes": "Notes",
-    "open": "Open booking"
+    "open": "Open booking",
+    "seen": "Seen by the Welper · {when}"
   }
 }

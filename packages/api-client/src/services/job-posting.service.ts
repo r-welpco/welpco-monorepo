@@ -29,6 +29,9 @@ export interface JobPostingListItem {
   scheduledStartTime: string;
   scheduledEndTime: string;
   durationMinutes: number;
+  /** What the customer expects to pay, in cents. Informational. */
+  budgetCents?: number | null;
+  budgetUnit?: "hourly" | "total" | null;
   locationCity?: string | null;
   locationRegion?: string | null;
   status: JobPostingStatus;
@@ -117,6 +120,8 @@ export interface CreateJobPostingParams {
   scheduledEndTime: string;
   durationMinutes: number;
   locationAddress: string;
+  budgetCents?: number;
+  budgetUnit?: "hourly" | "total";
 }
 
 export interface CreateJobApplicationParams {

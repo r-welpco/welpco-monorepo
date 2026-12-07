@@ -10,11 +10,11 @@
  * "More actions" menu.
  */
 
-import { formatClock } from "@/components/next/lib/clock";
+import { formatClock, formatMoment } from "@/components/next/lib/clock";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { loadStripe } from "@stripe/stripe-js";
-import { ChevronDown, MessageCircle } from "lucide-react";
+import { ChevronDown, Eye, MessageCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ConfirmDialog } from "@/components/next/ui/dialog";
 import { ApiClientError, EmailVerificationRequiredError } from "@/lib/api/client";
@@ -722,6 +722,8 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
 
   // ── Main content ───────────────────────────────────────────────────────
 
+  const seenAt = formatMoment(booking.welperSeenAt, dateLocale);
+
   return (
     <Page>
       <EmailVerificationDialog
@@ -747,6 +749,15 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
           <p className="nx-muted nx-booking-detail-p">
             {t("pendingWhatNext", {
               name: welperProfile?.firstName?.trim() || customerDetail.yourWelper,
+            })}
+          </p>
+        ) : null}
+        {isCustomer && booking.status === "pending" && seenAt ? (
+          <p className="nx-booking-detail-p nx-booking-detail-seen">
+            <Eye size={16} aria-hidden />
+            {t("seenBy", {
+              name: welperProfile?.firstName?.trim() || customerDetail.yourWelper,
+              when: seenAt,
             })}
           </p>
         ) : null}

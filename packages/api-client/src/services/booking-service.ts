@@ -103,6 +103,8 @@ export interface BookingItem {
   declineReason: string | null;
 
   acceptedAt: string | null;
+  /** First time the Welper opened the request. */
+  welperSeenAt?: string | null;
   declinedAt: string | null;
   cancelledAt: string | null;
   checkedInAt: string | null;

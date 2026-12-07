@@ -1,6 +1,6 @@
 "use client";
 
-import { formatClockRange, formatDay } from "@/components/next/lib/clock";
+import { formatClockRange, formatDay, formatMoment } from "@/components/next/lib/clock";
 import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -561,12 +561,15 @@ function BookingPreview({
       ? booking.welperEstimatedEarningsCents / 100
       : null;
   const amount = earned ?? estimated ?? booking.totalPrice;
+  const seenAt =
+    !isWelper && booking.status === "pending" ? formatMoment(booking.welperSeenAt, dateLocale) : null;
 
   return (
     <aside className="nx-card nx-bookings-preview" aria-label={t("preview.label")}>
       <div className="nx-bookings-preview-head">
         <Badge tone={bookingStatusTone(booking.status)}>{statusText(booking.status, isWelper)}</Badge>
         <h2 className="nx-h2">{service}</h2>
+        {seenAt ? <span className="nx-small nx-bookings-preview-seen">{t("preview.seen", { when: seenAt })}</span> : null}
         {person ? (
           <span className="nx-bookings-preview-person">
             <Avatar src={photo} name={person} size={32} tone="cream" />

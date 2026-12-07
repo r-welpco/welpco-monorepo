@@ -20,12 +20,23 @@
     },
     "viewApply": "View and apply",
     "viewApplyAria": "View and apply: {title}",
-    "hours": "{hours} h"
+    "hours": "{hours} h",
+    "budgetLabel": "Budget:",
+    "budgetHourly": "{amount}/h",
+    "budgetTotal": "{amount} total"
   },
   "new": {
     "changeAddress": "Change",
     "loadingQuestions": "Loading questions for this service",
-    "categoriesFailed": "We couldn't load the categories. Check your connection and try again."
+    "categoriesFailed": "We couldn't load the categories. Check your connection and try again.",
+    "budgetTitle": "Your budget (optional)",
+    "budgetLead": "Welpers see this before they apply. The price of the booking is still the rate of the Welper you choose.",
+    "budgetAmount": "Amount in dollars",
+    "budgetPlaceholder": "25",
+    "budgetUnit": "Budget is",
+    "budgetHourly": "Per hour",
+    "budgetTotal": "For the whole job",
+    "budgetError": "Enter an amount between $5 and $10,000, or leave it empty."
   },
   "detail": {
     "backCustomer": "Your job posts",
@@ -38,7 +49,8 @@
     "cancelKeep": "Keep job post",
     "cancelFailed": "We couldn't cancel this job post. Try again.",
     "withdrawFailed": "We couldn't withdraw your application. Try again.",
-    "applySent": "Your application was sent."
+    "applySent": "Your application was sent.",
+    "budget": "Customer's budget"
   },
   "status": {
     "open": "Open",

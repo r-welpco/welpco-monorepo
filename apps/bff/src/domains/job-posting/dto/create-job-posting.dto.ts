@@ -1,6 +1,10 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsDateString,
+  IsIn,
+  IsInt,
+  IsOptional,
+  ValidateIf,
   IsObject,
   IsString,
   IsUUID,
@@ -66,4 +70,17 @@ export class CreateJobPostingDto {
   @IsString()
   @MaxLength(500)
   locationAddress!: string;
+
+  @ApiPropertyOptional({ description: 'What the customer expects to pay, in cents. Informational.' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(500)
+  @Max(1_000_000)
+  budgetCents?: number;
+
+  @ApiPropertyOptional({ enum: ['hourly', 'total'], description: 'Required with budgetCents' })
+  @ValidateIf((dto: CreateJobPostingDto) => dto.budgetCents != null)
+  @IsIn(['hourly', 'total'])
+  budgetUnit?: 'hourly' | 'total';
 }

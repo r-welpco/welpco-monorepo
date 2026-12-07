@@ -41,6 +41,7 @@ import {
 import { ApplyDialog } from "./apply-dialog";
 import {
   applicationStatusTone,
+  formatBudget,
   formatJobDate,
   formatLocation,
   formatShortDate,
@@ -142,6 +143,7 @@ export function JobDetailScreen({ jobId }: { jobId: string }) {
   const rawServiceLabel = job.subcategoryLabel ?? job.categoryLabel;
   const serviceLabel = rawServiceLabel ? categoryDisplayName(rawServiceLabel) : null;
   const closesAt = formatShortDate(job.expiresAt, locale);
+  const budget = formatBudget(job, locale, t);
   const canApplyNow =
     isWelper && isJobOpenForWelperApplications(job.status) && !job.myApplicationId;
   const closedReason = jobClosedReasonKey(job.status);
@@ -295,6 +297,7 @@ export function JobDetailScreen({ jobId }: { jobId: string }) {
             job.durationMinutes ? labels.reviewSummary.formatDuration(job.durationMinutes) : "—"
           }
         />
+        {budget ? <KeyValue label={t("detail.budget")} value={budget} /> : null}
         {locationLine ? <KeyValue label={labels.detail.location} value={locationLine} /> : null}
         {isCustomer ? (
           <KeyValue

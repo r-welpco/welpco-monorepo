@@ -27,6 +27,7 @@ import {
   BackLink,
   Btn,
   Callout,
+  Chips,
   ErrorState,
   Field,
   FormLine,
@@ -39,6 +40,10 @@ import {
 import { CategoryIcon } from "@/components/next/lib/category-icon";
 import { DayChips, DurationChips, ExactWhen, StartChips } from "@/components/next/ui/when-picker";
 import "./marketplace.css";
+
+/** Same bounds as the API: $5 to $10,000. */
+const BUDGET_MIN_CENTS = 500;
+const BUDGET_MAX_CENTS = 1_000_000;
 
 type WizardStep = 1 | 2;
 type Answers = Record<string, string | number | boolean>;
@@ -87,6 +92,8 @@ export function JobNewScreen() {
   const [scheduledDate, setScheduledDate] = useState("");
   const [startTime, setStartTime] = useState("");
   const [endTime, setEndTime] = useState("");
+  const [budget, setBudget] = useState("");
+  const [budgetUnit, setBudgetUnit] = useState<"hourly" | "total">("hourly");
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const categoriesQuery = useContentCategories(false);
@@ -157,8 +164,16 @@ export function JobNewScreen() {
     profileComplete &&
     allQuestionsAnswered;
 
+  // Optional. Empty means no budget; anything typed has to be a sensible amount.
+  const budgetCents = budget.trim() ? Math.round(Number(budget.replace(",", ".")) * 100) : null;
+  const budgetError =
+    budgetCents != null &&
+    (!Number.isFinite(budgetCents) || budgetCents < BUDGET_MIN_CENTS || budgetCents > BUDGET_MAX_CENTS)
+      ? t("new.budgetError")
+      : null;
+
   const handleSubmit = useCallback(async () => {
-    if (!canSubmit || !subcategoryId || durationMinutes == null) return;
+    if (!canSubmit || budgetError || !subcategoryId || durationMinutes == null) return;
     setSubmitError(null);
     try {
       const filteredAnswers = serviceQuestions
@@ -176,6 +191,7 @@ export function JobNewScreen() {
           scheduledEndTime: endTime,
           durationMinutes,
           locationAddress,
+          ...(budgetCents != null ? { budgetCents, budgetUnit } : {}),
         }),
       );
       if (result) {
@@ -186,6 +202,9 @@ export function JobNewScreen() {
     }
   }, [
     canSubmit,
+    budgetError,
+    budgetCents,
+    budgetUnit,
     subcategoryId,
     durationMinutes,
     serviceQuestions,
@@ -395,6 +414,39 @@ export function JobNewScreen() {
                 {timeError}
               </span>
             ) : null}
+          </div>
+
+          <div className="nx-marketplace-form-group">
+            <div className="nx-col nx-gap-1">
+              <h2 className="nx-h2">{t("new.budgetTitle")}</h2>
+              <p className="nx-muted" style={{ margin: 0 }}>
+                {t("new.budgetLead")}
+              </p>
+            </div>
+            <FormLine>
+              <Field label={t("new.budgetAmount")} flex="0 1 200px" error={budgetError ?? undefined}>
+                {(ids) => (
+                  <Input
+                    id={ids.id}
+                    inputMode="decimal"
+                    placeholder={t("new.budgetPlaceholder")}
+                    aria-describedby={ids.describedBy}
+                    aria-invalid={ids.invalid}
+                    value={budget}
+                    onChange={(event) => setBudget(event.target.value)}
+                  />
+                )}
+              </Field>
+            </FormLine>
+            <Chips
+              label={t("new.budgetUnit")}
+              options={[
+                { value: "hourly", label: t("new.budgetHourly") },
+                { value: "total", label: t("new.budgetTotal") },
+              ]}
+              value={budgetUnit}
+              onChange={setBudgetUnit}
+            />
           </div>
 
           {locationAddress ? (

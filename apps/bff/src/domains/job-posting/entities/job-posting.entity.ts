@@ -41,6 +41,13 @@ export class JobPosting extends BaseEntity {
   @Column({ name: 'duration_minutes', type: 'int' })
   durationMinutes!: number;
 
+  /** What the customer expects to pay. Shown to Welpers; it does not set the price. */
+  @Column({ name: 'budget_cents', type: 'int', nullable: true })
+  budgetCents!: number | null;
+
+  @Column({ name: 'budget_unit', type: 'varchar', length: 16, nullable: true })
+  budgetUnit!: 'hourly' | 'total' | null;
+
   @Column({ name: 'location_address', type: 'varchar', length: 500 })
   locationAddress!: string;
 

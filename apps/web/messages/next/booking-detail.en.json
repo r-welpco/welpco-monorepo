@@ -62,5 +62,6 @@
   "bookAgain": "Book again",
   "youEarn": "You earn",
   "backToJobs": "Back to my jobs",
-  "estEarn": "Est. you earn"
+  "estEarn": "Est. you earn",
+  "seenBy": "Seen by {name} · {when}"
 }

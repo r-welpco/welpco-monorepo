@@ -339,6 +339,7 @@ export class BookingService {
       cancellationFeeCents: booking.cancellationFeeCents ?? 0,
       declineReason: booking.declineReason,
       acceptedAt: booking.acceptedAt,
+      welperSeenAt: booking.welperSeenAt ?? null,
       declinedAt: booking.declinedAt,
       cancelledAt: booking.cancelledAt,
       checkedInAt: booking.checkedInAt,
@@ -866,6 +867,9 @@ export class BookingService {
       throw new ForbiddenException('You are not authorized to view this booking');
     }
     const role = accountType.toLowerCase() === 'welper' ? 'welper' as const : 'customer' as const;
+    if (role === 'welper' && booking.welperId === userId && !booking.welperSeenAt) {
+      await this.markSeenByWelper(booking);
+    }
     const dto = this.toResponse(booking, userId, role);
     await this.attachCustomerDisplayInfo(dto);
     await this.attachWelperAndOfferingDisplay([dto]);
@@ -878,6 +882,23 @@ export class BookingService {
       );
     }
     return dto;
+  }
+
+  /**
+   * Records the Welper's first look at a request. A plain statement so the
+   * booking's updated time is left alone; a failure never blocks the read.
+   */
+  private async markSeenByWelper(booking: BookingRequest): Promise<void> {
+    const seenAt = new Date();
+    try {
+      await this.bookingRepo.query(
+        'UPDATE booking_requests SET welper_seen_at = $2 WHERE id = $1 AND welper_seen_at IS NULL',
+        [booking.id, seenAt],
+      );
+      booking.welperSeenAt = seenAt;
+    } catch (error) {
+      this.logger.warn(`Could not record welper_seen_at for booking ${booking.id}: ${String(error)}`);
+    }
   }
 
   /** Read-only booking detail for platform admins (support). */

@@ -32,6 +32,12 @@ export class JobPostingListItemDto {
   @ApiProperty()
   durationMinutes!: number;
 
+  @ApiPropertyOptional({ description: 'What the customer expects to pay, in cents' })
+  budgetCents?: number | null;
+
+  @ApiPropertyOptional({ enum: ['hourly', 'total'] })
+  budgetUnit?: 'hourly' | 'total' | null;
+
   @ApiPropertyOptional()
   locationCity?: string | null;
 

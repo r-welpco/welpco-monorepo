@@ -96,6 +96,10 @@ export class BookingRequest extends BaseEntity {
   @Column({ name: 'accepted_at', type: 'timestamptz', nullable: true })
   acceptedAt!: Date | null;
 
+  /** First time the Welper opened the request. Set once. */
+  @Column({ name: 'welper_seen_at', type: 'timestamptz', nullable: true })
+  welperSeenAt!: Date | null;
+
   @Column({ name: 'declined_at', type: 'timestamptz', nullable: true })
   declinedAt!: Date | null;
 
