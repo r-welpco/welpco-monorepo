@@ -24,5 +24,8 @@
   "photoPosition": "Photo {index} sur {total}",
   "previousPhoto": "Photo précédente",
   "nextPhoto": "Photo suivante",
-  "closePhoto": "Fermer la photo"
+  "closePhoto": "Fermer la photo",
+  "jobsDone": "{count, plural, one {# service réalisé} other {# services réalisés}}",
+  "repliesMinutes": "Répond en général en {minutes} min",
+  "repliesHours": "Répond en général en {hours} h"
 }

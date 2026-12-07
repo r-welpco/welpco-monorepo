@@ -91,6 +91,8 @@ export interface BookingItem {
   hourlyRate: number | null;
   totalPrice: number | null;
   welperEarningsCents?: number | null;
+  /** Booked hours at the booked rate, as the Welper's share; an estimate until the receipt is in. */
+  welperEstimatedEarningsCents?: number | null;
 
   address: Record<string, string> | null;
   notes: string | null;

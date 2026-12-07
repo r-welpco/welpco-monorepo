@@ -325,6 +325,12 @@ export class BookingService {
       hourlyRate: booking.hourlyRate ? Number(booking.hourlyRate) : null,
       promo: booking.promo ?? null,
       totalPrice: booking.totalPrice ? Number(booking.totalPrice) : null,
+      welperEstimatedEarningsCents:
+        booking.hourlyRate && booking.durationMinutes
+          ? computeWelperGrossCentsFromCustomerSubtotal(
+              Math.round((Math.round(Number(booking.hourlyRate) * 100) * booking.durationMinutes) / 60),
+            )
+          : null,
       address: booking.address,
       notes: booking.notes,
       cancellationReason: booking.cancellationReason,

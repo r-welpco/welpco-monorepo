@@ -19,6 +19,10 @@ export interface SearchResultCardItem {
   hourlyRate: number;
   rating: number;
   reviews: number;
+  /** First lines of the Welper's own description. */
+  bio?: string | null;
+  completedJobs?: number;
+  responseTimeMinutes?: number | null;
   specialties: string[];
   imageUrl?: string;
   verified: boolean;
@@ -49,6 +53,15 @@ export function SearchResultCard({
   const photo = item.imageUrl && item.imageUrl !== brokenPhoto ? item.imageUrl : undefined;
   const price = formatHourlyRate(item.hourlyRate, locale, labels.filters.priceAmount);
   const hasRating = item.rating > 0 && item.reviews > 0;
+  const minutes = item.responseTimeMinutes;
+  const facts = [
+    item.completedJobs && item.completedJobs > 0 ? t("jobsDone", { count: item.completedJobs }) : null,
+    typeof minutes === "number"
+      ? minutes < 60
+        ? t("repliesMinutes", { minutes: Math.max(1, minutes) })
+        : t("repliesHours", { hours: Math.max(1, Math.round(minutes / 60)) })
+      : null,
+  ].filter((fact): fact is string => Boolean(fact));
   const tags = [item.title, ...item.specialties.filter((s) => s !== item.title)]
     .filter((tag, index, all) => tag && all.indexOf(tag) === index)
     .slice(0, MAX_TAGS);
@@ -90,6 +103,14 @@ export function SearchResultCard({
           )}
           {item.location ? ` · ${item.location}` : null}
         </span>
+        {facts.length > 0 ? (
+          <span className="nx-search-facts">
+            {facts.map((fact) => (
+              <span key={fact}>{fact}</span>
+            ))}
+          </span>
+        ) : null}
+        {item.bio ? <p className="nx-search-bio">{item.bio}</p> : null}
         {tags.length > 0 ? (
           <div className="nx-row nx-gap-2">
             {tags.map((tag) => (

@@ -121,12 +121,13 @@ export class ServiceDiscoveryService {
 
   private buildSearchResultItems(
     pageIds: string[],
-    profileByWelperId: Map<string, Pick<WelperProfile, 'firstName' | 'lastName' | 'bio' | 'profilePhotoUrl' | 'serviceArea' | 'countryCode' | 'provinceCode' | 'rating' | 'reviewCount' | 'dateOfBirth'>>,
+    profileByWelperId: Map<string, Pick<WelperProfile, 'firstName' | 'lastName' | 'bio' | 'profilePhotoUrl' | 'serviceArea' | 'countryCode' | 'provinceCode' | 'rating' | 'reviewCount' | 'dateOfBirth' | 'serviceAreaCity'>>,
     offeringsByWelperId: Map<string, Array<Pick<ServiceOffering, 'welperId' | 'hourlyRate' | 'serviceCategoryId'>>>,
     categoryMap: Map<string, string>,
     backgroundCheckPassedByWelperId: Map<string, boolean>,
     weeklyAvailabilityByWelperId: Map<string, WeeklyAvailabilitySummaryDto>,
     distanceKmByWelperId: Map<string, number> = new Map(),
+    activityByWelperId: Map<string, { completedBookingsCount: number; responseTimeMinutes: number | null }> = new Map(),
   ): SearchResultItemDto[] {
     return pageIds.map((welperId) => {
       const profile = profileByWelperId.get(welperId);
@@ -163,6 +164,9 @@ export class ServiceDiscoveryService {
         verified: backgroundCheckPassedByWelperId.get(welperId) === true,
         isMinor: profile ? isMinorWelper(profile.dateOfBirth) : false,
         distanceKm: distanceKmByWelperId.get(welperId) ?? null,
+        city: profile?.serviceAreaCity?.trim() || null,
+        completedJobs: activityByWelperId.get(welperId)?.completedBookingsCount ?? 0,
+        responseTimeMinutes: activityByWelperId.get(welperId)?.responseTimeMinutes ?? null,
         weeklyAvailability:
           weeklyAvailabilityByWelperId.get(welperId) ??
           emptyWeeklyAvailabilitySummary(),
@@ -429,7 +433,7 @@ export class ServiceDiscoveryService {
     const [profilesPage, offeringsPage] = await Promise.all([
       this.welperProfileRepo.find({
         where: { welperId: In(pageIds) },
-        select: ['welperId', 'firstName', 'lastName', 'bio', 'profilePhotoUrl', 'serviceArea', 'countryCode', 'provinceCode', 'rating', 'reviewCount', 'dateOfBirth'],
+        select: ['welperId', 'firstName', 'lastName', 'bio', 'profilePhotoUrl', 'serviceArea', 'countryCode', 'provinceCode', 'rating', 'reviewCount', 'dateOfBirth', 'serviceAreaCity'],
       }),
       this.serviceOfferingRepo.find({
         where: { welperId: In(pageIds), active: true },
@@ -451,6 +455,8 @@ export class ServiceDiscoveryService {
     const weeklyAvailabilityByWelperId =
       await this.availabilityService.getWeeklySummariesForWelpers(pageIds);
 
+    const activityByWelperId = await this.aggregatesService.getActivityForWelpers(pageIds);
+
     const items = this.buildSearchResultItems(
       pageIds,
       profileByWelperId,
@@ -459,6 +465,7 @@ export class ServiceDiscoveryService {
       backgroundCheckPassedByWelperId,
       weeklyAvailabilityByWelperId,
       distanceKmByWelperId,
+      activityByWelperId,
     );
     return { items, total, page, limit };
   }

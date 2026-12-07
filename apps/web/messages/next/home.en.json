@@ -47,7 +47,8 @@
     "detailsAria": "View details: {title}",
     "accepted": "Request accepted. It is now in your jobs.",
     "declined": "Request declined.",
-    "more": "{count, plural, one {# more request in My jobs} other {# more requests in My jobs}}"
+    "more": "{count, plural, one {# more request in My jobs} other {# more requests in My jobs}}",
+    "estEarn": "Est. you earn"
   },
   "today": {
     "title": "Today",

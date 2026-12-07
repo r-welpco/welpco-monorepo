@@ -35,5 +35,6 @@
     "cancelled": "Aucune réservation annulée ou refusée."
   },
   "youEarn": "Vous gagnez",
-  "total": "Total"
+  "total": "Total",
+  "estEarn": "Gain estimé"
 }

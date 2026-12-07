@@ -483,7 +483,14 @@ function PendingRequests({
                   </h3>
                   {details ? <span className="nx-muted">{details}</span> : null}
                 </div>
-                {booking.totalPrice != null ? (
+                {typeof booking.welperEstimatedEarningsCents === "number" ? (
+                  <div className="nx-home-total">
+                    <span className="nx-home-total-value">
+                      {labels.formatCurrency(booking.welperEstimatedEarningsCents / 100)}
+                    </span>
+                    <span className="nx-small">{t("estEarn")}</span>
+                  </div>
+                ) : booking.totalPrice != null ? (
                   <div className="nx-home-total">
                     <span className="nx-home-total-value">
                       {labels.formatCurrency(booking.totalPrice)}

@@ -381,7 +381,12 @@ function BookingRow({
   // A Welper sees what they take home once the receipt is in; before that, the booking total.
   const earned =
     isWelper && typeof booking.welperEarningsCents === "number" ? booking.welperEarningsCents / 100 : null;
-  const amount = earned ?? booking.totalPrice;
+  // Before the receipt: the booked hours at the booked rate, as their share.
+  const estimated =
+    isWelper && earned == null && typeof booking.welperEstimatedEarningsCents === "number"
+      ? booking.welperEstimatedEarningsCents / 100
+      : null;
+  const amount = earned ?? estimated ?? booking.totalPrice;
 
   return (
     <li className="nx-bookings-row">
@@ -462,7 +467,7 @@ function BookingRow({
       {amount != null ? (
         <div className="nx-bookings-amount">
           <span className="nx-bookings-amount-value">{labels.formatCurrency(amount)}</span>
-          <span className="nx-small">{earned != null ? t("youEarn") : t("total")}</span>
+          <span className="nx-small">{earned != null ? t("youEarn") : estimated != null ? t("estEarn") : t("total")}</span>
         </div>
       ) : (
         <span className="nx-bookings-amount" aria-hidden />

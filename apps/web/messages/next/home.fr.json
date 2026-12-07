@@ -47,7 +47,8 @@
     "detailsAria": "Voir les détails : {title}",
     "accepted": "Demande acceptée. Elle figure maintenant dans vos mandats.",
     "declined": "Demande refusée.",
-    "more": "{count, plural, one {# autre demande dans Mes mandats} other {# autres demandes dans Mes mandats}}"
+    "more": "{count, plural, one {# autre demande dans Mes mandats} other {# autres demandes dans Mes mandats}}",
+    "estEarn": "Gain estimé"
   },
   "today": {
     "title": "Aujourd'hui",

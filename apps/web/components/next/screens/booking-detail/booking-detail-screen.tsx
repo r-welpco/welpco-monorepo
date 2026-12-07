@@ -1033,6 +1033,11 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
                       label={t("youEarn")}
                       value={welperDetail.formatCurrency(booking.welperEarningsCents / 100)}
                     />
+                  ) : isWelper && typeof booking.welperEstimatedEarningsCents === "number" ? (
+                    <KeyValue
+                      label={t("estEarn")}
+                      value={welperDetail.formatCurrency(booking.welperEstimatedEarningsCents / 100)}
+                    />
                   ) : null}
                 </Section>
 

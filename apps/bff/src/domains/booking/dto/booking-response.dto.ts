@@ -25,6 +25,12 @@ export class BookingResponseDto {
   })
   welperEarningsCents?: number | null;
 
+  @ApiPropertyOptional({
+    description:
+      'What the welper would earn before tax for the booked hours at the booked rate, in cents. An estimate until the receipt is confirmed.',
+  })
+  welperEstimatedEarningsCents?: number | null;
+
   @ApiPropertyOptional() address!: Record<string, string> | null;
   @ApiPropertyOptional() notes!: string | null;
 

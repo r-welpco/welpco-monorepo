@@ -30,6 +30,49 @@ const COMPLETED_BOOKING_STATUSES: BookingRequestStatus[] = [
   BookingRequestStatus.PAYMENT_RELEASED,
 ];
 
+// Any booking the Welper accepted at some point, including the full
+// post-accept lifecycle, so bookings that later progressed still count.
+const ACCEPTED_BOOKING_STATUSES: BookingRequestStatus[] = [
+  BookingRequestStatus.ACCEPTED,
+  BookingRequestStatus.IN_PROGRESS,
+  BookingRequestStatus.COMPLETED,
+  BookingRequestStatus.PAYMENT_RELEASED,
+  BookingRequestStatus.DISPUTED,
+  BookingRequestStatus.NO_SHOW,
+];
+
+/** Average minutes from request to acceptance; null below the minimum sample. */
+function averageResponseMinutes(
+  rows: Array<{ createdAt: Date | string; acceptedAt: Date | string }>,
+): number | null {
+  if (rows.length < RESPONSE_TIME_MIN_BOOKINGS) {
+    return null;
+  }
+
+  let totalMinutes = 0;
+  let counted = 0;
+  for (const row of rows) {
+    const created = row.createdAt instanceof Date ? row.createdAt : new Date(row.createdAt);
+    const accepted = row.acceptedAt instanceof Date ? row.acceptedAt : new Date(row.acceptedAt);
+    if (Number.isNaN(created.getTime()) || Number.isNaN(accepted.getTime())) {
+      continue;
+    }
+    const diffMs = accepted.getTime() - created.getTime();
+    if (diffMs < 0) {
+      // Defensive: clock skew or backfilled rows; skip rather than poison the average.
+      continue;
+    }
+    totalMinutes += diffMs / 60000;
+    counted++;
+  }
+
+  if (counted < RESPONSE_TIME_MIN_BOOKINGS) {
+    return null;
+  }
+
+  return Math.round(totalMinutes / counted);
+}
+
 /**
  * On-demand aggregator for the welper trust signals exposed on the public
  * profile endpoint. Computes per-call instead of relying on denormalized
@@ -60,6 +103,52 @@ export class WelperProfileAggregatesService {
       completedBookingsCount,
       responseTimeMinutes,
     };
+  }
+
+  /**
+   * Jobs done and reply time for a page of search results, in two queries
+   * instead of two per Welper. Same rules as `getAggregates`.
+   */
+  async getActivityForWelpers(
+    welperIds: string[],
+  ): Promise<Map<string, { completedBookingsCount: number; responseTimeMinutes: number | null }>> {
+    const out = new Map<string, { completedBookingsCount: number; responseTimeMinutes: number | null }>();
+    if (welperIds.length === 0) return out;
+    const since = new Date(Date.now() - RESPONSE_TIME_WINDOW_DAYS * 24 * 60 * 60 * 1000);
+    const [counts, accepted] = await Promise.all([
+      this.bookingRepo
+        .createQueryBuilder('b')
+        .select('b.welper_id', 'welperId')
+        .addSelect('COUNT(b.id)', 'count')
+        .where('b.welper_id IN (:...welperIds)', { welperIds })
+        .andWhere('b.status IN (:...statuses)', { statuses: COMPLETED_BOOKING_STATUSES })
+        .groupBy('b.welper_id')
+        .getRawMany<{ welperId: string; count: string }>(),
+      this.bookingRepo
+        .createQueryBuilder('b')
+        .select('b.welper_id', 'welperId')
+        .addSelect('b.created_at', 'createdAt')
+        .addSelect('b.accepted_at', 'acceptedAt')
+        .where('b.welper_id IN (:...welperIds)', { welperIds })
+        .andWhere('b.accepted_at IS NOT NULL')
+        .andWhere('b.accepted_at >= :since', { since })
+        .andWhere('b.status IN (:...statuses)', { statuses: ACCEPTED_BOOKING_STATUSES })
+        .getRawMany<{ welperId: string; createdAt: Date | string; acceptedAt: Date | string }>(),
+    ]);
+    const rowsByWelper = new Map<string, Array<{ createdAt: Date | string; acceptedAt: Date | string }>>();
+    for (const row of accepted) {
+      const list = rowsByWelper.get(row.welperId) ?? [];
+      list.push(row);
+      rowsByWelper.set(row.welperId, list);
+    }
+    const countByWelper = new Map(counts.map((row) => [row.welperId, parseInt(row.count, 10) || 0]));
+    for (const welperId of welperIds) {
+      out.set(welperId, {
+        completedBookingsCount: countByWelper.get(welperId) ?? 0,
+        responseTimeMinutes: averageResponseMinutes(rowsByWelper.get(welperId) ?? []),
+      });
+    }
+    return out;
   }
 
   private async getCompletedBookingsCount(welperId: string): Promise<number> {
@@ -114,18 +203,6 @@ export class WelperProfileAggregatesService {
       Date.now() - RESPONSE_TIME_WINDOW_DAYS * 24 * 60 * 60 * 1000,
     );
 
-    // Status filter: any booking that has an `accepted_at` (i.e., the welper
-    // accepted at some point). Includes the full post-accept lifecycle so
-    // bookings that later progressed still count.
-    const acceptedStatuses: BookingRequestStatus[] = [
-      BookingRequestStatus.ACCEPTED,
-      BookingRequestStatus.IN_PROGRESS,
-      BookingRequestStatus.COMPLETED,
-      BookingRequestStatus.PAYMENT_RELEASED,
-      BookingRequestStatus.DISPUTED,
-      BookingRequestStatus.NO_SHOW,
-    ];
-
     const rows = await this.bookingRepo
       .createQueryBuilder('b')
       .select('b.created_at', 'createdAt')
@@ -133,36 +210,9 @@ export class WelperProfileAggregatesService {
       .where('b.welper_id = :welperId', { welperId })
       .andWhere('b.accepted_at IS NOT NULL')
       .andWhere('b.accepted_at >= :since', { since })
-      .andWhere('b.status IN (:...statuses)', { statuses: acceptedStatuses })
+      .andWhere('b.status IN (:...statuses)', { statuses: ACCEPTED_BOOKING_STATUSES })
       .getRawMany<{ createdAt: Date | string; acceptedAt: Date | string }>();
 
-    if (rows.length < RESPONSE_TIME_MIN_BOOKINGS) {
-      return null;
-    }
-
-    let totalMinutes = 0;
-    let counted = 0;
-    for (const row of rows) {
-      const created =
-        row.createdAt instanceof Date ? row.createdAt : new Date(row.createdAt);
-      const accepted =
-        row.acceptedAt instanceof Date ? row.acceptedAt : new Date(row.acceptedAt);
-      if (Number.isNaN(created.getTime()) || Number.isNaN(accepted.getTime())) {
-        continue;
-      }
-      const diffMs = accepted.getTime() - created.getTime();
-      if (diffMs < 0) {
-        // Defensive: clock skew or backfilled rows; skip rather than poison the average.
-        continue;
-      }
-      totalMinutes += diffMs / 60000;
-      counted++;
-    }
-
-    if (counted < RESPONSE_TIME_MIN_BOOKINGS) {
-      return null;
-    }
-
-    return Math.round(totalMinutes / counted);
+    return averageResponseMinutes(rows);
   }
 }

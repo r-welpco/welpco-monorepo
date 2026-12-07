@@ -579,14 +579,20 @@ export function SearchScreen() {
       unit: "kilometer",
       maximumFractionDigits: 1,
     });
+    // "Montreal, QC" when the Welper named a city, else the region the API sends.
+    const place = (item: SearchResultItem) =>
+      item.city ? `${item.city}, ${item.location.split(", ").pop()}` : item.location;
     return data.items.map((item: SearchResultItem) => ({
       welperId: item.welperId,
       name: maskCustomerWelperName(item.name),
       title: localizeSearchCategory(item.title),
       location:
         typeof item.distanceKm === "number"
-          ? `${distance.format(item.distanceKm)} · ${item.location}`
-          : item.location,
+          ? `${distance.format(item.distanceKm)} · ${place(item)}`
+          : place(item),
+      bio: item.bioSnippet?.trim() || null,
+      completedJobs: item.completedJobs ?? 0,
+      responseTimeMinutes: item.responseTimeMinutes ?? null,
       hourlyRate: item.hourlyRate,
       rating: item.rating ?? 0,
       reviews: item.reviewCount ?? 0,

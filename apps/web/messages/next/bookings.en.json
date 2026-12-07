@@ -35,5 +35,6 @@
     "cancelled": "No cancelled or declined bookings."
   },
   "youEarn": "You earn",
-  "total": "Total"
+  "total": "Total",
+  "estEarn": "Est. you earn"
 }

@@ -320,6 +320,12 @@ export interface SearchResultItem {
   isMinor?: boolean;
   /** Distance from the search point in km (one decimal); null when the search had no point. */
   distanceKm?: number | null;
+  /** City the Welper serves from, when set. */
+  city?: string | null;
+  /** Jobs completed and paid. */
+  completedJobs?: number;
+  /** Average minutes to accept a request; null below five accepted bookings. */
+  responseTimeMinutes?: number | null;
   weeklyAvailability?: WeeklyAvailabilitySummary;
 }
 

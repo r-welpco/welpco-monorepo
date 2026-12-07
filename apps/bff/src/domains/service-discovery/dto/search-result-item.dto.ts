@@ -48,6 +48,17 @@ export class SearchResultItemDto {
   })
   distanceKm?: number | null;
 
+  @ApiPropertyOptional({ description: 'City the welper serves from, when they set one.' })
+  city?: string | null;
+
+  @ApiPropertyOptional({ description: 'Jobs that reached a completed, customer-paid state.' })
+  completedJobs?: number;
+
+  @ApiPropertyOptional({
+    description: 'Average minutes to accept a request over the last 90 days. Null below five accepted bookings.',
+  })
+  responseTimeMinutes?: number | null;
+
   @ApiProperty({ type: WeeklyAvailabilitySummaryDto })
   weeklyAvailability!: WeeklyAvailabilitySummaryDto;
 }
