@@ -16,6 +16,7 @@
   "private": true,
   "scripts": {
     "build": "tsc",
+    "clean": "rm -rf dist .turbo",
     "type-check": "tsc --noEmit",
     "test": "node --import tsx --test src/e164.test.ts src/templates.test.ts"
   },

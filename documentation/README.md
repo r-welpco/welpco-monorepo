@@ -36,7 +36,7 @@ Two legacy documents remain authoritative and are referenced from here: `package
 | [apps/bff.md](apps/bff.md) | Backend-for-frontend (:3000) pointer doc + scripts |
 | [apps/design-system.md](apps/design-system.md) | Storybook host (:6006) for `@welpco/ui` |
 | [apps/web-availability-ux.md](apps/web-availability-ux.md) | Availability calendar/exceptions UX spec (relocated from `apps/web/docs/`) |
-| [packages/](packages/) | One doc per package: ui, database, shared, types, events, email, eslint-plugin-design — including which are vestigial |
+| [packages/](packages/) | One doc per package: ui, database, types, email, eslint-plugin-design — including which are vestigial |
 
 ## Operations
 

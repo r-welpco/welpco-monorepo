@@ -77,7 +77,7 @@ In-memory only — there is no Redis or distributed cache. The one dedicated cac
 
 **Direct service injection.** Domain modules import each other's NestJS modules and inject services directly — e.g. `BookingService` injects `PaymentService` and `NotificationService`; `DisputeService` injects `WelperPayoutLedgerService`; the admin controller (`src/domains/user-management/admin/admin.controller.ts`) injects `PayoutBatchService`, `StripeOperationsService`, `BookingService`, `SupportTicketService`, and `JobPostingService`.
 
-There is no event bus in the BFF: `packages/events` (`@welpco/events`, a publisher/consumer package) exists in the monorepo but is **not imported anywhere in `apps/bff/src`**, and `@nestjs/event-emitter` is not used.
+There is no event bus in the BFF, and `@nestjs/event-emitter` is not used.
 
 ## Scheduled jobs
 

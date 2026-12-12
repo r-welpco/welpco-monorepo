@@ -49,7 +49,6 @@ Each is a NestJS module: `<domain>.module.ts`, controllers, services, `dto/`, `e
 
 - `apps/bff/src/common/` — shared BFF infrastructure: `auth/` (JWT guards, `@Roles`/`@CurrentUser` decorators, strategies, `auth.module.ts`), `guards/`, `filters/`, `interceptors/`, `dto/`, `constants/`, `base-entity.ts` (re-exports `BaseEntity` from `@welpco/database`).
 - `apps/bff/src/database/` — `database.module.ts`, `run-migrations.ts` (migration runner), `db-cli-options.ts`, `seeds/`.
-- `packages/events/` — event schemas/publisher/consumer; not wired into any app today. Verify before assuming an event bus exists (local dev has no Kafka — see root `.env.example`).
 
 ## Ports
 

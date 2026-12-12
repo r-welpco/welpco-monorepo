@@ -6,7 +6,6 @@
   "types": "./src/index.ts",
   "private": true,
   "scripts": {
-    "build": "tsc",
     "type-check": "tsc --noEmit"
   },
   "devDependencies": {

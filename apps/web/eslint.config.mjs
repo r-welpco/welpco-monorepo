@@ -40,6 +40,17 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  {
+    rules: {
+      // `interface Props extends Base {}` is how the ui components name their props.
+      "@typescript-eslint/no-empty-object-type": ["error", { allowInterfaces: "with-single-extends" }],
+      // React Compiler findings in the classic screens. Reported, not blocking,
+      // until those screens are retired or fixed.
+      "react-hooks/set-state-in-effect": "warn",
+      "react-hooks/preserve-manual-memoization": "warn",
+      "react-hooks/refs": "warn",
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

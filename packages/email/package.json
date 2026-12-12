@@ -16,6 +16,7 @@
   "private": true,
   "scripts": {
     "build": "tsc",
+    "clean": "rm -rf dist .turbo",
     "type-check": "tsc --noEmit",
     "smoke:mailhog": "tsx scripts/smoke-mailhog.ts"
   },

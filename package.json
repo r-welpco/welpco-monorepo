@@ -21,7 +21,7 @@
     "create:admin": "pnpm --filter @welpco/bff create:admin",
     "build": "turbo run build",
     "test": "turbo run test",
-    "lint": "eslint . --max-warnings=9999",
+    "lint": "turbo run lint lint:root",
     "lint:root": "eslint . --max-warnings=9999",
     "type-check": "turbo run type-check",
     "i18n:sync-mobile": "node scripts/sync-mobile-messages.mjs",
