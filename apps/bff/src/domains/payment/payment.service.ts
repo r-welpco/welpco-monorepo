@@ -358,7 +358,7 @@ export class PaymentService {
     const si = await stripe.setupIntents.create({
       customer: user.stripeCustomerId!,
       usage: 'off_session',
-      payment_method_types: ['card'],
+      allowed_payment_method_types: ['card'],
     });
     return { clientSecret: si.client_secret };
   }
