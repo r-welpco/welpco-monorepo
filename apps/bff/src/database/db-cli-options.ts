@@ -4,7 +4,8 @@ import type {
   MigrationInterface,
   QueryRunner,
 } from 'typeorm';
-import type { PostgresConnectionOptions } from 'typeorm/driver/postgres/PostgresConnectionOptions';
+
+type PostgresConnectionOptions = Extract<DataSourceOptions, { type: 'postgres' }>;
 
 /** Extract leading numeric timestamp from a migration class or file name. */
 export function migrationTimestampKey(name: string): string {

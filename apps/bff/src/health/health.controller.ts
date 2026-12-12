@@ -2,7 +2,6 @@ import { Controller, Get } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import {
   HealthCheck,
-  HealthCheckError,
   HealthCheckService,
   type HealthIndicatorResult,
 } from '@nestjs/terminus';
@@ -45,9 +44,7 @@ export class HealthController {
       return { database: { status: 'up' } };
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      throw new HealthCheckError('Database check failed', {
-        database: { status: 'down', message },
-      });
+      return { database: { status: 'down', message } };
     }
   }
 }
