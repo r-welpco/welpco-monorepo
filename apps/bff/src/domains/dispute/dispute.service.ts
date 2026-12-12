@@ -581,7 +581,7 @@ export class DisputeService {
   async findById(disputeId: string, userId: string, accountType?: string): Promise<DisputeResponseDto> {
     const dispute = await this.disputeRepo.findOne({
       where: { id: disputeId },
-      relations: [],
+      relations: {},
     });
     if (!dispute) {
       throw new NotFoundException('Dispute not found');

@@ -288,7 +288,10 @@ export class AvailabilityService {
     if (sameDayAvailableRows.length > 0) return false;
     const profile = await this.welperProfileRepository.findOne({
       where: { welperId },
-      select: ['welperId', 'availabilityAdHocOnly'],
+      select: {
+        welperId: true,
+        availabilityAdHocOnly: true
+      },
     });
     if (profile?.availabilityAdHocOnly !== true) return false;
     const availableRows = await this.availabilityRepository.count({
@@ -314,7 +317,9 @@ export class AvailabilityService {
     }
     const calendars = await this.availabilityRepository.find({
       where: { welperId },
-      select: ['id'],
+      select: {
+        id: true
+      },
     });
     const calendarIds = calendars.map((c) => c.id);
     if (calendarIds.length === 0) return [];
@@ -369,7 +374,10 @@ export class AvailabilityService {
 
     const profiles = await this.welperProfileRepository.find({
       where: { welperId: In(uniqueIds) },
-      select: ['welperId', 'availabilityAdHocOnly'],
+      select: {
+        welperId: true,
+        availabilityAdHocOnly: true
+      },
     });
     const adHocOnlyByWelperId = new Map(
       profiles.map((p) => [p.welperId, p.availabilityAdHocOnly === true]),
@@ -377,7 +385,12 @@ export class AvailabilityService {
 
     const calendars = await this.availabilityRepository.find({
       where: { welperId: In(uniqueIds), available: true },
-      select: ['welperId', 'dayOfWeek', 'startTime', 'endTime'],
+      select: {
+        welperId: true,
+        dayOfWeek: true,
+        startTime: true,
+        endTime: true
+      },
     });
 
     const slotsByWelperDay = new Map<string, Map<string, WeeklyAvailabilityDayScheduleDto['slots']>>();

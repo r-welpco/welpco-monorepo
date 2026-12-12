@@ -98,7 +98,9 @@ export class EmailVerificationService {
   async verifyEmail(token: string, email?: string): Promise<void> {
     const verificationToken = await this.tokenRepository.findOne({
       where: { token },
-      relations: ['user'],
+      relations: {
+        user: true
+      },
     });
 
     if (!verificationToken) {

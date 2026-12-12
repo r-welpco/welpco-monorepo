@@ -435,11 +435,28 @@ export class ServiceDiscoveryService {
     const [profilesPage, offeringsPage] = await Promise.all([
       this.welperProfileRepo.find({
         where: { welperId: In(pageIds) },
-        select: ['welperId', 'firstName', 'lastName', 'bio', 'profilePhotoUrl', 'serviceArea', 'countryCode', 'provinceCode', 'rating', 'reviewCount', 'dateOfBirth', 'serviceAreaCity'],
+        select: {
+          welperId: true,
+          firstName: true,
+          lastName: true,
+          bio: true,
+          profilePhotoUrl: true,
+          serviceArea: true,
+          countryCode: true,
+          provinceCode: true,
+          rating: true,
+          reviewCount: true,
+          dateOfBirth: true,
+          serviceAreaCity: true
+        },
       }),
       this.serviceOfferingRepo.find({
         where: { welperId: In(pageIds), active: true },
-        select: ['welperId', 'hourlyRate', 'serviceCategoryId'],
+        select: {
+          welperId: true,
+          hourlyRate: true,
+          serviceCategoryId: true
+        },
       }),
     ]);
 
@@ -523,7 +540,13 @@ export class ServiceDiscoveryService {
 
     const account = await this.userAccountRepo.findOne({
       where: { id: welperId },
-      select: ['id', 'accountType', 'status', 'signupCompleted', 'emailVerified'],
+      select: {
+        id: true,
+        accountType: true,
+        status: true,
+        signupCompleted: true,
+        emailVerified: true
+      },
     });
     if (!isWelperAccountMarketplaceEligible(account)) {
       throw new NotFoundException('Welper profile not found');

@@ -26,7 +26,9 @@ export class ServiceQuestionsService {
   ): Promise<ServiceQuestion[]> {
     return this.serviceQuestionRepository.find({
       where: { serviceCategoryId },
-      relations: ['question'],
+      relations: {
+        question: true
+      },
       order: { displayOrder: 'ASC' },
     });
   }
@@ -34,7 +36,10 @@ export class ServiceQuestionsService {
   async findOne(id: string): Promise<ServiceQuestion> {
     const serviceQuestion = await this.serviceQuestionRepository.findOne({
       where: { id },
-      relations: ['question', 'serviceCategory'],
+      relations: {
+        question: true,
+        serviceCategory: true
+      },
     });
 
     if (!serviceQuestion) {

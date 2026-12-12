@@ -270,7 +270,7 @@ describe('ReferralService', () => {
 
       expect(mockReferralRepository.find).toHaveBeenCalledWith({
         where: [{ referrerUserId: userId }, { refereeUserId: userId }],
-        relations: ['referrer', 'referee', 'referralCode'],
+        relations: { referrer: true, referee: true, referralCode: true },
         order: { createdAt: 'DESC' },
       });
       expect(result).toEqual(referrals);

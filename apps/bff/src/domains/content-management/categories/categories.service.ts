@@ -36,7 +36,10 @@ export class CategoriesService {
   async findOne(id: string): Promise<ServiceCategory> {
     const category = await this.categoryRepository.findOne({
       where: { id },
-      relations: ['parent', 'children'],
+      relations: {
+        parent: true,
+        children: true
+      },
     });
 
     if (!category) {
@@ -49,7 +52,10 @@ export class CategoriesService {
   async findByParentId(parentId: string | null): Promise<ServiceCategory[]> {
     return this.categoryRepository.find({
       where: { parentId: parentId === null ? IsNull() : parentId, isActive: true },
-      relations: ['parent', 'children'],
+      relations: {
+        parent: true,
+        children: true
+      },
       order: { displayOrder: 'ASC', name: 'ASC' },
     });
   }

@@ -11,7 +11,7 @@ export class SyncServiceCategoryTaxonomy20260516000001
   name = 'SyncServiceCategoryTaxonomy20260516000001';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
-    await syncServiceCategoryTaxonomy(queryRunner.connection);
+    await syncServiceCategoryTaxonomy(queryRunner.dataSource);
   }
 
   public async down(_queryRunner: QueryRunner): Promise<void> {

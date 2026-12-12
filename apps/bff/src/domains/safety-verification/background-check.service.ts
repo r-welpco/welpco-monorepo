@@ -86,7 +86,12 @@ export class BackgroundCheckService {
 
     const orders = await this.orderRepo.find({
       where: { userId: In(userIds) },
-      select: ['userId', 'paymentStatus', 'paidAt', 'certnStatus'],
+      select: {
+        userId: true,
+        paymentStatus: true,
+        paidAt: true,
+        certnStatus: true
+      },
     });
     for (const order of orders) {
       map.set(order.userId, {
@@ -329,7 +334,10 @@ export class BackgroundCheckService {
 
     const verifications = await this.verificationRepo.find({
       where: { userId: In(userIds) },
-      select: ['userId', 'backgroundCheckStatus'],
+      select: {
+        userId: true,
+        backgroundCheckStatus: true
+      },
     });
     for (const verification of verifications) {
       map.set(

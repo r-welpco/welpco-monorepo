@@ -363,13 +363,23 @@ export class CommunicationService {
       welperIds.length
         ? this.welperProfileRepo.find({
             where: { welperId: In(welperIds) },
-            select: ['welperId', 'firstName', 'lastName', 'profilePhotoUrl'],
+            select: {
+              welperId: true,
+              firstName: true,
+              lastName: true,
+              profilePhotoUrl: true
+            },
           })
         : Promise.resolve([] as WelperProfile[]),
       customerIds.length
         ? this.customerProfileRepo.find({
             where: { customerId: In(customerIds) },
-            select: ['customerId', 'firstName', 'lastName', 'profilePhotoUrl'],
+            select: {
+              customerId: true,
+              firstName: true,
+              lastName: true,
+              profilePhotoUrl: true
+            },
           })
         : Promise.resolve([] as CustomerProfile[]),
       // Same label the bookings list returns as `offeringLabel` (two batched

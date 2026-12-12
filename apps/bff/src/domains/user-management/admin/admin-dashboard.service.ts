@@ -346,12 +346,21 @@ export class AdminDashboardService {
       this.serviceCategoryRepository.find({
         where: { level: 1, isActive: true },
         order: { displayOrder: 'ASC', name: 'ASC' },
-        select: ['id', 'name', 'displayOrder'],
+        select: {
+          id: true,
+          name: true,
+          displayOrder: true
+        },
       }),
       this.serviceCategoryRepository.find({
         where: { level: 2, isActive: true },
         order: { displayOrder: 'ASC', name: 'ASC' },
-        select: ['id', 'name', 'parentId', 'displayOrder'],
+        select: {
+          id: true,
+          name: true,
+          parentId: true,
+          displayOrder: true
+        },
       }),
     ]);
 

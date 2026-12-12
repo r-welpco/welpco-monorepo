@@ -47,7 +47,10 @@ export class EmailVerifiedGuard implements CanActivate {
 
     const user = await this.userRepo.findOne({
       where: { id: principal.userId },
-      select: ['id', 'emailVerified'],
+      select: {
+        id: true,
+        emailVerified: true
+      },
     });
     if (!user || !user.emailVerified) {
       throw new ForbiddenException({

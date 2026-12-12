@@ -52,14 +52,14 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
 
     const account = await this.userRepository.findOne({
       where: { id: payload.sub },
-      select: [
-        'id',
-        'email',
-        'accountType',
-        'status',
-        'signupCompleted',
-        'authVersion',
-      ],
+      select: {
+        id: true,
+        email: true,
+        accountType: true,
+        status: true,
+        signupCompleted: true,
+        authVersion: true
+      },
     });
     if (!account) {
       throw new UnauthorizedException('Account no longer exists');

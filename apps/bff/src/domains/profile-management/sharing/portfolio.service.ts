@@ -262,7 +262,11 @@ export class PortfolioService {
     const profiles = welperIds.length
       ? await this.welperProfileRepo.find({
           where: { welperId: In(welperIds) },
-          select: ['welperId', 'firstName', 'lastName'],
+          select: {
+            welperId: true,
+            firstName: true,
+            lastName: true
+          },
         })
       : [];
     const nameByWelperId = new Map(

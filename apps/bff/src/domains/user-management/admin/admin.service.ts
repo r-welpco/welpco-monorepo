@@ -499,7 +499,10 @@ export class AdminService {
 
     const rows = await this.welperProfileRepository.find({
       where: { welperId: In(welperIds) },
-      select: ['welperId', 'profileVisibility'],
+      select: {
+        welperId: true,
+        profileVisibility: true
+      },
     });
     for (const row of rows) {
       visibilityByUserId.set(row.welperId, row.profileVisibility);
@@ -521,7 +524,10 @@ export class AdminService {
     if (customerIds.length > 0) {
       const rows = await this.customerProfileRepository.find({
         where: { customerId: In(customerIds) },
-        select: ['customerId', 'profilePhotoUrl'],
+        select: {
+          customerId: true,
+          profilePhotoUrl: true
+        },
       });
       for (const row of rows) {
         photoByUserId.set(row.customerId, row.profilePhotoUrl ?? null);
@@ -531,7 +537,10 @@ export class AdminService {
     if (welperIds.length > 0) {
       const rows = await this.welperProfileRepository.find({
         where: { welperId: In(welperIds) },
-        select: ['welperId', 'profilePhotoUrl'],
+        select: {
+          welperId: true,
+          profilePhotoUrl: true
+        },
       });
       for (const row of rows) {
         photoByUserId.set(row.welperId, row.profilePhotoUrl ?? null);
@@ -766,7 +775,9 @@ export class AdminService {
   async findOne(userId: string): Promise<UserAccount> {
     const user = await this.userRepository.findOne({
       where: { id: userId },
-      relations: ['verificationStatus'],
+      relations: {
+        verificationStatus: true
+      },
     });
     if (!user) {
       throw new NotFoundException('User not found');

@@ -75,7 +75,11 @@ export class ServiceOfferingService {
 
     const offerings = await this.serviceOfferingRepository.find({
       where: { id: In(uniqueIds) },
-      select: ['id', 'serviceCategoryId', 'subcategoryIds'],
+      select: {
+        id: true,
+        serviceCategoryId: true,
+        subcategoryIds: true
+      },
     });
     if (offerings.length === 0) return new Map();
 

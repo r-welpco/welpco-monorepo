@@ -43,7 +43,13 @@ export class WelperEarningsService {
     // The summary covers the whole ledger; only the money columns are loaded for it.
     const all = await this.ledgerRepo.find({
       where: { welperId },
-      select: ['id', 'status', 'welperNetCents', 'paymentReleasedAt', 'payoutBatchId'],
+      select: {
+        id: true,
+        status: true,
+        welperNetCents: true,
+        paymentReleasedAt: true,
+        payoutBatchId: true
+      },
     });
     const batchDates = await this.loadBatchDates(all.map((row) => row.payoutBatchId));
     const toLine = (row: Pick<WelperPayoutLedger, 'status' | 'welperNetCents' | 'paymentReleasedAt' | 'payoutBatchId'>): WelperEarningLine => ({
@@ -63,7 +69,11 @@ export class WelperEarningsService {
     const bookings = rows.length
       ? await this.bookingRepo.find({
           where: { id: In(rows.map((row) => row.bookingId)) },
-          select: ['id', 'serviceOfferingId', 'scheduledDate'],
+          select: {
+            id: true,
+            serviceOfferingId: true,
+            scheduledDate: true
+          },
         })
       : [];
     const bookingById = new Map(bookings.map((b) => [b.id, b]));
@@ -97,7 +107,10 @@ export class WelperEarningsService {
   private async loadBatchDates(batchIds: Array<string | null>): Promise<Map<string, string>> {
     const ids = [...new Set(batchIds.filter((id): id is string => !!id))];
     if (ids.length === 0) return new Map();
-    const batches = await this.batchRepo.find({ where: { id: In(ids) }, select: ['id', 'payoutDate'] });
+    const batches = await this.batchRepo.find({ where: { id: In(ids) }, select: {
+      id: true,
+      payoutDate: true
+    } });
     return new Map(batches.map((b) => [b.id, String(b.payoutDate).slice(0, 10)]));
   }
 
@@ -108,7 +121,11 @@ export class WelperEarningsService {
     const manager = this.ledgerRepo.manager;
     const offerings = await manager.getRepository(ServiceOffering).find({
       where: { id: In(ids) },
-      select: ['id', 'serviceCategoryId', 'subcategoryIds'],
+      select: {
+        id: true,
+        serviceCategoryId: true,
+        subcategoryIds: true
+      },
     });
     const categoryIds = new Set<string>();
     for (const offering of offerings) {

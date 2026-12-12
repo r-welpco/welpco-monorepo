@@ -254,12 +254,17 @@ export class BookingSeriesService {
 
   /** Called after a booking is accepted, declined or cancelled through the normal endpoints. */
   async afterBookingChange(bookingId: string): Promise<void> {
-    const booking = await this.bookingRepo.findOne({ where: { id: bookingId }, select: ['id', 'seriesId'] });
+    const booking = await this.bookingRepo.findOne({ where: { id: bookingId }, select: {
+      id: true,
+      seriesId: true
+    } });
     if (booking?.seriesId) await this.reconcile(booking.seriesId);
   }
 
   async reconcileAll(): Promise<{ checked: number; failed: number }> {
-    const rows = await this.seriesRepo.find({ where: { status: In(['pending', 'active']) }, select: ['id'] });
+    const rows = await this.seriesRepo.find({ where: { status: In(['pending', 'active']) }, select: {
+      id: true
+    } });
     let failed = 0;
     for (const row of rows) {
       try {

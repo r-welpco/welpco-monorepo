@@ -645,7 +645,11 @@ export class BookingService {
 
     const receipts = await this.serviceReceiptRepo.find({
       where: { bookingId: In(earningEligible.map((d) => d.id)) },
-      select: ['bookingId', 'subtotalCents', 'originalSubtotalCents'],
+      select: {
+        bookingId: true,
+        subtotalCents: true,
+        originalSubtotalCents: true
+      },
     });
     const subtotalByBookingId = new Map(
       receipts.map((r) => [r.bookingId, r.originalSubtotalCents ?? r.subtotalCents] as const),

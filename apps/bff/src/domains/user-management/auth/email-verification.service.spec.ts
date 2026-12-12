@@ -124,7 +124,7 @@ describe('EmailVerificationService', () => {
 
       expect(tokenRepository.findOne).toHaveBeenCalledWith({
         where: { token: 'test-token' },
-        relations: ['user'],
+        relations: { user: true },
       });
       expect(userRepository.save).toHaveBeenCalled();
       expect(eventPublisher.publishEmailVerified).toHaveBeenCalled();

@@ -83,7 +83,7 @@ describe('ServiceQuestionsService', () => {
       const result = await service.findByServiceCategory('cat-babysitter');
       expect(serviceQuestionRepo.find).toHaveBeenCalledWith({
         where: { serviceCategoryId: 'cat-babysitter' },
-        relations: ['question'],
+        relations: { question: true },
         order: { displayOrder: 'ASC' },
       });
       expect(result).toHaveLength(2);
@@ -97,7 +97,7 @@ describe('ServiceQuestionsService', () => {
       const result = await service.findByServiceCategory('cat-empty');
       expect(serviceQuestionRepo.find).toHaveBeenCalledWith({
         where: { serviceCategoryId: 'cat-empty' },
-        relations: ['question'],
+        relations: { question: true },
         order: { displayOrder: 'ASC' },
       });
       expect(result).toEqual([]);
@@ -111,7 +111,7 @@ describe('ServiceQuestionsService', () => {
       const result = await service.findOne('sq1');
       expect(serviceQuestionRepo.findOne).toHaveBeenCalledWith({
         where: { id: 'sq1' },
-        relations: ['question', 'serviceCategory'],
+        relations: { question: true, serviceCategory: true },
       });
       expect(result).toEqual(mockServiceQuestion);
     });
@@ -208,7 +208,7 @@ describe('ServiceQuestionsService', () => {
       await service.remove('sq1');
       expect(serviceQuestionRepo.findOne).toHaveBeenCalledWith({
         where: { id: 'sq1' },
-        relations: ['question', 'serviceCategory'],
+        relations: { question: true, serviceCategory: true },
       });
       expect(serviceQuestionRepo.remove).toHaveBeenCalledWith(mockServiceQuestion);
     });

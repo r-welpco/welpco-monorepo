@@ -94,7 +94,9 @@ export class HandleService {
     if (!HANDLE_REGEX.test(handle)) return null;
     const profile = await this.welperProfileRepo.findOne({
       where: { handle },
-      select: ['welperId'],
+      select: {
+        welperId: true
+      },
     });
     return profile?.welperId ?? null;
   }

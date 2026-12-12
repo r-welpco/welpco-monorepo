@@ -135,7 +135,11 @@ export class ReferralService {
   async getReferralHistory(userId: string): Promise<Referral[]> {
     return this.referralRepository.find({
       where: [{ referrerUserId: userId }, { refereeUserId: userId }],
-      relations: ['referrer', 'referee', 'referralCode'],
+      relations: {
+        referrer: true,
+        referee: true,
+        referralCode: true
+      },
       order: { createdAt: 'DESC' },
     });
   }

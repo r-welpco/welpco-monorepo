@@ -105,14 +105,18 @@ export class EmailNotificationService implements IEmailNotificationService {
     if (user.accountType === AccountType.CUSTOMER) {
       const profile = await this.customerProfileRepo.findOne({
         where: { customerId: userId },
-        select: ['firstName'],
+        select: {
+          firstName: true
+        },
       });
       return profile?.firstName?.trim() || undefined;
     }
     if (user.accountType === AccountType.WELPER) {
       const profile = await this.welperProfileRepo.findOne({
         where: { welperId: userId },
-        select: ['firstName'],
+        select: {
+          firstName: true
+        },
       });
       return profile?.firstName?.trim() || undefined;
     }

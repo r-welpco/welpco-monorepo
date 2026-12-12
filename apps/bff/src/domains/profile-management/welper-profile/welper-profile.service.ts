@@ -118,7 +118,12 @@ export class WelperProfileService {
 
     const profiles = await this.welperProfileRepository.find({
       where: { welperId: In(uniqueIds) },
-      select: ['welperId', 'firstName', 'lastName', 'profilePhotoUrl'],
+      select: {
+        welperId: true,
+        firstName: true,
+        lastName: true,
+        profilePhotoUrl: true
+      },
     });
 
     return new Map(

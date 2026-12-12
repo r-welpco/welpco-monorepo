@@ -35,7 +35,10 @@ export async function seedFixOfferingCategories(dataSource: DataSource): Promise
 
   const level1Categories = await categoryRepo.find({
     where: { level: 1, isActive: true },
-    select: ['id', 'name'],
+    select: {
+      id: true,
+      name: true
+    },
   });
   if (level1Categories.length === 0) return;
 
@@ -43,7 +46,11 @@ export async function seedFixOfferingCategories(dataSource: DataSource): Promise
   const level1ByName = new Map(level1Categories.map((c) => [c.id, c.name]));
 
   const offerings = await offeringRepo.find({
-    select: ['id', 'welperId', 'serviceCategoryId'],
+    select: {
+      id: true,
+      welperId: true,
+      serviceCategoryId: true
+    },
   });
   const invalidOfferings = offerings.filter((o) => level1Ids.has(o.serviceCategoryId));
   if (invalidOfferings.length === 0) {
@@ -53,7 +60,12 @@ export async function seedFixOfferingCategories(dataSource: DataSource): Promise
   // Load all level-2 categories with parentId for lookup
   const subcategories = await categoryRepo.find({
     where: { level: 2, isActive: true },
-    select: ['id', 'parentId', 'name', 'displayOrder'],
+    select: {
+      id: true,
+      parentId: true,
+      name: true,
+      displayOrder: true
+    },
     order: { parentId: 'ASC', displayOrder: 'ASC' },
   });
 

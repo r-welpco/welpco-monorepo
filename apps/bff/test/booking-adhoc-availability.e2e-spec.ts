@@ -221,7 +221,9 @@ describe('Booking an ad-hoc-only welper (e2e)', () => {
         await dataSource.getRepository(BookingRequest).delete({ welperId: In(welperIds) });
         const calendars = await dataSource
           .getRepository(AvailabilityCalendar)
-          .find({ where: { welperId: In(welperIds) }, select: ['id'] });
+          .find({ where: { welperId: In(welperIds) }, select: {
+          id: true
+        } });
         if (calendars.length) {
           await dataSource
             .getRepository(AvailabilityException)
