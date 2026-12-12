@@ -9,7 +9,7 @@
     "test": "node --test src/rules/*.test.js"
   },
   "peerDependencies": {
-    "eslint": "^9.0.0"
+    "eslint": "^9.0.0 || ^10.0.0"
   },
   "volta": {
     "extends": "../../package.json"

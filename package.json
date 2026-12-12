@@ -34,12 +34,12 @@
   },
   "devDependencies": {
     "@types/node": "catalog:",
-    "@typescript-eslint/parser": "^8.48.0",
+    "@typescript-eslint/parser": "^8.75.0",
     "@welpco/eslint-plugin-design": "workspace:*",
     "concurrently": "^9.2.1",
     "eslint": "catalog:",
     "husky": "^9.1.7",
-    "lint-staged": "^15.2.10",
+    "lint-staged": "^17.7.0",
     "turbo": "^2.11.14",
     "typescript": "catalog:"
   },

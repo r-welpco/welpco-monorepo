@@ -5,7 +5,10 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const baseline = JSON.parse(await readFile(new URL('./design-lint-baseline.json', import.meta.url), 'utf8'));
-const results = await new ESLint({ cwd: root }).lintFiles([
+// ESLint 10 picks the config nearest each file; the design rules live in the
+// root config, so name it explicitly.
+const eslint = new ESLint({ cwd: root, overrideConfigFile: path.join(root, 'eslint.config.js') });
+const results = await eslint.lintFiles([
   'packages/ui/src', 'apps/web', 'apps/admin', 'apps/design-system/stories',
 ]);
 // `--update` rewrites the baseline to today's counts. The check then only
