@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { Repeat } from "lucide-react";
@@ -38,6 +38,7 @@ function parseDay(iso: string): Date {
 export function SeriesCard({
   seriesId,
   bookingId,
+  bookingStatus,
   isWelper,
   otherName,
   onSkipVisit,
@@ -45,6 +46,8 @@ export function SeriesCard({
   seriesId: string;
   /** The visit this page shows, so it is not linked to itself. */
   bookingId: string;
+  /** The visit's status: when it changes (accepted, skipped), the series is read again. */
+  bookingStatus: string;
   isWelper: boolean;
   otherName: string;
   /** Opens the page's own cancel dialog for this visit, when it can be cancelled. */
@@ -53,13 +56,17 @@ export function SeriesCard({
   const t = useTranslations("next.bookingDetail.series");
   const locale = useLocale();
   const dateLocale = useDateFnsLocale();
-  const { data: series } = useBookingSeries(seriesId);
+  const { data: series, refetch } = useBookingSeries(seriesId);
   const accept = useAcceptBookingSeries();
   const stop = useStopBookingSeries();
   const confirm = useConfirmBookingSeries();
   const [leftOut, setLeftOut] = useState<string[] | null>(null);
   const [stopOpen, setStopOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    void refetch();
+  }, [bookingStatus, refetch]);
 
   if (!series) return null;
 

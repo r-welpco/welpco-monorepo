@@ -959,6 +959,7 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
         <SeriesCard
           seriesId={booking.seriesId}
           bookingId={booking.id}
+          bookingStatus={booking.status}
           isWelper={isWelper}
           otherName={isWelper ? customerName : welperProfile?.firstName?.trim() || customerDetail.yourWelper}
           onSkipVisit={showCancelActions && booking.status === "accepted" ? openCancelDialog : undefined}

@@ -52,6 +52,8 @@ export function invalidateBooking(queryClient: QueryClient, bookingId: string) {
     queryClient.invalidateQueries({ queryKey: queryKeys.booking(bookingId) }),
     queryClient.invalidateQueries({ queryKey: queryKeys.bookingReview(bookingId) }),
     queryClient.invalidateQueries({ queryKey: queryKeys.bookingDispute(bookingId) }),
+    // A visit that changed (accepted, declined, skipped) changes its recurring booking too.
+    queryClient.invalidateQueries({ queryKey: queryKeys.bookingSeriesRoot }),
   ]);
 }
 
