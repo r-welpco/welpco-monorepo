@@ -28,6 +28,7 @@ import { useJob } from "@/data/jobs";
 import { buildAnswerRows, createQuestionCopy, formatServiceAddress } from "@/features/bookings/answers";
 import { InfoCard } from "@/features/bookings/info-card";
 import { receiptBreakdown } from "@/features/bookings/receipt";
+import { SeriesCard } from "@/features/bookings/series-card";
 import { deviceTimeZone, timeZoneLabel } from "@/features/bookings/schedule";
 import { buildTimeline, type TimelineKey } from "@/features/bookings/timeline";
 import { TimelineList } from "@/features/bookings/timeline-list";
@@ -230,6 +231,17 @@ export default function JobDetailScreen() {
       <Callout tone={CALLOUT_TONE[step.tone] ?? "info"} title={step.title} accessibilityLiveRegion="polite">
         {step.body}
       </Callout>
+
+      {ready && booking.seriesId ? (
+        <SeriesCard
+          seriesId={booking.seriesId}
+          bookingId={booking.id}
+          isWelper
+          otherName={name}
+          onSkipVisit={canCancel ? () => setCancelOpen(true) : undefined}
+          onOpenVisit={(visitId) => router.push({ pathname: "/jobs/[id]", params: { id: visitId } })}
+        />
+      ) : null}
 
       <CustomerCard booking={booking} format={format} />
       {canMessageBookingParticipant(booking) ? (

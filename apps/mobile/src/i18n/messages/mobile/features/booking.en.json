@@ -172,5 +172,26 @@
       "provinceRequired": "Choose a province or territory.",
       "postalInvalid": "Enter a Canadian postal code, like A1A 1A1."
     }
+  },
+  "repeat": {
+    "title": "Repeat",
+    "once": "One time",
+    "weekly": "Every week",
+    "biweekly": "Every 2 weeks",
+    "endsTitle": "Ends",
+    "endsOpen": "Until I stop it",
+    "endsAfter": "After {count} visits",
+    "endsOnDate": "On a date",
+    "endDateLabel": "Last day for a visit",
+    "endDateMissing": "Pick the last day for a visit.",
+    "endDateTooSoon": "Pick a later day, so there is room for a second visit.",
+    "summaryUntil": "Until {date}",
+    "noteAccept": "{name} accepts the whole series once, and can leave out dates when they are not free.",
+    "noteCharge": "You are charged after each visit, never for the series up front.",
+    "noteStop": "Skip a visit or stop the series at any time. The usual cancellation rules apply to each visit.",
+    "notePromo": "The promo code applies to the first visit only.",
+    "summaryLabel": "Repeat",
+    "endDatePlaceholder": "Choose a date",
+    "successNote": "This booking repeats. Once {name} accepts, the visits for the next 4 weeks appear in Bookings."
   }
 }

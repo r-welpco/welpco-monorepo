@@ -92,7 +92,7 @@ export const RequestCard = memo(function RequestCard({
               {name}
             </Text>
             <Text size="2" color="muted" numberOfLines={2}>
-              {service}
+              {booking.seriesId ? `${service} · ${t("repeats")}` : service}
             </Text>
           </View>
           <Icon name="chevron-forward" size={18} color={colors.roles.neutral[8]} />

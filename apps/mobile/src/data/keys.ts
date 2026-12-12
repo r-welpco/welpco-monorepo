@@ -15,6 +15,7 @@ export const queryKeys = {
   bookingsRoot: ["bookings"] as const,
   bookings: (params: object) => ["bookings", params] as const,
   booking: (bookingId: string) => ["booking", bookingId] as const,
+  bookingSeries: (seriesId: string) => ["booking-series", seriesId] as const,
   bookingReview: (bookingId: string) => ["bookingReview", bookingId] as const,
   bookingDispute: (bookingId: string) => ["bookingDispute", bookingId] as const,
   unreadCount: ["notifications", "unreadCount"] as const,

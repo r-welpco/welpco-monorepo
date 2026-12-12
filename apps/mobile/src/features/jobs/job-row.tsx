@@ -50,7 +50,7 @@ export const JobRow = memo(function JobRow({ booking, format, onPress, note, hig
           {service}
         </Text>
         <Text size="2" color="muted" numberOfLines={1}>
-          {name}
+          {booking.seriesId ? `${name} · ${t("repeats")}` : name}
         </Text>
         <View style={styles.when}>
           <Icon name="calendar-outline" size={14} color="muted" />

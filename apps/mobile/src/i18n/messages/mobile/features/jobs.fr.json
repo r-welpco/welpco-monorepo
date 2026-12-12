@@ -19,7 +19,8 @@
     "accept": "Accepter",
     "acceptHint": "Demande une confirmation, puis accepte la demande",
     "decline": "Refuser",
-    "declineHint": "Ouvre une fenêtre pour refuser, avec une raison facultative"
+    "declineHint": "Ouvre une fenêtre pour refuser, avec une raison facultative",
+    "repeats": "Récurrente"
   },
   "respond": {
     "acceptMessage": "Nous placerons une retenue d’une heure sur la carte enregistrée du client (ce n’est pas un paiement) et ajouterons le mandat à votre horaire. Si la retenue échoue, la demande reste ouverte.",
@@ -71,7 +72,8 @@
     "emptyUpcomingMessage": "Les demandes que vous acceptez s’affichent ici, en commençant par la plus proche.",
     "seeRequests": "Voir les demandes",
     "emptyPastTitle": "Aucun mandat passé",
-    "emptyPastMessage": "Les mandats terminés et annulés s’affichent ici, avec ce que vous avez gagné."
+    "emptyPastMessage": "Les mandats terminés et annulés s’affichent ici, avec ce que vous avez gagné.",
+    "repeats": "Récurrente"
   },
   "customer": {
     "header": "Client"

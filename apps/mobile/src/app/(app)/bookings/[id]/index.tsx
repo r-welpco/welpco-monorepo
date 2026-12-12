@@ -35,6 +35,7 @@ import {
 import { buildAnswerRows, createQuestionCopy, formatServiceAddress } from "@/features/bookings/answers";
 import { CancelSheet } from "@/features/bookings/cancel-sheet";
 import { InfoCard } from "@/features/bookings/info-card";
+import { SeriesCard } from "@/features/bookings/series-card";
 import { deviceTimeZone, timeZoneLabel } from "@/features/bookings/schedule";
 import { primaryAction } from "@/features/bookings/status";
 import { buildTimeline, type TimelineKey } from "@/features/bookings/timeline";
@@ -196,6 +197,17 @@ export default function BookingDetailScreen() {
       <Callout tone={CALLOUT_TONE[status.tone] ?? "info"} title={status.title} accessibilityLiveRegion="polite">
         {status.body}
       </Callout>
+
+      {ready && booking.seriesId ? (
+        <SeriesCard
+          seriesId={booking.seriesId}
+          bookingId={booking.id}
+          isWelper={false}
+          otherName={name}
+          onSkipVisit={canCancel ? () => setCancelOpen(true) : undefined}
+          onOpenVisit={(visitId) => router.push({ pathname: "/bookings/[id]", params: { id: visitId } })}
+        />
+      ) : null}
 
       <ListSection>
         <ListItem

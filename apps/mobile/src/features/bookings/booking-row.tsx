@@ -53,7 +53,7 @@ export const BookingRow = memo(function BookingRow({ booking, format, onPress, c
           {service}
         </Text>
         <Text size="2" color="muted" numberOfLines={1}>
-          {name}
+          {booking.seriesId ? `${name} · ${t("repeats")}` : name}
         </Text>
         <View style={styles.when}>
           <Icon name="calendar-outline" size={14} color="muted" />

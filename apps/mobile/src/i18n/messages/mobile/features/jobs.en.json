@@ -19,7 +19,8 @@
     "accept": "Accept",
     "acceptHint": "Asks you to confirm, then accepts the request",
     "decline": "Decline",
-    "declineHint": "Opens a sheet to decline, with an optional reason"
+    "declineHint": "Opens a sheet to decline, with an optional reason",
+    "repeats": "Repeats"
   },
   "respond": {
     "acceptMessage": "We'll place a one-hour hold on the customer's saved card (not a charge) and add the job to your schedule. If the hold doesn't go through, the request stays open.",
@@ -71,7 +72,8 @@
     "emptyUpcomingMessage": "Requests you accept show up here, soonest first.",
     "seeRequests": "See requests",
     "emptyPastTitle": "No past jobs yet",
-    "emptyPastMessage": "Finished and cancelled jobs show up here, with what you earned."
+    "emptyPastMessage": "Finished and cancelled jobs show up here, with what you earned.",
+    "repeats": "Repeats"
   },
   "customer": {
     "header": "Customer"

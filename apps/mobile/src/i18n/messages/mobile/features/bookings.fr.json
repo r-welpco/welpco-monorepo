@@ -22,7 +22,8 @@
     "tomorrow": "Demain",
     "inDays": "{count, plural, one {Dans # jour} other {Dans # jours}}",
     "soonHeader": "Cette semaine",
-    "laterHeader": "Plus tard"
+    "laterHeader": "Plus tard",
+    "repeats": "Récurrente"
   },
   "serviceFallback": "Service Welpco",
   "welperFallback": "Votre Welper",
@@ -270,5 +271,60 @@
     "updated": "Votre avis est mis à jour.",
     "failed": "Impossible d'enregistrer votre avis. Réessayez dans un instant.",
     "notAllowed": "Les avis sont possibles une fois le service terminé."
+  },
+  "series": {
+    "title": "Réservation récurrente",
+    "patternWeekly": "Chaque semaine, le {weekday}, {time}",
+    "patternBiweekly": "Aux 2 semaines, le {weekday}, {time}",
+    "endsOpen": "Se poursuit jusqu'à ce que quelqu'un l'arrête.",
+    "endsAfter": "Se termine après {count} visites.",
+    "endsOn": "Se termine le {date}.",
+    "visitsTitle": "Prochaines visites",
+    "thisVisit": "Cette visite",
+    "state": {
+      "requested": "Demandée",
+      "planned": "Prévue",
+      "conflict": "Vous êtes occupé",
+      "excluded": "Retirée",
+      "skipped": "Non réservée",
+      "booked": "Réservée",
+      "cancelled": "Annulée",
+      "done": "Terminée",
+      "conflictCustomer": "Peut-être indisponible"
+    },
+    "leaveOut": "Retirer",
+    "acceptNote": "Accepter cette demande, c'est accepter toutes les visites. Cochez les dates que vous ne pouvez pas faire pour les retirer.",
+    "acceptWithout": "{count, plural, one {Accepter sans # date} other {Accepter sans # dates}}",
+    "pendingNote": "En attente de l'acceptation de la série par {name}.",
+    "rulesCustomer": "Sauter une visite est gratuit jusqu'à 24 heures avant. Ensuite, les frais d'annulation tardive s'appliquent.",
+    "rulesWelper": "Vous pouvez sauter une visite ou arrêter la série. Prévenez le plus tôt possible.",
+    "skipVisit": "Sauter cette visite",
+    "stop": {
+      "action": "Arrêter la série",
+      "title": "Arrêter cette réservation récurrente?",
+      "descriptionCustomer": "Les visites à venir sont annulées. Une visite prévue dans moins de 24 heures reste réservée, car l'annuler maintenant entraîne les frais d'annulation tardive.",
+      "descriptionWelper": "Toutes les visites à venir sont annulées et {name} en est informé.",
+      "confirm": "Arrêter la série",
+      "keep": "La garder"
+    },
+    "keptVisits": "{count, plural, one {# visite a lieu dans moins de 24 heures et reste réservée. Annulez-la depuis sa page au besoin; les frais d'annulation tardive s'appliquent.} other {# visites ont lieu dans moins de 24 heures et restent réservées. Annulez-les depuis leur page au besoin; les frais d'annulation tardive s'appliquent.}}",
+    "confirm": {
+      "title": "Poursuivre cette série?",
+      "action": "Poursuivre",
+      "customer": "Confirmez d'ici le {date} et les visites continuent pendant 3 mois de plus. Sinon, aucune nouvelle visite n'est ajoutée.",
+      "welper": "{name} a jusqu'au {date} pour confirmer la série. Sinon, aucune nouvelle visite n'est ajoutée."
+    },
+    "ended": {
+      "declined": "Cette réservation récurrente a été refusée.",
+      "missed": "La série a pris fin parce que deux visites de suite n'ont pas eu lieu.",
+      "notConfirmed": "La série a pris fin parce qu'elle n'a pas été confirmée.",
+      "completed": "Toutes les visites de cette série sont terminées.",
+      "byYou": "Vous avez arrêté cette série.",
+      "byOther": "{name} a arrêté cette série.",
+      "generic": "Cette série est terminée."
+    },
+    "failed": "Une erreur s'est produite. Veuillez réessayer.",
+    "visitHint": "Ouvre cette visite",
+    "leaveOutHint": "Retire cette date de la série"
   }
 }

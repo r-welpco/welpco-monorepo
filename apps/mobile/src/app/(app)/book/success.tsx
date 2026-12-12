@@ -26,7 +26,8 @@ export default function BookingSuccess() {
   const { colors } = useTheme();
   const dateLocale = useDateLocale();
   const displayName = useCategoryDisplayName();
-  const { bookingId } = useLocalSearchParams<{ bookingId?: string }>();
+  const tr = useTranslations("mobile.booking.repeat");
+  const { bookingId, repeat } = useLocalSearchParams<{ bookingId?: string; repeat?: string }>();
   const { draft, welperName, offering } = useBookingFlow();
 
   const service = offering ? formatOfferingCategoryLabel(offering, displayName) : "";
@@ -35,7 +36,12 @@ export default function BookingSuccess() {
       ? { date: formatBookingDate(draft.date, dateLocale), time: formatTimeRange(draft.startTime, draft.endTime, dateLocale) }
       : null;
 
-  const steps = [{ text: t("nextReview", { name: welperName }) }, { text: t("nextHold") }, { text: t("nextUpdates") }];
+  const steps = [
+    { text: t("nextReview", { name: welperName }) },
+    { text: t("nextHold") },
+    { text: t("nextUpdates") },
+    ...(repeat ? [{ text: tr("successNote", { name: welperName }) }] : []),
+  ];
 
   return (
     <Screen

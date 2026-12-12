@@ -6,6 +6,7 @@ import { buildAnswerDisplayRows } from "@welpco/api-client/services/service-ques
 import { formatCad, formatOfferingCategoryLabel } from "@welpco/domain";
 import { Banner, BottomBar, Button, Card, Divider, Heading, SPACE, Stat, Text, TextArea } from "@welpco/ui-native";
 import { useCreateBooking } from "@/data/booking-create";
+import { useCreateBookingSeries } from "@/data/booking-series";
 import { hasCompleteAddress, useCustomerProfile } from "@/data/profile";
 import { formatAddressLine } from "@/features/booking/address-form";
 import { useBookingFlow } from "@/features/booking/booking-flow";
@@ -18,6 +19,7 @@ import { useCategoryDisplayName, useFormatDuration, useServiceQuestionCopy } fro
 import { NOTES_MAX_LENGTH } from "@/features/booking/draft";
 import { formatBookingDate, formatTimeRange, useDateLocale } from "@/features/booking/format";
 import { buildCreateBookingPayload } from "@/features/booking/payload";
+import { buildRepeatPayload, isRepeating } from "@/features/booking/repeat";
 import { classifyCreateBookingError } from "@/features/booking/submit-errors";
 import { cardBrandName, defaultCard } from "@/features/payments/card-format";
 import { useAddCard } from "@/features/payments/use-add-card";
@@ -28,6 +30,7 @@ import { usePaymentMethods } from "@/payments/use-payments";
 /** Step 3 — Review: summary, price, promo, notes, readiness gate, request. */
 export default function ReviewStep() {
   const t = useTranslations("mobile.booking.review");
+  const tr = useTranslations("mobile.booking.repeat");
   const tn = useTranslations("dashboard.bookingNew");
   const tpay = useTranslations("mobile.payments");
   const locale = useLocale();
@@ -44,7 +47,8 @@ export default function ReviewStep() {
   const profile = useCustomerProfile();
   const cards = usePaymentMethods();
   const { addCard, adding } = useAddCard();
-  const create = useCreateBooking();
+  const createOnce = useCreateBooking();
+  const createSeries = useCreateBookingSeries();
 
   const [submitError, setSubmitError] = useState<{ title: string; message?: string } | null>(null);
   const [addressError, setAddressError] = useState<string | null>(null);
@@ -62,7 +66,20 @@ export default function ReviewStep() {
 
   const questions = useMemo(() => questionsQuery.data ?? [], [questionsQuery.data]);
   const payload = buildCreateBookingPayload(draft, questions, promo.active ?? null);
-  const ready = !!addressLine && !!card && payload !== null;
+  const repeating = isRepeating(draft);
+  const repeat = buildRepeatPayload(draft);
+  const create = repeating ? createSeries : createOnce;
+  const ready = !!addressLine && !!card && payload !== null && (!repeating || repeat !== null);
+  const repeatSummary = repeat
+    ? [
+        tr(repeat.intervalWeeks === 2 ? "biweekly" : "weekly"),
+        repeat.endDate
+          ? tr("summaryUntil", { date: formatBookingDate(repeat.endDate, dateLocale) })
+          : repeat.maxVisits
+            ? tr("endsAfter", { count: repeat.maxVisits })
+            : tr("endsOpen"),
+      ].join(" · ")
+    : null;
 
   const serviceLabel = offering ? formatOfferingCategoryLabel(offering, displayName) : "";
   const typeName = categoryOptions.find((c) => c.id === draft.categoryId)?.name;
@@ -97,13 +114,15 @@ export default function ReviewStep() {
     setAddressError(null);
     setCardError(null);
     try {
-      const booking = await create.mutateAsync(payload);
+      const booking = repeat
+        ? await createSeries.mutateAsync({ ...payload, ...repeat })
+        : await createOnce.mutateAsync(payload);
       dispatch({ type: "submitted" });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       // The success screen replaces the steps, so Back can't return to a sent
       // draft: pop the flow's stack to its first step, then swap that for success.
       router.dismissAll();
-      router.replace({ pathname: "/book/success", params: { bookingId: booking.id } });
+      router.replace({ pathname: "/book/success", params: { bookingId: booking.id, ...(repeat ? { repeat: "1" } : {}) } });
     } catch (error) {
       if (handleGuard(error)) return;
       const failure = classifyCreateBookingError(error);
@@ -213,11 +232,17 @@ export default function ReviewStep() {
         {durationMinutes !== null ? (
           <Stat layout="inline" label={t("duration")} value={formatDuration(durationMinutes)} />
         ) : null}
+        {repeatSummary ? <Stat layout="inline" label={tr("summaryLabel")} value={repeatSummary} /> : null}
       </Card>
 
       {price ? <PriceSummaryCard price={price} /> : null}
 
       <PromoField promo={promo} disabled={create.isPending} unappliedError={promoTried} />
+      {repeating && promo.active ? (
+        <Text size="2" color="muted">
+          {tr("notePromo")}
+        </Text>
+      ) : null}
 
       <TextArea
         label={t("notesLabel", { name: welperName })}

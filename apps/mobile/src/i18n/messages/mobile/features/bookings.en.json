@@ -22,7 +22,8 @@
     "tomorrow": "Tomorrow",
     "inDays": "{count, plural, one {In # day} other {In # days}}",
     "soonHeader": "This week",
-    "laterHeader": "Later"
+    "laterHeader": "Later",
+    "repeats": "Repeats"
   },
   "serviceFallback": "Welpco service",
   "welperFallback": "Your Welper",
@@ -270,5 +271,60 @@
     "updated": "Your review is updated.",
     "failed": "We couldn't save your review. Try again in a moment.",
     "notAllowed": "Reviews open once the service is complete."
+  },
+  "series": {
+    "title": "Recurring booking",
+    "patternWeekly": "Every week on {weekday}, {time}",
+    "patternBiweekly": "Every 2 weeks on {weekday}, {time}",
+    "endsOpen": "Continues until someone stops it.",
+    "endsAfter": "Ends after {count} visits.",
+    "endsOn": "Ends on {date}.",
+    "visitsTitle": "Coming visits",
+    "thisVisit": "This visit",
+    "state": {
+      "requested": "Requested",
+      "planned": "Planned",
+      "conflict": "You are busy",
+      "excluded": "Left out",
+      "skipped": "Not booked",
+      "booked": "Booked",
+      "cancelled": "Cancelled",
+      "done": "Done",
+      "conflictCustomer": "May be unavailable"
+    },
+    "leaveOut": "Leave out",
+    "acceptNote": "Accepting this request accepts every visit. Tick the dates you cannot do to leave them out.",
+    "acceptWithout": "{count, plural, one {Accept without # date} other {Accept without # dates}}",
+    "pendingNote": "Waiting for {name} to accept the series.",
+    "rulesCustomer": "Skipping a visit is free up to 24 hours before it. After that, the late cancellation fee applies.",
+    "rulesWelper": "You can skip one visit or stop the series. Please give as much notice as you can.",
+    "skipVisit": "Skip this visit",
+    "stop": {
+      "action": "Stop the series",
+      "title": "Stop this recurring booking?",
+      "descriptionCustomer": "Future visits are cancelled. A visit less than 24 hours away stays booked, because cancelling it now carries the late fee.",
+      "descriptionWelper": "All future visits are cancelled and {name} is told.",
+      "confirm": "Stop the series",
+      "keep": "Keep it"
+    },
+    "keptVisits": "{count, plural, one {# visit is less than 24 hours away and stays booked. Cancel it from its own page if you need to; the late fee applies.} other {# visits are less than 24 hours away and stay booked. Cancel them from their own pages if you need to; the late fee applies.}}",
+    "confirm": {
+      "title": "Keep this series going?",
+      "action": "Keep it going",
+      "customer": "Confirm by {date} and visits continue for another 3 months. Without it, no new visits are added.",
+      "welper": "{name} has until {date} to confirm the series. Without it, no new visits are added."
+    },
+    "ended": {
+      "declined": "This recurring booking was declined.",
+      "missed": "The series ended because two visits in a row did not take place.",
+      "notConfirmed": "The series ended because it was not confirmed.",
+      "completed": "All visits of this series are done.",
+      "byYou": "You stopped this series.",
+      "byOther": "{name} stopped this series.",
+      "generic": "This series has ended."
+    },
+    "failed": "Something went wrong. Please try again.",
+    "visitHint": "Opens this visit",
+    "leaveOutHint": "Leaves this date out of the series"
   }
 }

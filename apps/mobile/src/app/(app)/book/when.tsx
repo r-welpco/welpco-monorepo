@@ -20,9 +20,11 @@ import {
 import { createBookingTimesSchema, fieldErrors } from "@welpco/validation";
 import { useBookingFlow } from "@/features/booking/booking-flow";
 import { BookingStepScreen } from "@/features/booking/components/booking-step-screen";
+import { RepeatSection } from "@/features/booking/components/repeat-section";
 import { useFormatDuration } from "@/features/booking/copy";
 import { timesForSlot, TIME_STEP_MINUTES } from "@/features/booking/draft";
 import { formatTimeRange, formatWeekday, useDateLocale } from "@/features/booking/format";
+import { repeatEndProblem } from "@/features/booking/repeat";
 import { useLocale, useTranslations } from "@/i18n";
 
 type TimesField = "scheduledDate" | "startTime" | "endTime";
@@ -80,7 +82,7 @@ export default function WhenStep() {
       : undefined;
 
   function onContinue() {
-    if (!parsed.success) {
+    if (!parsed.success || repeatEndProblem(draft)) {
       setShowErrors(true);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
       return;
@@ -168,6 +170,8 @@ export default function WhenStep() {
           </View>
         ) : null}
       </View>
+
+      <RepeatSection showErrors={showErrors} />
 
       {outsideHours && welperName ? (
         <Banner tone="warning" title={t("outsideTitle", { name: welperName })} message={t("outsideMessage")} />

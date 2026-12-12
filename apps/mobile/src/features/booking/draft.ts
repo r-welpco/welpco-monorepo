@@ -17,6 +17,11 @@ export const DEFAULT_DURATION_MINUTES = 120;
 export const LATEST_END_MINUTES = MINUTES_PER_DAY - TIME_STEP_MINUTES;
 export const NOTES_MAX_LENGTH = 2000;
 
+/** "none" is a one-time booking; "1" and "2" repeat every week or every two weeks. */
+export type RepeatEvery = "none" | "1" | "2";
+/** Until stopped, after a number of visits, or on a date. */
+export type RepeatEnds = "open" | "4" | "8" | "12" | "date";
+
 export interface BookingDraft {
   welperId: string | null;
   offeringId: string | null;
@@ -32,6 +37,10 @@ export interface BookingDraft {
   /** True once the customer picked the end time themselves (stop auto-suggesting it). */
   endEdited: boolean;
   notes: string;
+  repeatEvery: RepeatEvery;
+  repeatEnds: RepeatEnds;
+  /** YYYY-MM-DD, used when `repeatEnds` is "date". */
+  repeatEndDate: string | null;
   /** BFF message for a slot the BFF rejected at submit, shown on the "When" step. */
   slotError: string | null;
   /** The customer changed something: closing the flow asks before discarding. */
@@ -50,6 +59,9 @@ export const EMPTY_DRAFT: BookingDraft = {
   endTime: null,
   endEdited: false,
   notes: "",
+  repeatEvery: "none",
+  repeatEnds: "open",
+  repeatEndDate: null,
   slotError: null,
   touched: false,
   submitted: false,
@@ -67,6 +79,9 @@ export type DraftAction =
   /** Fill start/end from one of the welper's hours (chip tap). */
   | { type: "useSlot"; startTime: string; endTime: string }
   | { type: "setNotes"; notes: string }
+  | { type: "setRepeatEvery"; every: RepeatEvery }
+  | { type: "setRepeatEnds"; ends: RepeatEnds }
+  | { type: "setRepeatEndDate"; date: string }
   | { type: "slotRejected"; message: string }
   | { type: "touch" }
   | { type: "submitted" };
@@ -189,6 +204,15 @@ export function bookingDraftReducer(state: BookingDraft, action: DraftAction): B
 
     case "setNotes":
       return { ...state, notes: action.notes.slice(0, NOTES_MAX_LENGTH), touched: true };
+
+    case "setRepeatEvery":
+      return { ...state, repeatEvery: action.every, touched: true };
+
+    case "setRepeatEnds":
+      return { ...state, repeatEnds: action.ends, touched: true };
+
+    case "setRepeatEndDate":
+      return { ...state, repeatEndDate: action.date, touched: true };
 
     case "slotRejected":
       return { ...state, slotError: action.message };
