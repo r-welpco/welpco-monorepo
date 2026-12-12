@@ -346,7 +346,7 @@
     "clsx": "^2.1.1",
     "date-fns": "^4.1.0",
     "libphonenumber-js": "^1.11.20",
-    "lucide-react": "^0.468.0",
+    "lucide-react": "^1.91.0",
     "react": "catalog:",
     "react-dom": "catalog:",
     "react-easy-crop": "^5.5.7",

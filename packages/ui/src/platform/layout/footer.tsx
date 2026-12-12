@@ -1,7 +1,7 @@
 "use client";
 
 import { Container, Grid, Flex, Box } from "@radix-ui/themes";
-import { Facebook, Instagram, Linkedin } from "lucide-react";
+import { Facebook, Instagram, Linkedin } from "./brand-icons";
 import { WelpcoLogo } from "./welpco-logo";
 
 /**

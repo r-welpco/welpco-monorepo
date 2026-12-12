@@ -1,6 +1,6 @@
 "use client";
 
-import { Facebook, Instagram, Linkedin } from "lucide-react";
+import { Facebook, Instagram, Linkedin } from "@/components/layout/brand-icons";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { Link as LocaleLink } from "@/i18n/navigation";
