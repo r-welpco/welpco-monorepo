@@ -331,30 +331,30 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
     }
   }, [bookingId, bookingPayIntentMutation, bookable, customerDetail.payment, refetchBooking]);
 
+  const paymentClientSecret = booking?.paymentClientSecret;
   const handleCompleteReceiptBalance = useCallback(async () => {
-    if (!bookingId || !booking?.paymentClientSecret) return;
+    if (!bookingId || !paymentClientSecret) return;
     setPaymentActionError(null);
     try {
       const pk = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
       if (!pk) throw new Error(customerDetail.payment.stripeNotConfigured);
       const stripe = await loadStripe(pk);
       if (!stripe) throw new Error(customerDetail.payment.paymentUiLoadFailed);
-      const { error: stripeError } = await stripe.confirmCardPayment(booking.paymentClientSecret);
+      const { error: stripeError } = await stripe.confirmCardPayment(paymentClientSecret);
       if (stripeError) throw new Error(stripeError.message ?? customerDetail.payment.paymentFailed);
       await queryClient.invalidateQueries({ queryKey: ["booking", bookingId] });
     } catch (e) {
       setPaymentActionError(e instanceof Error ? e.message : customerDetail.payment.paymentFailed);
     }
-  }, [bookingId, booking?.paymentClientSecret, queryClient, customerDetail.payment]);
+  }, [bookingId, paymentClientSecret, queryClient, customerDetail.payment]);
 
   const welperDisplayName = useMemo(() => publicWelperDisplayName(welperProfile), [welperProfile]);
 
+  const serviceOfferingId = booking?.serviceOfferingId;
   const bookingOffering = useMemo(() => {
-    if (!welperProfile?.serviceOfferings || !booking?.serviceOfferingId) return null;
-    return (
-      welperProfile.serviceOfferings.find((o) => o.id === booking.serviceOfferingId) ?? null
-    );
-  }, [welperProfile, booking?.serviceOfferingId]);
+    if (!welperProfile?.serviceOfferings || !serviceOfferingId) return null;
+    return welperProfile.serviceOfferings.find((o) => o.id === serviceOfferingId) ?? null;
+  }, [welperProfile, serviceOfferingId]);
 
   const serviceOfferingName = useMemo(() => {
     if (!bookingOffering) return null;
@@ -375,10 +375,11 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
   const customerDisplayFirstName = booking?.customerFirstName?.trim() || null;
   const customerDisplayPhotoUrl = booking?.customerPhotoUrl ?? null;
 
+  const bookingAnswers = booking?.answers;
   const bookingAnswerRows = useMemo(() => {
-    if (!booking?.answers) return [];
+    if (!bookingAnswers) return [];
     const labelMap = buildAnswerLabelMap(serviceQuestionsForAnswers ?? [], serviceQuestionCopy);
-    return Object.entries(booking.answers).map(([questionId, value]) => {
+    return Object.entries(bookingAnswers).map(([questionId, value]) => {
       const meta = labelMap.get(questionId);
       return {
         key: questionId,
@@ -387,7 +388,7 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
       };
     });
   }, [
-    booking?.answers,
+    bookingAnswers,
     serviceQuestionsForAnswers,
     serviceQuestionCopy,
     welperDetail.additionalDetail,

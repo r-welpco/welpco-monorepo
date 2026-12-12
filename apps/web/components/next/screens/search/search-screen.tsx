@@ -572,8 +572,9 @@ export function SearchScreen() {
     [categoryDisplayName],
   );
 
+  const resultItems = data?.items;
   const cardItems = useMemo((): SearchResultCardItem[] => {
-    if (!data?.items) return [];
+    if (!resultItems) return [];
     const distance = new Intl.NumberFormat(locale, {
       style: "unit",
       unit: "kilometer",
@@ -582,7 +583,7 @@ export function SearchScreen() {
     // "Montreal, QC" when the Welper named a city, else the region the API sends.
     const place = (item: SearchResultItem) =>
       item.city ? `${item.city}, ${item.location.split(", ").pop()}` : item.location;
-    return data.items.map((item: SearchResultItem) => ({
+    return resultItems.map((item: SearchResultItem) => ({
       welperId: item.welperId,
       name: maskCustomerWelperName(item.name),
       title: localizeSearchCategory(item.title),
@@ -603,7 +604,7 @@ export function SearchScreen() {
       isMinor: item.isMinor === true,
       weeklyAvailability: item.weeklyAvailability,
     }));
-  }, [data?.items, locale, localizeSearchCategory]);
+  }, [resultItems, locale, localizeSearchCategory]);
 
   /* ----- derived view state ----- */
   const total = data?.total ?? 0;
