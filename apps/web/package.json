@@ -29,7 +29,7 @@
     "@radix-ui/themes": "3.3.0",
     "@stripe/react-stripe-js": "^6.0.0",
     "@stripe/stripe-js": "^9.0.0",
-    "@tanstack/react-query": "^5.62.11",
+    "@tanstack/react-query": "catalog:",
     "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "^2.0.0",
     "@welpco/api-client": "workspace:*",
@@ -46,26 +46,26 @@
     "next-intl": "^4.13.0",
     "next-mdx-remote": "^6.0.0",
     "qrcode": "^1.5.4",
-    "react": "19.2.0",
-    "react-dom": "19.2.0",
+    "react": "catalog:",
+    "react-dom": "catalog:",
     "react-hook-form": "^7.54.2",
     "reading-time": "^1.5.0",
     "remark-gfm": "^4.0.1",
-    "zod": "^3.24.1",
+    "zod": "catalog:",
     "zustand": "^5.0.2"
   },
   "devDependencies": {
     "@playwright/test": "^1.48.0",
     "@tanstack/react-query-devtools": "^5.91.1",
-    "@types/node": "^26.0.0",
+    "@types/node": "catalog:",
     "@types/qrcode": "^1.5.6",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
     "baseline-browser-mapping": "^2.9.19",
     "esbuild": "^0.27.3",
-    "eslint": "^9.39.1",
+    "eslint": "catalog:",
     "eslint-config-next": "16.3.0",
-    "typescript": "^5.9.0"
+    "typescript": "catalog:"
   },
   "volta": {
     "extends": "../../package.json"

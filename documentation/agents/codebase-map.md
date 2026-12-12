@@ -2,7 +2,7 @@
 
 > Last verified: 2026-07-03 · commit de88bd4 · generated from implementation
 
-Fast orientation for the pnpm/turbo monorepo (Node 26.x, pnpm 9).
+Fast orientation for the pnpm/turbo monorepo (Node 26.x, pnpm 12).
 
 ## Apps (`apps/`)
 
