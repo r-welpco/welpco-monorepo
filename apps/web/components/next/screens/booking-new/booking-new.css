@@ -498,3 +498,34 @@
   flex-shrink: 0;
   margin-left: 0;
 }
+
+/* Repeat: weekly or every two weeks, under the day and time. */
+.nx-bn-repeat {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 14px;
+  margin-top: 4px;
+  border-top: 1px solid var(--nx-border);
+}
+
+.nx-bn-repeat-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nx-bn-repeat-date {
+  max-width: 240px;
+  flex: none;
+}
+
+.nx-bn-repeat-notes {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  font-size: 14px;
+  color: var(--nx-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}

@@ -5,7 +5,7 @@ import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { format, type Locale } from "date-fns";
-import { CalendarDays, MapPin } from "lucide-react";
+import { CalendarDays, MapPin, Repeat } from "lucide-react";
 import { ConfirmDialog } from "@/components/next/ui/dialog";
 import { ApiClientError } from "@/lib/api/client";
 import { useAuthStore } from "@/stores/authStore";
@@ -434,6 +434,12 @@ function BookingRow({
           <Badge tone={bookingStatusTone(booking.status)}>
             {statusText(booking.status, isWelper)}
           </Badge>
+          {booking.seriesId ? (
+            <span className="nx-bookings-repeats">
+              <Repeat size={14} aria-hidden="true" />
+              {t("repeats")}
+            </span>
+          ) : null}
         </div>
 
         {isWelper ? (
@@ -569,6 +575,12 @@ function BookingPreview({
       <div className="nx-bookings-preview-head">
         <Badge tone={bookingStatusTone(booking.status)}>{statusText(booking.status, isWelper)}</Badge>
         <h2 className="nx-h2">{service}</h2>
+        {booking.seriesId ? (
+          <span className="nx-bookings-repeats">
+            <Repeat size={14} aria-hidden="true" />
+            {t("repeats")}
+          </span>
+        ) : null}
         {seenAt ? <span className="nx-small nx-bookings-preview-seen">{t("preview.seen", { when: seenAt })}</span> : null}
         {person ? (
           <span className="nx-bookings-preview-person">

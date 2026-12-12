@@ -18,6 +18,10 @@ export enum BookingRequestStatus {
 export class BookingRequest extends BaseEntity {
   @Column({ type: 'jsonb', nullable: true })
   promo!: PromoSnapshot | null;
+  /** Set when this booking is one visit of a recurring series. */
+  @Column({ name: 'series_id', type: 'uuid', nullable: true })
+  seriesId!: string | null;
+
   @Column({ name: 'customer_id', type: 'uuid' })
   customerId!: string;
 

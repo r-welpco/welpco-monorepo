@@ -48,7 +48,8 @@
     "accepted": "Demande acceptée. Elle figure maintenant dans vos mandats.",
     "declined": "Demande refusée.",
     "more": "{count, plural, one {# autre demande dans Mes mandats} other {# autres demandes dans Mes mandats}}",
-    "estEarn": "Gain estimé"
+    "estEarn": "Gain estimé",
+    "repeats": "Récurrente"
   },
   "today": {
     "title": "Aujourd'hui",

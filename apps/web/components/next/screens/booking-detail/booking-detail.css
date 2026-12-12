@@ -354,3 +354,83 @@ button.nx-booking-detail-person:hover .nx-booking-detail-person-name {
   font-weight: 600;
   color: var(--nx-accent-text);
 }
+
+/* Recurring booking: pattern, coming visits and series actions. */
+.nx-booking-series-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nx-booking-series-pattern {
+  font-weight: 600;
+}
+
+.nx-booking-series-sub {
+  margin: 6px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--nx-muted);
+}
+
+.nx-booking-series-visits {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.nx-booking-series-visits > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-height: 44px;
+  padding: 6px 0;
+  border-top: 1px solid var(--nx-border);
+}
+
+.nx-booking-series-visits > li:first-child {
+  border-top: 0;
+}
+
+.nx-booking-series-visits a {
+  color: var(--nx-accent-text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.nx-booking-series-current {
+  font-weight: 600;
+}
+
+.nx-booking-series-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.nx-booking-series-leave {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.nx-booking-series-leave input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--nx-primary);
+}
+
+.nx-booking-series-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}

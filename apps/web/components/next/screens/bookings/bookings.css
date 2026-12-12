@@ -362,3 +362,14 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+
+/* A visit that belongs to a recurring booking. */
+.nx-bookings-repeats {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--nx-muted);
+  white-space: nowrap;
+}

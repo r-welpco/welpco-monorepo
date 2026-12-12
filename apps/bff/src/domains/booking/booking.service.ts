@@ -340,6 +340,7 @@ export class BookingService {
       declineReason: booking.declineReason,
       acceptedAt: booking.acceptedAt,
       welperSeenAt: booking.welperSeenAt ?? null,
+      seriesId: booking.seriesId ?? null,
       declinedAt: booking.declinedAt,
       cancelledAt: booking.cancelledAt,
       checkedInAt: booking.checkedInAt,
@@ -1680,6 +1681,7 @@ export class BookingService {
     accountType: string,
     reason?: string,
     timezoneOffsetMinutes?: number,
+    options: { silent?: boolean } = {},
   ): Promise<BookingResponseDto> {
     const saved = await this.withTransaction(async (queryRunner) => {
       const bookingRepo = queryRunner.manager.getRepository(BookingRequest);
@@ -1753,6 +1755,7 @@ export class BookingService {
         `Booking ${savedBooking.id} cancelled after card capture; funds were not auto-refunded. Use admin dispute resolution with refund if the customer should be reimbursed.`,
       );
     }
+    if (options.silent) return this.toResponse(savedBooking, userId, role);
     const notifyUserId = userId === savedBooking.customerId ? savedBooking.welperId : savedBooking.customerId;
     const cancelRecipientRole =
       notifyUserId === savedBooking.customerId ? ('customer' as const) : ('welper' as const);
@@ -1777,6 +1780,155 @@ export class BookingService {
       'booking_cancelled',
     );
     return this.toResponse(savedBooking, userId, role);
+  }
+
+  // ─── Recurring series ──────────────────────────────────────────────────
+
+  /**
+   * Creates one later visit of an accepted series: a normal accepted booking
+   * whose card hold is scheduled like any other. Returns why when the date
+   * cannot be booked.
+   */
+  async createSeriesVisit(input: {
+    seriesId: string;
+    customerId: string;
+    welperId: string;
+    offeringId: string;
+    answers: Record<string, string | number | boolean>;
+    notes: string | null;
+    date: string;
+    startTime: string;
+    endTime: string;
+    durationMinutes: number;
+    timezoneOffsetMinutes: number | null;
+    timezoneName: string | null;
+  }): Promise<{ booking: BookingRequest } | { skipped: 'unavailable' | 'conflict' | 'inactive' | 'payment' | 'exists' }> {
+    let offering: Awaited<ReturnType<ServiceOfferingService['findById']>>;
+    try {
+      offering = await this.serviceOfferingService.findById(input.offeringId);
+    } catch {
+      return { skipped: 'inactive' };
+    }
+    if (!offering.active || offering.welperId !== input.welperId) return { skipped: 'inactive' };
+
+    const startTime = input.startTime.slice(0, 5);
+    const endTime = input.endTime.slice(0, 5);
+    const serviceAddress = await this.resolveCustomerServiceAddress(input.customerId);
+    const pricing = await this.quoteSeriesVisit(input.customerId, offering, input.durationMinutes, serviceAddress);
+
+    let saved: BookingRequest;
+    try {
+      const result = await this.withTransaction(async (queryRunner) => {
+        const available = await this.availabilityService.isSlotAvailable(input.welperId, input.date, startTime, endTime);
+        if (!available) return 'unavailable' as const;
+        const repo = queryRunner.manager.getRepository(BookingRequest);
+        if ((await this.countConflicts(repo, input.welperId, input.date, startTime, endTime)) > 0) {
+          return 'conflict' as const;
+        }
+        return repo.save(
+          repo.create({
+            seriesId: input.seriesId,
+            customerId: input.customerId,
+            welperId: input.welperId,
+            serviceOfferingId: input.offeringId,
+            answers: input.answers,
+            status: BookingRequestStatus.PENDING,
+            scheduledDate: input.date,
+            scheduledStartTime: startTime,
+            scheduledEndTime: endTime,
+            durationMinutes: input.durationMinutes,
+            timezoneOffsetMinutes: input.timezoneOffsetMinutes,
+            timezoneName: input.timezoneName,
+            hourlyRate: pricing.hourlyRate,
+            promo: null,
+            totalPrice: pricing.totalPrice,
+            address: serviceAddress,
+            notes: input.notes,
+          }),
+        );
+      });
+      if (typeof result === 'string') return { skipped: result };
+      saved = result;
+    } catch (error) {
+      // The unique (series, date) index: another run already created this visit.
+      if ((error as { code?: string }).code === '23505') return { skipped: 'exists' };
+      throw error;
+    }
+
+    try {
+      await this.paymentService.prepareAuthorizationForAcceptance(saved.id);
+    } catch (error) {
+      this.logger.warn(`Series visit ${saved.id} could not be authorised: ${String(error)}`);
+      await this.bookingRepo.update(saved.id, {
+        status: BookingRequestStatus.CANCELLED,
+        cancelledAt: new Date(),
+        cancellationSource: 'payment_authorization_deadline',
+        cancellationReason: 'Payment authorization could not be prepared for this visit',
+      });
+      await this.paymentService.onBookingCanceled(saved.id);
+      return { skipped: 'payment' };
+    }
+
+    await this.bookingRepo.update(saved.id, { status: BookingRequestStatus.ACCEPTED, acceptedAt: new Date() });
+    this.logger.log(`Series ${input.seriesId}: visit ${saved.id} created for ${input.date}`);
+    return { booking: { ...saved, status: BookingRequestStatus.ACCEPTED } as BookingRequest };
+  }
+
+  /**
+   * Moves a far-off series visit to the Welper's current rate. Only visits
+   * with no card hold yet are touched. Returns the new hourly charge when it changed.
+   */
+  async repriceSeriesVisit(bookingId: string): Promise<number | null> {
+    const booking = await this.bookingRepo.findOne({ where: { id: bookingId } });
+    if (
+      !booking ||
+      !booking.seriesId ||
+      booking.promo ||
+      booking.status !== BookingRequestStatus.ACCEPTED ||
+      booking.paymentAuthorizationStatus !== 'scheduled' ||
+      !booking.durationMinutes
+    ) {
+      return null;
+    }
+    let offering: Awaited<ReturnType<ServiceOfferingService['findById']>>;
+    try {
+      offering = await this.serviceOfferingService.findById(booking.serviceOfferingId);
+    } catch {
+      return null;
+    }
+    const pricing = await this.quoteSeriesVisit(
+      booking.customerId,
+      offering,
+      booking.durationMinutes,
+      booking.address ?? (await this.resolveCustomerServiceAddress(booking.customerId)),
+    );
+    if (pricing.hourlyRate == null || Number(booking.hourlyRate) === pricing.hourlyRate) return null;
+    await this.bookingRepo.update(
+      { id: booking.id, status: BookingRequestStatus.ACCEPTED, paymentAuthorizationStatus: 'scheduled' },
+      { hourlyRate: pricing.hourlyRate, totalPrice: pricing.totalPrice },
+    );
+    return pricing.hourlyRate;
+  }
+
+  /** True when the Welper works then and has no other booking in the way. */
+  async isWelperFree(welperId: string, date: string, startTime: string, endTime: string): Promise<boolean> {
+    const start = startTime.slice(0, 5);
+    const end = endTime.slice(0, 5);
+    if (!(await this.availabilityService.isSlotAvailable(welperId, date, start, end))) return false;
+    return (await this.countConflicts(this.bookingRepo, welperId, date, start, end)) === 0;
+  }
+
+  private async quoteSeriesVisit(
+    customerId: string,
+    offering: { hourlyRate?: number | string | null },
+    durationMinutes: number,
+    address: Record<string, string>,
+  ): Promise<{ hourlyRate: number | null; totalPrice: number | null }> {
+    if (!offering.hourlyRate) return { hourlyRate: null, totalPrice: null };
+    const hourlyRate = customerHourlyChargeFromWelperRate(Number(offering.hourlyRate));
+    const context: BookingTaxContext = { id: 'pricing-preview', customerId, hourlyRate: String(hourlyRate), address };
+    const { totalDollars } = await this.bookingTaxService.quoteScheduledJobTotal(context, durationMinutes);
+    return { hourlyRate, totalPrice: totalDollars };
   }
 
   // ─── Notifications ─────────────────────────────────────────────────────
@@ -2004,7 +2156,7 @@ export class BookingService {
     }
   }
 
-  private async resolvePersonDisplayName(
+  async resolvePersonDisplayName(
     role: 'customer' | 'welper',
     id: string,
   ): Promise<string | undefined> {

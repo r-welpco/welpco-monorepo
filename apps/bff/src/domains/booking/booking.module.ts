@@ -6,6 +6,10 @@ import { BookingServiceReceipt } from './entities/booking-service-receipt.entity
 import { BookingController } from './booking.controller';
 import { BookingService } from './booking.service';
 import { BookingReminderService } from './booking-reminder.service';
+import { BookingSeries } from './entities/booking-series.entity';
+import { BookingSeriesController } from './booking-series.controller';
+import { BookingSeriesService } from './booking-series.service';
+import { BookingSeriesScheduler } from './booking-series.scheduler';
 import { ServiceOfferingModule } from '../profile-management/service-offering/service-offering.module';
 import { ServiceQuestionsModule } from '../content-management/service-questions/service-questions.module';
 import { AvailabilityModule } from '../profile-management/availability/availability.module';
@@ -23,7 +27,7 @@ import { PromotionsModule } from '../promotions/promotions.module';
 @Module({
   imports: [
     PromotionsModule,
-    TypeOrmModule.forFeature([BookingRequest, BookingServiceReceipt]),
+    TypeOrmModule.forFeature([BookingRequest, BookingServiceReceipt, BookingSeries]),
     AuthModule,
     ServiceOfferingModule,
     ServiceQuestionsModule,
@@ -37,8 +41,8 @@ import { PromotionsModule } from '../promotions/promotions.module';
     SafetyVerificationModule,
     forwardRef(() => JobPostingModule),
   ],
-  controllers: [BookingController],
-  providers: [BookingService, BookingReminderService, RateLimitGuard],
+  controllers: [BookingController, BookingSeriesController],
+  providers: [BookingService, BookingReminderService, BookingSeriesService, BookingSeriesScheduler, RateLimitGuard],
   exports: [BookingService],
 })
 export class BookingModule {}

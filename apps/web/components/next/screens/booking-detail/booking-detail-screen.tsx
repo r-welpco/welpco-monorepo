@@ -97,6 +97,7 @@ import { ReviewDialog } from "./review-dialog";
 import { StarsInput } from "@/components/next/ui/stars";
 import { DisputeStatusPill } from "../disputes/dispute-status";
 import { BookingTimeline } from "./timeline";
+import { SeriesCard } from "./series-card";
 import "./booking-detail.css";
 
 const BOOKINGS_HREF = "/dashboard/bookings";
@@ -952,6 +953,16 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
             }
           />
         </Section>
+      ) : null}
+
+      {booking.seriesId ? (
+        <SeriesCard
+          seriesId={booking.seriesId}
+          bookingId={booking.id}
+          isWelper={isWelper}
+          otherName={isWelper ? customerName : welperProfile?.firstName?.trim() || customerDetail.yourWelper}
+          onSkipVisit={showCancelActions && booking.status === "accepted" ? openCancelDialog : undefined}
+        />
       ) : null}
 
       <Columns

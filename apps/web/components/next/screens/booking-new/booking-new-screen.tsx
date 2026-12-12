@@ -57,6 +57,8 @@ import { useAuthStore } from "@/stores/authStore";
 import { BookingConfirmation, type BookingConfirmationData } from "./booking-confirmation";
 import { useBookingReadiness } from "./booking-readiness";
 import { PromoSection } from "./promo-section";
+import { NO_REPEAT, RepeatSection, earliestRepeatEnd, repeatPayload, type RepeatValue } from "./repeat-section";
+import { useCreateBookingSeries } from "@/lib/hooks/use-booking-series";
 import "./booking-new.css";
 
 const NOTES_MAX_LENGTH = 2000;
@@ -184,6 +186,7 @@ export function BookingNewScreen({
   const [startTime, setStartTime] = useState("");
   const [endTime, setEndTime] = useState("");
   const [notes, setNotes] = useState("");
+  const [repeat, setRepeat] = useState<RepeatValue>(NO_REPEAT);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [answers, setAnswers] = useState<Record<string, string | number | boolean>>({});
   const [selectedQuestionCategoryId, setSelectedQuestionCategoryId] = useState("");
@@ -206,6 +209,8 @@ export function BookingNewScreen({
   const profileLoading = profilePending && !profile;
 
   const createBooking = useCreateBooking();
+  const createSeries = useCreateBookingSeries();
+  const creating = createBooking.isPending || createSeries.isPending;
   const bookable = useBookableAction();
   const bookingGate = useBookingGate({ enabled: user?.role === "customer" });
 
@@ -214,7 +219,7 @@ export function BookingNewScreen({
   // checking, nothing is blocked.
   const readiness = useBookingReadiness({
     enabled: user?.role === "customer",
-    disabled: createBooking.isPending,
+    disabled: creating,
   });
 
   // ── Derived values ───────────────────────────────────────────────────
@@ -389,8 +394,38 @@ export function BookingNewScreen({
     questionsReady;
 
   // ── Handlers ─────────────────────────────────────────────────────────
+  const repeatMinEnd = earliestRepeatEnd(scheduledDate, repeat.every);
+  const repeatError =
+    !isMarketplaceHandoff && repeat.every !== "none" && repeat.ends === "date"
+      ? !repeat.endDate
+        ? t("repeat.endDateMissing")
+        : repeatMinEnd && repeat.endDate < repeatMinEnd
+          ? t("repeat.endDateTooSoon")
+          : null
+      : null;
+  const repeatSummary =
+    repeat.every === "none"
+      ? null
+      : [
+          repeat.every === "2" ? t("repeat.biweekly") : t("repeat.weekly"),
+          repeat.ends === "open"
+            ? t("repeat.endsOpen")
+            : repeat.ends === "date"
+              ? t("repeat.summaryUntil", {
+                  date: repeat.endDate
+                    ? new Date(`${repeat.endDate}T00:00:00`).toLocaleDateString(locale, {
+                        month: "short",
+                        day: "numeric",
+                        year: "numeric",
+                      })
+                    : "",
+                })
+              : t("repeat.endsAfter", { count: Number(repeat.ends) }),
+        ].join(" · ");
+
   const handleSubmit = useCallback(async () => {
     if (!canSubmit || !welperId || !selectedOffering) return;
+    if (repeatError) return;
     setSubmitError(null);
 
     const submitBooking = async () => {
@@ -405,8 +440,13 @@ export function BookingNewScreen({
               })
             : {};
 
+        const repeating = isMarketplaceHandoff ? null : repeatPayload(repeat);
+        const send = (params: Parameters<typeof createBooking.mutateAsync>[0]) =>
+          repeating
+            ? createSeries.mutateAsync({ ...params, ...repeating }).then((created) => created.booking)
+            : createBooking.mutateAsync(params);
         const result = await bookable.run(() =>
-          createBooking.mutateAsync({
+          send({
             welperId,
             offeringId: selectedOffering.id,
             serviceQuestionCategoryId: serviceCategoryId,
@@ -441,6 +481,7 @@ export function BookingNewScreen({
             durationMinutes,
             estimatedTotal: estimated !== null ? formatCurrency(estimated, locale) : null,
             address: readiness.addressLine,
+            repeat: repeating ? repeatSummary : null,
           });
           return;
         }
@@ -496,6 +537,11 @@ export function BookingNewScreen({
     jobId,
     applicationId,
     createBooking,
+    createSeries,
+    repeat,
+    repeatError,
+    repeatSummary,
+    isMarketplaceHandoff,
     bookable,
     displayName,
     categoryDisplayName,
@@ -922,6 +968,19 @@ export function BookingNewScreen({
             {t("durationHint")}
           </span>
         )}
+        {isMarketplaceHandoff ? null : (
+          <RepeatSection
+            value={repeat}
+            onChange={(next) => {
+              setRepeat(next);
+              setSubmitError(null);
+            }}
+            scheduledDate={scheduledDate}
+            welperName={displayName}
+            promoActive={!!promo.active}
+            error={repeatError}
+          />
+        )}
       </Step>
 
       {/* 4 — Notes (capped at 2000 characters, as the API requires) */}
@@ -1088,7 +1147,7 @@ export function BookingNewScreen({
             id="booking-promo"
             hidden={!promoExpanded}
             promo={promo}
-            disabled={!selectedOffering || createBooking.isPending}
+            disabled={!selectedOffering || creating}
           />
         </div>
       </div>
@@ -1103,8 +1162,8 @@ export function BookingNewScreen({
 
       <Btn
         block
-        loading={createBooking.isPending}
-        disabled={!canSubmit || createBooking.isPending || !!readiness.blockReason}
+        loading={creating}
+        disabled={!canSubmit || creating || !!readiness.blockReason}
         aria-describedby={readiness.blockReason ? "booking-ready-reason" : undefined}
         onClick={() => void handleSubmit()}
       >

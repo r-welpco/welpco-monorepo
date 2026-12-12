@@ -44,5 +44,6 @@
     "notes": "Notes",
     "open": "Open booking",
     "seen": "Seen by the Welper · {when}"
-  }
+  },
+  "repeats": "Repeats"
 }

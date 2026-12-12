@@ -549,6 +549,7 @@ function PendingRequests({
                 ? labels.formatDuration(booking.durationMinutes)
                 : null,
               formatBookingAddress(booking.address),
+              booking.seriesId ? t("repeats") : null,
             ]
               .filter(Boolean)
               .join(" · ");

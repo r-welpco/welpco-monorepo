@@ -29,6 +29,7 @@ import { EmailVerifiedGuard } from '../../common/guards/email-verified.guard';
 import { RateLimit } from '../user-management/auth/decorators/rate-limit.decorator';
 import { RateLimitGuard } from '../user-management/auth/guards/rate-limit.guard';
 import { BookingService } from './booking.service';
+import { BookingSeriesService } from './booking-series.service';
 import { CreateBookingRequestDto } from './dto/create-booking-request.dto';
 import { BookingListQueryDto } from './dto/booking-list-query.dto';
 import { DeclineBookingDto, CancelBookingDto } from './dto/update-booking-status.dto';
@@ -55,7 +56,18 @@ interface AuthUser {
 @UseGuards(JwtAuthGuard, SignupCompletedGuard)
 @ApiBearerAuth('JWT-auth')
 export class BookingController {
-  constructor(private readonly bookingService: BookingService) {}
+  constructor(
+    private readonly bookingService: BookingService,
+    private readonly seriesService: BookingSeriesService,
+  ) {}
+
+  /** A visit of a recurring booking changed: bring its series up to date. */
+  private async syncSeries<T extends { id: string; seriesId?: string | null }>(booking: T): Promise<T> {
+    if (booking.seriesId) {
+      await this.seriesService.afterBookingChange(booking.id).catch(() => undefined);
+    }
+    return booking;
+  }
 
   // ─── List & Detail ────────────────────────────────────────────────────
 
@@ -202,10 +214,8 @@ export class BookingController {
     @CurrentUser() user: AuthUser,
     @Param('id') bookingId: string,
   ) {
-    return this.bookingService.accept(
-      bookingId,
-      user.userId,
-      customerWelperRoleForAuthUser(user),
+    return this.syncSeries(
+      await this.bookingService.accept(bookingId, user.userId, customerWelperRoleForAuthUser(user)),
     );
   }
 
@@ -223,7 +233,7 @@ export class BookingController {
     @Param('id') bookingId: string,
     @Body() dto: DeclineBookingDto,
   ) {
-    return this.bookingService.decline(bookingId, user.userId, dto.reason);
+    return this.syncSeries(await this.bookingService.decline(bookingId, user.userId, dto.reason));
   }
 
   @Patch(':id/check-in')
@@ -276,12 +286,14 @@ export class BookingController {
     @Param('id') bookingId: string,
     @Body() dto: CancelBookingDto,
   ) {
-    return this.bookingService.cancel(
-      bookingId,
-      user.userId,
-      customerWelperRoleForAuthUser(user),
-      dto.reason,
-      dto.timezoneOffsetMinutes,
+    return this.syncSeries(
+      await this.bookingService.cancel(
+        bookingId,
+        user.userId,
+        customerWelperRoleForAuthUser(user),
+        dto.reason,
+        dto.timezoneOffsetMinutes,
+      ),
     );
   }
 }

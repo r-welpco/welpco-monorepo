@@ -93,5 +93,24 @@
   "bar": {
     "review": "Vérifier",
     "noEstimate": "Ajoutez date et heure"
+  },
+  "repeat": {
+    "title": "Répéter",
+    "once": "Une seule fois",
+    "weekly": "Chaque semaine",
+    "biweekly": "Aux 2 semaines",
+    "endsTitle": "Fin",
+    "endsOpen": "Jusqu'à ce que j'arrête",
+    "endsAfter": "Après {count} visites",
+    "endsOnDate": "À une date",
+    "endDateLabel": "Dernier jour pour une visite",
+    "endDateMissing": "Choisissez le dernier jour pour une visite.",
+    "endDateTooSoon": "Choisissez un jour plus tard, pour laisser place à une deuxième visite.",
+    "summaryUntil": "Jusqu'au {date}",
+    "noteAccept": "{name} accepte toute la série en une fois et peut retirer les dates où il ou elle n'est pas libre.",
+    "noteCharge": "Vous êtes facturé après chaque visite, jamais pour la série à l'avance.",
+    "noteStop": "Sautez une visite ou arrêtez la série en tout temps. Les règles d'annulation habituelles s'appliquent à chaque visite.",
+    "notePromo": "Le code promo s'applique à la première visite seulement.",
+    "confirmNote": "Dès que {name} accepte, les visites des 4 prochaines semaines apparaissent dans Réservations, et les suivantes s'ajoutent avec le temps."
   }
 }

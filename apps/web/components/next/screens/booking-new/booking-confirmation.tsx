@@ -23,6 +23,8 @@ export interface BookingConfirmationData {
   estimatedTotal: string | null;
   /** One-line service address the request was sent with, when known. */
   address?: string | null;
+  /** "Every week · Until I stop it" for a recurring request. */
+  repeat?: string | null;
 }
 
 type DateLocale = ReturnType<typeof useDateFnsLocale>;
@@ -76,6 +78,7 @@ export function BookingConfirmation({ data }: { data: BookingConfirmationData })
           label={t("confirm.timeLabel")}
           value={formatClockRange(data.startTime, data.endTime, dateLocale) ?? ""}
         />
+        {data.repeat ? <KeyValue label={t("repeat.title")} value={data.repeat} /> : null}
         {data.address ? <KeyValue label={t("ready.addressLabel")} value={data.address} /> : null}
         {data.estimatedTotal !== null && data.durationMinutes !== null ? (
           <KeyValue
@@ -86,6 +89,8 @@ export function BookingConfirmation({ data }: { data: BookingConfirmationData })
           />
         ) : null}
       </Section>
+
+      {data.repeat ? <p className="nx-bn-note">{t("repeat.confirmNote", { name: data.welperName })}</p> : null}
 
       <Section title={t("confirm.nextTitle")}>
         <ol className="nx-bn-done-steps">

@@ -105,6 +105,8 @@ export interface BookingItem {
   acceptedAt: string | null;
   /** First time the Welper opened the request. */
   welperSeenAt?: string | null;
+  /** Set when this booking is one visit of a recurring series. */
+  seriesId?: string | null;
   declinedAt: string | null;
   cancelledAt: string | null;
   checkedInAt: string | null;
