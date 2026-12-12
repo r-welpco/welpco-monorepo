@@ -23,7 +23,7 @@
     "@storybook/addon-a11y": "^10.1.10",
     "@storybook/react-vite": "^10.1.10",
     "@storybook/test-runner": "^0.24.3",
-    "@types/node": "^22.0.0",
+    "@types/node": "^26.0.0",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "axe-playwright": "^2.2.2",

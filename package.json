@@ -33,7 +33,7 @@
     "check:design-consumers": "node apps/web/scripts/check-design-dialogs.mjs"
   },
   "devDependencies": {
-    "@types/node": "^22.0.0",
+    "@types/node": "^26.0.0",
     "@typescript-eslint/parser": "^8.48.0",
     "@welpco/eslint-plugin-design": "workspace:*",
     "concurrently": "^9.2.1",
@@ -44,11 +44,11 @@
     "typescript": "^5.9.0"
   },
   "engines": {
-    "node": "22.x",
+    "node": "26.x",
     "pnpm": ">=9.0.0"
   },
   "volta": {
-    "node": "22.21.1",
+    "node": "26.15.0",
     "pnpm": "9.15.9"
   },
   "packageManager": "pnpm@9.15.9"
