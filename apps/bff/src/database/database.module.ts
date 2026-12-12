@@ -128,8 +128,6 @@ export const allEntities = [
           database: configService.get<string>('DB_DATABASE') || 'welpco_dev',
           ssl: postgresSslOption(),
           entities: allEntities,
-          // TypeORM 0.3 behaviour: null/undefined filter values are skipped.
-          invalidWhereValuesBehavior: { null: 'ignore', undefined: 'ignore' },
           synchronize: false, // Always use migrations - synchronize can cause data loss
           logging: process.env.NODE_ENV === 'development',
           extra: {

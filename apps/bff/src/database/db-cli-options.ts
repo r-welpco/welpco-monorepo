@@ -77,8 +77,6 @@ export function basePostgresDataSourceOptions(
     password: process.env.DB_PASSWORD || 'welpco_dev',
     database: process.env.DB_DATABASE || 'welpco_dev',
     ssl: postgresSslOption(),
-    // TypeORM 0.3 behaviour: null/undefined filter values are skipped.
-    invalidWhereValuesBehavior: { null: 'ignore', undefined: 'ignore' },
     ...overrides,
   };
   return base;
