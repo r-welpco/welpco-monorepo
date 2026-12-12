@@ -22,13 +22,14 @@
     "smoke:mailhog": "tsx scripts/smoke-mailhog.ts"
   },
   "dependencies": {
-    "nodemailer": "^7.0.12",
+    "nodemailer": "^10.6.6",
     "resend": "^6.12.4"
   },
   "devDependencies": {
     "@welpco/eslint-config": "workspace:*",
     "eslint": "catalog:",
-    "@types/nodemailer": "^6.4.16",
+    "@types/node": "catalog:",
+    "@types/nodemailer": "^8.0.2",
     "tsx": "^4.20.6",
     "typescript": "catalog:"
   },
