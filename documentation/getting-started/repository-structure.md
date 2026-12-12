@@ -70,7 +70,7 @@ AWS CDK v2 scaffolding (`aws-cdk-lib 2.215.0`, CLI `2.1033.0`), managed with **n
 | File | Role |
 |---|---|
 | `turbo.json` | Task pipeline: `build` → `^build`, `dev` persistent/uncached with `^build`, `test` → `build`, `type-check` → `^build`; `globalEnv` for auth/API/Zoho vars; a large `env` allowlist on `@welpco/web#build`. See [development-workflow.md](development-workflow.md). |
-| `pnpm-workspace.yaml` | Workspace globs `apps/*`, `packages/*`; `@radix-ui/themes` override. |
+| `pnpm-workspace.yaml` | Workspace globs `apps/*`, `packages/*`; the shared version `catalog` (packages reference it as `"catalog:"`); `allowBuilds` for dependency install scripts; `@radix-ui/themes` override. |
 | `eslint.config.js` | Root flat ESLint config (run via `pnpm lint`), uses `@welpco/eslint-plugin-design`. |
 | `tsconfig.json` | Root TS config. |
 | `docker-compose.yml` | postgres + mailhog (see [setup.md](setup.md)). |
