@@ -12,13 +12,6 @@
       "source": "nestjs/agent-skills",
       "sourceType": "github"
     },
-    "nestjs-auth": {
-      "commit": "5e70f0b0b142d79a3da6004b0e6fd09fb8c260d9",
-      "computedHash": "868f0cd3611dd8d6073e3b3e59fab1ad2c11cecab50c7eb864ea4c0ab383ce1f",
-      "skillPath": "plugins/nestjs/skills/nestjs-auth/SKILL.md",
-      "source": "nestjs/agent-skills",
-      "sourceType": "github"
-    },
     "nestjs-data": {
       "commit": "5e70f0b0b142d79a3da6004b0e6fd09fb8c260d9",
       "computedHash": "56d73232e867fa67a60d668fb923569d9f9d6faaee4b060e1bcc6b1a90ce66df",
