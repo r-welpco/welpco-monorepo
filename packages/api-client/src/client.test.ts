@@ -25,13 +25,13 @@ function call(fetchMock: ReturnType<typeof vi.fn>, n = 0) {
 describe("apiClient", () => {
   let fetchMock: ReturnType<typeof vi.fn>;
   let auth: AuthContext;
-  let onUnauthorized: ReturnType<typeof vi.fn>;
+  let onUnauthorized: ReturnType<typeof vi.fn<() => void>>;
 
   beforeEach(() => {
     fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     auth = { token: "access-1", actingRole: null };
-    onUnauthorized = vi.fn();
+    onUnauthorized = vi.fn<() => void>();
     configureApiClient({
       baseUrl: BASE_URL,
       getAuthContext: async () => auth,
