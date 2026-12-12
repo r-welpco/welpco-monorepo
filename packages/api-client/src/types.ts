@@ -299,7 +299,7 @@ export interface OnboardingData {
   userId: string;
   accountType: "customer" | "welper";
   step: string;
-  data: Record<string, any>;
+  data: Record<string, unknown>;
 }
 
 // Service Discovery & Search

@@ -16,7 +16,6 @@ import { UserAccount } from '../user-management/entities/user-account.entity';
 import { SignupOrchestratorService } from '../user-management/auth/signup-orchestrator.service';
 import {
   resolvePreferredLocale,
-  type UserPreferredLocale,
 } from '../../common/preferred-locale';
 import { isAdultWelper } from './background-check-age.util';
 import { SubmitGuardianRequestDto } from './dto/submit-guardian-request.dto';

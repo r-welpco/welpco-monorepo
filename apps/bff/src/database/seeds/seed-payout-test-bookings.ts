@@ -102,7 +102,7 @@ async function ensurePayoutTestUsers(dataSource: DataSource): Promise<{
     email: string,
     accountType: AccountType,
     referralCode: string,
-    displayName: { firstName: string; lastName: string },
+    _displayName: { firstName: string; lastName: string },
   ): Promise<UserAccount> => {
     const passwordHash = await bcrypt.hash(
       accountType === AccountType.CUSTOMER ? CUSTOMER_PASSWORD : WELPER_PASSWORD,
@@ -129,7 +129,7 @@ async function ensurePayoutTestUsers(dataSource: DataSource): Promise<{
     });
     user = await userRepo.save(user);
 
-    let verification = await verificationRepo.findOne({ where: { userId: user.id } });
+    const verification = await verificationRepo.findOne({ where: { userId: user.id } });
     if (!verification) {
       await verificationRepo.save(
         verificationRepo.create({ userId: user.id, emailVerified: true }),

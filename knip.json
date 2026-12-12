@@ -1,0 +1,30 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignore": ["artifacts/**", "infrastructure/**"],
+  "ignoreBinaries": ["docker-compose"],
+  "workspaces": {
+    "apps/bff": {
+      "entry": [
+        "src/main.ts",
+        "src/scripts/*.ts",
+        "src/database/seeds/run-*.ts",
+        "src/database/migrations/*.ts",
+        "src/domains/*/migrations/*.ts",
+        "test/**/*.ts",
+        "webpack.config.js"
+      ],
+      "ignoreDependencies": ["nodemailer", "twilio", "source-map-support", "ts-loader"],
+      "ignoreBinaries": ["stripe"]
+    },
+    "apps/web": {
+      "entry": ["scripts/*.mjs", "public/sw.js"],
+      "ignoreDependencies": ["baseline-browser-mapping"]
+    },
+    "apps/design-system": {
+      "entry": ["scripts/*.mjs"]
+    },
+    "apps/mobile": {
+      "ignoreDependencies": ["expo-system-ui"]
+    }
+  }
+}

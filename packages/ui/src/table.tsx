@@ -1,7 +1,6 @@
 "use client";
 
 import { Table as RadixTable } from "@radix-ui/themes";
-import { type ComponentPropsWithoutRef } from "react";
 
 export const Table = RadixTable.Root;
 export const TableHeader = RadixTable.Header;

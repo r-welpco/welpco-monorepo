@@ -1,0 +1,5 @@
+# Type-check, lint and unit tests for what changed (cached by Turborepo),
+# then the design-lint baseline and the mobile message sync.
+pnpm turbo run type-check lint test
+pnpm check:design-lint
+pnpm check:mobile-messages

@@ -7,8 +7,11 @@ import { Text } from "@welpco/ui/text";
 import { Progress } from "@welpco/ui/progress";
 import { useMemo, useState } from "react";
 import { WelcomeStep } from "./welcome-step";
-import { ProfileBasicsStep } from "./profile-basics-step";
-import { OnboardingCustomerPreferencesStep } from "./onboarding-customer-preferences-step";
+import { ProfileBasicsStep, type ProfileBasicsValues } from "./profile-basics-step";
+import {
+  OnboardingCustomerPreferencesStep,
+  type OnboardingCustomerPreferencesValues,
+} from "./onboarding-customer-preferences-step";
 import { SetupCompletionStep } from "./setup-completion-step";
 
 export interface InitialSetupWorkflowProps {
@@ -16,7 +19,7 @@ export interface InitialSetupWorkflowProps {
   email?: string;
   onComplete?: () => void | Promise<void>;
   onSkip?: () => void | Promise<void>;
-  onStepComplete?: (step: string, data: any) => void | Promise<void>;
+  onStepComplete?: (step: string, data: unknown) => void | Promise<void>;
   loading?: boolean;
   /** Top-level service categories (customer onboarding step 2). */
   customerPreferenceCategories?: Array<{ id: string; name: string }>;
@@ -33,7 +36,6 @@ type SetupStep = "welcome" | "profile" | "preferences" | "completion";
  */
 export function InitialSetupWorkflow({
   accountType,
-  email,
   onComplete,
   onSkip,
   onStepComplete,
@@ -42,7 +44,7 @@ export function InitialSetupWorkflow({
   customerPreferenceCategoriesLoading = false,
 }: InitialSetupWorkflowProps) {
   const [currentStep, setCurrentStep] = useState<SetupStep>("welcome");
-  const [profileData, setProfileData] = useState<Record<string, any>>({});
+  const [profileData, setProfileData] = useState<Record<string, unknown>>({});
 
   const steps: SetupStep[] = useMemo(() => {
     if (accountType === "customer") {
@@ -80,7 +82,7 @@ export function InitialSetupWorkflow({
     }
   };
 
-  const handleStepData = async (step: string, data: any) => {
+  const handleStepData = async (step: string, data: unknown) => {
     setProfileData((prev) => ({ ...prev, [step]: data }));
     if (onStepComplete) {
       await onStepComplete(step, data);
@@ -100,7 +102,7 @@ export function InitialSetupWorkflow({
       case "profile":
         return (
           <ProfileBasicsStep
-            defaultValues={profileData.profile}
+            defaultValues={profileData.profile as Partial<ProfileBasicsValues> | undefined}
             onNext={async (data) => {
               await handleStepData("profile", data);
               handleNext();
@@ -114,7 +116,9 @@ export function InitialSetupWorkflow({
           <OnboardingCustomerPreferencesStep
             categories={customerPreferenceCategories}
             categoriesLoading={customerPreferenceCategoriesLoading}
-            defaultValues={profileData.preferences}
+            defaultValues={
+              profileData.preferences as Partial<OnboardingCustomerPreferencesValues> | undefined
+            }
             onNext={async (data) => {
               await handleStepData("preferences", data);
               handleNext();

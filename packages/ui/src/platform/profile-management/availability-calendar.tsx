@@ -7,7 +7,6 @@ import { Heading } from "@welpco/ui/heading";
 import { Text } from "@welpco/ui/text";
 import { Box } from "@welpco/ui/box";
 import { Tooltip } from "@welpco/ui/tooltip";
-import { SEMANTIC_COLOR } from "@welpco/ui/tokens";
 import {
   addMonths,
   eachDayOfInterval,

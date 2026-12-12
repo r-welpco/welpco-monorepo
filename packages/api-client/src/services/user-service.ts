@@ -114,11 +114,12 @@ export async function login(
       user,
       signupCompleted,
     };
-  } catch (error: any) {
-    if (error.statusCode === 401) {
+  } catch (error) {
+    const err = error as { statusCode?: number; message?: string };
+    if (err.statusCode === 401) {
       throw new Error("Invalid email or password");
     }
-    throw new Error(error.message || "Login failed");
+    throw new Error(err.message || "Login failed");
   }
 }
 
@@ -221,14 +222,15 @@ export async function resetPassword(
       },
       { skipAuth: true }
     );
-  } catch (error: any) {
-    if (error.statusCode === 400 || error.statusCode === 404) {
+  } catch (error) {
+    const err = error as { statusCode?: number; message?: string };
+    if (err.statusCode === 400 || err.statusCode === 404) {
       throw new Error("Invalid or expired reset token");
     }
-    if (error.statusCode === 429) {
+    if (err.statusCode === 429) {
       throw new Error("Too many attempts. Please try again later.");
     }
-    throw new Error(error.message || "Failed to reset password");
+    throw new Error(err.message || "Failed to reset password");
   }
 }
 

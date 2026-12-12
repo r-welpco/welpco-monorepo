@@ -28,7 +28,6 @@ export const Default: Story = {
             confirmLabel="Accept booking"
             cancelLabel="Not now"
             onConfirm={() => {
-              // eslint-disable-next-line no-console
               console.log('accepted');
               setOpen(false);
             }}
@@ -58,7 +57,6 @@ export const Danger: Story = {
             confirmLabel="Delete"
             cancelLabel="Keep card"
             onConfirm={() => {
-              // eslint-disable-next-line no-console
               console.log('deleted');
               setOpen(false);
             }}
@@ -93,7 +91,6 @@ export const WithReason: Story = {
               required: true,
             }}
             onConfirm={(reason) => {
-              // eslint-disable-next-line no-console
               console.log('cancelled with reason:', reason);
               setOpen(false);
             }}
@@ -151,7 +148,6 @@ export const Mobile: Story = {
               placeholder: 'Share a quick note',
             }}
             onConfirm={(reason) => {
-              // eslint-disable-next-line no-console
               console.log('declined with reason:', reason);
               setOpen(false);
             }}

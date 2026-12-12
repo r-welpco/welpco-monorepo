@@ -64,7 +64,6 @@ export function SearchResultsToolbar({
   const l = labelsProp;
   const start = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const end = Math.min(page * pageSize, total);
-  const totalPages = Math.ceil(total / pageSize) || 1;
 
   return (
     <Flex

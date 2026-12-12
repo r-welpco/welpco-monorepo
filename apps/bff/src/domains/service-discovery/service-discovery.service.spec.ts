@@ -1,6 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
 import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { ServiceDiscoveryService, resolveAvailabilityFilter } from './service-discovery.service';
 import { WelperProfile } from '../profile-management/entities/welper-profile.entity';
@@ -22,11 +21,6 @@ import { UserAccount, AccountType, AccountStatus } from '../user-management/enti
 
 describe('ServiceDiscoveryService', () => {
   let service: ServiceDiscoveryService;
-  let welperProfileRepo: Repository<WelperProfile>;
-  let serviceOfferingRepo: Repository<ServiceOffering>;
-  let welperProfileService: WelperProfileService;
-  let serviceOfferingService: ServiceOfferingService;
-  let categoriesService: CategoriesService;
 
   const mockWelperProfileRepo = {
     find: jest.fn(),
@@ -192,17 +186,6 @@ describe('ServiceDiscoveryService', () => {
     }).compile();
 
     service = module.get<ServiceDiscoveryService>(ServiceDiscoveryService);
-    welperProfileRepo = module.get<Repository<WelperProfile>>(
-      getRepositoryToken(WelperProfile),
-    );
-    serviceOfferingRepo = module.get<Repository<ServiceOffering>>(
-      getRepositoryToken(ServiceOffering),
-    );
-    welperProfileService = module.get<WelperProfileService>(WelperProfileService);
-    serviceOfferingService = module.get<ServiceOfferingService>(
-      ServiceOfferingService,
-    );
-    categoriesService = module.get<CategoriesService>(CategoriesService);
   });
 
   it('should be defined', () => {

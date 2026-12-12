@@ -11,7 +11,6 @@ import {
   HttpStatus,
   ParseIntPipe,
   DefaultValuePipe,
-  NotFoundException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiParam, ApiQuery } from '@nestjs/swagger';
 import { JwtAuthGuard, RolesGuard, Roles, SignupCompletedGuard } from '../../common/auth';

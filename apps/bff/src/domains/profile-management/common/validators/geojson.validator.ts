@@ -15,7 +15,7 @@ import { ServiceArea, GeoJSONPoint, GeoJSONPolygon } from '../../../../common/ty
 export class IsValidGeoJSONConstraint
   implements ValidatorConstraintInterface
 {
-  validate(serviceArea: any, args: ValidationArguments): boolean {
+  validate(serviceArea: any, _args: ValidationArguments): boolean {
     if (!serviceArea || typeof serviceArea !== 'object') {
       return false;
     }
@@ -103,13 +103,13 @@ export class IsValidGeoJSONConstraint
     return false;
   }
 
-  defaultMessage(args: ValidationArguments): string {
+  defaultMessage(_args: ValidationArguments): string {
     return 'Service area must be a valid GeoJSON Point or Polygon with valid coordinates';
   }
 }
 
 export function IsValidGeoJSON(validationOptions?: ValidationOptions) {
-  return function (object: Object, propertyName: string) {
+  return function (object: object, propertyName: string) {
     registerDecorator({
       target: object.constructor,
       propertyName: propertyName,

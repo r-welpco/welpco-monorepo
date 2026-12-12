@@ -19,7 +19,6 @@ function isBullet(line) {
 function parsePrivacy(raw, locale) {
   const lines = raw.split(/\r?\n/).map((l) => l.trimEnd());
   const nonEmpty = lines.filter((l) => l.trim().length > 0);
-  const titleLine = nonEmpty[0] ?? "Privacy Policy";
   const sections = [];
   let current = null;
 
@@ -115,7 +114,7 @@ function parseTerms(raw, locale) {
   const lines = raw.split(/\r?\n/);
   let i = 0;
   while (i < lines.length && !lines[i].trim()) i++;
-  const title = lines[i++]?.trim() ?? "Terms of Use";
+  i++; // title line
   const lastUpdated = lines[i++]?.trim() ?? "";
   while (i < lines.length && !lines[i].trim()) i++;
   const noticeLines = [];

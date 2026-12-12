@@ -5,7 +5,6 @@ import {
   DataListLabel,
   DataListValue,
 } from '@welpco/ui/data-list';
-import { Flex } from '@radix-ui/themes';
 
 const meta = {
   title: 'Components/DataList',

@@ -1,14 +1,11 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
 import { WelperProfileAggregatesService } from './welper-profile-aggregates.service';
 import { Review } from '../../review/entities/review.entity';
 import { BookingRequest } from '../../booking/entities/booking-request.entity';
 
 describe('WelperProfileAggregatesService', () => {
   let service: WelperProfileAggregatesService;
-  let reviewRepo: Repository<Review>;
-  let bookingRepo: Repository<BookingRequest>;
 
   const reviewQb = {
     select: jest.fn().mockReturnThis(),
@@ -45,8 +42,6 @@ describe('WelperProfileAggregatesService', () => {
     }).compile();
 
     service = module.get<WelperProfileAggregatesService>(WelperProfileAggregatesService);
-    reviewRepo = module.get<Repository<Review>>(getRepositoryToken(Review));
-    bookingRepo = module.get<Repository<BookingRequest>>(getRepositoryToken(BookingRequest));
   });
 
   describe('rating aggregation (averageRating + reviewCount)', () => {

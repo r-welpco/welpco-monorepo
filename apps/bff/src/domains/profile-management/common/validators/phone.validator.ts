@@ -15,7 +15,7 @@ import { PhoneNumber } from '../../../../common/types';
 export class IsValidPhoneNumberConstraint
   implements ValidatorConstraintInterface
 {
-  validate(phoneNumber: any, args: ValidationArguments): boolean {
+  validate(phoneNumber: any, _args: ValidationArguments): boolean {
     if (!phoneNumber || typeof phoneNumber !== 'object') {
       return false;
     }
@@ -40,13 +40,13 @@ export class IsValidPhoneNumberConstraint
     return true;
   }
 
-  defaultMessage(args: ValidationArguments): string {
+  defaultMessage(_args: ValidationArguments): string {
     return 'Phone number must be a valid object with countryCode (starting with +) and number (7-15 digits)';
   }
 }
 
 export function IsValidPhoneNumber(validationOptions?: ValidationOptions) {
-  return function (object: Object, propertyName: string) {
+  return function (object: object, propertyName: string) {
     registerDecorator({
       target: object.constructor,
       propertyName: propertyName,

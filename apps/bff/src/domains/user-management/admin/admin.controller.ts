@@ -45,12 +45,6 @@ function sanitizeAdminUser(user: UserAccount): Omit<UserAccount, 'passwordHash'>
   return safe;
 }
 
-function parseOptionalBoolean(value?: string): boolean | undefined {
-  if (value === 'true') return true;
-  if (value === 'false') return false;
-  return undefined;
-}
-
 @ApiTags('Admin')
 @Controller('admin')
 @UseGuards(JwtAuthGuard, RolesGuard)

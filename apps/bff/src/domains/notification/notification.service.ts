@@ -214,9 +214,9 @@ export class NotificationService {
     let title = params.title ?? '';
     let body = params.body ?? '';
 
-    let paymentVars = paymentEmailVariables ? { ...paymentEmailVariables } : undefined;
-    let disputeVars = disputeEmailVariables ? { ...disputeEmailVariables } : undefined;
-    let jobVars = jobLifecycleEmailVariables ? { ...jobLifecycleEmailVariables } : undefined;
+    const paymentVars = paymentEmailVariables ? { ...paymentEmailVariables } : undefined;
+    const disputeVars = disputeEmailVariables ? { ...disputeEmailVariables } : undefined;
+    const jobVars = jobLifecycleEmailVariables ? { ...jobLifecycleEmailVariables } : undefined;
 
     const bookingId = metadata?.bookingId as string | undefined;
     const disputeId = metadata?.disputeId as string | undefined;

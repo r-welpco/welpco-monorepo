@@ -25,7 +25,7 @@ export class LoggingInterceptor implements NestInterceptor {
 
     return next.handle().pipe(
       tap({
-        next: (data) => {
+        next: (_data) => {
           const responseTime = Date.now() - now;
           this.logger.log(
             `${method} ${url} - ${responseTime}ms - Status: 200`,

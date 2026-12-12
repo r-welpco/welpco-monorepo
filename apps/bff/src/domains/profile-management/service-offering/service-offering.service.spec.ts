@@ -1,17 +1,12 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
 import { ServiceOfferingService } from './service-offering.service';
 import { ServiceOffering } from '../entities/service-offering.entity';
 import { WelperProfile } from '../entities/welper-profile.entity';
 import { EventPublisherService } from '../events/event-publisher.service';
-import { NotFoundException, ForbiddenException } from '@nestjs/common';
 
 describe('ServiceOfferingService', () => {
   let service: ServiceOfferingService;
-  let serviceOfferingRepository: Repository<ServiceOffering>;
-  let welperProfileRepository: Repository<WelperProfile>;
-  let eventPublisher: EventPublisherService;
 
   const mockCategoryRepository = {
     find: jest.fn(),
@@ -57,13 +52,6 @@ describe('ServiceOfferingService', () => {
     }).compile();
 
     service = module.get<ServiceOfferingService>(ServiceOfferingService);
-    serviceOfferingRepository = module.get<Repository<ServiceOffering>>(
-      getRepositoryToken(ServiceOffering),
-    );
-    welperProfileRepository = module.get<Repository<WelperProfile>>(
-      getRepositoryToken(WelperProfile),
-    );
-    eventPublisher = module.get<EventPublisherService>(EventPublisherService);
   });
 
   afterEach(() => {
@@ -154,7 +142,7 @@ describe('ServiceOfferingService', () => {
       const welperId = 'welper-1';
       const page = 2;
       const limit = 10;
-      const data = [];
+      const data: unknown[] = [];
       const total = 25;
 
       mockServiceOfferingRepository.findAndCount.mockResolvedValue([data, total]);
@@ -250,7 +238,7 @@ describe('ServiceOfferingService', () => {
       mockServiceOfferingRepository.save.mockResolvedValue(savedService);
       mockEventPublisher.publishServiceOfferingAdded.mockResolvedValue(undefined);
 
-      const result = await service.create(welperId, createDto, userId);
+      const result = await service.create(welperId, createDto as any, userId);
 
       expect(result).toEqual(savedService);
       expect(mockServiceOfferingRepository.create).toHaveBeenCalledWith({
@@ -389,7 +377,7 @@ describe('ServiceOfferingService', () => {
       mockWelperProfileRepository.findOne.mockResolvedValue(null);
 
       await expect(
-        service.create('welper-1', { serviceCategoryId: 'cat-1', serviceDescription: 'Service', hourlyRate: 25.0 }, 'welper-1'),
+        service.create('welper-1', { serviceCategoryId: 'cat-1', serviceDescription: 'Service', hourlyRate: 25.0 } as any, 'welper-1'),
       ).rejects.toThrow('Welper profile not found');
     });
 
@@ -397,7 +385,7 @@ describe('ServiceOfferingService', () => {
       mockWelperProfileRepository.findOne.mockResolvedValue({ id: 'profile-1', welperId: 'welper-1' });
 
       await expect(
-        service.create('welper-1', { serviceCategoryId: 'cat-1', serviceDescription: 'Service', hourlyRate: 25.0 }, 'different-user'),
+        service.create('welper-1', { serviceCategoryId: 'cat-1', serviceDescription: 'Service', hourlyRate: 25.0 } as any, 'different-user'),
       ).rejects.toThrow('You can only add services to your own profile');
     });
   });
@@ -434,7 +422,7 @@ describe('ServiceOfferingService', () => {
       mockServiceOfferingRepository.findOne.mockResolvedValue(existingService);
       mockServiceOfferingRepository.save.mockResolvedValue(updatedService);
 
-      const result = await service.update(welperId, serviceId, updateDto, userId);
+      const result = await service.update(welperId, serviceId, updateDto as any, userId);
 
       expect(result.serviceDescription).toBe('Updated description');
       expect(result.hourlyRate).toBe(35.0);
@@ -468,7 +456,7 @@ describe('ServiceOfferingService', () => {
       mockServiceOfferingRepository.findOne.mockResolvedValue(existingService);
       mockServiceOfferingRepository.save.mockResolvedValue(updatedService);
 
-      const result = await service.update(welperId, serviceId, updateDto, userId);
+      const result = await service.update(welperId, serviceId, updateDto as any, userId);
 
       expect(result.serviceDescription).toBe('Updated description');
       expect(result.hourlyRate).toBe(30.0); // Unchanged
@@ -499,7 +487,7 @@ describe('ServiceOfferingService', () => {
       mockServiceOfferingRepository.findOne.mockResolvedValue(existingService);
       mockServiceOfferingRepository.save.mockResolvedValue(updatedService);
 
-      const result = await service.update(welperId, serviceId, updateDto, userId);
+      const result = await service.update(welperId, serviceId, updateDto as any, userId);
 
       expect(result.serviceCategoryId).toBe('category-2');
     });

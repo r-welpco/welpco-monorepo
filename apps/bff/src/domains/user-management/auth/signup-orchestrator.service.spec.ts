@@ -3,7 +3,6 @@ import { getRepositoryToken } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import {
   ConflictException,
-  NotFoundException,
   UnprocessableEntityException,
   BadRequestException,
 } from '@nestjs/common';
@@ -56,7 +55,6 @@ import { EmailNotificationService } from '../../notification/email-notification.
 describe('SignupOrchestratorService', () => {
   let service: SignupOrchestratorService;
   let userRepo: jest.Mocked<Repository<UserAccount>>;
-  let verificationRepo: jest.Mocked<Repository<VerificationStatus>>;
   let customerRepo: jest.Mocked<Repository<CustomerProfile>>;
   let welperRepo: jest.Mocked<Repository<WelperProfile>>;
   let offeringRepo: jest.Mocked<Repository<ServiceOffering>>;
@@ -68,7 +66,7 @@ describe('SignupOrchestratorService', () => {
     getStatus: jest.Mock;
     isMinorWelper: jest.Mock;
   };
-  let dataSource: { transaction: jest.Mock };
+  let dataSource: { transaction: jest.Mock; createQueryRunner: jest.Mock };
   let accountLockoutService: {
     isLocked: jest.Mock;
     recordFailedAttempt: jest.Mock;
@@ -287,7 +285,6 @@ describe('SignupOrchestratorService', () => {
 
     service = module.get(SignupOrchestratorService);
     userRepo = module.get(getRepositoryToken(UserAccount));
-    verificationRepo = module.get(getRepositoryToken(VerificationStatus));
     customerRepo = module.get(getRepositoryToken(CustomerProfile));
     welperRepo = module.get(getRepositoryToken(WelperProfile));
     offeringRepo = module.get(getRepositoryToken(ServiceOffering));
@@ -669,7 +666,7 @@ describe('SignupOrchestratorService', () => {
               zipPostalCode: 'M5V 2T6',
             },
             radiusKm: 25,
-          },
+          } as any,
           profileCompletionStatus: ProfileCompletionStatus.COMPLETE,
           profileVisibility: ProfileVisibility.PUBLIC,
           dateOfBirth: new Date('1995-01-01'),

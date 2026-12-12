@@ -100,7 +100,6 @@ export async function sendSmsViaStub(
   options: SendSmsOptions,
 ): Promise<SendSmsResult> {
   const sid = `stub_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
-  // eslint-disable-next-line no-console -- intentional local-dev observability
   console.info(
     `[sms:stub] to=${options.to} sid=${sid} body=${JSON.stringify(options.body)}`,
   );

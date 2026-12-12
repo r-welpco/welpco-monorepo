@@ -44,9 +44,11 @@ export async function performClientSignOut(
   try {
     await signOut({ redirectTo: callbackUrl, redirect: false });
     clearClientAuthState(queryClient);
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full reload drops all signed-in state
     window.location.assign(callbackUrl);
   } catch {
     clearClientAuthState(queryClient);
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full reload drops all signed-in state
     window.location.assign(callbackUrl);
   }
 }

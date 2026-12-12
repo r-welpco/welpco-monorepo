@@ -1,13 +1,11 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
 import { CategoriesService } from './categories.service';
 import { ServiceCategory } from '../entities/service-category.entity';
 import { DiscoveryCategoriesCacheService } from '../../../common/discovery-categories-cache/discovery-categories-cache.service';
 
 describe('CategoriesService', () => {
   let service: CategoriesService;
-  let repository: Repository<ServiceCategory>;
 
   const mockQueryBuilder = {
     leftJoinAndSelect: jest.fn().mockReturnThis(),
@@ -46,9 +44,6 @@ describe('CategoriesService', () => {
     }).compile();
 
     service = module.get<CategoriesService>(CategoriesService);
-    repository = module.get<Repository<ServiceCategory>>(
-      getRepositoryToken(ServiceCategory),
-    );
   });
 
   it('should be defined', () => {

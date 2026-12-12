@@ -26,7 +26,7 @@ describe('service-area-radius.util', () => {
           zipPostalCode: 'M5V 2T6',
         },
         radiusKm: 25,
-      },
+      } as any,
       serviceAreaCity: null,
       provinceCode: null,
       countryCode: null,
@@ -47,7 +47,7 @@ describe('service-area-radius.util', () => {
           zipPostalCode: 'H2X 1Y4',
         },
         radiusKm: 10,
-      },
+      } as any,
     });
     expect(resolveWelperServiceAreaFields(profile)?.country).toBe('CA');
     expect(isWelperServiceAreaStepComplete(profile)).toBe(true);
@@ -63,7 +63,7 @@ describe('service-area-radius.util', () => {
           zipPostalCode: 'K1A 0B1',
         },
         radiusKm: 30,
-      },
+      } as any,
       serviceAreaCity: null,
       provinceCode: null,
       countryCode: null,

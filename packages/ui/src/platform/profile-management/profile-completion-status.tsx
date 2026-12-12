@@ -28,19 +28,6 @@ export interface ProfileCompletionStatusProps {
   onCompleteStep?: (stepId: string) => void;
 }
 
-const CUSTOMER_REQUIRED_STEPS: Array<{ id: string; label: string; description: string }> = [
-  { id: "name", label: "Name", description: "First name and last name" },
-  { id: "phone", label: "Phone number", description: "Valid phone number" },
-  { id: "address", label: "Address", description: "Complete address (street, city, state, zip)" },
-];
-
-const WELPER_REQUIRED_STEPS: Array<{ id: string; label: string; description: string }> = [
-  { id: "bio", label: "Bio", description: "At least 20 characters describing your expertise" },
-  { id: "photo", label: "Profile photo", description: "Clear photo of yourself" },
-  { id: "serviceArea", label: "Service area", description: "Geographic area where you provide services" },
-  { id: "serviceOfferings", label: "Service offerings", description: "At least one active service offering with hourly rate and experience" },
-];
-
 export function ProfileCompletionStatus({
   profileType,
   steps,

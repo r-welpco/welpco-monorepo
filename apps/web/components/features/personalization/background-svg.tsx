@@ -12,8 +12,6 @@ interface BackgroundSVGProps {
 export function BackgroundSVG({ backgroundId, shapeId }: BackgroundSVGProps) {
   const background = getBackgroundById(backgroundId);
   const shape = getShapeById(shapeId);
-  const uniqueId = backgroundId.replace(/-/g, "_");
-  const shapeUniqueId = shapeId.replace(/-/g, "_");
 
   return (
     <Box

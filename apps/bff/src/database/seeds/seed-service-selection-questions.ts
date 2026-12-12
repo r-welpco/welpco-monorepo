@@ -1,7 +1,6 @@
 import { DataSource, Repository } from 'typeorm';
 import {
   Question,
-  QuestionType,
   ServiceCategory,
   ServiceQuestion,
 } from '../../domains/content-management/entities';

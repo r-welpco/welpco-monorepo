@@ -28,7 +28,6 @@ describe('CommunicationService', () => {
   let threadRepo: jest.Mocked<Repository<ChatThread>>;
   let messageRepo: jest.Mocked<Repository<Message>>;
   let bookingService: jest.Mocked<BookingService>;
-  let usersService: jest.Mocked<UsersService>;
 
   const mockThreadRepo = {
     find: jest.fn().mockResolvedValue([]),
@@ -135,7 +134,6 @@ describe('CommunicationService', () => {
     threadRepo = module.get(getRepositoryToken(ChatThread));
     messageRepo = module.get(getRepositoryToken(Message));
     bookingService = module.get(BookingService);
-    usersService = module.get(UsersService);
   });
 
   afterEach(() => jest.clearAllMocks());

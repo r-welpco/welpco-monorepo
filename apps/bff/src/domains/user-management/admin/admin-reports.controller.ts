@@ -29,7 +29,7 @@ import {
   type ResendEmailLastEvent,
 } from './admin-resend-emails-report.service';
 import { JwtAuthGuard, RolesGuard, Roles } from '../../../common/auth';
-import { AccountType, AccountStatus, UserAccount } from '../entities/user-account.entity';
+import { AccountType, AccountStatus } from '../entities/user-account.entity';
 import { BackgroundCheckStatus } from '../entities/verification-status.entity';
 import { CurrentUser, CurrentUserData } from '../../../common/auth/decorators/current-user.decorator';
 import { AdminAuditService } from './admin-audit.service';
@@ -37,11 +37,6 @@ import { CreatePromoDto, UpdatePromoDto } from '../../promotions/promo.dto';
 import { PromotionsService } from '../../promotions/promotions.service';
 import { AdminWelperAnnualReportService } from './admin-welper-annual-report.service';
 import { AdminOperationsReportsService } from './admin-operations-reports.service';
-
-function sanitizeAdminUser(user: UserAccount): Omit<UserAccount, 'passwordHash'> {
-  const { passwordHash: _passwordHash, ...safe } = user;
-  return safe;
-}
 
 function parseOptionalBoolean(value?: string): boolean | undefined {
   if (value === 'true') return true;

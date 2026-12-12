@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { Repository, DataSource } from 'typeorm';
+import { DataSource } from 'typeorm';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { UnauthorizedException, ConflictException, BadRequestException, NotFoundException } from '@nestjs/common';
@@ -30,13 +30,6 @@ import * as bcrypt from 'bcrypt';
 
 describe('AuthService', () => {
   let service: AuthService;
-  let userRepository: Repository<UserAccount>;
-  let verificationRepository: Repository<VerificationStatus>;
-  let jwtService: JwtService;
-  let configService: ConfigService;
-  let eventPublisher: EventPublisherService;
-  let referralService: ReferralService;
-  let emailVerificationService: EmailVerificationService;
   let module: TestingModule;
 
   const mockUserRepository = {
@@ -187,13 +180,6 @@ describe('AuthService', () => {
     }).compile();
 
     service = module.get<AuthService>(AuthService);
-    userRepository = module.get<Repository<UserAccount>>(getRepositoryToken(UserAccount));
-    verificationRepository = module.get<Repository<VerificationStatus>>(getRepositoryToken(VerificationStatus));
-    jwtService = module.get<JwtService>(JwtService);
-    configService = module.get<ConfigService>(ConfigService);
-    eventPublisher = module.get<EventPublisherService>(EventPublisherService);
-    referralService = module.get<ReferralService>(ReferralService);
-    emailVerificationService = module.get<EmailVerificationService>(EmailVerificationService);
   });
 
   afterEach(() => {

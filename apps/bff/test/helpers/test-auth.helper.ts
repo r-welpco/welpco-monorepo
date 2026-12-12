@@ -32,7 +32,7 @@ export class TestAuthHelper {
       },
       {
         secret: this.configService.get<string>('JWT_SECRET'),
-        expiresIn: this.configService.get<string>('JWT_EXPIRES_IN'),
+        expiresIn: this.configService.get<string>('JWT_EXPIRES_IN') as any,
       },
     );
   }
@@ -46,7 +46,7 @@ export class TestAuthHelper {
       },
       {
         secret: this.configService.get<string>('JWT_REFRESH_SECRET'),
-        expiresIn: this.configService.get<string>('JWT_REFRESH_EXPIRES_IN'),
+        expiresIn: this.configService.get<string>('JWT_REFRESH_EXPIRES_IN') as any,
       },
     );
   }

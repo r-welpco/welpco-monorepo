@@ -50,7 +50,6 @@ const typeColors: Record<NotificationType, SemanticColor> = {
 };
 
 export function NotificationCard({
-  id,
   title,
   message,
   type = "info",

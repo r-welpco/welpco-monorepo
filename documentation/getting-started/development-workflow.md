@@ -23,10 +23,10 @@ Every script in the root `package.json`, verified:
 | `create:admin` | `pnpm --filter @welpco/bff create:admin` | Create an admin user (`apps/bff/src/scripts/create-admin-user.ts`). |
 | `build` | `turbo run build` | Build all workspaces in dependency order. |
 | `test` | `turbo run test` | Run each workspace's `test` task (depends on `build`). |
-| `lint` / `lint:root` | `eslint . --max-warnings=9999` | Root flat-config ESLint over the whole repo. |
+| `lint` | `turbo run lint && node scripts/check-design-lint.mjs` | Each app and package's own ESLint rules, then the design rules against their baseline (`scripts/design-lint-baseline.json`; refresh with `node scripts/check-design-lint.mjs --update`). |
 | `type-check` | `turbo run type-check` | `tsc --noEmit` per workspace. |
 | `clean` | `turbo run clean && rm -rf node_modules` | Clean outputs and root node_modules. |
-| `prepare` | `husky && node scripts/install-husky-hook.mjs` | Git hooks; lint-staged runs `eslint --fix` on staged `*.{ts,tsx}`. |
+| `prepare` | `husky` | Git hooks. `pre-commit` lints staged `*.{ts,tsx}` with the rules of the app or package they live in (`lint-staged.config.mjs`). `pre-push` runs type-check, lint and unit tests through Turborepo, then the design-lint baseline and the mobile message sync check. |
 
 ## Per-app dev commands
 
@@ -48,7 +48,7 @@ Useful BFF extras (`apps/bff/package.json`): `stripe:listen` (forwards Stripe we
 | `build-storybook` | `^build` | `storybook-static/**` | |
 | `dev` | `^build` | uncached, persistent | Dependency packages (`@welpco/ui`, `@welpco/email`, `@welpco/database`) are built before an app's dev server starts. |
 | `test` | `build` | none | |
-| `lint`, `//#lint:root` | — | none | |
+| `lint` | `^build` | none | |
 | `type-check` | `^build` | none | |
 | `clean` | — | uncached | |
 

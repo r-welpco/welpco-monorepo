@@ -10,7 +10,7 @@ import {
 export class IsStrongPasswordConstraint
   implements ValidatorConstraintInterface
 {
-  validate(password: string, args: ValidationArguments): boolean {
+  validate(password: string, _args: ValidationArguments): boolean {
     if (!password || typeof password !== 'string') {
       return false;
     }
@@ -43,7 +43,7 @@ export class IsStrongPasswordConstraint
     return true;
   }
 
-  defaultMessage(args: ValidationArguments): string {
+  defaultMessage(_args: ValidationArguments): string {
     return 'Password must be at least 8 characters long and contain at least one uppercase letter, one lowercase letter, one number, and one special character';
   }
 }

@@ -18,12 +18,15 @@
     "build": "tsc",
     "clean": "rm -rf dist .turbo",
     "type-check": "tsc --noEmit",
+    "lint": "eslint . --max-warnings=0",
     "test": "node --import tsx --test src/e164.test.ts src/templates.test.ts"
   },
   "dependencies": {
     "twilio": "^5.10.4"
   },
   "devDependencies": {
+    "@welpco/eslint-config": "workspace:*",
+    "eslint": "^9.39.1",
     "tsx": "^4.20.6",
     "typescript": "^5.9.0"
   }

@@ -46,11 +46,6 @@ export async function seedSearchDemo(dataSource: DataSource): Promise<void> {
   const fallback = categories[0];
   const babysitterCategory = pickSeedSubcategory(categoryByName, ['Babysitter'], fallback);
   const dogWalksCategory = pickSeedSubcategory(categoryByName, ['Dog Walks'], fallback);
-  const petSittingCategory = pickSeedSubcategory(
-    categoryByName,
-    ['Pet Sitting', 'Pet-sitting'],
-    fallback,
-  );
   const mathTutoringCategory = pickSeedSubcategory(
     categoryByName,
     ['Math Tutoring', 'Tutoring'],
@@ -70,7 +65,7 @@ export async function seedSearchDemo(dataSource: DataSource): Promise<void> {
       await userRepo.save(user);
     }
 
-    let profile = await welperProfileRepo.findOne({ where: { welperId: user.id } });
+    const profile = await welperProfileRepo.findOne({ where: { welperId: user.id } });
     if (!profile) continue;
 
     if (user.email === 'e2e-welper@welpco.com') {

@@ -1,7 +1,6 @@
 "use client";
 
 import { ContextMenu as RadixContextMenu } from "@radix-ui/themes";
-import { type ComponentPropsWithoutRef } from "react";
 
 export const ContextMenu = RadixContextMenu.Root;
 export const ContextMenuTrigger = RadixContextMenu.Trigger;

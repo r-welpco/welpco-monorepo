@@ -53,7 +53,7 @@ import { SIGNUP_STEP_CARD_STYLE, signupStepNavButtonStyle, type SignupStateLite 
  * with the rest of the wizard.
  */
 
-const SUPPORTED_COUNTRY_CODES = [
+const _SUPPORTED_COUNTRY_CODES = [
   "CA",
   "US",
   "GB",
@@ -64,7 +64,7 @@ const SUPPORTED_COUNTRY_CODES = [
   "MX",
 ] as const;
 
-type CountryCode = (typeof SUPPORTED_COUNTRY_CODES)[number];
+type CountryCode = (typeof _SUPPORTED_COUNTRY_CODES)[number];
 
 function calculateAgeUtc(dobIso: string): number | null {
   const dob = new Date(dobIso);

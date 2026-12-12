@@ -6,7 +6,7 @@ import { createTypeOrmConfig } from './typeorm.config';
 @Module({})
 export class DatabaseModule {
   static forRoot(options?: {
-    entities?: any[];
+    entities?: string[];
     migrations?: string[];
     synchronize?: boolean;
     logging?: boolean;

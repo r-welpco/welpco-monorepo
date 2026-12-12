@@ -4,6 +4,5 @@ export {};
 type WelpcoRefreshResult = { accessToken?: string; refreshToken?: string } | null | undefined;
 
 declare global {
-  // eslint-disable-next-line no-var -- TypeScript global augmentation
   var __welpcoRefreshByUserKey: Map<string, Promise<WelpcoRefreshResult>> | undefined;
 }

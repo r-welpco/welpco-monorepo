@@ -3,10 +3,6 @@
  * routes don't hit the database or external HTTP. Use with Test.createTestingModule
  * .overrideProvider(...).useValue(mock).
  */
-import { CustomerProfileService } from '../../src/domains/profile-management/customer-profile/customer-profile.service';
-import { WelperProfileService } from '../../src/domains/profile-management/welper-profile/welper-profile.service';
-import { AvailabilityService } from '../../src/domains/profile-management/availability/availability.service';
-import { UsersService as DomainUsersService } from '../../src/domains/user-management/users/users.service';
 
 export interface DomainAuthServiceMock {
   login: jest.Mock;

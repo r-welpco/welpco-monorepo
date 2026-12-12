@@ -11,8 +11,6 @@ describe('ContentService', () => {
   let categoriesService: jest.Mocked<CategoriesService>;
   let questionsService: jest.Mocked<QuestionsService>;
   let serviceQuestionsService: jest.Mocked<ServiceQuestionsService>;
-  let staticContentService: jest.Mocked<StaticContentService>;
-  let holidayService: jest.Mocked<HolidayService>;
 
   beforeEach(async () => {
     const mockCategoriesService = {
@@ -50,8 +48,6 @@ describe('ContentService', () => {
     categoriesService = module.get(CategoriesService) as jest.Mocked<CategoriesService>;
     questionsService = module.get(QuestionsService) as jest.Mocked<QuestionsService>;
     serviceQuestionsService = module.get(ServiceQuestionsService) as jest.Mocked<ServiceQuestionsService>;
-    staticContentService = module.get(StaticContentService) as jest.Mocked<StaticContentService>;
-    holidayService = module.get(HolidayService) as jest.Mocked<HolidayService>;
   });
 
   afterEach(() => {

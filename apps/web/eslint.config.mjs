@@ -49,7 +49,25 @@ const eslintConfig = defineConfig([
       "react-hooks/set-state-in-effect": "warn",
       "react-hooks/preserve-manual-memoization": "warn",
       "react-hooks/refs": "warn",
+      "@typescript-eslint/no-unused-vars": [
+        "warn",
+        { argsIgnorePattern: "^_", varsIgnorePattern: "^_", caughtErrorsIgnorePattern: "^_", ignoreRestSiblings: true },
+      ],
     },
+  },
+  {
+    // The redesigned dashboard starts clean and stays clean.
+    files: ["app/(dashboard-next)/**", "components/next/**"],
+    rules: {
+      "react-hooks/set-state-in-effect": "error",
+      "react-hooks/preserve-manual-memoization": "error",
+      "react-hooks/refs": "error",
+    },
+  },
+  {
+    // next/og renders these to an image; next/image does not work there.
+    files: ["app/welper/_shared/profile-og.tsx", "app/welper/_shared/share-card.tsx"],
+    rules: { "@next/next/no-img-element": "off", "jsx-a11y/alt-text": "off" },
   },
   // Override default ignores of eslint-config-next.
   globalIgnores([

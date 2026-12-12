@@ -8,7 +8,7 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, EntityManager, Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 import { parsePhoneNumberFromString } from 'libphonenumber-js';
 import * as bcrypt from 'bcrypt';
 import {
@@ -445,7 +445,7 @@ export class SignupOrchestratorService {
     }
 
     const state = await this.getState(userId);
-    const setupTasks = (state.setupTasks ?? []).map((task) =>
+    const setupTasks = ((state.setupTasks ?? []) as WelperSetupTask[]).map((task) =>
       task.id === 'welperPayout'
         ? { ...task, completed: stripePayoutComplete || task.completed }
         : task,

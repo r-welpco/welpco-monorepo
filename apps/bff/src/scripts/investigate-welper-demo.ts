@@ -9,8 +9,27 @@ import { Client } from 'pg';
 config({ path: join(__dirname, '../../.env') });
 config({ path: join(__dirname, '../../.env.local') });
 
-const EMAIL = 'welper_demo@demo.com';
 const WELPER_ID = '9ecf1948-a614-4eb0-8343-84071a2a8477';
+
+interface ProfileRow {
+  welper_id: string;
+  first_name: string | null;
+  last_name: string | null;
+  profile_completion_status: string | null;
+  profile_visibility: string | null;
+  latitude: number | string | null;
+  longitude: number | string | null;
+  service_area: { radiusKm?: number | string | null; radiusMiles?: number | string | null } | null;
+  bio: string | null;
+}
+
+interface OfferingRow {
+  id: string;
+  service_category_id: string;
+  service_description: string | null;
+  active: boolean;
+  category_name: string | null;
+}
 
 async function main() {
   const client = new Client({
@@ -23,13 +42,13 @@ async function main() {
   await client.connect();
 
   try {
-    const profile = await client.query(
+    const profile = await client.query<ProfileRow>(
       `SELECT welper_id, first_name, last_name, profile_completion_status, profile_visibility,
               latitude, longitude, service_area, bio
        FROM welper_profiles WHERE welper_id = $1`,
       [WELPER_ID],
     );
-    const offerings = await client.query(
+    const offerings = await client.query<OfferingRow>(
       `SELECT so.id, so.service_category_id, so.service_description, so.active, sc.name as category_name
        FROM service_offerings so
        LEFT JOIN service_categories sc ON sc.id = so.service_category_id

@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { SegmentedControl } from '@radix-ui/themes';
-import { Flex } from '@radix-ui/themes';
 
 const meta = {
   title: 'Components/SegmentedControl',

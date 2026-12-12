@@ -434,7 +434,7 @@ describe('PayoutBatchService', () => {
       }));
       jest.spyOn(service, 'getBatchReview').mockImplementation(async () => ({
         ...batch, welpers: [],
-      } as Awaited<ReturnType<PayoutBatchService['getBatchReview']>>));
+      } as unknown as Awaited<ReturnType<PayoutBatchService['getBatchReview']>>));
     });
 
     afterEach(() => {
@@ -542,7 +542,7 @@ describe('PayoutBatchService', () => {
       mockBatchRepo.findOne.mockResolvedValue({ id: 'missed-batch', status: PayoutBatchStatus.REVIEW });
       jest.spyOn(service, 'getBatchReview').mockResolvedValue({
         bookingCount: 1, welperCount: 1, totalWelperNetCents: 10000, welpers: [],
-      } as Awaited<ReturnType<PayoutBatchService['getBatchReview']>>);
+      } as unknown as Awaited<ReturnType<PayoutBatchService['getBatchReview']>>);
       expect(await service.getUpcomingPreview('2026-10-12')).toMatchObject({
         payoutDate: '2026-10-12', existingBatchId: 'missed-batch', eligiblePendingCount: 1,
       });

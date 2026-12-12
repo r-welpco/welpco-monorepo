@@ -6,7 +6,6 @@ import { Flex } from "@welpco/ui/flex";
 import { Box } from "@welpco/ui/box";
 import { Text } from "@welpco/ui/text";
 import { Tabs, TabsList, TabsTrigger } from "@welpco/ui/tabs";
-import { IconButton } from "@welpco/ui/icon-button";
 import { Avatar } from "@welpco/ui/avatar";
 import {
   DropdownMenu,

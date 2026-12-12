@@ -46,14 +46,11 @@
       "persistent": true
     },
     "test": {
-      "dependsOn": ["build"],
+      "dependsOn": ["^build"],
       "outputs": []
     },
     "lint": {
       "dependsOn": ["^build"],
-      "outputs": []
-    },
-    "//#lint:root": {
       "outputs": []
     },
     "type-check": {

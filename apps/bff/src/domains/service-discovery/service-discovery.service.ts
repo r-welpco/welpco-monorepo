@@ -483,7 +483,7 @@ export class ServiceDiscoveryService {
    * call sites that ignore `displayOrder` keep working — it's an additive field.
    */
   async getCategories(
-    includeCounts = false,
+    _includeCounts = false,
   ): Promise<
     Array<{
       id: string;

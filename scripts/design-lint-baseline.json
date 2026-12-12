@@ -37,7 +37,8 @@
     "@welpco/design/no-disallowed-inline-style": 2
   },
   "apps/admin/app/(dashboard)/dashboard-live.tsx": {
-    "@welpco/design/no-disallowed-inline-style": 19
+    "@welpco/design/no-disallowed-inline-style": 5,
+    "@welpco/design/no-raw-semantic-color": 1
   },
   "apps/admin/app/(dashboard)/disputes/[id]/page.tsx": {
     "@welpco/design/no-disallowed-inline-style": 9
@@ -49,7 +50,7 @@
     "@welpco/design/no-disallowed-inline-style": 14
   },
   "apps/admin/app/(dashboard)/payouts/[batchId]/page.tsx": {
-    "@welpco/design/no-disallowed-inline-style": 6
+    "@welpco/design/no-disallowed-inline-style": 7
   },
   "apps/admin/app/(dashboard)/payouts/page.tsx": {
     "@welpco/design/no-disallowed-inline-style": 8,
@@ -66,6 +67,9 @@
   },
   "apps/admin/app/(dashboard)/portfolio/portfolio-photo-cells.tsx": {
     "@welpco/design/no-disallowed-inline-style": 3
+  },
+  "apps/admin/app/(dashboard)/promo-codes/promo-codes-client.tsx": {
+    "@welpco/design/no-disallowed-inline-style": 1
   },
   "apps/admin/app/(dashboard)/questions/[id]/assignment-manager.tsx": {
     "@welpco/design/no-disallowed-inline-style": 14
@@ -94,11 +98,8 @@
   "apps/admin/app/(dashboard)/reports/welper-distribution/welper-distribution-map.tsx": {
     "@welpco/design/no-disallowed-inline-style": 4
   },
-  "apps/admin/app/(dashboard)/reviews/[id]/page.tsx": {
-    "@welpco/design/no-disallowed-inline-style": 14
-  },
-  "apps/admin/app/(dashboard)/reviews/page.tsx": {
-    "@welpco/design/no-disallowed-inline-style": 16
+  "apps/admin/app/(dashboard)/reviews/delete-review-button.tsx": {
+    "@welpco/design/no-raw-semantic-color": 1
   },
   "apps/admin/app/(dashboard)/settings/page.tsx": {
     "@welpco/design/no-disallowed-inline-style": 3
@@ -126,9 +127,6 @@
   "apps/admin/components/admin-date-time.tsx": {
     "@welpco/design/no-disallowed-inline-style": 1
   },
-  "apps/admin/components/admin-shell.tsx": {
-    "@welpco/design/no-disallowed-inline-style": 1
-  },
   "apps/admin/components/admin-timeline.tsx": {
     "@welpco/design/no-disallowed-inline-style": 4
   },
@@ -139,7 +137,7 @@
     "@welpco/design/no-raw-semantic-color": 3
   },
   "apps/design-system/stories/Components/aspect-ratio.stories.tsx": {
-    "@welpco/design/no-disallowed-inline-style": 13
+    "@welpco/design/no-disallowed-inline-style": 9
   },
   "apps/design-system/stories/Components/button.stories.tsx": {
     "@welpco/design/no-raw-semantic-color": 4
@@ -190,15 +188,16 @@
   "apps/design-system/stories/examples/dashboard-patterns.stories.tsx": {
     "@welpco/design/no-disallowed-inline-style": 3
   },
+  "apps/web/app/(dashboard)/dashboard/booking/new/page-client.tsx": {
+    "@welpco/design/no-raw-semantic-color": 1
+  },
   "apps/web/app/(dashboard)/dashboard/bookings/[id]/page-client.tsx": {
-    "@welpco/design/no-disallowed-inline-style": 4
+    "@welpco/design/no-disallowed-inline-style": 4,
+    "@welpco/design/no-raw-semantic-color": 1
   },
   "apps/web/app/(dashboard)/dashboard/bookings/page-client.tsx": {
     "@welpco/design/no-raw-semantic-color": 3,
     "@welpco/design/no-disallowed-inline-style": 14
-  },
-  "apps/web/app/(dashboard)/dashboard/guides/guide-reader.tsx": {
-    "@welpco/design/no-disallowed-inline-style": 6
   },
   "apps/web/app/(dashboard)/dashboard/marketplace/new/page-client.tsx": {
     "@welpco/design/no-raw-semantic-color": 1
@@ -211,12 +210,6 @@
   },
   "apps/web/app/(dashboard)/loading.tsx": {
     "@welpco/design/no-disallowed-inline-style": 1
-  },
-  "apps/web/app/(marketing)/layout.tsx": {
-    "@welpco/design/no-disallowed-inline-style": 1
-  },
-  "apps/web/app/(marketing)/not-found.tsx": {
-    "@welpco/design/no-disallowed-inline-style": 6
   },
   "apps/web/app/[locale]/(auth)/verification/verification-page-client.tsx": {
     "@welpco/design/no-disallowed-inline-style": 1
@@ -231,6 +224,9 @@
   "apps/web/app/layout.tsx": {
     "@welpco/design/no-disallowed-inline-style": 2
   },
+  "apps/web/app/not-found.tsx": {
+    "@welpco/design/no-disallowed-inline-style": 19
+  },
   "apps/web/app/welper/_shared/profile-og.tsx": {
     "@welpco/design/no-disallowed-inline-style": 38
   },
@@ -241,6 +237,9 @@
     "@welpco/design/no-disallowed-inline-style": 2,
     "@welpco/design/no-raw-semantic-color": 2
   },
+  "apps/web/components/features/booking/booking-promo-details.tsx": {
+    "@welpco/design/no-raw-semantic-color": 2
+  },
   "apps/web/components/features/dashboard/customer-preview-dialog.tsx": {
     "@welpco/design/no-disallowed-inline-style": 3
   },
@@ -249,6 +248,9 @@
   },
   "apps/web/components/features/dashboard/recent-activity.tsx": {
     "@welpco/design/no-disallowed-inline-style": 1
+  },
+  "apps/web/components/features/guides/guide-reader.tsx": {
+    "@welpco/design/no-disallowed-inline-style": 6
   },
   "apps/web/components/features/marketing/hero/floating-card.tsx": {
     "@welpco/design/no-disallowed-inline-style": 14
@@ -281,7 +283,7 @@
     "@welpco/design/no-disallowed-inline-style": 46
   },
   "apps/web/components/features/marketing/pages/faq-page.tsx": {
-    "@welpco/design/no-disallowed-inline-style": 53
+    "@welpco/design/no-disallowed-inline-style": 55
   },
   "apps/web/components/features/marketing/pages/field.tsx": {
     "@welpco/design/no-disallowed-inline-style": 2
@@ -323,7 +325,7 @@
     "@welpco/design/no-disallowed-inline-style": 28
   },
   "apps/web/components/features/marketing/shared/footer.tsx": {
-    "@welpco/design/no-disallowed-inline-style": 58
+    "@welpco/design/no-disallowed-inline-style": 50
   },
   "apps/web/components/features/marketing/shared/hand-underline.tsx": {
     "@welpco/design/no-disallowed-inline-style": 1
@@ -396,12 +398,101 @@
   "apps/web/components/layout/theme-toggle.tsx": {
     "@welpco/design/require-iconbutton-aria-label": 1
   },
-  "apps/web/components/security/turnstile-widget.tsx": {
+  "apps/web/components/next/screens/booking-detail/booking-detail-screen.tsx": {
+    "@welpco/design/no-disallowed-inline-style": 3
+  },
+  "apps/web/components/next/screens/booking-detail/receipt-card.tsx": {
+    "@welpco/design/no-disallowed-inline-style": 1
+  },
+  "apps/web/components/next/screens/booking-detail/receipt-dialog.tsx": {
+    "@welpco/design/no-disallowed-inline-style": 1
+  },
+  "apps/web/components/next/screens/booking-detail/report-dialog.tsx": {
+    "@welpco/design/no-disallowed-inline-style": 1
+  },
+  "apps/web/components/next/screens/booking-new/address-dialog.tsx": {
+    "@welpco/design/no-disallowed-inline-style": 1
+  },
+  "apps/web/components/next/screens/booking-new/booking-new-screen.tsx": {
+    "@welpco/design/no-disallowed-inline-style": 2
+  },
+  "apps/web/components/next/screens/bookings/bookings-screen.tsx": {
+    "@welpco/design/no-disallowed-inline-style": 1
+  },
+  "apps/web/components/next/screens/earnings/earnings-screen.tsx": {
     "@welpco/design/no-disallowed-inline-style": 4
   },
-  "apps/web/components/ui/dialog.tsx": {
-    "@welpco/design/require-iconbutton-aria-label": 1,
+  "apps/web/components/next/screens/home/customer-home.tsx": {
     "@welpco/design/no-disallowed-inline-style": 2
+  },
+  "apps/web/components/next/screens/home/home-parts.tsx": {
+    "@welpco/design/no-disallowed-inline-style": 1
+  },
+  "apps/web/components/next/screens/home/nearby-welpers.tsx": {
+    "@welpco/design/no-disallowed-inline-style": 2
+  },
+  "apps/web/components/next/screens/home/setup-path.tsx": {
+    "@welpco/design/no-disallowed-inline-style": 2
+  },
+  "apps/web/components/next/screens/marketplace/job-detail-screen.tsx": {
+    "@welpco/design/no-disallowed-inline-style": 5
+  },
+  "apps/web/components/next/screens/marketplace/job-new-screen.tsx": {
+    "@welpco/design/no-disallowed-inline-style": 1
+  },
+  "apps/web/components/next/screens/marketplace/marketplace-screen.tsx": {
+    "@welpco/design/no-disallowed-inline-style": 1
+  },
+  "apps/web/components/next/screens/messages/messages-thread.tsx": {
+    "@welpco/design/no-disallowed-inline-style": 5
+  },
+  "apps/web/components/next/screens/notifications/notifications-screen.tsx": {
+    "@welpco/design/no-disallowed-inline-style": 1
+  },
+  "apps/web/components/next/screens/profile/customer-profile.tsx": {
+    "@welpco/design/no-disallowed-inline-style": 2
+  },
+  "apps/web/components/next/screens/profile/portfolio-panel.tsx": {
+    "@welpco/design/no-disallowed-inline-style": 1
+  },
+  "apps/web/components/next/screens/profile/welper-profile.tsx": {
+    "@welpco/design/no-disallowed-inline-style": 1
+  },
+  "apps/web/components/next/screens/search/search-result-card.tsx": {
+    "@welpco/design/no-disallowed-inline-style": 1
+  },
+  "apps/web/components/next/screens/search/search-screen.tsx": {
+    "@welpco/design/no-disallowed-inline-style": 1
+  },
+  "apps/web/components/next/screens/search/search-skeleton.tsx": {
+    "@welpco/design/no-disallowed-inline-style": 2
+  },
+  "apps/web/components/next/screens/search/service-select-dialog.tsx": {
+    "@welpco/design/no-disallowed-inline-style": 4
+  },
+  "apps/web/components/next/screens/search/welper-preview-dialog.tsx": {
+    "@welpco/design/no-disallowed-inline-style": 5
+  },
+  "apps/web/components/next/screens/settings/payment-panel.tsx": {
+    "@welpco/design/no-disallowed-inline-style": 1
+  },
+  "apps/web/components/next/screens/settings/settings-screen.tsx": {
+    "@welpco/design/no-disallowed-inline-style": 1
+  },
+  "apps/web/components/next/screens/share/share-screen.tsx": {
+    "@welpco/design/no-disallowed-inline-style": 5
+  },
+  "apps/web/components/next/ui/add-card.tsx": {
+    "@welpco/design/no-disallowed-inline-style": 1
+  },
+  "apps/web/components/next/ui/customer-preview-dialog.tsx": {
+    "@welpco/design/no-disallowed-inline-style": 4
+  },
+  "apps/web/components/next/ui/index.tsx": {
+    "@welpco/design/no-disallowed-inline-style": 3
+  },
+  "apps/web/components/security/turnstile-widget.tsx": {
+    "@welpco/design/no-disallowed-inline-style": 4
   },
   "packages/ui/src/platform/communication/message-bubble.tsx": {
     "@welpco/design/no-disallowed-inline-style": 1

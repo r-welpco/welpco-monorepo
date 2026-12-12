@@ -24,8 +24,6 @@ import { createHash } from 'crypto';
 import { CacheService } from '../cache/cache.service';
 import { UserAccount, AccountStatus, AccountType } from '../entities/user-account.entity';
 import { VerificationStatus } from '../entities/verification-status.entity';
-import { ReferralCode, CodeType } from '../entities/referral-code.entity';
-import { Referral, ReferralStatus } from '../entities/referral.entity';
 import {
   RegisterDto,
   LoginDto,

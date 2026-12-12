@@ -182,15 +182,15 @@ describe('StripeOperationsService', () => {
       promo: { percentage: 10 }, paymentReleasedAt: originalRelease };
     const receipt = { totalCents: 2000, currency: 'cad' };
     const redemptionUpdate = jest.fn().mockResolvedValue({ affected: 0 });
-    const transaction = jest.fn(async fn => fn({ getRepository: entity => {
+    const transaction = jest.fn(async (fn: (m: unknown) => unknown) => fn({ getRepository: (entity: unknown) => {
       if (entity === PromoRedemption) return { update: redemptionUpdate };
       const qb = { setLock: jest.fn().mockReturnThis(), where: jest.fn().mockReturnThis(),
         andWhere: jest.fn().mockReturnThis(),
         getOne: async () => entity === BookingRequest ? booking : receipt,
         getMany: async () => [{ status: 'captured', capturedAt: new Date(), capturedAmountCents: 2000 }],
       };
-      if (![BookingRequest, BookingServiceReceipt, BookingPayment].includes(entity)) throw new Error('Unexpected repository');
-      return { createQueryBuilder: () => qb, save: async row => row };
+      if (![BookingRequest, BookingServiceReceipt, BookingPayment].includes(entity as never)) throw new Error('Unexpected repository');
+      return { createQueryBuilder: () => qb, save: async (row: unknown) => row };
     } }));
     Object.assign(bookingRepo, { manager: { transaction } });
     bookingRepo.findOne.mockResolvedValue(booking);

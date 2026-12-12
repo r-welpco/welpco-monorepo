@@ -10,9 +10,12 @@
   },
   "scripts": {
     "test": "vitest run",
-    "type-check": "tsc --noEmit"
+    "type-check": "tsc --noEmit",
+    "lint": "eslint . --max-warnings=0"
   },
   "devDependencies": {
+    "@welpco/eslint-config": "workspace:*",
+    "eslint": "^9.39.1",
     "typescript": "^5.9.0",
     "vitest": "^3.2.4"
   }

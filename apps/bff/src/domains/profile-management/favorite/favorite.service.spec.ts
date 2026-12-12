@@ -1,18 +1,13 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
 import { FavoriteService } from './favorite.service';
 import { FavoriteWelper } from '../entities/favorite-welper.entity';
 import { CustomerProfile } from '../entities/customer-profile.entity';
 import { WelperProfile } from '../entities/welper-profile.entity';
 import { EventPublisherService } from '../events/event-publisher.service';
-import { NotFoundException, ForbiddenException, ConflictException } from '@nestjs/common';
 
 describe('FavoriteService', () => {
   let service: FavoriteService;
-  let favoriteRepository: Repository<FavoriteWelper>;
-  let customerProfileRepository: Repository<CustomerProfile>;
-  let welperProfileRepository: Repository<WelperProfile>;
 
   const mockFavoriteRepository = {
     findOne: jest.fn(),
@@ -58,15 +53,6 @@ describe('FavoriteService', () => {
     }).compile();
 
     service = module.get<FavoriteService>(FavoriteService);
-    favoriteRepository = module.get<Repository<FavoriteWelper>>(
-      getRepositoryToken(FavoriteWelper),
-    );
-    customerProfileRepository = module.get<Repository<CustomerProfile>>(
-      getRepositoryToken(CustomerProfile),
-    );
-    welperProfileRepository = module.get<Repository<WelperProfile>>(
-      getRepositoryToken(WelperProfile),
-    );
   });
 
   afterEach(() => {

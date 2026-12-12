@@ -8,7 +8,6 @@ import { BaseEntity } from '../../../common/base-entity';
 import { ProfileCompletionStatus } from './profile-completion-status.enum';
 import { ProfileVisibility } from './profile-visibility.enum';
 import { PayoutMethodChoice } from './payout-method-choice.enum';
-import { ServiceOffering } from './service-offering.entity';
 import { AvailabilityCalendar } from './availability-calendar.entity';
 import { ServiceArea, PhoneNumber } from '../../../common/types';
 

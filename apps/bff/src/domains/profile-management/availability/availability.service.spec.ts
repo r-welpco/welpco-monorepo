@@ -1,21 +1,15 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
 import { AvailabilityService } from './availability.service';
 import { AvailabilityCalendar } from '../entities/availability-calendar.entity';
 import { AvailabilityException } from '../entities/availability-exception.entity';
 import { WelperProfile } from '../entities/welper-profile.entity';
 import { EventPublisherService } from '../events/event-publisher.service';
-import { NotFoundException, ForbiddenException } from '@nestjs/common';
 import { DayOfWeek } from '../entities/day-of-week.enum';
 import { RecurringPattern } from '../entities/recurring-pattern.enum';
 
 describe('AvailabilityService', () => {
   let service: AvailabilityService;
-  let availabilityRepository: Repository<AvailabilityCalendar>;
-  let exceptionRepository: Repository<AvailabilityException>;
-  let welperProfileRepository: Repository<WelperProfile>;
-  let eventPublisher: EventPublisherService;
 
   const mockAvailabilityRepository = {
     find: jest.fn(),
@@ -69,16 +63,6 @@ describe('AvailabilityService', () => {
     }).compile();
 
     service = module.get<AvailabilityService>(AvailabilityService);
-    availabilityRepository = module.get<Repository<AvailabilityCalendar>>(
-      getRepositoryToken(AvailabilityCalendar),
-    );
-    exceptionRepository = module.get<Repository<AvailabilityException>>(
-      getRepositoryToken(AvailabilityException),
-    );
-    welperProfileRepository = module.get<Repository<WelperProfile>>(
-      getRepositoryToken(WelperProfile),
-    );
-    eventPublisher = module.get<EventPublisherService>(EventPublisherService);
   });
 
   afterEach(() => {

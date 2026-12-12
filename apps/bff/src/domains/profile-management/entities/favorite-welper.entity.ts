@@ -3,7 +3,6 @@ import {
   Column,
   Index,
   Unique,
-  CreateDateColumn,
 } from 'typeorm';
 import { BaseEntity } from '../../../common/base-entity';
 

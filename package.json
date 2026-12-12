@@ -21,35 +21,27 @@
     "create:admin": "pnpm --filter @welpco/bff create:admin",
     "build": "turbo run build",
     "test": "turbo run test",
-    "lint": "turbo run lint lint:root",
-    "lint:root": "eslint . --max-warnings=9999",
+    "lint": "turbo run lint && node scripts/check-design-lint.mjs",
     "type-check": "turbo run type-check",
+    "knip": "pnpm dlx knip@6",
     "i18n:sync-mobile": "node scripts/sync-mobile-messages.mjs",
     "check:mobile-messages": "node scripts/sync-mobile-messages.mjs --check",
     "clean": "turbo run clean && rm -rf node_modules",
-    "prepare": "husky && node scripts/install-husky-hook.mjs",
+    "prepare": "husky",
     "check:design-lint": "node scripts/check-design-lint.mjs",
     "check:design-system": "node scripts/check-design-system.mjs",
     "check:design-consumers": "node apps/web/scripts/check-design-dialogs.mjs"
   },
   "devDependencies": {
-    "turbo": "^2.6.1",
-    "typescript": "^5.9.0",
     "@types/node": "^22.0.0",
-    "concurrently": "^9.2.1",
-    "eslint": "^9.39.1",
     "@typescript-eslint/parser": "^8.48.0",
     "@welpco/eslint-plugin-design": "workspace:*",
+    "concurrently": "^9.2.1",
+    "eslint": "^9.39.1",
     "husky": "^9.1.7",
-    "lint-staged": "^15.2.10"
-  },
-  "lint-staged": {
-    "**/*.{ts,tsx}": [
-      "eslint --fix"
-    ],
-    "{apps/web/messages,apps/mobile/src/i18n/messages/web}/*.json": [
-      "node scripts/sync-mobile-messages.mjs --check"
-    ]
+    "lint-staged": "^15.2.10",
+    "turbo": "^2.6.1",
+    "typescript": "^5.9.0"
   },
   "engines": {
     "node": "22.x",

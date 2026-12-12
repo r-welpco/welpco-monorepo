@@ -15,7 +15,7 @@ import { ServiceDiscoveryService } from './service-discovery.service';
 import { ProfileViewsService } from '../profile-management/sharing/profile-views.service';
 import { RecordProfileViewDto } from '../profile-management/sharing/dto';
 import { SearchServicesQueryDto } from './dto/search-services-query.dto';
-import { SearchResultItemDto, SearchServicesResponseDto } from './dto/search-result-item.dto';
+import { SearchServicesResponseDto } from './dto/search-result-item.dto';
 import { PublicWelperProfileDto } from './dto/public-welper-profile.dto';
 import { ReviewService } from '../review/review.service';
 

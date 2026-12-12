@@ -9,7 +9,6 @@ import { Flex } from "@welpco/ui/flex";
 import { Heading } from "@welpco/ui/heading";
 import { Text } from "@welpco/ui/text";
 import { Button } from "@welpco/ui/button";
-import { SEMANTIC_COLOR } from "@welpco/ui/tokens";
 import { WelperBackgroundCheckStep } from "@welpco/ui/platform/user-management";
 import { useWelperBackgroundCheckStepLabels } from "@/lib/i18n/use-auth-labels";
 import {

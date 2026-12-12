@@ -1198,7 +1198,7 @@ export class BookingService {
     }
   }
 
-  async accept(bookingId: string, welperId: string, accountType: string): Promise<BookingResponseDto> {
+  async accept(bookingId: string, welperId: string, _accountType: string): Promise<BookingResponseDto> {
     await this.backgroundCheckService.assertCanAcceptBookings(welperId);
     await this.assertPayoutAccountReady(welperId);
 
@@ -1504,9 +1504,6 @@ export class BookingService {
       };
     }
 
-    let savedReceipt: BookingServiceReceipt;
-    let savedBooking: BookingRequest;
-
     const bookingForTax = await this.bookingRepo.findOne({ where: { id: bookingId } });
     if (!bookingForTax) {
       throw new NotFoundException('Booking not found');
@@ -1580,8 +1577,8 @@ export class BookingService {
       const persistedBooking = await bookingRepo.save(booking);
       return { receipt: persistedReceipt, booking: persistedBooking, totalCents: taxQuote.totalCents };
     });
-    savedReceipt = row.receipt;
-    savedBooking = row.booking;
+    const savedReceipt = row.receipt;
+    const savedBooking = row.booking;
 
     return this.captureAndDeliverServiceReceipt(savedBooking, savedReceipt);
   }

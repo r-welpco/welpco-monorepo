@@ -2,7 +2,6 @@
 
 import { Card } from "@welpco/ui/card";
 import { Flex } from "@welpco/ui/flex";
-import { Box } from "@welpco/ui/box";
 import { Text } from "@welpco/ui/text";
 import { Heading } from "@welpco/ui/heading";
 import { Progress } from "@welpco/ui/progress";

@@ -187,7 +187,7 @@ export async function seedContent(dataSource: DataSource): Promise<void> {
       displayOrder: 2,
     }),
   );
-  const approximateSizeQuestion = await questionRepository.save(
+  await questionRepository.save(
     questionRepository.create({
       type: QuestionType.TEXT,
       label: 'Approximate size of Terrarium',

@@ -11,7 +11,6 @@ import {
   HttpStatus,
   ParseIntPipe,
   DefaultValuePipe,
-  NotFoundException,
 } from '@nestjs/common';
 import {
   ApiTags,

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Link } from '@welpco/ui/link';
-import { Flex, Text, Box } from '@radix-ui/themes';
+import { Flex } from '@radix-ui/themes';
 
 const meta = {
   title: 'Typography/Link',

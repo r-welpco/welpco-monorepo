@@ -2,7 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { PromotionsService } from '../promotions/promotions.service';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
-import { DataSource, Repository } from 'typeorm';
+import { DataSource } from 'typeorm';
 import { BookingService } from './booking.service';
 import { BookingRequest, BookingRequestStatus } from './entities/booking-request.entity';
 import { BookingServiceReceipt } from './entities/booking-service-receipt.entity';
@@ -25,11 +25,6 @@ import { JobPostingService } from '../job-posting/job-posting.service';
 
 describe('BookingService', () => {
   let service: BookingService;
-  let bookingRepo: Repository<BookingRequest>;
-  let serviceOfferingService: ServiceOfferingService;
-  let serviceQuestionsService: ServiceQuestionsService;
-  let availabilityService: AvailabilityService;
-  let dataSource: DataSource;
 
   const mockBookingRepo = {
     create: jest.fn(),
@@ -210,11 +205,6 @@ describe('BookingService', () => {
     }).compile();
 
     service = module.get<BookingService>(BookingService);
-    bookingRepo = module.get<Repository<BookingRequest>>(getRepositoryToken(BookingRequest));
-    serviceOfferingService = module.get<ServiceOfferingService>(ServiceOfferingService);
-    serviceQuestionsService = module.get<ServiceQuestionsService>(ServiceQuestionsService);
-    availabilityService = module.get<AvailabilityService>(AvailabilityService);
-    dataSource = module.get<DataSource>(DataSource);
   });
 
   afterEach(() => {
@@ -237,12 +227,12 @@ describe('BookingService', () => {
       mockServiceReceiptRepo.save.mockImplementation(async row => { persisted = row; return row; });
       txQueryBuilder.getOne.mockResolvedValue(booking);
       txBookingRepo.save.mockImplementation(async row => row);
-      mockQueryRunner.manager.getRepository.mockImplementation(entity => entity === BookingServiceReceipt ? mockServiceReceiptRepo : txBookingRepo);
+      mockQueryRunner.manager.getRepository.mockImplementation((entity: unknown) => entity === BookingServiceReceipt ? mockServiceReceiptRepo : txBookingRepo);
       jest.spyOn(service as never, 'assertReceiptBillingWindowReasonable' as never).mockReturnValue(undefined as never);
       jest.spyOn(service as never, 'toResponse' as never).mockReturnValue({ id: booking.id } as never);
       jest.spyOn(service as never, 'attachPaymentAndReceipt' as never).mockResolvedValue(undefined as never);
       jest.spyOn(service as never, 'attachDisputeReportWindow' as never).mockResolvedValue(undefined as never);
-      jest.spyOn(service as never, 'toServiceReceiptDto' as never).mockImplementation(async receipt => receipt);
+      jest.spyOn(service as never, 'toServiceReceiptDto' as never).mockImplementation((async (receipt: unknown) => receipt) as never);
       jest.spyOn(service as never, 'notifyBookingEvent' as never).mockResolvedValue(undefined as never);
       mockBookingTaxService.quoteServiceReceipt.mockResolvedValue({ subtotalCents: 9000, taxCents: 1170, totalCents: 10170, taxRateBps: 1300, stripeTaxCalculationId: 'saved-tax' });
       mockPaymentService.captureForServiceReceipt.mockRejectedValueOnce(new Error('capture timeout'))

@@ -99,7 +99,7 @@ describe('ReviewService', () => {
     const captured: { conditions: Array<{ where: string; params: unknown }> } = {
       conditions: [],
     };
-    const qb = {
+    const qb: any = {
       select: jest.fn().mockReturnThis(),
       addSelect: jest.fn().mockReturnThis(),
       where: jest.fn((w: string, p: unknown) => {

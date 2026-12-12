@@ -8,7 +8,6 @@ import type {
   FavoriteWelper,
   Holiday,
   ServicePreferences,
-  Address,
   ServiceArea,
   PhoneNumber,
 } from "../types";
@@ -213,10 +212,25 @@ export async function updateWelperProfile(
 }
 
 // Service Offerings
+/** Raw service-offering shape returned by the BFF (pre-mapping). */
+interface BackendServiceOffering {
+  id: string;
+  welperId: string;
+  serviceDescription?: string | null;
+  serviceCategoryId: string;
+  hourlyRate: number;
+  experienceYears?: number;
+  serviceArea?: ServiceArea | null;
+  subcategoryIds?: string[];
+  active?: boolean | string | number | null;
+  createdAt?: string | number | Date | null;
+  updatedAt?: string | number | Date | null;
+}
+
 // Using React.cache() for per-request deduplication when called from server components
-export const getServiceOfferings = async (welperId: string): Promise<ServiceOffering[]> => {
+export const getServiceOfferings = async (_welperId: string): Promise<ServiceOffering[]> => {
   try {
-    const response = await apiClient.get<{ data: any[]; total: number; page: number; limit: number; totalPages: number }>("/api/profiles/me/services");
+    const response = await apiClient.get<{ data: BackendServiceOffering[]; total: number; page: number; limit: number; totalPages: number }>("/api/profiles/me/services");
     
     // Backend returns paginated response, extract the data array
     const offerings = response.data || [];
@@ -237,8 +251,9 @@ export const getServiceOfferings = async (welperId: string): Promise<ServiceOffe
       createdAt: item.createdAt ? new Date(item.createdAt) : new Date(),
       updatedAt: item.updatedAt ? new Date(item.updatedAt) : new Date(),
     }));
-  } catch (error: any) {
-    if (error.statusCode === 401 || error.statusCode === 404) {
+  } catch (error) {
+    const err = error as { statusCode?: number; message?: string };
+    if (err.statusCode === 401 || err.statusCode === 404) {
       return [];
     }
     throw error;
@@ -251,7 +266,7 @@ export async function createServiceOffering(
 ): Promise<ServiceOffering> {
   // Map frontend format to backend DTO format
   // Always include active explicitly to ensure it's sent correctly
-  const backendData: any = {
+  const backendData: Record<string, unknown> = {
     serviceCategoryId: data.categoryId,
     serviceDescription: data.description,
     hourlyRate: data.hourlyRate,
@@ -263,7 +278,7 @@ export async function createServiceOffering(
   // Always include active - if undefined, default to true
   backendData.active = data.active !== undefined ? data.active : true;
   
-  const response = await apiClient.post<any>("/api/profiles/me/services", backendData);
+  const response = await apiClient.post<BackendServiceOffering>("/api/profiles/me/services", backendData);
   
   // Map backend response to frontend format
   return {
@@ -288,7 +303,7 @@ export async function updateServiceOffering(
   data: Partial<ServiceOffering>
 ): Promise<ServiceOffering> {
   // Map frontend format to backend DTO format
-  const backendData: any = {};
+  const backendData: Record<string, unknown> = {};
   if (data.categoryId !== undefined) backendData.serviceCategoryId = data.categoryId;
   if (data.description !== undefined) backendData.serviceDescription = data.description;
   if (data.hourlyRate !== undefined) backendData.hourlyRate = data.hourlyRate;
@@ -297,7 +312,7 @@ export async function updateServiceOffering(
   if (data.subcategoryIds !== undefined) backendData.subcategoryIds = data.subcategoryIds;
   if (data.active !== undefined) backendData.active = data.active;
   
-  const response = await apiClient.put<any>(`/api/profiles/me/services/${offeringId}`, backendData);
+  const response = await apiClient.put<BackendServiceOffering>(`/api/profiles/me/services/${offeringId}`, backendData);
   
   // Map backend response to frontend format
   return {
@@ -323,12 +338,13 @@ export async function deleteServiceOffering(offeringId: string): Promise<void> {
 
 // Availability - GET/PUT /api/profiles/me/availability (BFF)
 // Using React.cache() for per-request deduplication when called from server components
-export const getAvailability = async (welperId: string): Promise<AvailabilitySchedule | null> => {
+export const getAvailability = async (_welperId: string): Promise<AvailabilitySchedule | null> => {
   try {
     const response = await apiClient.get<AvailabilitySchedule>("/api/profiles/me/availability");
     return response;
-  } catch (error: any) {
-    if (error.statusCode === 401 || error.statusCode === 404) {
+  } catch (error) {
+    const err = error as { statusCode?: number; message?: string };
+    if (err.statusCode === 401 || err.statusCode === 404) {
       return null;
     }
     throw error;
@@ -353,8 +369,9 @@ export const getAvailabilityExceptions = async (
       : "/api/profiles/me/availability/exceptions";
     const response = await apiClient.get<AvailabilityException[]>(url);
     return response;
-  } catch (error: any) {
-    if (error.statusCode === 401 || error.statusCode === 404) {
+  } catch (error) {
+    const err = error as { statusCode?: number; message?: string };
+    if (err.statusCode === 401 || err.statusCode === 404) {
       return [];
     }
     throw error;
@@ -456,8 +473,9 @@ export const getServicePreferences = async (
   try {
     const response = await apiClient.get<ServicePreferences>("/api/profiles/me/preferences");
     return response;
-  } catch (error: any) {
-    if (error.statusCode === 401 || error.statusCode === 403 || error.statusCode === 404) {
+  } catch (error) {
+    const err = error as { statusCode?: number; message?: string };
+    if (err.statusCode === 401 || err.statusCode === 403 || err.statusCode === 404) {
       return null;
     }
     throw error;

@@ -38,6 +38,14 @@ module.exports = [
       "**/.husky/**",
       "**/.vercel/**",
       "pnpm-lock.yaml",
+      // Agent worktrees are full copies of the repo.
+      ".claude/**",
+      ".agents/**",
+      // The design rules are for the web kit. React Native and the backend
+      // have their own configs.
+      "apps/mobile/**",
+      "apps/bff/**",
+      "packages/ui-native/**",
     ],
   },
   {
@@ -62,7 +70,11 @@ module.exports = [
   {
     files: ["**/*.ts", "**/*.tsx"],
     plugins: {
-      "@next/next": noopPlugin(["no-img-element", "no-html-link-for-pages"]),
+      "@next/next": noopPlugin([
+        "no-img-element",
+        "no-html-link-for-pages",
+        "no-location-assign-relative-destination",
+      ]),
       "@next/internal": noopPlugin(["no-ambiguous-jsx"]),
       "@typescript-eslint": noopPlugin(["no-unused-vars", "no-explicit-any", "no-empty-object-type"]),
       "react-hooks": noopPlugin(["rules-of-hooks", "exhaustive-deps"]),

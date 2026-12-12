@@ -1,4 +1,4 @@
-import { MigrationInterface, QueryRunner, Table, TableColumn, TableIndex } from 'typeorm';
+import { MigrationInterface, QueryRunner, Table, TableIndex } from 'typeorm';
 
 export class InitialSchema20260104004142 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {

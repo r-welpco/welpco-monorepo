@@ -52,7 +52,7 @@ export class LoggingInterceptor implements NestInterceptor {
     const response = context.switchToHttp().getResponse();
     return next.handle().pipe(
       tap({
-        next: (data) => {
+        next: (_data) => {
           const responseTime = Date.now() - now;
           this.logger.log(
             `${method} ${sanitizedUrl} - ${responseTime}ms - Status: ${response.statusCode}`,

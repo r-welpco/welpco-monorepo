@@ -21,7 +21,7 @@ const config: TestRunnerConfig = {
     // Guard against double-injection — storybook test-runner can retry a
     // story visit on "navigation" errors, which otherwise races the previous
     // axe instance and produces spurious "Axe is already running" errors.
-    const alreadyInjected = await page.evaluate(() => typeof (globalThis as any).axe !== "undefined");
+    const alreadyInjected = await page.evaluate(() => typeof (globalThis as { axe?: unknown }).axe !== "undefined");
     if (!alreadyInjected) {
       await injectAxe(page);
     }

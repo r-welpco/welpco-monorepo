@@ -1,6 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
 import { CustomerProfileService } from './customer-profile.service';
 import { CustomerProfile } from '../entities/customer-profile.entity';
 import { UserAccount } from '../../user-management/entities/user-account.entity';
@@ -10,8 +9,6 @@ import { CustomerProfileAggregatesService } from './customer-profile-aggregates.
 
 describe('CustomerProfileService', () => {
   let service: CustomerProfileService;
-  let repository: Repository<CustomerProfile>;
-  let eventPublisher: EventPublisherService;
 
   const mockRepository = {
     findOne: jest.fn(),
@@ -57,10 +54,6 @@ describe('CustomerProfileService', () => {
     }).compile();
 
     service = module.get<CustomerProfileService>(CustomerProfileService);
-    repository = module.get<Repository<CustomerProfile>>(
-      getRepositoryToken(CustomerProfile),
-    );
-    eventPublisher = module.get<EventPublisherService>(EventPublisherService);
   });
 
   afterEach(() => {

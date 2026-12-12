@@ -138,13 +138,16 @@ export class ProfilesService {
     role: 'customer' | 'welper',
   ): Record<string, unknown> {
     const filtered: Record<string, unknown> = {};
+    // 'countryCode' / 'provinceCode' are allowlisted below but not declared on
+    // UpdateMyProfileDto, so the DTO is indexed by arbitrary string keys here.
+    const source = data as Record<string, unknown>;
 
     if (role === 'welper') {
       // Wave 1: serviceAreaCity + serviceAreaPostalCodes joined the allowlist
       // so the welper-edit form can save the structured location shape the
       // public hero now consumes. `verified` deliberately stays out — it's
       // an ops-controlled trust signal, not a self-edit field.
-      const allowedFields = [
+      const allowedFields: string[] = [
         'firstName',
         'lastName',
         'phoneNumber',
@@ -158,16 +161,22 @@ export class ProfilesService {
         'serviceAreaPostalCodes',
       ];
       for (const field of allowedFields) {
-        if (data[field] !== undefined) filtered[field] = data[field];
+        if (source[field] !== undefined) filtered[field] = source[field];
       }
       // profileVisibility is passed through as-is (must be Public or Private to match DB enum, validated by DTO)
       if (filtered.profileVisibility !== undefined) {
         filtered.profileVisibility = filtered.profileVisibility as ProfileVisibility;
       }
     } else {
-      const allowedFields = ['firstName', 'lastName', 'phoneNumber', 'address', 'profilePhotoUrl'];
+      const allowedFields: string[] = [
+        'firstName',
+        'lastName',
+        'phoneNumber',
+        'address',
+        'profilePhotoUrl',
+      ];
       for (const field of allowedFields) {
-        if (data[field] !== undefined) filtered[field] = data[field];
+        if (source[field] !== undefined) filtered[field] = source[field];
       }
     }
 

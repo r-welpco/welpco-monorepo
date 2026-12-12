@@ -15,7 +15,6 @@ import { useDashboardNotificationLabels } from "@/lib/i18n/use-dashboard-labels"
 import { useDateFnsLocale } from "@/lib/i18n/date-fns-locale";
 import { normalizeDashboardActionUrl } from "@/lib/i18n/dashboard-navigation";
 import {
-  getNotificationActionUrl,
   mapNotificationToCardProps,
 } from "@/lib/notifications/notification-card-mapper";
 import {

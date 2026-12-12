@@ -43,7 +43,6 @@ describe('AdminService', () => {
   let userRepository: jest.Mocked<Repository<UserAccount>>;
   let verificationRepository: jest.Mocked<Repository<VerificationStatus>>;
   let usersService: jest.Mocked<UsersService>;
-  let eventPublisher: jest.Mocked<EventPublisherService>;
 
   const mockWelper: UserAccount = {
     id: 'welper-1',
@@ -111,7 +110,6 @@ describe('AdminService', () => {
     userRepository = module.get(getRepositoryToken(UserAccount));
     verificationRepository = module.get(getRepositoryToken(VerificationStatus));
     usersService = module.get(UsersService);
-    eventPublisher = module.get(EventPublisherService);
   });
 
   describe('setBackgroundCheckStatus', () => {

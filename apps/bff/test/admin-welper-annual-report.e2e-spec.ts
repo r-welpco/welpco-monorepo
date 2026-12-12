@@ -130,7 +130,7 @@ describe('Admin annual Welper report (e2e)', () => {
     expect(res.headers['content-disposition']).toContain(`welpco-welper-annual-${YEAR}.xlsx`);
 
     const workbook = new Workbook();
-    await workbook.xlsx.load(res.body as Buffer);
+    await workbook.xlsx.load(res.body as any);
     expect(workbook.worksheets.map((sheet) => sheet.name)).toEqual(['Read me', 'Welpers', 'Booking details']);
 
     const summary = workbook.getWorksheet('Welpers')!;

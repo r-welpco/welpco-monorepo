@@ -6,7 +6,7 @@ export interface Migration {
 }
 
 export class MigrationRunner {
-  async run(migrations: Migration[]): Promise<void> {
+  async run(_migrations: Migration[]): Promise<void> {
     // Migration logic will be implemented later
     console.log('Running migrations...');
   }

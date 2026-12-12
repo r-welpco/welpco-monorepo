@@ -104,7 +104,6 @@ export function AvailabilityExceptions({
   loading,
   onAdd,
   onRemove,
-  onUpdate,
   onAddHoliday,
   labels,
   dateLocale,
@@ -167,10 +166,6 @@ export function AvailabilityExceptions({
     if (onRemove) {
       await onRemove(id);
     }
-  };
-
-  const getExceptionStatus = (exception: AvailabilityException) => {
-    return exception.available ? "available" : "unavailable";
   };
 
   return (

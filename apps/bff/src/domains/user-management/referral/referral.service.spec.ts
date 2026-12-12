@@ -1,6 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
 import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { ReferralService } from './referral.service';
 import { ReferralCode, CodeType } from '../entities/referral-code.entity';
@@ -10,10 +9,6 @@ import { EventPublisherService } from '../events/event-publisher.service';
 
 describe('ReferralService', () => {
   let service: ReferralService;
-  let referralCodeRepository: Repository<ReferralCode>;
-  let referralRepository: Repository<Referral>;
-  let userRepository: Repository<UserAccount>;
-  let eventPublisher: EventPublisherService;
 
   const mockReferralCodeRepository = {
     findOne: jest.fn(),
@@ -62,10 +57,6 @@ describe('ReferralService', () => {
     }).compile();
 
     service = module.get<ReferralService>(ReferralService);
-    referralCodeRepository = module.get<Repository<ReferralCode>>(getRepositoryToken(ReferralCode));
-    referralRepository = module.get<Repository<Referral>>(getRepositoryToken(Referral));
-    userRepository = module.get<Repository<UserAccount>>(getRepositoryToken(UserAccount));
-    eventPublisher = module.get<EventPublisherService>(EventPublisherService);
   });
 
   afterEach(() => {

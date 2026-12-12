@@ -54,6 +54,7 @@ export default function GlobalError({
             <Button onClick={reset} variant="soft" color="gray">
               Try again
             </Button>
+            {/* eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full reload recovers from a broken client state */}
             <Button onClick={() => (window.location.href = "/")} color="green">
               Go home
             </Button>

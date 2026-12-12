@@ -883,7 +883,7 @@ export class AdminService {
   }
 
   async unlockAccount(userId: string): Promise<void> {
-    const user = await this.usersService.findById(userId);
+    await this.usersService.findById(userId);
     // Unlock is handled by clearing lockout in cache (via AccountLockoutService)
     // This endpoint is for admin override
   }

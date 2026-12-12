@@ -3,7 +3,6 @@ import { Type } from 'class-transformer';
 import {
   IsIn,
   IsNumber,
-  IsObject,
   IsOptional,
   IsString,
   Max,

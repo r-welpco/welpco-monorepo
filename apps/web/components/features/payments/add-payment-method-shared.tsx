@@ -6,7 +6,6 @@ import { loadStripe, type StripeElementsOptions } from "@stripe/stripe-js";
 import { useLocale } from "next-intl";
 import { Box } from "@welpco/ui/box";
 import { Flex } from "@welpco/ui/flex";
-import { Text } from "@welpco/ui/text";
 import { Button } from "@welpco/ui/button";
 import { Callout } from "@welpco/ui/callout";
 import { Dialog, DialogContent } from "@welpco/ui/dialog";

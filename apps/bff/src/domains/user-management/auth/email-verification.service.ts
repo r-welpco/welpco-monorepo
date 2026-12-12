@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, Repository, IsNull } from 'typeorm';
-import { randomUUID, randomInt } from 'crypto';
+import { randomInt } from 'crypto';
 import {
   UserAccount,
   AccountStatus,

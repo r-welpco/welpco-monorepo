@@ -74,7 +74,7 @@ describe('Paginated list queries with joins (e2e)', () => {
           scheduledStartTime: '09:00',
           scheduledEndTime: '11:00',
           hourlyRate: '30',
-        } as Partial<BookingRequest>),
+        } as unknown as Partial<BookingRequest>),
       )
     ).id;
     const disputes = dataSource.getRepository(Dispute);

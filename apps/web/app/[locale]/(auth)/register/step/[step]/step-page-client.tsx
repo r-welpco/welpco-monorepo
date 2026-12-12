@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useAppRouter } from "@/lib/i18n/use-app-router";
@@ -38,7 +37,6 @@ import {
   useCompleteWelperBioStep,
   useSignupState,
 } from "@/lib/hooks/use-signup";
-import { getSignupState } from "@/lib/services/signup-service";
 import {
   getRegisterEscapeTarget,
   getSignupBackStep,
@@ -80,9 +78,8 @@ export default function StepPageClient({ slug }: { slug: string }) {
   const welperBioLabels = useWelperBioStepLabels();
   const optionalProfileLabels = useOptionalProfileStepLabels();
 
-  const queryClient = useQueryClient();
   const edu = useRegisterEdu();
-  const { data: state, isPending, isError: signupStateError, error: signupStateErr, refetch: refetchSignupState } = useSignupState();
+  const { data: state, isPending, isError: signupStateError, error: signupStateErr } = useSignupState();
   const stepName = stepSlugToName(slug);
 
   const completeSelectRole = useCompleteSelectRoleStep();

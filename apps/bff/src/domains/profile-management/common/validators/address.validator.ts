@@ -20,7 +20,7 @@ import {
 export class IsValidAddressConstraint
   implements ValidatorConstraintInterface
 {
-  validate(address: any, args: ValidationArguments): boolean {
+  validate(address: any, _args: ValidationArguments): boolean {
     if (!address || typeof address !== 'object') {
       return false;
     }
@@ -82,13 +82,13 @@ export class IsValidAddressConstraint
     return true;
   }
 
-  defaultMessage(args: ValidationArguments): string {
+  defaultMessage(_args: ValidationArguments): string {
     return 'Address must include street, city, a valid Canadian province, and postal code (A1A 1A1)';
   }
 }
 
 export function IsValidAddress(validationOptions?: ValidationOptions) {
-  return function (object: Object, propertyName: string) {
+  return function (object: object, propertyName: string) {
     registerDecorator({
       target: object.constructor,
       propertyName: propertyName,

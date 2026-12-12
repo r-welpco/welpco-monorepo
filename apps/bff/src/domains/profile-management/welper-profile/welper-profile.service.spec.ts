@@ -1,21 +1,16 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
 import { WelperProfileService, buildServiceAreaInfo } from './welper-profile.service';
 import { WelperProfile } from '../entities/welper-profile.entity';
 import { ServiceOffering } from '../entities/service-offering.entity';
 import { EventPublisherService } from '../events/event-publisher.service';
 import { ProfileCompletionStatus } from '../entities/profile-completion-status.enum';
 import { ProfileVisibility } from '../entities/profile-visibility.enum';
-import { NotFoundException, ForbiddenException } from '@nestjs/common';
 import { GEOCODE_SERVICE } from '../../geocode/geocode.interface';
 import { WelperProfileAggregatesService } from './welper-profile-aggregates.service';
 
 describe('WelperProfileService', () => {
   let service: WelperProfileService;
-  let welperProfileRepository: Repository<WelperProfile>;
-  let serviceOfferingRepository: Repository<ServiceOffering>;
-  let eventPublisher: EventPublisherService;
 
   const mockWelperProfileRepository = {
     find: jest.fn(),
@@ -68,13 +63,6 @@ describe('WelperProfileService', () => {
     }).compile();
 
     service = module.get<WelperProfileService>(WelperProfileService);
-    welperProfileRepository = module.get<Repository<WelperProfile>>(
-      getRepositoryToken(WelperProfile),
-    );
-    serviceOfferingRepository = module.get<Repository<ServiceOffering>>(
-      getRepositoryToken(ServiceOffering),
-    );
-    eventPublisher = module.get<EventPublisherService>(EventPublisherService);
   });
 
   afterEach(() => {
@@ -112,7 +100,7 @@ describe('WelperProfileService', () => {
       mockWelperProfileRepository.save.mockResolvedValue(savedProfile);
       mockEventPublisher.publishProfileCreated.mockResolvedValue(undefined);
 
-      const result = await service.create(createDto);
+      const result = await service.create(createDto as any);
 
       expect(result).toEqual(savedProfile);
       expect(mockWelperProfileRepository.create).toHaveBeenCalled();
@@ -199,7 +187,7 @@ describe('WelperProfileService', () => {
       mockWelperProfileRepository.save.mockResolvedValue(updatedProfile);
       mockEventPublisher.publishProfileUpdated.mockResolvedValue(undefined);
 
-      const result = await service.update(welperId, updateDto, userId);
+      const result = await service.update(welperId, updateDto as any, userId);
 
       expect(result.bio).toBe('Updated bio');
       expect(mockWelperProfileRepository.save).toHaveBeenCalled();

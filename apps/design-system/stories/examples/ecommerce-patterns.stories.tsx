@@ -2,7 +2,6 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Card } from '@welpco/ui/card';
 import { Button } from '@welpco/ui/button';
 import { Badge } from '@welpco/ui/badge';
-import { TextField } from '@welpco/ui/text-field';
 import { Separator } from '@welpco/ui/separator';
 import { IconButton } from '@welpco/ui/icon-button';
 import {
@@ -17,7 +16,6 @@ import {
 import {
   BookmarkFilledIcon,
   BookmarkIcon,
-  MagnifyingGlassIcon,
 } from '@radix-ui/react-icons';
 import * as React from 'react';
 

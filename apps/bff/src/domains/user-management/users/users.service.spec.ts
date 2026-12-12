@@ -1,6 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
 import { NotFoundException, ForbiddenException } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { UserAccount, AccountType, AccountStatus } from '../entities/user-account.entity';
@@ -9,8 +8,6 @@ import { UpdateUserDto } from './dto/update-user.dto';
 
 describe('UsersService', () => {
   let service: UsersService;
-  let userRepository: Repository<UserAccount>;
-  let eventPublisher: EventPublisherService;
 
   const mockUserRepository = {
     findOne: jest.fn(),
@@ -38,8 +35,6 @@ describe('UsersService', () => {
     }).compile();
 
     service = module.get<UsersService>(UsersService);
-    userRepository = module.get<Repository<UserAccount>>(getRepositoryToken(UserAccount));
-    eventPublisher = module.get<EventPublisherService>(EventPublisherService);
   });
 
   afterEach(() => {

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { IconButton } from '@welpco/ui/icon-button';
-import { Flex, Text, Box } from '@radix-ui/themes';
+import { Flex, Text } from '@radix-ui/themes';
 import {
   MagnifyingGlassIcon,
   Cross2Icon,

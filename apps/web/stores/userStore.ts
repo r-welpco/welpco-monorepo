@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { RegistrationData, VerificationData, PasswordResetData, OnboardingData } from "@/types";
+import type { RegistrationData, OnboardingData } from "@/types";
 
 interface UserState {
   // Registration

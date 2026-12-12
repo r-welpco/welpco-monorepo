@@ -7,7 +7,6 @@ import { Switch } from '@welpco/ui/switch';
 import { Checkbox } from '@welpco/ui/checkbox';
 import { Avatar } from '@welpco/ui/avatar';
 import { Separator } from '@welpco/ui/separator';
-import { IconButton } from '@welpco/ui/icon-button';
 import {
   Flex,
   Box,

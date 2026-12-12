@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { PromotionsService } from '../promotions/promotions.service';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { DataSource, Repository } from 'typeorm';
+import { DataSource } from 'typeorm';
 import { ConfigService } from '@nestjs/config';
 import { PaymentService } from './payment.service';
 import { BookingPayment, BookingPaymentKind, BookingPaymentRecordStatus } from './entities/booking-payment.entity';
@@ -20,10 +20,6 @@ import type Stripe from 'stripe';
 
 describe('PaymentService', () => {
   let service: PaymentService;
-  let bookingRepo: jest.Mocked<Pick<Repository<BookingRequest>, 'findOne' | 'save'>>;
-  let bookingPaymentRepo: jest.Mocked<
-    Pick<Repository<BookingPayment>, 'find' | 'findOne' | 'save' | 'create' | 'createQueryBuilder'>
-  >;
 
   const mockBookingRepo = {
     findOne: jest.fn(),
@@ -187,8 +183,6 @@ describe('PaymentService', () => {
     }).compile();
 
     service = module.get(PaymentService);
-    bookingRepo = mockBookingRepo;
-    bookingPaymentRepo = mockBookingPaymentRepo;
   });
 
   describe('deferred authorization', () => {

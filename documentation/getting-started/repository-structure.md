@@ -39,6 +39,7 @@ The BFF contains 13 domain modules under `apps/bff/src/domains/`: `booking`, `co
 | `packages/api-client` | `@welpco/api-client` | Platform-neutral BFF client (`configureApiClient`, `apiClient`, error classes), API/domain types, and all service functions (`src/services/`). Shared by web and the upcoming mobile app. | `src/index.ts` (consumed as TS source) |
 | `packages/database` | `@welpco/database` | TypeORM connection/config, `database.module.ts`, base entity, migration utilities (`migrations.ts`). Consumed by the BFF. | compiled `dist/index.js` (needs `build`) |
 | `packages/email` | `@welpco/email` | Branded email templates, layout/styles, nodemailer SMTP transport + Resend HTTP client (`src/transport.ts`, `src/resend.ts`); MailHog smoke script (`smoke:mailhog`). | compiled `dist/index.js` (needs `build`) |
+| `packages/eslint-config` | `@welpco/eslint-config` | Shared ESLint rules: `base` (TypeScript), `react` (adds the hooks rules), `node` (backend). Each package's `eslint.config.cjs` re-exports one of them. | `index.js` |
 | `packages/eslint-plugin-design` | `@welpco/eslint-plugin-design` | Plain-JS ESLint plugin enforcing the Welpco UI/UX design rules; rules tested with `node --test`. | `src/index.js` |
 | `packages/types` | `@welpco/types` | Shared TypeScript types: `src/api/`, `src/domain/`, `src/events/`. | `src/index.ts` |
 | `packages/ui-native` | `@welpco/ui-native` | React Native kit for `apps/mobile` (theme from Radix scales, Text/Heading, Button, TextField, Card, Callout, Screen); rules in `ui-ux-bible.md` §26. | `src/index.ts` (consumed as TS source) |
@@ -54,8 +55,6 @@ The BFF contains 13 domain modules under `apps/bff/src/domains/`: `booking`, `co
 | `init-db.sh` | Mounted into the postgres container; creates `uuid-ossp` and `pg_trgm` extensions. |
 | `reset-db.sh`, `setup-services.sh`, `dev-pretty.sh`, `fix-nestjs-dev.sh` | Auxiliary helpers; not wired into root `package.json` scripts (except `dev:pretty`, which uses `concurrently` directly, not the shell script). |
 | `dev-zellij.sh` | Rewrites the hardcoded paths in `.zellij/layouts/welpco-dev.kdl` via `sed`, then launches Zellij. Exposed as `pnpm dev:zellij`. |
-| `dev-tmux.sh` | **Broken** — spawns panes for 12 package filters (`user-management`, `payment-processing`, …) that do not exist in the workspace. Do not use. |
-| `install-husky-hook.mjs` | Run by the root `prepare` script alongside `husky` (lint-staged runs `eslint --fix` on staged `*.ts/tsx`). |
 
 ## infrastructure/
 
