@@ -7,6 +7,27 @@
       "runtimeArgs": ["--filter", "@welpco/design-system", "dev", "--no-open"],
       "port": 6006,
       "autoPort": false
+    },
+    {
+      "name": "web",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "@welpco/web", "dev"],
+      "port": 8081,
+      "autoPort": false
+    },
+    {
+      "name": "mobile",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "@welpco/mobile", "start"],
+      "port": 8083,
+      "autoPort": false
+    },
+    {
+      "name": "web-turnstile-test",
+      "runtimeExecutable": "env",
+      "runtimeArgs": ["NEXT_PUBLIC_TURNSTILE_SITE_KEY=1x00000000000000000000AA", "pnpm", "--filter", "@welpco/web", "dev"],
+      "port": 8081,
+      "autoPort": false
     }
   ]
 }

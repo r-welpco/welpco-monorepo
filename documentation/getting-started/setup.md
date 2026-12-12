@@ -20,8 +20,8 @@ Optional: Stripe CLI (for `pnpm --filter @welpco/bff stripe:listen`), Zellij or 
 |---|---|---|---|
 | `postgres` (container `welpco-postgres`) | `postgres:16.6-alpine` | 5432:5432 | user `welpco`, password `welpco_dev`, db `welpco_dev`. Healthcheck: `pg_isready -U welpco -d welpco_dev` every 10s. Data persisted in the `postgres_data` volume. `scripts/init-db.sh` is mounted as an init script and creates the `uuid-ossp` and `pg_trgm` extensions. |
 | `mailpit` (container `welpco-mailpit`) | `axllent/mailpit:latest` | 1025:1025 (SMTP), 8025:8025 (web UI) | Local email capture (replaced MailHog, unmaintained since 2020). Web UI: http://localhost:8025. Healthcheck: `wget --spider http://localhost:8025/livez`. |
-| `minio` (container `welpco-minio`) | `minio/minio:latest` | 9000:9000 (S3 API), 9001:9001 (console) | S3-compatible object storage — keeps dev off real AWS. Root creds `welpco_minio` / `welpco_minio_dev`. Data in the `minio_data` volume. Console: http://localhost:9001. |
-| `minio-init` (container `welpco-minio-init`) | `minio/mc:latest` | — | One-shot: creates bucket `welpco-dev` and grants anonymous read on `profiles/` + `portfolio/` (mirrors the production bucket policy so local display URLs resolve). Exits 0 when done. |
+| `minio` (container `welpco-minio`) | `pgsty/minio:latest` | 9000:9000 (S3 API), 9001:9001 (console) | S3-compatible object storage (community Silo fork — upstream `minio/minio` was removed from Docker Hub). Root creds `welpco_minio` / `welpco_minio_dev`. Data in the `minio_data` volume. Console: http://localhost:9001. Healthcheck: `curl` `/minio/health/live`. |
+| `minio-init` (container `welpco-minio-init`) | `pgsty/mc:latest` | — | One-shot: creates bucket `welpco-dev` and grants anonymous read on `profiles/` + `portfolio/` (mirrors the production bucket policy so local display URLs resolve). Exits 0 when done. |
 
 There is no Redis, Kafka, or OpenSearch — the BFF uses an in-memory cache locally (`.env.example` and `infrastructure/lib/infrastructure-stack.ts` both state this constraint).
 
