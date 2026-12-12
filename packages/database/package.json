@@ -23,9 +23,9 @@
     "typescript": "catalog:"
   },
   "dependencies": {
-    "@nestjs/common": "^11.0.1",
-    "@nestjs/config": "^4.0.2",
-    "@nestjs/typeorm": "^11.0.0",
+    "@nestjs/common": "^11.2.12",
+    "@nestjs/config": "^4.0.4",
+    "@nestjs/typeorm": "^11.0.3",
     "pg": "^8.16.3",
     "typeorm": "^0.3.28"
   },
