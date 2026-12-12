@@ -46,7 +46,7 @@ const validIdentity = {
   acceptPrivacy: true,
 };
 
-function messagesFor(result: { success: boolean; error?: { issues: { path: (string | number)[]; message: string }[] } }) {
+function messagesFor(result: { success: boolean; error?: { issues: { path: PropertyKey[]; message: string }[] } }) {
   if (result.success || !result.error) return {};
   return Object.fromEntries(result.error.issues.map((i) => [i.path.join("."), i.message]));
 }

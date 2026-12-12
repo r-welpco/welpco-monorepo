@@ -55,7 +55,7 @@ export function LoginForm({
   const labels = labelsProp ?? DEFAULT_LOGIN_FORM_LABELS;
   const schema = useMemo(() => createSchema(labels), [labels]);
 
-  const form = useForm<LoginFormValues>({
+  const form = useForm<z.input<typeof schema>, unknown, LoginFormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
       email: "",

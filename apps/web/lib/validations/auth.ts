@@ -28,7 +28,7 @@ export const registerSchema = z.object({
 
 export const welperRegisterSchema = z.object({
   accountType: z.enum(["self", "minor"], {
-    required_error: "Please select an account type",
+    error: (issue) => (issue.input === undefined ? "Please select an account type" : undefined),
   }),
   name: z.string().min(2, "Name must be at least 2 characters"),
   email: z.string().email("Please enter a valid email address"),

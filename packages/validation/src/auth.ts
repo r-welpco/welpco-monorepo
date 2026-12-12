@@ -152,9 +152,7 @@ export function createIdentitySchema(m: IdentityMessages, options: IdentitySchem
     .object({
       firstName: z.string().trim().min(1, m.firstNameRequired).max(NAME_MAX, m.firstNameMax),
       lastName: z.string().trim().min(1, m.lastNameRequired).max(NAME_MAX, m.lastNameMax),
-      countryCode: z.enum(SUPPORTED_PHONE_COUNTRIES, {
-        errorMap: () => ({ message: m.countryRequired }),
-      }),
+      countryCode: z.enum(SUPPORTED_PHONE_COUNTRIES, { error: m.countryRequired }),
       phoneNational: z.string().trim().min(1, m.phoneRequired),
       /** YYYY-MM-DD */
       dateOfBirth: z.string().min(1, m.dobRequired),

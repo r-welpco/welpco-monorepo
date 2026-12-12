@@ -31,7 +31,7 @@ export function createDisputeSchema(m: DisputeMessages) {
       .trim()
       .min(DISPUTE_SUBJECT_MIN, fillTemplate(m.subjectMin, { min: DISPUTE_SUBJECT_MIN }))
       .max(DISPUTE_SUBJECT_MAX, fillTemplate(m.subjectMax, { max: DISPUTE_SUBJECT_MAX })),
-    category: z.enum(DISPUTE_CATEGORIES, { errorMap: () => ({ message: m.categoryRequired }) }),
+    category: z.enum(DISPUTE_CATEGORIES, { error: m.categoryRequired }),
     description: z
       .string()
       .max(DISPUTE_DESCRIPTION_MAX, fillTemplate(m.descriptionMax, { max: DISPUTE_DESCRIPTION_MAX }))

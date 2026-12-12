@@ -48,7 +48,7 @@ function createOfferingDraftSchema(labels: WelperOfferingStepLabels) {
     subcategoryId: z.string().min(1, labels.validation.subcategoryRequired),
     title: z.string().trim().min(1, labels.validation.titleRequired),
     hourlyRate: z
-      .number({ invalid_type_error: labels.validation.rateRequired })
+      .number({ error: labels.validation.rateRequired })
       .min(1, labels.validation.rateMin),
     description: z
       .string()

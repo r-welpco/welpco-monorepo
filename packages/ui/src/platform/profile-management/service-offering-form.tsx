@@ -15,6 +15,7 @@ import { Checkbox } from "@welpco/ui/checkbox";
 import { Select, SelectTrigger, SelectContent, SelectItem } from "@welpco/ui/select";
 import { FORM_SPACING, SEMANTIC_COLOR } from "@welpco/ui/tokens";
 import { useForm, Controller } from "react-hook-form";
+import type { Resolver } from "react-hook-form";
 import { ServiceAreaSelector, type ServiceArea } from "./service-area-selector";
 import { resolveServiceAreaRadiusKm } from "./service-area-utils";
 import { useEffect, useMemo } from "react";
@@ -470,7 +471,9 @@ export function ServiceOfferingForm({
   );
 
   const form = useForm<ServiceOfferingValues>({
-    resolver: zodResolver(offeringSchema),
+    // Field values are typed as the parsed output (the schema coerces numbers
+    // and defaults the street line), as they were before Zod 4's input types.
+    resolver: zodResolver(offeringSchema) as Resolver<ServiceOfferingValues>,
     defaultValues: {
       title: "",
       category: serviceCategories[0]?.id || "",

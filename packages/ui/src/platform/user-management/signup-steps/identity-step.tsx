@@ -90,7 +90,7 @@ function createSchema(labels: IdentityStepLabels) {
       .trim()
       .min(1, labels.validation.lastNameRequired)
       .max(80, labels.validation.lastNameMax),
-    countryCode: z.string().min(2, labels.validation.countryRequired) as z.ZodType<CountryCode>,
+    countryCode: z.string().min(2, labels.validation.countryRequired) as z.ZodType<CountryCode, CountryCode>,
     phoneNational: z.string().trim().min(1, labels.validation.phoneRequired),
     dateOfBirth: z
       .string()

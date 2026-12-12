@@ -17,7 +17,7 @@ export interface ReviewMessages {
 export function createReviewSchema(m: ReviewMessages) {
   return z.object({
     rating: z
-      .number({ invalid_type_error: m.ratingRequired, required_error: m.ratingRequired })
+      .number({ error: m.ratingRequired })
       .int(m.ratingRequired)
       .min(1, m.ratingRequired)
       .max(5, m.ratingRequired),

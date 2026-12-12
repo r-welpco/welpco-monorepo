@@ -30,7 +30,7 @@ export async function POST(request: Request) {
 
   const parsed = ContactSchema.safeParse(body);
   if (!parsed.success) {
-    const message = parsed.error.errors[0]?.message ?? "Validation failed";
+    const message = parsed.error.issues[0]?.message ?? "Validation failed";
     return NextResponse.json({ error: message }, { status: 400 });
   }
 
