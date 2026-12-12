@@ -39,7 +39,7 @@ Next.js app for customers and Welpers (marketplace, booking, dashboard, marketin
 ## Component organization (`apps/web/components/`)
 
 - `components/features/` — domain features: `auth/`, `booking/`, `dashboard/`, `marketing/`, `marketplace/`, `payments/`, `personalization/`.
-- `components/ui/` — local client wrappers around `@radix-ui/themes` primitives (e.g. `components/ui/button.tsx` wraps Radix `Button` with defaults). `@welpco/ui` (shared workspace package) is imported directly in ~84 files across `app/`, `components/`, `lib/`.
+- `components/ui/dialog.tsx` — re-exports the shared dialog so app import paths stay stable; the other local Radix wrappers were removed as unused. `@welpco/ui` (shared workspace package) is imported directly in ~84 files across `app/`, `components/`, `lib/`.
 - `components/layout/`, `components/providers/` (React Query provider, PWA registration), `components/security/` (Turnstile widget), `components/error-boundary.tsx`.
 
 ### Marketing exception
