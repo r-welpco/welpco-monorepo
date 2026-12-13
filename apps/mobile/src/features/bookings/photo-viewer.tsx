@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { FlatList, Modal, StyleSheet, useWindowDimensions, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Image } from "expo-image";
 import { IconButton, SPACE, Text } from "@welpco/ui-native";
 import { useTranslations } from "@/i18n";
@@ -16,6 +16,10 @@ export interface PhotoViewerProps {
 export function PhotoViewer({ uris, index, onClose }: PhotoViewerProps) {
   const t = useTranslations("mobile.bookings.photoViewer");
   const { width, height } = useWindowDimensions();
+  // A Modal renders outside the app's safe-area provider, so a SafeAreaView in it
+  // gets no insets and the close button lands under the status bar, where iOS
+  // swallows taps. The insets read here, in the app tree, are the real ones.
+  const insets = useSafeAreaInsets();
   const [current, setCurrent] = useState(index ?? 0);
 
   return (
@@ -46,7 +50,7 @@ export function PhotoViewer({ uris, index, onClose }: PhotoViewerProps) {
             />
           )}
         />
-        <SafeAreaView style={styles.chrome} pointerEvents="box-none">
+        <View style={[styles.chrome, { paddingTop: insets.top, paddingBottom: insets.bottom }]} pointerEvents="box-none">
           <View style={styles.bar} pointerEvents="box-none">
             <IconButton icon="close" variant="overlay" accessibilityLabel={t("close")} onPress={onClose} />
             {uris.length > 1 ? (
@@ -55,7 +59,7 @@ export function PhotoViewer({ uris, index, onClose }: PhotoViewerProps) {
               </Text>
             ) : null}
           </View>
-        </SafeAreaView>
+        </View>
       </View>
     </Modal>
   );
