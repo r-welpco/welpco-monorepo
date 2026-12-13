@@ -8,6 +8,7 @@ export default function JobLayout() {
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
       <Stack.Screen name="index" />
       <Stack.Screen name="finish" options={{ presentation: "modal" }} />
+      <Stack.Screen name="answer" options={{ presentation: "modal" }} />
     </Stack>
   );
 }

@@ -13,6 +13,7 @@ export default function BookingLayout() {
       <Stack.Screen name="receipt" />
       <Stack.Screen name="review" options={{ presentation: "modal" }} />
       <Stack.Screen name="report" options={{ presentation: "modal" }} />
+      <Stack.Screen name="answer" options={{ presentation: "modal" }} />
     </Stack>
   );
 }

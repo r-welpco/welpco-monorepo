@@ -23,7 +23,7 @@ import {
   useToast,
   type CalloutTone,
 } from "@welpco/ui-native";
-import { useBookingQuestions } from "@/data/bookings";
+import { canHaveDispute, useBookingDispute, useBookingQuestions } from "@/data/bookings";
 import { useJob } from "@/data/jobs";
 import { buildAnswerRows, createQuestionCopy, formatServiceAddress } from "@/features/bookings/answers";
 import { InfoCard } from "@/features/bookings/info-card";
@@ -32,6 +32,7 @@ import { SeriesCard } from "@/features/bookings/series-card";
 import { deviceTimeZone, timeZoneLabel } from "@/features/bookings/schedule";
 import { buildTimeline, type TimelineKey } from "@/features/bookings/timeline";
 import { TimelineList } from "@/features/bookings/timeline-list";
+import { ProblemReportSection } from "@/features/dispute/problem-report-section";
 import { CancelJobSheet } from "@/features/jobs/cancel-job-sheet";
 import { checkInOpensAt } from "@/features/jobs/check-in";
 import { canMessageBookingParticipant } from "@welpco/domain";
@@ -82,6 +83,8 @@ export default function JobDetailScreen() {
   // List rows seed the screen; actions wait for the full detail.
   const ready = !!booking && !query.isPlaceholderData;
   const questions = useBookingQuestions(ready ? booking : undefined);
+  const dispute = useBookingDispute(bookingId, ready && canHaveDispute(booking?.status));
+  const report = dispute.data ?? null;
   const copy = useMemo(() => createQuestionCopy(format.locale), [format.locale]);
   const respond = useRespondToRequest();
   const { checkIn: handleCheckIn, checkingIn } = useCheckIn(bookingId, { onTooEarly: () => void query.refetch() });
@@ -237,6 +240,14 @@ export default function JobDetailScreen() {
       <Callout tone={CALLOUT_TONE[step.tone] ?? "info"} title={step.title} accessibilityLiveRegion="polite">
         {step.body}
       </Callout>
+
+      {report && report.status !== "withdrawn" ? (
+        <ProblemReportSection
+          report={report}
+          formatAt={at}
+          onAnswer={() => router.push({ pathname: "/jobs/[id]/answer", params: { id: booking.id } })}
+        />
+      ) : null}
 
       {ready && booking.seriesId ? (
         <SeriesCard

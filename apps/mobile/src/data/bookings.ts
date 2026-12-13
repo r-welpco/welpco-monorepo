@@ -22,6 +22,8 @@ import {
   createDispute,
   getBookingDisputeOrNull,
   type CreateDisputeParams,
+  respondToDispute,
+  type RespondToDisputeParams,
 } from "@welpco/api-client/services/dispute-service";
 import { getPublicWelperProfile } from "@welpco/api-client/services/service-discovery.service";
 import { useAuth } from "@/auth/auth-context";
@@ -159,6 +161,18 @@ export function useCreateDispute(bookingId: string) {
     onSuccess: (dispute) => {
       queryClient.setQueryData(queryKeys.bookingDispute(bookingId), dispute);
       return invalidateBooking(queryClient, bookingId);
+    },
+  });
+}
+
+/** The other person on the booking sends their side of the report (once). */
+export function useRespondToDispute(bookingId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ disputeId, params }: { disputeId: string; params: RespondToDisputeParams }) =>
+      respondToDispute(disputeId, params),
+    onSuccess: (dispute) => {
+      queryClient.setQueryData(queryKeys.bookingDispute(bookingId), dispute);
     },
   });
 }

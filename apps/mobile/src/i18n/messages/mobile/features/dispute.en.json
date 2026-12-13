@@ -59,5 +59,30 @@
   "discardTitle": "Discard this report?",
   "discardMessage": "What you've written and the photos you added will be lost.",
   "discard": "Discard",
-  "keepEditing": "Keep editing"
+  "keepEditing": "Keep editing",
+  "section": {
+    "header": "Problem report",
+    "reportedOn": "Reported {date}",
+    "footer": "Our team reviews every report within 48 hours and may reach out for details.",
+    "giveYourSide": "Give your side",
+    "giveYourSideHint": "Tell us what happened before our team decides.",
+    "yourAnswer": "Your answer",
+    "theirAnswer": "Their answer",
+    "answeredOn": "Answered {date}",
+    "notAnsweredYet": "The other person hasn't answered yet."
+  },
+  "answer": {
+    "title": "Your side",
+    "intro": "Our team reads both sides before deciding. You can send one answer and it can't be changed afterwards.",
+    "reportLabel": "What was reported",
+    "noDescription": "No description provided.",
+    "messageLabel": "Your answer",
+    "messagePlaceholder": "Describe what happened, with times and details where you can.",
+    "tooShort": "Write at least {min} characters.",
+    "submit": "Send answer",
+    "sent": "Answer sent. Our team will review both sides.",
+    "failed": "We couldn't send your answer. Try again in a moment.",
+    "closed": "This report can no longer be answered.",
+    "discardTitle": "Discard this answer?"
+  }
 }

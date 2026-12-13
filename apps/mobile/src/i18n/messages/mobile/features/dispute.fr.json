@@ -59,5 +59,30 @@
   "discardTitle": "Abandonner ce signalement?",
   "discardMessage": "Ce que vous avez écrit et les photos ajoutées seront perdus.",
   "discard": "Abandonner",
-  "keepEditing": "Continuer"
+  "keepEditing": "Continuer",
+  "section": {
+    "header": "Signalement",
+    "reportedOn": "Signalé le {date}",
+    "footer": "Notre équipe examine chaque signalement dans les 48 heures et pourrait vous contacter pour plus de détails.",
+    "giveYourSide": "Donner votre version",
+    "giveYourSideHint": "Expliquez ce qui s’est passé avant que notre équipe décide.",
+    "yourAnswer": "Votre réponse",
+    "theirAnswer": "Sa réponse",
+    "answeredOn": "Réponse envoyée le {date}",
+    "notAnsweredYet": "L’autre personne n’a pas encore répondu."
+  },
+  "answer": {
+    "title": "Votre version",
+    "intro": "Notre équipe lit les deux versions avant de décider. Vous pouvez envoyer une seule réponse et elle ne peut pas être modifiée ensuite.",
+    "reportLabel": "Ce qui a été signalé",
+    "noDescription": "Aucune description fournie.",
+    "messageLabel": "Votre réponse",
+    "messagePlaceholder": "Décrivez ce qui s’est passé, avec les heures et les détails si possible.",
+    "tooShort": "Écrivez au moins {min} caractères.",
+    "submit": "Envoyer la réponse",
+    "sent": "Réponse envoyée. Notre équipe examinera les deux versions.",
+    "failed": "Nous n’avons pas pu envoyer votre réponse. Réessayez dans un instant.",
+    "closed": "Il n’est plus possible de répondre à ce signalement.",
+    "discardTitle": "Abandonner cette réponse ?"
+  }
 }

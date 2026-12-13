@@ -43,7 +43,8 @@ import { TimelineList } from "@/features/bookings/timeline-list";
 import { useApprovePayment } from "@/features/bookings/use-approve-payment";
 import { useBookingFormat } from "@/features/bookings/use-booking-format";
 import { useHoldLineCopy, useStatusCopy } from "@/features/bookings/use-status-copy";
-import { canFileNewDispute, disputeStatusTone, isDisputeActive } from "@/features/dispute/status";
+import { ProblemReportSection } from "@/features/dispute/problem-report-section";
+import { canFileNewDispute } from "@/features/dispute/status";
 import { MessageRow } from "@/features/chat/message-row";
 import { PersonActionsButton } from "@/features/safety/person-actions";
 import { useTranslations } from "@/i18n";
@@ -63,7 +64,6 @@ export default function BookingDetailScreen() {
   const t = useTranslations("mobile.bookings.detail");
   const tShell = useTranslations("mobile.shell.common");
   const tWebDetail = useTranslations("dashboard.bookingsDetail");
-  const tDisputeStatus = useTranslations("dashboard.disputes.status");
   const router = useRouter();
   const { colors } = useTheme();
   const format = useBookingFormat();
@@ -336,17 +336,11 @@ export default function BookingDetailScreen() {
       ) : null}
 
       {report && report.status !== "withdrawn" ? (
-        <ListSection header={t("problemHeader")} footer={isDisputeActive(report) ? t("reportFooter") : undefined}>
-          <ListItem
-            title={report.subject}
-            subtitle={t("reportedOn", { date: at(report.createdAt) })}
-            trailing={
-              <Badge tone={disputeStatusTone(report.status)} size="1">
-                {tDisputeStatus(report.status)}
-              </Badge>
-            }
-          />
-        </ListSection>
+        <ProblemReportSection
+          report={report}
+          formatAt={at}
+          onAnswer={() => router.push({ pathname: "/bookings/[id]/answer", params: { id: booking.id } })}
+        />
       ) : null}
       {canReport ? (
         <ListSection separatorInset={LIST_ICON_INSET}>
