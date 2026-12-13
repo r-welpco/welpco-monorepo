@@ -127,7 +127,7 @@ export interface CreateDisputeResolutionResponse {
   refundAmount: number | null;
   resolvedAt: string;
   bookingId: string;
-  bookingStatus: "completed" | "cancelled" | "disputed";
+  bookingStatus: "completed" | "cancelled" | "disputed" | "in_progress";
   stripeRefund: StripeRefundOutcome;
   workflowStatus?: string;
   stripeDashboardActions?: RefundAllocation[];

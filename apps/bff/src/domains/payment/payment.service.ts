@@ -1477,12 +1477,16 @@ export class PaymentService {
       throw new BadRequestException('No authorized payment hold for this booking');
     }
     let holdPi = await stripe.paymentIntents.retrieve(hold.stripePaymentIntentId);
-    if (!['requires_capture', 'succeeded'].includes(holdPi.status)) {
+    // A hold that expired or was cancelled (for example while a problem report
+    // was open) can no longer be captured. The confirmed receipt is still owed,
+    // so the whole total is charged as a new off-session payment below.
+    const holdGone = holdPi.status === 'canceled';
+    if (!holdGone && !['requires_capture', 'succeeded'].includes(holdPi.status)) {
       throw new BadRequestException('The card authorization cannot be captured. Contact support.');
     }
 
     const authorizedCents = hold.amountCents;
-    let captureFromHoldCents = Math.min(receiptTotalCents, authorizedCents);
+    let captureFromHoldCents = holdGone ? 0 : Math.min(receiptTotalCents, authorizedCents);
     if (holdPi.status === 'succeeded') captureFromHoldCents = holdPi.amount_received;
     let deltaCents = receiptTotalCents - captureFromHoldCents;
     if (deltaCents < 0) throw new BadRequestException('Captured payment exceeds the saved receipt; contact support.');
@@ -1547,24 +1551,32 @@ export class PaymentService {
         amount_to_capture: captureFromHoldCents,
       }, { idempotencyKey: `receipt-${receiptId}-capture-${hold.stripePaymentIntentId}` });
     }
-    // A timeout must leave the receipt intact; retry retrieves Stripe truth.
-    if (holdPi.status !== 'succeeded') throw new BadRequestException('Service payment capture is not yet confirmed');
+    if (holdGone) {
+      if (hold.status !== BookingPaymentRecordStatus.CANCELED) {
+        hold.status = BookingPaymentRecordStatus.CANCELED;
+        hold.captureEligibleAt = null;
+        await paymentRepo.save(hold);
+      }
+    } else {
+      // A timeout must leave the receipt intact; retry retrieves Stripe truth.
+      if (holdPi.status !== 'succeeded') throw new BadRequestException('Service payment capture is not yet confirmed');
 
-    const previouslyCaptured = hold.status === BookingPaymentRecordStatus.CAPTURED;
-    hold.status = BookingPaymentRecordStatus.CAPTURED;
-    hold.capturedAt ??= new Date();
-    hold.captureReason = BookingPaymentCaptureReason.SERVICE_RECEIPT;
-    hold.capturedAmountCents =
-      typeof holdPi.amount_received === 'number' && holdPi.amount_received > 0
-        ? holdPi.amount_received
-        : captureFromHoldCents;
-    hold.captureEligibleAt = null;
-    await paymentRepo.save(hold);
+      const previouslyCaptured = hold.status === BookingPaymentRecordStatus.CAPTURED;
+      hold.status = BookingPaymentRecordStatus.CAPTURED;
+      hold.capturedAt ??= new Date();
+      hold.captureReason = BookingPaymentCaptureReason.SERVICE_RECEIPT;
+      hold.capturedAmountCents =
+        typeof holdPi.amount_received === 'number' && holdPi.amount_received > 0
+          ? holdPi.amount_received
+          : captureFromHoldCents;
+      hold.captureEligibleAt = null;
+      await paymentRepo.save(hold);
 
-    // NOTIFICATIONS-001: emit on the in-process capture path (the webhook
-    // sync may not run in dev / when Stripe webhooks aren't configured). The
-    // dedup window keeps this safe against the webhook also emitting.
-    if (!previouslyCaptured) await this.emitPaymentCaptured(hold);
+      // NOTIFICATIONS-001: emit on the in-process capture path (the webhook
+      // sync may not run in dev / when Stripe webhooks aren't configured). The
+      // dedup window keeps this safe against the webhook also emitting.
+      if (!previouslyCaptured) await this.emitPaymentCaptured(hold);
+    }
 
     if (deltaCents <= 0) {
       return { primaryCapturedCents: captureFromHoldCents };

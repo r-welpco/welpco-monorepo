@@ -66,7 +66,7 @@ add first, remove in a later release.
   `payment_intent.amount_capturable_updated`, `payment_intent.canceled`,
   `payment_intent.payment_failed`, `charge.refunded`, `refund.created`, `refund.updated`,
   `refund.failed`, `transfer.created`, `transfer.reversed`, `checkout.session.completed`,
-  `payout.failed` (`apps/bff/src/domains/payment/payment.service.ts:1898`,
+  `payout.failed` (`apps/bff/src/domains/payment/payment.service.ts:1910`,
   `stripe-webhook.controller.ts:73`). Any other event is accepted and ignored.
 - **Retries.** A handler error returns 500, so Stripe sends the event again
   (`stripe-webhook.controller.ts:97`). An event id is processed once.
@@ -146,7 +146,9 @@ Screen: `apps/admin/app/(dashboard)/disputes/`. Endpoints: `apps/bff/src/domains
 
 1. Review the dispute. The booking is `disputed` and its payout line is on hold.
 2. Record the decision: `POST /api/disputes/:id/resolution` (`:184`). `warning`, `no_action` and
-   `closed` resolve at once; the booking becomes `completed`, or `cancelled` if chosen.
+   `closed` resolve at once; the booking becomes `completed`, or `cancelled` if chosen. If the
+   welper had not submitted a receipt yet, "completed" puts the booking back to `in_progress` so
+   they can submit it and be paid; "cancelled" releases the card hold.
 3. For `refund` or `partial_refund`, the dispute becomes `awaiting_refund`. Issue the refund in the
    Stripe Dashboard for exactly the amount shown, newest charge first. The webhook confirms it and
    resolves the dispute. A refund above the target marks the workflow as an exception: ask a

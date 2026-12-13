@@ -29,6 +29,9 @@ const TRANSITIONS: Record<BookingRequestStatus, BookingRequestStatus[]> = {
   [BookingRequestStatus.DECLINED]: [],
   [BookingRequestStatus.CANCELLED]: [],
   [BookingRequestStatus.DISPUTED]: [
+    // Back to in progress when the report ends and no service receipt exists
+    // yet, so the welper can still submit it and be paid.
+    BookingRequestStatus.IN_PROGRESS,
     BookingRequestStatus.COMPLETED,
     BookingRequestStatus.CANCELLED,
   ],

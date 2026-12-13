@@ -38,10 +38,11 @@ export class CreateResolutionResponseDto {
   bookingId!: string;
 
   @ApiProperty({
-    description: 'New booking status after resolution',
-    enum: ['completed', 'cancelled', 'disputed'],
+    description:
+      'New booking status after resolution. "in_progress" means no service receipt existed, so the welper can still submit it.',
+    enum: ['completed', 'cancelled', 'disputed', 'in_progress'],
   })
-  bookingStatus!: 'completed' | 'cancelled' | 'disputed';
+  bookingStatus!: 'completed' | 'cancelled' | 'disputed' | 'in_progress';
 
   @ApiProperty({
     type: StripeRefundOutcomeDto,

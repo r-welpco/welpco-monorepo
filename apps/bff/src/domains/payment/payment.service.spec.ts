@@ -537,6 +537,49 @@ describe('PaymentService', () => {
       expect(intents.cancel).toHaveBeenCalledTimes(1);
     });
 
+    it('charges the whole receipt as a new payment when the hold expired or was cancelled', async () => {
+      const { params, intents, hold } = retryFixture(900);
+      intents.retrieve.mockImplementation(async id => id === 'pi_hold'
+        ? { id, status: 'canceled', cancellation_reason: 'automatic' }
+        : { id, status: 'succeeded', amount: 900, amount_received: 900 });
+      intents.create.mockResolvedValue({ id: 'pi_delta', status: 'requires_confirmation', amount: 900 });
+      intents.confirm.mockResolvedValue({ id: 'pi_delta', status: 'succeeded', amount_received: 900 });
+
+      const result = await service.captureForServiceReceipt(params);
+
+      expect(result.primaryCapturedCents).toBe(0);
+      expect(intents.capture).not.toHaveBeenCalled();
+      expect(intents.create).toHaveBeenCalledTimes(1);
+      expect(intents.create.mock.calls[0][0]).toMatchObject({ amount: 900, currency: 'cad', payment_method: 'pm' });
+      expect(intents.confirm).toHaveBeenCalledTimes(1);
+      expect(hold.status).toBe(BookingPaymentRecordStatus.CANCELED);
+
+      // A retry (scheduler or API) reuses the paid payment instead of charging again.
+      await service.captureForServiceReceipt(params);
+      expect(intents.create).toHaveBeenCalledTimes(1);
+      expect(intents.confirm).toHaveBeenCalledTimes(1);
+      expect(intents.capture).not.toHaveBeenCalled();
+    });
+
+    it('hands the customer a client secret when the bank wants authentication for a charge without a hold', async () => {
+      const { params, intents } = retryFixture(900);
+      intents.retrieve.mockResolvedValue({ id: 'pi_hold', status: 'canceled' });
+      intents.create.mockResolvedValue({ id: 'pi_delta', status: 'requires_confirmation', amount: 900 });
+      intents.confirm.mockResolvedValue({ id: 'pi_delta', status: 'requires_action', amount: 900, client_secret: 'secret' });
+
+      const result = await service.captureForServiceReceipt(params);
+
+      expect(result).toMatchObject({ primaryCapturedCents: 0, deltaPayment: { requiresAction: true, clientSecret: 'secret' } });
+      expect(intents.capture).not.toHaveBeenCalled();
+    });
+
+    it('still refuses a hold that is neither capturable nor gone', async () => {
+      const { params, intents } = retryFixture(900);
+      intents.retrieve.mockResolvedValue({ id: 'pi_hold', status: 'requires_action' });
+      await expect(service.captureForServiceReceipt(params)).rejects.toThrow('cannot be captured');
+      expect(intents.create).not.toHaveBeenCalled();
+    });
+
     it('refuses receipt retries during a dispute before calling Stripe', async () => {
       const { params, intents, booking } = retryFixture();
       booking.status = BookingRequestStatus.DISPUTED;

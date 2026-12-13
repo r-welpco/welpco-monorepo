@@ -39,7 +39,8 @@ export type BookingEmailType =
   | "booking_completed"
   | "booking_service_receipt"
   | "booking_service_submitted"
-  | "booking_payment_released";
+  | "booking_payment_released"
+  | "booking_receipt_needed";
 
 export interface BookingEmailTemplateParams {
   type: BookingEmailType;
@@ -149,6 +150,8 @@ export function getBookingEmailSubject(type: BookingEmailType, locale: EmailLoca
       return fr ? "Votre service a été complété" : "Your service has been completed";
     case "booking_payment_released":
       return fr ? "Réservation finalisée" : "Booking finalized";
+    case "booking_receipt_needed":
+      return fr ? "Soumettez votre reçu pour être payé" : "Submit your receipt to get paid";
     default:
       return fr ? "Mise à jour de réservation Welpco" : "Welpco booking update";
   }
@@ -253,6 +256,13 @@ export function getBookingNotificationCopy(
         body: fr
           ? `Le paiement pour ${serviceName} est finalisé. La réservation est maintenant close.`
           : `Payment for ${serviceName} is complete. This booking is now closed.`,
+      };
+    case "booking_receipt_needed":
+      return {
+        title: fr ? "Signalement fermé" : "Report closed",
+        body: fr
+          ? `Le signalement pour ${serviceName} est fermé. Soumettez votre reçu pour être payé.`
+          : `The report for ${serviceName} is closed. Submit your receipt to get paid.`,
       };
     default:
       return {
@@ -560,6 +570,21 @@ ${reason}
 <p style="${pStyle}">${fr
         ? "Vous pouvez suivre l\u2019avancement du service et communiquer avec votre Welper via la messagerie Welpco."
         : "You can follow the service progress and message your Welper through Welpco messaging."}</p>
+<p style="margin-top: 20px;"><a href="${bookingUrl}" style="${btnStyle}">${viewBooking}</a></p>
+<p style="${mutedStyle}">${thanks(locale)}</p>`;
+      break;
+    }
+    case "booking_receipt_needed": {
+      const serviceName = escapeHtml(v.serviceName || (fr ? "votre service" : "your service"));
+      content = `
+<h1 style="${h1Style}">${fr ? "Signalement fermé" : "Report closed"}</h1>
+<p style="${pStyle}">${greeting(v.firstName, locale)}</p>
+<p style="${pStyle}">${fr
+        ? `Le signalement concernant <strong>${serviceName}</strong> est fermé et la réservation est de nouveau en cours.`
+        : `The report about <strong>${serviceName}</strong> is closed and the booking is in progress again.`}</p>
+<p style="${pStyle}">${fr
+        ? "Soumettez votre reçu de service avec les heures travaillées pour être payé."
+        : "Submit your service receipt with the hours you worked to get paid."}</p>
 <p style="margin-top: 20px;"><a href="${bookingUrl}" style="${btnStyle}">${viewBooking}</a></p>
 <p style="${mutedStyle}">${thanks(locale)}</p>`;
       break;

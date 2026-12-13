@@ -3,6 +3,7 @@ import { randomUUID } from 'crypto';
 import request from 'supertest';
 import { DataSource, In } from 'typeorm';
 import { BookingRequest, BookingRequestStatus } from '../src/domains/booking/entities/booking-request.entity';
+import { BookingServiceReceipt } from '../src/domains/booking/entities/booking-service-receipt.entity';
 import { ServiceCategory } from '../src/domains/content-management/entities/service-category.entity';
 import { CustomerProfile } from '../src/domains/profile-management/entities/customer-profile.entity';
 import { ServiceOffering } from '../src/domains/profile-management/entities/service-offering.entity';
@@ -41,6 +42,41 @@ describe('Dispute flow (e2e)', () => {
     bookingIds.push(saved.id);
     return saved.id;
   }
+
+  /** A booking the welper already closed out with a service receipt. */
+  async function completedBookingWithReceipt(): Promise<string> {
+    const bookings = dataSource.getRepository(BookingRequest);
+    const saved = await bookings.save(
+      bookings.create({
+        customerId: customer.id,
+        welperId: welper.id,
+        serviceOfferingId: offeringId,
+        status: BookingRequestStatus.COMPLETED,
+        completedAt: new Date(),
+        answers: {},
+      }),
+    );
+    bookingIds.push(saved.id);
+    const receipts = dataSource.getRepository(BookingServiceReceipt);
+    await receipts.save(
+      receipts.create({
+        bookingId: saved.id,
+        billingCheckInAt: new Date(Date.now() - 2 * 60 * 60 * 1000),
+        billingCheckOutAt: new Date(Date.now() - 60 * 60 * 1000),
+        hourlyRate: '37.50',
+        subtotalCents: 3750,
+        originalSubtotalCents: 3750,
+        taxCents: 488,
+        taxRateBps: 1300,
+        totalCents: 4238,
+        confirmedAt: new Date(),
+      }),
+    );
+    return saved.id;
+  }
+
+  const bookingStatus = async (bookingId: string): Promise<string> =>
+    (await http().get(`/api/bookings/${bookingId}`).set('Authorization', bearer(customer)).expect(200)).body.status;
 
   const fileDispute = (bookingId: string, body: Record<string, string>) =>
     http().post(`/api/bookings/${bookingId}/disputes`).set('Authorization', bearer(customer)).send(body);
@@ -83,6 +119,7 @@ describe('Dispute flow (e2e)', () => {
           [bookingIds],
         );
         await dataSource.query('DELETE FROM disputes WHERE booking_id = ANY($1)', [bookingIds]);
+        await dataSource.query('DELETE FROM booking_service_receipts WHERE booking_id = ANY($1)', [bookingIds]);
         await dataSource.getRepository(BookingRequest).delete(bookingIds);
       }
       if (offeringId) await dataSource.getRepository(ServiceOffering).delete(offeringId);
@@ -117,7 +154,7 @@ describe('Dispute flow (e2e)', () => {
     await http().patch(`/api/bookings/${bookingId}/check-out`).set('Authorization', bearer(welper)).expect(400);
   });
 
-  it('lets only an admin resolve a dispute, which completes the booking', async () => {
+  it('lets only an admin resolve a dispute; a mid-service booking goes back to in progress', async () => {
     const bookingId = await inProgressBooking();
     const dispute = await fileDispute(bookingId, {
       subject: 'Billing disagreement',
@@ -135,9 +172,73 @@ describe('Dispute flow (e2e)', () => {
 
     const resolution = await resolve(admin).expect(201);
     expect(resolution.body.bookingId).toBe(bookingId);
-    expect(resolution.body.bookingStatus).toBe('completed');
+    // No receipt was submitted before the report, so "completed" would leave
+    // nothing to charge and nothing to pay out. The welper gets the booking back.
+    expect(resolution.body.bookingStatus).toBe('in_progress');
+    expect(await bookingStatus(bookingId)).toBe('in_progress');
 
-    const booking = await http().get(`/api/bookings/${bookingId}`).set('Authorization', bearer(customer)).expect(200);
-    expect(booking.body.status).toBe('completed');
+    // The welper is past the "disputed" gate again: check-out now fails only
+    // because this seeded booking has no hourly rate to bill.
+    const checkOut = await http()
+      .patch(`/api/bookings/${bookingId}/check-out`)
+      .set('Authorization', bearer(welper))
+      .expect(400);
+    expect(String(checkOut.body.message)).toMatch(/hourly rate/i);
+  });
+
+  it('returns a mid-service booking to in progress when the filer withdraws the report', async () => {
+    const bookingId = await inProgressBooking();
+    const dispute = await fileDispute(bookingId, {
+      subject: 'Reported by mistake',
+      category: 'other',
+      description: 'Withdrawn a moment later',
+    }).expect(201);
+    expect(await bookingStatus(bookingId)).toBe('disputed');
+
+    // Only the filer may withdraw.
+    await http().delete(`/api/disputes/${dispute.body.id}`).set('Authorization', bearer(welper)).expect(403);
+    const withdrawn = await http()
+      .delete(`/api/disputes/${dispute.body.id}`)
+      .set('Authorization', bearer(customer))
+      .expect(200);
+    expect(withdrawn.body.status).toBe('withdrawn');
+
+    expect(await bookingStatus(bookingId)).toBe('in_progress');
+  });
+
+  it('keeps a booking that already has a receipt completed after the report is resolved', async () => {
+    const bookingId = await completedBookingWithReceipt();
+    const dispute = await fileDispute(bookingId, {
+      subject: 'Not happy with the result',
+      category: 'quality',
+      description: 'Reported after the receipt',
+    }).expect(201);
+    expect(await bookingStatus(bookingId)).toBe('disputed');
+
+    const resolution = await http()
+      .post(`/api/disputes/${dispute.body.id}/resolution`)
+      .set('Authorization', bearer(admin))
+      .send({ resolutionType: 'no_action' })
+      .expect(201);
+    expect(resolution.body.bookingStatus).toBe('completed');
+    // No payment was captured for this seeded booking, so it stays completed.
+    expect(await bookingStatus(bookingId)).toBe('completed');
+  });
+
+  it('cancels the booking when the admin resolves the report as cancelled', async () => {
+    const bookingId = await inProgressBooking();
+    const dispute = await fileDispute(bookingId, {
+      subject: 'Welper left early',
+      category: 'other',
+      description: 'Service was not delivered',
+    }).expect(201);
+
+    const resolution = await http()
+      .post(`/api/disputes/${dispute.body.id}/resolution`)
+      .set('Authorization', bearer(admin))
+      .send({ resolutionType: 'no_action', bookingOutcome: 'cancelled' })
+      .expect(201);
+    expect(resolution.body.bookingStatus).toBe('cancelled');
+    expect(await bookingStatus(bookingId)).toBe('cancelled');
   });
 });

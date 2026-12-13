@@ -9,10 +9,11 @@ import {
 } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, In, Repository } from 'typeorm';
+import { DataSource, EntityManager, In, Repository } from 'typeorm';
 import { Dispute } from './entities/dispute.entity';
 import { Resolution } from './entities/resolution.entity';
 import { BookingRequest, BookingRequestStatus } from '../booking/entities/booking-request.entity';
+import { BookingServiceReceipt } from '../booking/entities/booking-service-receipt.entity';
 import { validateTransition } from '../booking/booking-state-machine';
 import { CreateDisputeDto } from './dto/create-dispute.dto';
 import {
@@ -203,6 +204,44 @@ export class DisputeService {
       } catch (err) {
         this.logger.warn(`Failed to emit booking ${emailType} after dispute for ${userId}: ${(err as Error).message}`);
       }
+    }
+  }
+
+  /**
+   * Where a disputed booking goes when the report ends without a cancellation.
+   * A booking is only ever completed by a service receipt, so no receipt means
+   * the report was filed mid-service: it returns to in progress and the welper
+   * can still submit the receipt. Sending it to completed would leave it with
+   * nothing to capture and nothing to pay out.
+   */
+  private async statusAfterDisputeWithoutCancellation(
+    manager: EntityManager,
+    bookingId: string,
+  ): Promise<BookingRequestStatus.COMPLETED | BookingRequestStatus.IN_PROGRESS> {
+    const hasReceipt = (await manager.getRepository(BookingServiceReceipt).count({ where: { bookingId } })) > 0;
+    return hasReceipt ? BookingRequestStatus.COMPLETED : BookingRequestStatus.IN_PROGRESS;
+  }
+
+  /** Tell the welper the report is closed and the receipt is still owed. */
+  private async emitReceiptNeededNotification(booking: BookingRequest): Promise<void> {
+    try {
+      const locale = await this.notificationService.resolveLocaleForUser(booking.welperId);
+      const actionUrl = buildBookingActionUrl(getFrontendBaseUrl(), booking.id, locale);
+      const variables = { serviceName: 'Service', bookingUrl: actionUrl };
+      const copy = getBookingNotificationCopy('booking_receipt_needed', locale, variables);
+      await this.notificationService.send({
+        userId: booking.welperId,
+        category: NotificationCategory.BOOKING,
+        title: copy.title,
+        body: copy.body,
+        metadata: { bookingId: booking.id, actionUrl, kind: 'dispute_receipt_needed' },
+        bookingEmailType: 'booking_receipt_needed',
+        bookingEmailVariables: variables,
+      });
+    } catch (err) {
+      this.logger.warn(
+        `Failed to emit receipt-needed notice after dispute for booking ${booking.id}: ${(err as Error).message}`,
+      );
     }
   }
 
@@ -709,7 +748,7 @@ export class DisputeService {
     refundAmount: number | null;
     resolvedAt: string;
     bookingId: string;
-    bookingStatus: 'completed' | 'cancelled' | 'disputed';
+    bookingStatus: 'completed' | 'cancelled' | 'disputed' | 'in_progress';
     stripeRefund: StripeRefundOutcome;
     workflowStatus?: string;
     stripeDashboardActions?: Array<Record<string, unknown>>;
@@ -876,9 +915,16 @@ export class DisputeService {
         };
       }
 
-      const bookingOutcome = dto.bookingOutcome ?? 'completed';
       const nextStatus =
-        bookingOutcome === 'cancelled' ? BookingRequestStatus.CANCELLED : BookingRequestStatus.COMPLETED;
+        dto.bookingOutcome === 'cancelled'
+          ? BookingRequestStatus.CANCELLED
+          : await this.statusAfterDisputeWithoutCancellation(queryRunner.manager, booking.id);
+      const bookingOutcome =
+        nextStatus === BookingRequestStatus.CANCELLED
+          ? ('cancelled' as const)
+          : nextStatus === BookingRequestStatus.IN_PROGRESS
+            ? ('in_progress' as const)
+            : ('completed' as const);
       validateTransition(booking.status, nextStatus);
 
       booking.status = nextStatus;
@@ -896,6 +942,16 @@ export class DisputeService {
       transactionCommitted = true;
       if (nextStatus === BookingRequestStatus.COMPLETED) {
         await this.paymentService.tryCompletePaymentReleasedForBooking(booking.id);
+      }
+      if (nextStatus === BookingRequestStatus.CANCELLED) {
+        // Release a card hold that was never captured; captured rows are left alone.
+        try {
+          await this.paymentService.onBookingCanceled(booking.id);
+        } catch (err) {
+          this.logger.warn(
+            `Could not release the card hold for booking ${booking.id} after dispute cancellation: ${(err as Error).message}`,
+          );
+        }
       }
       const stripeRefund: StripeRefundOutcome = { status: 'not_applicable' };
       await this.adminAuditService.record(adminUserId, 'dispute.resolution', {
@@ -918,6 +974,8 @@ export class DisputeService {
       );
       if (nextStatus === BookingRequestStatus.COMPLETED) {
         await this.emitBookingLifecycleNotifications(booking, 'booking_completed', 'dispute_completed');
+      } else if (nextStatus === BookingRequestStatus.IN_PROGRESS) {
+        await this.emitReceiptNeededNotification(booking);
       } else {
         await this.emitBookingLifecycleNotifications(booking, 'booking_cancelled', 'dispute_cancelled');
       }
@@ -1006,15 +1064,17 @@ export class DisputeService {
       dispute.status = 'withdrawn';
       const savedDispute = await disputeRepo.save(dispute);
 
-      // If the booking is still in DISPUTED, send it back to COMPLETED — the
-      // welper still wants their money and the dispute is gone. If the booking
-      // is in another state (already cancelled, etc.), leave it alone — we
-      // don't want to silently change a participant-cancelled booking back to
+      // If the booking is still in DISPUTED, send it back to where it was:
+      // completed when a service receipt exists, otherwise in progress so the
+      // welper can still submit the receipt and be paid. If the booking is in
+      // another state (already cancelled, etc.), leave it alone — we don't
+      // want to silently change a participant-cancelled booking back to
       // active.
       if (booking && booking.status === BookingRequestStatus.DISPUTED) {
-        validateTransition(booking.status, BookingRequestStatus.COMPLETED);
-        booking.status = BookingRequestStatus.COMPLETED;
-        if (booking.completedAt == null) {
+        const restoredStatus = await this.statusAfterDisputeWithoutCancellation(queryRunner.manager, booking.id);
+        validateTransition(booking.status, restoredStatus);
+        booking.status = restoredStatus;
+        if (restoredStatus === BookingRequestStatus.COMPLETED && booking.completedAt == null) {
           booking.completedAt = new Date();
         }
         await bookingRepo.save(booking);
@@ -1035,6 +1095,7 @@ export class DisputeService {
         bookingId: dispute.bookingId,
         previousStatus,
         bookingRestoredToCompleted: booking?.status === BookingRequestStatus.COMPLETED,
+        bookingRestoredToInProgress: booking?.status === BookingRequestStatus.IN_PROGRESS,
       });
 
       // NOTIFICATIONS-001 (Wave 2 withdraw path): the COUNTERPARTY needs to
@@ -1050,6 +1111,8 @@ export class DisputeService {
         );
         if (booking.status === BookingRequestStatus.COMPLETED) {
           await this.emitBookingLifecycleNotifications(booking, 'booking_completed', 'dispute_withdrawn_completed');
+        } else if (booking.status === BookingRequestStatus.IN_PROGRESS) {
+          await this.emitReceiptNeededNotification(booking);
         }
       }
 

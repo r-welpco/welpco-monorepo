@@ -127,16 +127,12 @@ crawler rules with `/llms.txt`, and Search Console, Bing and IndexNow.
 
 Found while documenting the rules in [money](domains/money.md); paths under `apps/bff/src/domains/`.
 
-- **A dispute filed during `in_progress` can strand the booking** (High, money): after withdrawal or a
-  "completed" resolution the booking is `completed` with no receipt, and a receipt is only accepted
-  while `in_progress`, so nothing is captured or paid out. `dispute/dispute.service.ts:1014`,
-  `booking/booking.service.ts:1518`.
 - **No late fee when the customer cancels after the scheduled start** (Medium): the rule requires the
-  start to be in the future. `booking/booking.service.ts:1729`.
+  start to be in the future. `booking/booking.service.ts:1752`.
 - **A failed late-fee capture is swallowed** (Medium): the hold is released and nothing is charged.
   `payment/payment.service.ts:1403`. The fee also has no ledger row, so the welper gets none of it.
 - **Cancel after capture, and a refund after transfer outside a dispute, are only logged** (Medium).
-  `booking/booking.service.ts:1754`, `payment/welper-payout-ledger.service.ts:259`.
+  `booking/booking.service.ts:1777`, `payment/welper-payout-ledger.service.ts:259`.
 - **`payout.failed` is only logged** (Medium): no notification, no admin flag.
   `payment/stripe-webhook.controller.ts:89`.
 - **A payout batch that crashes mid-run stays `executing`** (High, money): no recovery path.
@@ -144,7 +140,7 @@ Found while documenting the rules in [money](domains/money.md); paths under `app
 - **The payment job runs five steps in one `try`** (Medium): an early error skips the rest until the
   next run. `payment/payment-capture.scheduler.ts:16`.
 - **The capture-delay setting does nothing** (Low): capture happens at receipt submission; the admin
-  setting and `processDueCaptures` (`payment/payment.service.ts:1669`) are unused.
+  setting and `processDueCaptures` (`payment/payment.service.ts:1681`) are unused.
 - **Search price filter uses the welper rate, results show the customer rate** (x 1.25) (Medium).
   `service-discovery/service-discovery.service.ts:380`, `:574`.
 - **Deleting a review as admin does not recompute the welper's stored rating** (Medium).

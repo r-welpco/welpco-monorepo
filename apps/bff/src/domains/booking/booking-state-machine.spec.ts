@@ -102,9 +102,15 @@ describe('BookingStateMachine', () => {
         ).not.toThrow();
       });
 
-      it('throws for DISPUTED -> IN_PROGRESS', () => {
+      it('allows DISPUTED -> IN_PROGRESS (report closed before any receipt)', () => {
         expect(() =>
           validateTransition(BookingRequestStatus.DISPUTED, BookingRequestStatus.IN_PROGRESS),
+        ).not.toThrow();
+      });
+
+      it('throws for DISPUTED -> ACCEPTED', () => {
+        expect(() =>
+          validateTransition(BookingRequestStatus.DISPUTED, BookingRequestStatus.ACCEPTED),
         ).toThrow(BadRequestException);
       });
 
@@ -131,7 +137,7 @@ describe('BookingStateMachine', () => {
       );
     });
 
-    it('returns true for DISPUTED -> COMPLETED and false for DISPUTED -> IN_PROGRESS', () => {
+    it('returns true for DISPUTED -> COMPLETED, CANCELLED and IN_PROGRESS, false for DISPUTED -> ACCEPTED', () => {
       expect(
         canTransition(BookingRequestStatus.DISPUTED, BookingRequestStatus.COMPLETED),
       ).toBe(true);
@@ -140,6 +146,9 @@ describe('BookingStateMachine', () => {
       ).toBe(true);
       expect(
         canTransition(BookingRequestStatus.DISPUTED, BookingRequestStatus.IN_PROGRESS),
+      ).toBe(true);
+      expect(
+        canTransition(BookingRequestStatus.DISPUTED, BookingRequestStatus.ACCEPTED),
       ).toBe(false);
     });
   });
@@ -180,7 +189,8 @@ describe('BookingStateMachine', () => {
       const next = getValidTransitions(BookingRequestStatus.DISPUTED);
       expect(next).toContain(BookingRequestStatus.COMPLETED);
       expect(next).toContain(BookingRequestStatus.CANCELLED);
-      expect(next).toHaveLength(2);
+      expect(next).toContain(BookingRequestStatus.IN_PROGRESS);
+      expect(next).toHaveLength(3);
     });
   });
 });

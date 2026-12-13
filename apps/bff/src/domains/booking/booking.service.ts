@@ -523,6 +523,25 @@ export class BookingService {
   }
 
   /**
+   * Check-out time to propose when the welper has not picked one. Normally
+   * "now". When the receipt is prepared long after the service (for example
+   * after a problem report was closed), "now" is outside the allowed window,
+   * so propose the scheduled end instead.
+   */
+  private defaultReceiptCheckOut(booking: BookingRequest, checkIn: Date, now: Date): Date {
+    if (!booking.scheduledDate || !booking.scheduledEndTime) return now;
+    const scheduledEndMs = scheduledTimeToUtcMs(
+      booking.scheduledDate,
+      booking.scheduledEndTime,
+      booking.timezoneOffsetMinutes ?? null,
+      booking.timezoneName ?? null,
+    );
+    const latestMs = scheduledEndMs + RECEIPT_SCHEDULE_GRACE_AFTER_MINUTES * 60 * 1000;
+    if (now.getTime() <= latestMs) return now;
+    return new Date(Math.max(scheduledEndMs, checkIn.getTime()));
+  }
+
+  /**
    * Wave 2: presigns each evidence file's S3 key and returns the DTO shape the
    * client consumes. `evidenceFiles` is always an array (never undefined).
    * `signedUrl` is `null` when the presigner isn't configured (local dev / no
@@ -1355,8 +1374,10 @@ export class BookingService {
         'Check-out is only available when the booking is in progress. Disputed bookings must be resolved by support.',
       );
     }
-    const billingCheckInAt = (booking.checkedInAt ?? new Date()).toISOString();
-    const billingCheckOutAt = new Date().toISOString();
+    const now = new Date();
+    const checkedInAt = booking.checkedInAt ?? now;
+    const billingCheckInAt = checkedInAt.toISOString();
+    const billingCheckOutAt = this.defaultReceiptCheckOut(booking, checkedInAt, now).toISOString();
     const result = await this.submitServiceReceipt(bookingId, welperId, {
       billingCheckInAt,
       billingCheckOutAt,
@@ -1403,7 +1424,9 @@ export class BookingService {
     } else if (isWelper && booking.status === BookingRequestStatus.IN_PROGRESS) {
       if (!!preview?.billingCheckInAt !== !!preview?.billingCheckOutAt) throw new BadRequestException('Both billing times are required for a preview');
       suggestedIn = preview?.billingCheckInAt ? new Date(preview.billingCheckInAt) : booking.checkedInAt ?? now;
-      suggestedOut = preview?.billingCheckOutAt ? new Date(preview.billingCheckOutAt) : now;
+      suggestedOut = preview?.billingCheckOutAt
+        ? new Date(preview.billingCheckOutAt)
+        : this.defaultReceiptCheckOut(booking, suggestedIn, now);
       if (preview?.billingCheckInAt) this.assertReceiptBillingWindowReasonable(booking, suggestedIn, suggestedOut);
     } else if (!isWelper && confirmed === null) {
       throw new NotFoundException('Service receipt is not available yet');

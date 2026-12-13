@@ -90,7 +90,7 @@ export function ResolutionForm({
       setSuccess(
         requiresStripe
           ? `Refund decision recorded. The booking remains disputed until Stripe confirms the refund${res.workflowStatus ? ` (${res.workflowStatus})` : ""}.`
-          : `Resolution recorded. Booking ${res.bookingId.slice(0, 8)}... is now ${res.bookingStatus}.`,
+          : `Resolution recorded. Booking ${res.bookingId.slice(0, 8)}... is now ${res.bookingStatus.replace("_", " ")}${res.bookingStatus === "in_progress" ? ": no receipt yet, the welper can now submit it" : ""}.`,
       );
       router.refresh();
     } catch (err) {
@@ -141,12 +141,13 @@ export function ResolutionForm({
             >
               <SelectTrigger />
               <SelectContent>
-                <SelectItem value="completed">Mark booking completed</SelectItem>
+                <SelectItem value="completed">Service stands (completed)</SelectItem>
                 <SelectItem value="cancelled">Mark booking cancelled</SelectItem>
               </SelectContent>
             </Select>
             <Text size="1" color="gray">
-              Pair refund with cancelled when voiding the job.
+              Pair refund with cancelled when voiding the job. If the welper has not submitted a receipt
+              yet, the first option puts the booking back in progress so they can submit it and be paid.
             </Text>
           </Flex>
 

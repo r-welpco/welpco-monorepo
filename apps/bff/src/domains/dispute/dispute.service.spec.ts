@@ -12,6 +12,7 @@ import { DisputeService } from './dispute.service';
 import { Dispute } from './entities/dispute.entity';
 import { Resolution } from './entities/resolution.entity';
 import { BookingRequest, BookingRequestStatus } from '../booking/entities/booking-request.entity';
+import { BookingServiceReceipt } from '../booking/entities/booking-service-receipt.entity';
 import { PaymentService } from '../payment/payment.service';
 import { WelperPayoutLedgerService } from '../payment/welper-payout-ledger.service';
 import { ApplicationSettingsService } from '../payment/application-settings.service';
@@ -58,6 +59,7 @@ describe('DisputeService', () => {
 
   const mockPaymentService = {
     tryCompletePaymentReleasedForBooking: jest.fn().mockResolvedValue(undefined),
+    onBookingCanceled: jest.fn().mockResolvedValue(undefined),
     getTotalCapturedForBooking: jest.fn().mockResolvedValue({ totalCents: 10_000, currency: 'cad' }),
     getRefundDecisionSnapshot: jest.fn().mockResolvedValue({
       capturedTotalCents: 10_000,
@@ -109,6 +111,7 @@ describe('DisputeService', () => {
   // shape where it's the contract under test.
   const mockNotificationService = {
     emitForUser: jest.fn().mockResolvedValue(null),
+    send: jest.fn().mockResolvedValue(null),
     resolveLocaleForUser: jest.fn().mockResolvedValue('en'),
   };
 
@@ -528,6 +531,8 @@ describe('DisputeService', () => {
       disputeStatus?: string;
       existingResolution?: Resolution | null;
       booking?: BookingRequest | null;
+      /** Service receipts on the booking; 0 means the report was filed mid-service. */
+      receiptCount?: number;
     }) {
       const d = opts.dispute
         ? ({
@@ -583,6 +588,7 @@ describe('DisputeService', () => {
           };
         }
         if (entity === PromoRedemption) return { update: redemptionUpdate };
+        if (entity === BookingServiceReceipt) return { count: jest.fn().mockResolvedValue(opts.receiptCount ?? 1) };
         return {};
       });
       return { resolutionSave, disputeSave, bookingSave, redemptionUpdate };
@@ -601,6 +607,54 @@ describe('DisputeService', () => {
       expect(result.stripeRefund.status).toBe('not_applicable');
       expect(mockQueryRunner.commitTransaction).toHaveBeenCalled();
       expect(mockPaymentService.tryCompletePaymentReleasedForBooking).toHaveBeenCalledWith('booking-1');
+    });
+
+    it('returns the booking to in progress when no service receipt exists, so the welper can still be paid', async () => {
+      const booking = freshDisputedBooking();
+      const { bookingSave } = setupResolutionTxMocks({ dispute: baseDispute, booking, receiptCount: 0 });
+
+      const result = await service.createResolution('dispute-1', adminId, { resolutionType: 'no_action' });
+
+      expect(result.bookingStatus).toBe('in_progress');
+      expect(booking.status).toBe(BookingRequestStatus.IN_PROGRESS);
+      expect(bookingSave).toHaveBeenCalled();
+      // Nothing to settle or pay out yet: the receipt comes first.
+      expect(mockPaymentService.tryCompletePaymentReleasedForBooking).not.toHaveBeenCalled();
+      expect(mockPaymentService.onBookingCanceled).not.toHaveBeenCalled();
+      expect(mockNotificationService.send).toHaveBeenCalledTimes(1);
+      expect(mockNotificationService.send).toHaveBeenCalledWith(
+        expect.objectContaining({
+          userId: 'welp-1',
+          bookingEmailType: 'booking_receipt_needed',
+          metadata: expect.objectContaining({ bookingId: 'booking-1', kind: 'dispute_receipt_needed' }),
+        }),
+      );
+    });
+
+    it('releases the card hold after a cancellation resolution commits', async () => {
+      setupResolutionTxMocks({ dispute: baseDispute, receiptCount: 0 });
+
+      const result = await service.createResolution('dispute-1', adminId, {
+        resolutionType: 'no_action',
+        bookingOutcome: 'cancelled',
+      });
+
+      expect(result.bookingStatus).toBe('cancelled');
+      expect(mockPaymentService.onBookingCanceled).toHaveBeenCalledWith('booking-1');
+      expect(mockPaymentService.onBookingCanceled.mock.invocationCallOrder[0])
+        .toBeGreaterThan(mockQueryRunner.commitTransaction.mock.invocationCallOrder[0]);
+    });
+
+    it('still records the cancellation when releasing the hold fails', async () => {
+      setupResolutionTxMocks({ dispute: baseDispute });
+      mockPaymentService.onBookingCanceled.mockRejectedValueOnce(new Error('stripe down'));
+
+      const result = await service.createResolution('dispute-1', adminId, {
+        resolutionType: 'no_action',
+        bookingOutcome: 'cancelled',
+      });
+
+      expect(result.bookingStatus).toBe('cancelled');
     });
 
     it('releases only reserved promos in the same transaction as a cancellation without refund', async () => {
@@ -931,7 +985,12 @@ describe('DisputeService', () => {
   });
 
   describe('withdraw', () => {
-    function setupWithdrawTxMocks(opts: { dispute: Dispute | null; booking?: BookingRequest | null }) {
+    function setupWithdrawTxMocks(opts: {
+      dispute: Dispute | null;
+      booking?: BookingRequest | null;
+      /** Service receipts on the booking; 0 means the report was filed mid-service. */
+      receiptCount?: number;
+    }) {
       const disputeQb = {
         setLock: jest.fn().mockReturnThis(),
         where: jest.fn().mockReturnThis(),
@@ -964,6 +1023,7 @@ describe('DisputeService', () => {
             save: bookingSave,
           };
         }
+        if (entity === BookingServiceReceipt) return { count: jest.fn().mockResolvedValue(opts.receiptCount ?? 1) };
         return {};
       });
       return { disputeSave, bookingSave };
@@ -1001,6 +1061,30 @@ describe('DisputeService', () => {
       expect(booking.completedAt).toBeInstanceOf(Date);
       expect(bookingSave).toHaveBeenCalled();
       expect(mockQueryRunner.commitTransaction).toHaveBeenCalled();
+    });
+
+    it('restores the booking to IN_PROGRESS when no service receipt exists', async () => {
+      const dispute = openDispute();
+      const booking = {
+        id: 'booking-1',
+        customerId: 'cust-1',
+        welperId: 'welp-1',
+        status: BookingRequestStatus.DISPUTED,
+        completedAt: null,
+      } as BookingRequest;
+      const { bookingSave } = setupWithdrawTxMocks({ dispute, booking, receiptCount: 0 });
+
+      const result = await service.withdraw('dispute-1', 'cust-1');
+
+      expect(result.status).toBe('withdrawn');
+      expect(booking.status).toBe(BookingRequestStatus.IN_PROGRESS);
+      // Not completed: the completion time is set by the receipt.
+      expect(booking.completedAt).toBeNull();
+      expect(bookingSave).toHaveBeenCalled();
+      expect(mockPaymentService.tryCompletePaymentReleasedForBooking).not.toHaveBeenCalled();
+      expect(mockNotificationService.send).toHaveBeenCalledWith(
+        expect.objectContaining({ userId: 'welp-1', bookingEmailType: 'booking_receipt_needed' }),
+      );
     });
 
     it('non-filer is rejected with ForbiddenException', async () => {

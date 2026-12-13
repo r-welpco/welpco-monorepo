@@ -4,6 +4,7 @@ import { getRepositoryToken } from '@nestjs/typeorm';
 import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { BookingService } from './booking.service';
+import { scheduledTimeToUtcMs } from './booking-schedule-time';
 import { BookingRequest, BookingRequestStatus } from './entities/booking-request.entity';
 import { BookingServiceReceipt } from './entities/booking-service-receipt.entity';
 import { ServiceOfferingService } from '../profile-management/service-offering/service-offering.service';
@@ -252,6 +253,42 @@ describe('BookingService', () => {
       expect(draft).toMatchObject({ computedTotalCents: 10170, originalSubtotalCents: 10000, discountCents: 1000 });
       expect(mockBookingTaxService.quoteServiceReceipt).toHaveBeenCalledTimes(1);
       expect(mockServiceReceiptRepo.update).toHaveBeenCalledWith(expect.objectContaining({ id: 'same-receipt' }), expect.objectContaining({ sentToCustomerAt: expect.any(Date) }));
+    });
+  });
+
+  describe('default receipt check-out', () => {
+    const booking = {
+      scheduledDate: '2026-10-13',
+      scheduledStartTime: '10:00',
+      scheduledEndTime: '12:00',
+      timezoneOffsetMinutes: 0,
+      timezoneName: null,
+    } as unknown as BookingRequest;
+    const scheduledEnd = new Date(scheduledTimeToUtcMs('2026-10-13', '12:00', 0, null));
+    const checkIn = new Date(scheduledEnd.getTime() - 2 * 60 * 60 * 1000);
+    const propose = (b: BookingRequest, checkedIn: Date, now: Date): Date =>
+      (service as unknown as { defaultReceiptCheckOut(b: BookingRequest, i: Date, n: Date): Date })
+        .defaultReceiptCheckOut(b, checkedIn, now);
+
+    it('proposes now while the receipt is prepared around the service', () => {
+      const now = new Date(scheduledEnd.getTime() + 30 * 60 * 1000);
+      expect(propose(booking, checkIn, now)).toEqual(now);
+    });
+
+    it('proposes the scheduled end when the receipt is prepared days later (after a closed report)', () => {
+      const now = new Date(scheduledEnd.getTime() + 3 * 24 * 60 * 60 * 1000);
+      expect(propose(booking, checkIn, now)).toEqual(scheduledEnd);
+    });
+
+    it('never proposes a check-out before the check-in', () => {
+      const lateCheckIn = new Date(scheduledEnd.getTime() + 60 * 60 * 1000);
+      const now = new Date(scheduledEnd.getTime() + 3 * 24 * 60 * 60 * 1000);
+      expect(propose(booking, lateCheckIn, now)).toEqual(lateCheckIn);
+    });
+
+    it('falls back to now when the booking has no schedule', () => {
+      const now = new Date('2026-10-20T00:00:00Z');
+      expect(propose({} as BookingRequest, checkIn, now)).toEqual(now);
     });
   });
 

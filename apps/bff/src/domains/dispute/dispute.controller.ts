@@ -163,7 +163,7 @@ export class DisputeController {
   @ApiOperation({
     summary: 'Withdraw an open dispute (filer only)',
     description:
-      'The original filer of a dispute may withdraw it while it is still open or in_review. Once admin escalates or resolves the dispute, the participant cannot withdraw — contact support instead. Returns the dispute with `status: "withdrawn"`. The associated booking is restored to COMPLETED if it was sitting in DISPUTED.',
+      'The original filer of a dispute may withdraw it while it is still open or in_review. Once admin escalates or resolves the dispute, the participant cannot withdraw — contact support instead. Returns the dispute with `status: "withdrawn"`. If the associated booking was sitting in DISPUTED it is restored to COMPLETED, or to IN_PROGRESS when no service receipt exists yet, so the welper can still submit it.',
   })
   @ApiParam({ name: 'id', description: 'Dispute ID' })
   @ApiResponse({

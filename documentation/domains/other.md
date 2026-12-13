@@ -112,7 +112,7 @@ Statuses and limits: `job-posting/entities/job-posting-status.enum.ts:1`. Transi
 - The application stores the welper's rate at that moment (`:563`). Withdrawing a pending
   application frees a slot (`:583`).
 - **Conversion.** The booking is created through the normal booking flow with `jobPostingId` and
-  `jobApplicationId` together (`booking/booking.service.ts:715`). The chosen application becomes
+  `jobApplicationId` together (`booking/booking.service.ts:734`). The chosen application becomes
   `accepted`, all other pending ones `rejected` (`:680`). A converted job cannot be cancelled (`:391`),
   and a job whose booking is declined or cancelled still ends as `completed`; it does not reopen.
 
