@@ -19,6 +19,7 @@
   color: var(--gray-11);
   text-decoration: none;
   border-radius: 4px;
+  min-height: 44px;
   padding: 6px 4px;
   transition: color 0.15s ease;
 }
@@ -41,7 +42,8 @@
 .title {
   font-family: var(--font-fraunces), Georgia, "Times New Roman", serif;
   font-weight: 400;
-  letter-spacing: -0.012em;
+  text-wrap: balance;
+  letter-spacing: -0.035em;
   line-height: 1.1;
   color: var(--gray-12);
 }
@@ -55,11 +57,13 @@
 
 .rule {
   height: 1px;
-  background-color: var(--gray-a4);
+  background: linear-gradient(to right, var(--evergreen) 54px, var(--gray-a4) 54px);
   margin: var(--space-6) 0;
 }
 
 .content {
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
   color: var(--gray-12);
 }
 
@@ -89,6 +93,11 @@
 /* The marketing display sizes and zeroed margins (`.welpco h1…`, `.welpco p`)
    outrank the shared type components, so the blog sets its own scale here.
    The doubled class is only there to win that contest. */
+.article .title,
+.article .content :is(h2, h3, h4) {
+  color: var(--gray-12);
+}
+
 .title.title {
   margin-top: 12px;
   font-size: clamp(32px, 4.4vw, 50px);

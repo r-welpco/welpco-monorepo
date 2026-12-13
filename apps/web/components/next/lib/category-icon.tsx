@@ -1,40 +1,30 @@
-import { createElement } from "react";
-import {
-  Droplets,
-  Dumbbell,
-  GraduationCap,
-  Hammer,
-  Heart,
-  LayoutGrid,
-  Leaf,
-  PawPrint,
-  Sparkles,
-  type LucideIcon,
-} from "lucide-react";
+import { LayoutGrid } from "lucide-react";
+import { ServiceSymbol, type ServiceSymbolName } from "@/components/service-symbol";
 
 /**
  * Best-effort glyph per top-level category, matched on keywords of the English
  * name so new or renamed categories still get a sensible icon. The mobile app
  * uses the same rules.
  */
-const ICON_RULES: ReadonlyArray<readonly [RegExp, LucideIcon]> = [
-  [/pet|dog|animal|aquarium/i, PawPrint],
-  [/learn|lesson|tutor|school/i, GraduationCap],
-  [/exterior|lawn|garden|snow|yard|outdoor/i, Leaf],
-  [/health|wellness|fitness|trainer/i, Dumbbell],
-  [/event|hospitality|party|catering/i, Sparkles],
-  [/clean|housekeep/i, Droplets],
-  [/home help|repair|assembly|handy|moving/i, Hammer],
-  [/care|baby|child|elder/i, Heart],
+const ICON_RULES: ReadonlyArray<readonly [RegExp, ServiceSymbolName]> = [
+  [/pet|dog|animal|aquarium/i, "paw"],
+  [/learn|lesson|tutor|school/i, "book"],
+  [/exterior|lawn|garden|snow|yard|outdoor/i, "leaf"],
+  [/health|wellness|fitness|trainer/i, "apple"],
+  [/event|hospitality|party|catering/i, "star"],
+  [/clean|housekeep/i, "home"],
+  [/home help|repair|assembly|handy|moving/i, "plug"],
+  [/care|baby|child|elder/i, "heart"],
 ];
 
-export function categoryIcon(englishName: string): LucideIcon {
+export function categoryIcon(englishName: string): ServiceSymbolName | null {
   for (const [pattern, icon] of ICON_RULES) {
     if (pattern.test(englishName)) return icon;
   }
-  return LayoutGrid;
+  return null;
 }
 
 export function CategoryIcon({ name, size = 18 }: { name: string; size?: number }) {
-  return createElement(categoryIcon(name), { size, strokeWidth: 1.9, "aria-hidden": true });
+  const icon = categoryIcon(name);
+  return icon ? <ServiceSymbol name={icon} size={size} /> : <LayoutGrid size={size} aria-hidden />;
 }

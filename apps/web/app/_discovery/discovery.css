@@ -44,7 +44,7 @@
 .nx-public-profile .nx-public-bio { margin: 0; color: var(--nx-text-2); white-space: pre-line; }
 .nx-public-profile .nx-public-name { flex: 1 1 144px; min-width: 0; }
 .nx-public-intro {
-  background: var(--nx-cream);
+  background: linear-gradient(125deg, var(--nx-cream), var(--nx-surface));
   border-color: var(--nx-cream-border);
 }
 .nx-public-intro .nx-avatar {
@@ -53,9 +53,11 @@
 }
 .nx-public-intro .nx-public-bio { line-height: 1.65; max-width: 62ch; }
 .nx-public-profile .nx-public-review { border-color: var(--nx-tint-border); }
-.nx-public-photos .rt-Grid > :only-child { grid-column: 1 / -1; }
+.nx-public-photos .rt-Grid > :first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+.nx-public-photos .rt-Grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.nx-public-photos .rt-Grid > :first-child:nth-last-child(odd) img { aspect-ratio: 16 / 9 !important; }
 .nx-public-photos .rt-Grid > :only-child img { aspect-ratio: 16 / 10 !important; }
-.nx-public-intro .nx-h1 { color: var(--nx-cream-text); }
+.nx-public-intro .nx-h1 { color: var(--nx-cream-text); letter-spacing: -0.04em; text-wrap: balance; }
 .nx-public-intro .nx-public-trust {
   gap: 6px 12px;
   background: var(--nx-surface);
@@ -63,7 +65,7 @@
   padding: 10px 12px;
   font-size: 14px;
 }
-.nx-public-review { background: var(--nx-surface-2); }
+.nx-public-review { background: var(--nx-surface-2); line-height: 1.6; }
 .nx-public-book { border-top: 1px solid var(--nx-divider); padding-top: 12px; }
 .nx-public-profile .nx-public-photos button { border-radius: var(--nx-radius-card) !important; }
 @media (prefers-reduced-motion: no-preference) {

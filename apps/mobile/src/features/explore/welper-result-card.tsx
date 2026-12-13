@@ -94,7 +94,7 @@ export const WelperResultCard = memo(function WelperResultCard({ item, onPress }
                   locale={locale}
                   countLabel={t("reviewCount", { count: reviews })}
                   accessibilityLabel={ratingText}
-                  size={14}
+                  size={16}
                 />
               ) : (
                 <Text size="2" color="muted">{ratingText}</Text>
@@ -126,7 +126,7 @@ export const WelperResultCard = memo(function WelperResultCard({ item, onPress }
               </View>
             ) : null}
             <View style={styles.price}>
-              <Text size="5" weight="semibold" color="primary" style={styles.tabular}>
+              <Text size="6" weight="semibold" color="primary" style={styles.tabular}>
                 {formatCad(item.hourlyRate, locale)}
               </Text>
               <Text size="1" color="muted">{t("perHourLabel")}</Text>
@@ -160,7 +160,7 @@ export function WelperResultCardSkeleton() {
 
 const styles = StyleSheet.create({
   top: { flexDirection: "row", alignItems: "center", gap: SPACE["3"] },
-  identity: { flex: 1, gap: SPACE["1"] },
+  identity: { flex: 1, gap: SPACE["2"] },
   nameRow: { flexDirection: "row", alignItems: "center", gap: SPACE["1"] + 2 },
   footer: {
     flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: SPACE["2"],

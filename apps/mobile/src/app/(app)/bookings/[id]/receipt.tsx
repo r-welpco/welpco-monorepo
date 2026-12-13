@@ -140,7 +140,7 @@ export default function ReceiptScreen() {
             {format.moneyCents(breakdown.totalCents)}
           </Text>
           {paymentNote ? (
-            <View style={styles.note}>
+            <View style={[styles.note, { borderTopColor: colors.onBrandSurfaceMuted }]}>
               <Icon
                 name={needsExtraChargeApproval(booking) ? "alert-circle" : "shield-checkmark-outline"}
                 size={16}
@@ -267,9 +267,9 @@ const styles = StyleSheet.create({
   skeleton: { gap: SPACE["4"] },
   hero: { gap: SPACE["3"] },
   totalLabel: { flexDirection: "row", gap: SPACE["2"], alignItems: "center" },
-  totalCard: { gap: SPACE["2"] },
+  totalCard: { gap: SPACE["3"] },
   tabular: { fontVariant: ["tabular-nums"] },
-  note: { flexDirection: "row", alignItems: "flex-start", gap: SPACE["2"], marginTop: SPACE["2"] },
+  note: { paddingTop: SPACE["3"], borderTopWidth: StyleSheet.hairlineWidth, flexDirection: "row", alignItems: "flex-start", gap: SPACE["2"], marginTop: SPACE["2"] },
   flex: { flex: 1 },
   actions: { gap: SPACE["3"] },
   summary: { padding: SPACE["4"], gap: SPACE["3"] },

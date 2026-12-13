@@ -187,7 +187,7 @@ export default function PaymentMethodsScreen() {
             const name = label(card);
             const busyHere = busy?.id === card.id;
             return (
-              <Card key={card.id} style={styles.card}>
+              <Card key={card.id} style={[styles.card, card.isDefault && { borderColor: colors.roles.primary[7] }]}>
                 <View
                   style={styles.cardRow}
                   accessible
@@ -201,7 +201,7 @@ export default function PaymentMethodsScreen() {
                 >
                   <IconTile icon="card" tone={expired ? "neutral" : "tint"} />
                   <View style={styles.cardBody}>
-                    <Text weight="semibold">{name}</Text>
+                    <Text weight="semibold" style={styles.number}>{name}</Text>
                     {expiry ? (
                       <Text size="2" color={expired ? "danger" : "muted"}>
                         {expired ? t("expired", { date: expiry }) : t("expires", { date: expiry })}

@@ -154,6 +154,8 @@
 }
 
 .sideNavLinkActive {
+  background: var(--cream-soft);
+  border-radius: 0 10px 10px 0;
   color: var(--evergreen, #00492f);
   font-weight: 600;
   border-left-color: var(--spring, #79c000);
@@ -392,7 +394,9 @@
 }
 
 .sectionBody {
-  margin-top: 16px;
+  max-width: 68ch;
+  margin-top: 20px;
+  text-wrap: pretty;
   font-size: 17px;
   line-height: 1.7;
   color: var(--guide-ink);
@@ -585,8 +589,10 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  background: var(--cream, #faf1e5);
-  border-radius: 22px;
+  background: linear-gradient(135deg, var(--cream), var(--cream-soft));
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--guide-rule);
+  border-radius: var(--radius-lg);
   padding: 32px 28px 40px;
   text-decoration: none;
   overflow: hidden;

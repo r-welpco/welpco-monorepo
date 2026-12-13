@@ -120,9 +120,10 @@
 }
 
 .nx-bn-total {
-  background: var(--nx-tint);
-  border-radius: var(--nx-radius-control);
-  padding: 12px 16px;
+  background: linear-gradient(115deg, var(--nx-tint), var(--nx-surface-2));
+  border: 1px solid var(--nx-tint-border);
+  border-radius: var(--nx-radius-card);
+  padding: 16px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -148,7 +149,7 @@
 
 .nx-bn-note {
   margin: 0;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
   color: var(--nx-text-2);
 }
@@ -331,16 +332,10 @@
 }
 
 .nx-bn-done-mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 56px;
-  height: 56px;
-  margin: 6px 0 12px 6px;
-  border-radius: 999px;
-  box-shadow: 0 0 0 6px var(--nx-surface), 0 0 0 7px var(--nx-tint-border);
-  background: var(--nx-primary);
-  color: var(--nx-on-primary);
+  display: block;
+  width: 96px;
+  height: 72px;
+  background: url("/art/calendar.svg") center / contain no-repeat;
 }
 
 /* Focused by script after submit; the heading is not an interactive control. */

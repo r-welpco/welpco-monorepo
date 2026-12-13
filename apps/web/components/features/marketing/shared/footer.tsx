@@ -82,7 +82,7 @@ export function Footer() {
       style={{
         background: "var(--evergreen)",
         color: "var(--cream)",
-        padding: "64px 0 32px",
+        padding: "clamp(40px, 5vw, 72px) 0 32px",
         marginTop: 0,
         position: "relative",
         overflow: "hidden",
@@ -221,7 +221,7 @@ export function Footer() {
                     ) : (
                       <span
                         style={{
-                          color: "rgba(250,241,229,0.55)",
+                          color: "rgba(250,241,229,0.76)",
                           fontSize: 15,
                           cursor: "not-allowed",
                         }}

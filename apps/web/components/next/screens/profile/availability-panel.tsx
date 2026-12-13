@@ -211,13 +211,13 @@ export function AvailabilityPanel({
               </div>
             ) : null}
 
-            <ul className="nx-week">
+            <ul className="nx-hours">
               {week.days.map((day, index) => {
                 const name = dayNames[index] ?? "";
                 const open = day.slots.length > 0;
                 return (
-                  <li key={index} className="nx-week-day" data-open={open}>
-                    <div className="nx-week-day-head">
+                  <li key={index} className="nx-hours-day" data-open={open}>
+                    <div className="nx-hours-day-head">
                       <Switch
                         checked={open}
                         onChange={(next) => {
@@ -226,12 +226,12 @@ export function AvailabilityPanel({
                         }}
                         label={t("dayToggle", { day: name })}
                       />
-                      <span className="nx-week-day-name">{name}</span>
+                      <span className="nx-hours-day-name">{name}</span>
                       {!open ? <span className="nx-muted">{t("closed")}</span> : null}
                     </div>
 
                     {open ? (
-                      <div className="nx-week-day-body">
+                      <div className="nx-hours-day-body">
                         {day.slots.map((slot) => {
                           const error = errors[slot.key];
                           return (
@@ -294,7 +294,7 @@ export function AvailabilityPanel({
                           );
                         })}
 
-                        <div className="nx-week-day-actions">
+                        <div className="nx-hours-day-actions">
                           <button
                             type="button"
                             className="nx-week-link"

@@ -117,9 +117,9 @@ export function PhotoGallery({ photos }: { photos: PublicPortfolioPhoto[] | unde
     [photos],
   );
   if (displayable.length === 0) return null;
-  const columns = Math.min(displayable.length, width >= 520 ? 3 : 2);
+  const columns = Math.min(displayable.length, 2);
+  const featureFirst = displayable.length % 2 === 1;
   const tile = width ? Math.floor((width - GAP * (columns - 1)) / columns) : 0;
-  const height = columns === 1 ? tile * 0.625 : tile;
 
   return (
     <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={styles.grid}>
@@ -134,7 +134,8 @@ export function PhotoGallery({ photos }: { photos: PublicPortfolioPhoto[] | unde
               }
               style={({ pressed }) => [
                 styles.thumb,
-                { borderColor: colors.border, width: tile, height, backgroundColor: colors.roles.neutral[3], opacity: pressed ? 0.8 : 1 },
+                featureFirst && i === 0 ? { width, height: width * 0.625 } : { width: tile, height: tile },
+                { borderColor: colors.border, backgroundColor: colors.roles.neutral[3], opacity: pressed ? 0.8 : 1 },
               ]}
             >
               <Image source={{ uri: photo.url }} style={StyleSheet.absoluteFill} contentFit="cover" transition={reduced ? 0 : DURATION.fast} recyclingKey={photo.id} />

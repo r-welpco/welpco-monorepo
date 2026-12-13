@@ -87,7 +87,7 @@
   gap: 16px;
   margin: 0;
   padding: clamp(26px, 2.4vw, 34px);
-  background: var(--card);
+  background: linear-gradient(145deg, var(--cream-soft), var(--card));
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
 }
@@ -115,7 +115,9 @@
 .quote {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(19px, 1.5vw, 22px);
+  font-size: clamp(20px, 1.6vw, 24px);
+  letter-spacing: -0.015em;
+  text-wrap: pretty;
   line-height: 1.45;
   color: var(--fg);
 }
@@ -131,10 +133,11 @@
 
 /* Unretouched photos supplied with the quotes — bias the crop toward faces. */
 .portrait {
-  width: 48px;
-  height: 48px;
+  width: 54px;
+  height: 54px;
   flex-shrink: 0;
-  border-radius: 50%;
+  border-radius: 30%;
+  box-shadow: var(--shadow-sm);
   object-fit: cover;
   object-position: center 30%;
   background: var(--bg-soft);
@@ -144,7 +147,7 @@
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
   color: var(--fg-muted);
 }

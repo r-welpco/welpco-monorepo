@@ -32,7 +32,7 @@ export function Sheet({ visible, onClose, title, closeLabel, children }: SheetPr
       presentationStyle={Platform.OS === "ios" ? "pageSheet" : "fullScreen"}
     >
       <SafeAreaView
-        edges={Platform.OS === "ios" ? ["bottom"] : ["top", "bottom"]}
+        edges={Platform.OS === "ios" ? ["left", "right", "bottom"] : ["top", "bottom", "left", "right"]}
         style={[styles.flex, { backgroundColor: colors.background }]}
       >
         {Platform.OS === "ios" ? (
@@ -54,15 +54,15 @@ export function Sheet({ visible, onClose, title, closeLabel, children }: SheetPr
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  handle: { alignSelf: "center", width: 36, height: 5, borderRadius: 3, marginTop: SPACE["2"] },
+  handle: { alignSelf: "center", width: 40, height: 5, borderRadius: 3, marginTop: SPACE["2"] },
   header: {
     flexDirection: "row",
     alignItems: "center",
     gap: SPACE["3"],
     paddingLeft: PAGE_GUTTER,
     paddingRight: SPACE["2"],
-    paddingVertical: SPACE["2"],
-    borderBottomWidth: 1,
+    paddingVertical: Platform.OS === "android" ? SPACE["3"] : SPACE["2"],
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   title: { flex: 1 },
 });

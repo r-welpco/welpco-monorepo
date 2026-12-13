@@ -105,7 +105,8 @@
   outline-offset: 2px;
 }
 
-.nx-marketplace-job:hover {
+.nx-marketplace-job:hover, .nx-marketplace-job:focus-within {
+  box-shadow: var(--nx-lift);
   background: var(--nx-surface-2);
 }
 
@@ -161,7 +162,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px 8px;
+  gap: 5px 12px;
   min-width: 0;
 }
 
@@ -432,6 +433,9 @@
 }
 
 .nx-marketplace-budget {
+  padding: 6px 10px;
+  border-radius: var(--nx-radius-control);
+  background: var(--nx-tint);
   letter-spacing: -0.025em;
   overflow-wrap: anywhere;
   font-size: 18px;

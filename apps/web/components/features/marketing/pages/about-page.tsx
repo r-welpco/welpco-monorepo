@@ -118,24 +118,17 @@ export async function AboutPage() {
             {personas.map((p, i) => (
               <div
                 key={p.label}
-                className="card"
-                style={{
-                  padding: 28,
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 18,
-                  minHeight: 280,
-                }}
+                className="card community-story"
               >
                 <MarketingImage
                   src={personaImages[i]!}
                   alt={p.imageAlt}
-                  ratio="16 / 9"
+                  ratio="4 / 3"
                   radius="var(--radius-md)"
                   sizes="(max-width: 900px) 100vw, 33vw"
                 />
-                <h3 style={{ fontSize: 26 }}>{p.label}</h3>
-                <p style={{ fontSize: 15, lineHeight: 1.6, color: "var(--fg-muted)" }}>{p.body}</p>
+                <h3>{p.label}</h3>
+                <p>{p.body}</p>
               </div>
             ))}
           </MarketingSwipeRow>

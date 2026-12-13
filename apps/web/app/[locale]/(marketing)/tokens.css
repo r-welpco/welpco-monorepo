@@ -293,3 +293,40 @@
 @media (prefers-reduced-motion: no-preference) {
   .welpco #categories article { transition: box-shadow 180ms ease; }
 }
+
+.welpco .community-story {
+  padding: 12px 12px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.welpco .community-story h3,
+.welpco .community-story p { padding-inline: 10px; }
+.welpco .community-story h3 { font-size: clamp(24px, 2vw, 30px); text-wrap: balance; }
+.welpco .community-story p { color: var(--fg-muted); font-size: 16px; line-height: 1.6; }
+.welpco #how button[aria-pressed] { min-height: 44px; }
+.welpco .how-step {
+  position: relative;
+  padding: 28px;
+  background: linear-gradient(150deg, var(--cream-soft), var(--card) 70%);
+}
+.welpco .how-number {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: clamp(54px, 5vw, 76px);
+  color: var(--accent-ink, var(--fg));
+  line-height: 1;
+}
+.welpco .how-number::after {
+  content: "";
+  display: inline-block;
+  width: 0.29em;
+  height: 0.18em;
+  border-radius: 100% 0;
+  background: var(--spring);
+  vertical-align: top;
+}
+.welpco [data-grid="howitworks-page-grid"] h2,
+.welpco [data-grid="values-grid"] h3 { text-wrap: balance; }
+.welpco footer a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.welpco footer a:focus-visible { outline: 2px solid var(--spring-soft); outline-offset: 3px; }

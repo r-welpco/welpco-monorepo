@@ -12,7 +12,7 @@ export function PriceSummaryCard({ price }: { price: PriceSummary }) {
   const tn = useTranslations("dashboard.bookingNew");
   const tp = useTranslations("dashboard.promo");
   const { colors } = useTheme();
-  const totalStyle = [styles.total, { backgroundColor: colors.roles.primary[3] }];
+  const totalStyle = [styles.total, { backgroundColor: colors.roles.primary[3], borderColor: colors.roles.primary[6] }];
   const locale = useLocale();
   const formatDuration = useFormatDuration();
   const money = (amount: number) => formatCad(amount, locale);
@@ -46,10 +46,10 @@ export function PriceSummaryCard({ price }: { price: PriceSummary }) {
       ) : null}
       <View style={[styles.notes, { backgroundColor: colors.accentSurface }]}>
         <Stat layout="inline" label={t("holdLabel")} value={money(price.holdAmount)} />
-        <Text size="1" color="muted">
+        <Text size="2" color="onAccent">
           {tn("summaryTaxNote")}
         </Text>
-        <Text size="1" color="muted">
+        <Text size="2" color="onAccent">
           {tn("summaryFinalChargeNote")}
         </Text>
       </View>
@@ -59,6 +59,6 @@ export function PriceSummaryCard({ price }: { price: PriceSummary }) {
 
 const styles = StyleSheet.create({
   card: { gap: SPACE["3"] },
-  total: { padding: SPACE["3"], borderRadius: RADIUS.medium },
+  total: { padding: SPACE["4"], borderRadius: RADIUS.large, borderWidth: 1 },
   notes: { padding: SPACE["3"], gap: SPACE["2"], borderRadius: RADIUS.medium },
 });

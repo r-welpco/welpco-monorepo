@@ -163,3 +163,40 @@ test("the message composer clears bottom navigation on phones and tablets", asyn
       .toBeGreaterThan(0);
   }
 });
+
+/** The raster baselines are platform-specific. Layout assertions run on every platform. */
+for (const [width, locale, scheme] of [
+  [320, "fr", "dark"],
+  [768, "en", "light"],
+  [1440, "fr", "light"],
+] as const) {
+  test(`discovery layout at ${width}px in ${locale} (${scheme})`, async ({ page }) => {
+    await enableNextUi(page);
+    await mockDiscovery(page, [offering], true);
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+    await page.context().addCookies([{ name: "NEXT_LOCALE", value: locale, domain: "localhost", path: "/" }]);
+    await page.addInitScript((themeMode) => {
+      localStorage.setItem("welpco-personalization", JSON.stringify({ version: 1, themeMode }));
+    }, scheme);
+
+    for (const [path, selector, label] of [
+      ["/search?postalCode=H2X%201Y4", "article.nx-search-card", "result"],
+      [profilePath, ".nx-public-intro", "profile"],
+    ] as const) {
+      await page.goto(path);
+      const panel = page.locator(selector);
+      await expect(panel).toContainText(result.name);
+      await page.evaluate(() => document.fonts.ready);
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+      if (process.env.WELPCO_VISUAL === "1") {
+        await page.addStyleTag({ content: "nextjs-portal, .tsqd-parent-container { display: none !important }" });
+        await expect(panel).toHaveScreenshot(`${label}-${width}-${locale}-${scheme}.png`, {
+          animations: "disabled",
+          maxDiffPixelRatio: 0.002,
+        });
+      }
+    }
+  });
+}

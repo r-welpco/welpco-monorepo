@@ -1,3 +1,4 @@
+import { Image } from "expo-image";
 import { useMemo } from "react";
 import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -15,6 +16,17 @@ import { useBrowsePaths } from "@/features/guest/browse-scope";
 import { useTranslations } from "@/i18n";
 import { categoryIcon, useCategoryDisplayName } from "./category-display";
 
+const symbols: Partial<Record<ReturnType<typeof categoryIcon>, number>> = {
+  "heart-outline": require("../../../assets/art/heart.png"),
+  "paw-outline": require("../../../assets/art/paw.png"),
+  "school-outline": require("../../../assets/art/book.png"),
+  "leaf-outline": require("../../../assets/art/leaf.png"),
+  "fitness-outline": require("../../../assets/art/apple.png"),
+  "sparkles-outline": require("../../../assets/art/star.png"),
+  "water-outline": require("../../../assets/art/home.png"),
+  "hammer-outline": require("../../../assets/art/plug.png"),
+};
+
 function rowsOf<T>(items: readonly T[], columns: number): T[][] {
   const rows: T[][] = [];
   for (let i = 0; i < items.length; i += columns) rows.push(items.slice(i, i + columns));
@@ -29,6 +41,7 @@ function CategoryTile({ category }: { category: DiscoveryCategory }) {
   const displayName = useCategoryDisplayName();
   const label = displayName(category.name);
   const icon = categoryIcon(category.name);
+  const symbol = symbols[icon];
   const warm = /paw|leaf|sparkles|hammer/.test(icon);
   return (
     <Pressable
@@ -49,7 +62,10 @@ function CategoryTile({ category }: { category: DiscoveryCategory }) {
           ]}
         >
           <View style={[styles.disc, { backgroundColor: warm ? colors.accentSurface : colors.roles.primary[3] }]}>
-            <Icon name={icon} size={20} color={warm ? colors.onAccentSurface : colors.roles.primary[11]} />
+            {symbol ? (
+              <Image source={symbol} style={styles.symbol} accessible={false}
+                tintColor={warm ? colors.onAccentSurface : colors.roles.primary[11]} />
+            ) : <Icon name={icon} size={20} color={colors.roles.primary[11]} />}
           </View>
           <Text size="2" weight="semibold" style={styles.cell}>
             {label}
@@ -125,10 +141,12 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.large,
     borderWidth: 1,
   },
+  symbol: { width: 22, height: 22 },
   disc: {
     width: 34,
     height: 34,
-    borderRadius: RADIUS.full,
+    borderRadius: RADIUS.medium,
+    borderBottomLeftRadius: 4,
     alignItems: "center",
     justifyContent: "center",
   },

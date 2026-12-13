@@ -1,5 +1,5 @@
 import { Stack } from "expo-router";
-import { useTheme } from "@welpco/ui-native";
+import { useReducedMotion, useTheme } from "@welpco/ui-native";
 import { useAuth } from "@/auth/auth-context";
 import { PaymentsProvider } from "@/payments/stripe";
 import { PushProvider } from "@/push/push-provider";
@@ -14,6 +14,7 @@ import { PushProvider } from "@/push/push-provider";
  */
 export default function AppLayout() {
   const { colors } = useTheme();
+  const reduced = useReducedMotion();
   const { mode } = useAuth();
   const customerMode = mode === "customer";
 
@@ -23,6 +24,7 @@ export default function AppLayout() {
       <Stack
         screenOptions={{
           headerShown: false,
+          animation: reduced ? "none" : "default",
           contentStyle: { backgroundColor: colors.background },
         }}
       >

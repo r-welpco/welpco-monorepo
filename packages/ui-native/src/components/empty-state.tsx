@@ -51,6 +51,10 @@ export function EmptyState({
           <View pointerEvents="none" style={[styles.halo, { borderColor: tint[2] }]} />
           {color === "primary" ? (
             <>
+              <View style={[styles.sprig, { borderColor: tint[7] }]}>
+                <View style={[styles.leaf, styles.lowerLeaf, { backgroundColor: tint[7] }]} />
+                <View style={[styles.leaf, styles.innerLeaf, { backgroundColor: tint[10] }]} />
+              </View>
               <View style={[styles.leaf, { backgroundColor: tint[11] }]} />
               <View style={[styles.leaf, styles.upperLeaf, { backgroundColor: tint[6] }]} />
             </>
@@ -94,6 +98,12 @@ const styles = StyleSheet.create({
     position: "absolute", width: 12, height: 7, top: 0, right: -8,
     borderTopLeftRadius: 10, borderBottomRightRadius: 10,
   },
+  sprig: {
+    position: "absolute", left: -25, bottom: 0, width: 25, height: 22,
+    borderBottomLeftRadius: 24, borderLeftWidth: 2, borderBottomWidth: 2,
+  },
+  lowerLeaf: { top: 4, right: 22, transform: [{ rotate: "45deg" }] },
+  innerLeaf: { top: 2, right: 8, transform: [{ rotate: "-30deg" }] },
   upperLeaf: { top: -7, right: 1, transform: [{ rotate: "-52deg" }] },
   halo: {
     position: "absolute",

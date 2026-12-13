@@ -88,7 +88,7 @@ export const mdxComponents = {
   a: ({ href, children }: AnchorProps) => {
     if (isInternalHref(href)) {
       return (
-        <Link asChild color={SEMANTIC_COLOR.primary} underline="hover">
+        <Link asChild color={SEMANTIC_COLOR.primary} underline="always">
           <NextLink href={href}>{children as ReactNode}</NextLink>
         </Link>
       );
@@ -99,7 +99,7 @@ export const mdxComponents = {
         target="_blank"
         rel="noopener noreferrer"
         color={SEMANTIC_COLOR.primary}
-        underline="hover"
+        underline="always"
       >
         {children as ReactNode}
       </Link>

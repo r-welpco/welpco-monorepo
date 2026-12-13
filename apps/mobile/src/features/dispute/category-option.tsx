@@ -68,8 +68,8 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.large,
     borderWidth: 1,
   },
-  glyph: { width: 36, height: 36, borderRadius: RADIUS.full, alignItems: "center", justifyContent: "center" },
-  body: { flex: 1, gap: 2 },
+  glyph: { width: 40, height: 40, borderRadius: RADIUS.medium, alignItems: "center", justifyContent: "center" },
+  body: { flex: 1, gap: SPACE["1"] },
   radio: { width: 22, height: 22, borderRadius: RADIUS.full, borderWidth: 2, alignItems: "center", justifyContent: "center" },
   dot: { width: 10, height: 10, borderRadius: RADIUS.full },
 });

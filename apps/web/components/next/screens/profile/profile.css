@@ -280,7 +280,7 @@
   gap: 8px 12px;
 }
 
-.nx-week {
+.nx-hours {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -288,7 +288,7 @@
   flex-direction: column;
 }
 
-.nx-week-day {
+.nx-hours-day {
   display: grid;
   grid-template-columns: 220px minmax(0, 1fr);
   gap: 8px 16px;
@@ -297,42 +297,42 @@
   border-top: 1px solid var(--nx-divider);
 }
 
-.nx-week-day:first-child {
+.nx-hours-day:first-child {
   border-top: 0;
   padding-top: 0;
 }
 
-.nx-week-day:last-child {
+.nx-hours-day:last-child {
   padding-bottom: 0;
 }
 
-.nx-week-day[data-open="false"] {
+.nx-hours-day[data-open="false"] {
   grid-template-columns: minmax(0, 1fr);
 }
 
-.nx-week-day-head {
+.nx-hours-day-head {
   display: flex;
   align-items: center;
   gap: 12px;
   min-height: 48px;
 }
 
-.nx-week-day-name {
+.nx-hours-day-name {
   font-size: 16px;
   font-weight: 600;
 }
 
-.nx-week-day[data-open="false"] .nx-week-day-name {
+.nx-hours-day[data-open="false"] .nx-hours-day-name {
   min-width: 132px;
   color: var(--nx-muted);
 }
 
-.nx-week-day[data-open="true"] .nx-week-day-name {
+.nx-hours-day[data-open="true"] .nx-hours-day-name {
   color: var(--nx-accent-text);
   font-weight: 650;
 }
 
-.nx-week-day-body {
+.nx-hours-day-body {
   padding: 12px;
   border-radius: var(--nx-radius-control);
   background: var(--nx-surface-2);
@@ -360,7 +360,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.nx-week-day-actions {
+.nx-hours-day-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 20px;
@@ -557,7 +557,7 @@
 }
 
 @media (max-width: 640px) {
-  .nx-week-day {
+  .nx-hours-day {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -795,26 +795,26 @@
 
 /* Wide screens: a day's hours and its actions share one line. */
 @media (min-width: 1120px) {
-  .nx-week-day {
+  .nx-hours-day {
     grid-template-columns: 200px minmax(0, 1fr);
     padding: 8px 0;
   }
 
-  .nx-week-day-body {
+  .nx-hours-day-body {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     gap: 8px 20px;
   }
 
-  .nx-week-day-body > * {
+  .nx-hours-day-body > * {
     grid-column: 1 / -1;
   }
 
-  .nx-week-day-body > .nx-week-slot {
+  .nx-hours-day-body > .nx-week-slot {
     grid-column: 1;
   }
 
-  .nx-week-day-body > .nx-week-day-actions {
+  .nx-hours-day-body > .nx-hours-day-actions {
     grid-column: 2;
     grid-row: 1;
     justify-self: end;

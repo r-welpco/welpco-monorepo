@@ -143,10 +143,10 @@ export default function BackgroundCheckScreen() {
                     numbered
                     items={(["pay", "form", "result"] as const).map((key) => ({ title: tc(`steps.${key}`) }))}
                   />
-                  <View style={styles.priceRow}>
+                  <View style={[styles.priceRow, { backgroundColor: colors.roles.primary[3] }]}>
                     <Text color="muted">{tc("price")}</Text>
                     <View style={styles.priceValue}>
-                      <Heading size="5" color="primary">{price}</Heading>
+                      <Heading size="6" color="primary" style={styles.amount}>{price}</Heading>
                       {listPrice ? (
                         <Text size="2" color="muted">
                           {tc("priceWas", { price: listPrice })}
@@ -181,7 +181,11 @@ export default function BackgroundCheckScreen() {
 const styles = StyleSheet.create({
   block: { gap: SPACE["3"] },
   stepText: { flex: 1 },
-  priceRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", marginTop: SPACE["2"] },
+  priceRow: {
+    flexDirection: "row", flexWrap: "wrap", gap: SPACE["2"], justifyContent: "space-between",
+    alignItems: "baseline", padding: SPACE["3"], borderRadius: 12, marginTop: SPACE["2"],
+  },
+  amount: { fontVariant: ["tabular-nums"] },
   priceValue: { alignItems: "flex-end" },
   note: { flexDirection: "row", gap: SPACE["2"], alignItems: "flex-start" },
 });

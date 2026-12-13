@@ -8,6 +8,7 @@ import {
   type NativeSyntheticEvent,
   type ScrollViewInstance,
 } from "react-native";
+import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
@@ -79,6 +80,14 @@ function TourArt({ step }: { step: TourStep }) {
   const { colors } = useTheme();
   const primary = colors.roles.primary;
   const art = TOUR_ART[step];
+  if (step === "find") {
+    return (
+      <View style={[styles.art, { backgroundColor: primary[3] }]}>
+        <Image source={require("../../../assets/art/neighbourhood.png")} style={styles.scene}
+          contentFit="contain" accessible={false} />
+      </View>
+    );
+  }
   if (step === "trust" || step === "book") {
     return (
       <View
@@ -202,6 +211,7 @@ const styles = StyleSheet.create({
   page: { paddingHorizontal: PAGE_GUTTER, paddingVertical: SPACE["4"], gap: SPACE["5"] },
   copy: { gap: SPACE["3"] },
   art: { minHeight: 280, borderRadius: RADIUS.xlarge, alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  scene: { width: "94%", height: 242 },
   artPadded: { paddingHorizontal: SPACE["5"], alignItems: "stretch" },
   sample: { gap: SPACE["3"] },
   sampleRow: { flexDirection: "row", alignItems: "center", gap: SPACE["3"] },

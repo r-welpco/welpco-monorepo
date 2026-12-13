@@ -941,6 +941,7 @@ button.nx-list-row {
 
 .nx-chip[aria-pressed="true"],
 .nx-chip[aria-selected="true"] {
+  box-shadow: 0 0 0 3px var(--nx-tint);
   background: var(--nx-primary);
   border-color: var(--nx-primary);
   color: var(--nx-on-primary);
@@ -1150,6 +1151,18 @@ textarea.nx-input {
   top: -7px;
   right: 1px;
   background: var(--nx-tint-border);
+}
+
+/* Keep the contextual glyph beside a small neighbourhood illustration. */
+.nx-empty > .nx-empty-icon {
+  margin-inline-start: 74px;
+}
+.nx-empty > .nx-empty-icon::before {
+  inset: auto auto -6px -86px;
+  width: 100px;
+  height: 68px;
+  border-radius: 0;
+  background: url("/art/neighbourhood.svg") left bottom / contain no-repeat;
 }
 
 .nx-skeleton {

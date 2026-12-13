@@ -74,7 +74,7 @@ export function Chip({
           ]}
         >
           {leadingIcon ? <Icon name={leadingIcon} size={16} color={on ? fg : colors.textMuted} /> : null}
-          <Text size="2" weight="medium" numberOfLines={1} style={{ color: fg }}>
+          <Text size="2" weight={on ? "semibold" : "medium"} numberOfLines={1} style={{ color: fg, flexShrink: 1 }}>
             {label}
           </Text>
           {count != null ? (

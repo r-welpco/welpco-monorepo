@@ -98,7 +98,7 @@ export function DisputeDetailScreen({ disputeId }: { disputeId: string }) {
           {isClosed && !outcome ? <Callout tone="cream">{t("closedCallout")}</Callout> : null}
           {outcome && outcomeText ? (
             <Callout tone="cream">
-              <strong>{t("outcome.title")}</strong> {outcomeText}{" "}
+              <strong className="nx-disputes-outcome">{t("outcome.title")}</strong> {outcomeText}{" "}
               {t("outcome.closedOn", {
                 date: format(new Date(outcome.resolvedAt), "PP", { locale: dateLocale }),
               })}

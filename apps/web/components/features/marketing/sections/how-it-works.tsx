@@ -60,7 +60,7 @@ export function HowItWorks() {
                     cursor: "pointer",
                     background: tab === item.id ? "var(--fg)" : "transparent",
                     color: tab === item.id ? "var(--bg)" : "var(--fg-muted)",
-                    transition: "all 160ms ease",
+                    transition: "background-color 160ms ease, color 160ms ease",
                   }}
                 >
                   {item.label}
@@ -79,16 +79,8 @@ export function HowItWorks() {
           }}
         >
           {steps.map((s) => (
-            <div key={s.n} className="card" style={{ padding: 28, position: "relative" }}>
-              <div
-                style={{
-                  fontFamily: "var(--font-display)",
-                  fontStyle: "italic",
-                  fontSize: 80,
-                  color: "var(--accent-ink, var(--accent))",
-                  lineHeight: 0.9,
-                }}
-              >
+            <div key={s.n} className="card how-step">
+              <div className="how-number">
                 {s.n}
               </div>
               <h3 style={{ fontSize: 28, marginTop: 16 }}>{s.title}</h3>

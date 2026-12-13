@@ -75,7 +75,7 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   stack: { gap: SPACE["2"] },
-  row: { flexDirection: "row", gap: SPACE["3"] },
-  cell: { flex: 1 },
-  asideRow: { flexDirection: "row", alignItems: "center", gap: SPACE["3"] },
+  row: { flexDirection: "row", flexWrap: "wrap", gap: SPACE["3"] },
+  cell: { flexGrow: 1, flexBasis: 116, minWidth: 0 },
+  asideRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: SPACE["3"] },
 });

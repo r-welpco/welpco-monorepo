@@ -9,6 +9,8 @@
 }
 
 .nx-disputes-subject {
+  font-weight: 600;
+  line-height: 1.4;
   overflow-wrap: anywhere;
 }
 
@@ -20,6 +22,10 @@
 }
 
 .nx-disputes-head {
+  padding: 18px;
+  background: var(--nx-surface-2);
+  border: 1px solid var(--nx-tint-border);
+  border-radius: var(--nx-radius-card);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -34,13 +40,19 @@
 }
 
 .nx-disputes-body {
-  padding: 16px;
+  padding: 16px 20px;
+  border-inline-start: 3px solid var(--nx-border-strong);
   background: var(--nx-bg);
   border-radius: var(--nx-radius-control);
   margin: 0;
   line-height: 1.6;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.nx-disputes-outcome {
+  display: block;
+  margin-bottom: 4px;
 }
 
 .nx-disputes-start {

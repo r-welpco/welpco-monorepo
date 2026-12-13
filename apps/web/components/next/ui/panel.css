@@ -367,8 +367,8 @@
 }
 
 .nx-card-row[data-default="true"] .nx-card-row-icon {
-  background: var(--nx-tint);
-  color: var(--nx-accent-text);
+  background: var(--nx-primary);
+  color: var(--nx-on-primary);
 }
 
 .nx-card-row-name {

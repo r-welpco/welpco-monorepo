@@ -448,7 +448,7 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: PAGE_GUTTER, paddingTop: SPACE["4"], gap: SPACE["5"] },
   // Leaves room for the floating back button above the identity row.
   heroBlock: { gap: SPACE["3"] },
-  heroRow: { flexDirection: "row", alignItems: "center", gap: SPACE["3"] },
+  heroRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: SPACE["4"] },
   topBar: {
     position: "absolute",
     top: 0,
@@ -463,12 +463,12 @@ const styles = StyleSheet.create({
   topBarSpacer: { width: 44 },
   headerBack: { alignSelf: "flex-start" },
   hero: { alignItems: "center", gap: SPACE["3"] },
-  heroText: { flex: 1, gap: SPACE["1"] },
+  heroText: { flexGrow: 1, flexBasis: 152, gap: SPACE["2"] },
   stats: { flexDirection: "row", paddingHorizontal: 0, paddingVertical: SPACE["3"], gap: 0 },
   statCell: { flex: 1, flexDirection: "row" },
   stat: { flex: 1, alignItems: "center", paddingHorizontal: SPACE["2"] },
   section: { gap: SPACE["3"] },
-  bio: { gap: SPACE["1"] },
+  bio: { gap: SPACE["2"] },
   readMore: { alignSelf: "flex-start", marginLeft: -SPACE["3"] },
   skeleton: { gap: SPACE["5"], paddingTop: SPACE["2"] },
   tabular: { fontVariant: ["tabular-nums"] },

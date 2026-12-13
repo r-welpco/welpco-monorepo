@@ -87,7 +87,7 @@ export function SearchResultCard({
             </span>
           ) : null}
         </div>
-        <span className="nx-muted">
+        <span className="nx-muted nx-search-reputation">
           {hasRating ? (
             <>
               <span className="nx-sr">{labels.card.ratedAria(item.rating, item.reviews)}</span>
@@ -103,7 +103,7 @@ export function SearchResultCard({
           ) : (
             labels.card.noReviewsYet
           )}
-          {item.location ? ` · ${item.location}` : null}
+          {item.location ? <span>{item.location}</span> : null}
         </span>
         {facts.length > 0 ? (
           <span className="nx-search-facts">

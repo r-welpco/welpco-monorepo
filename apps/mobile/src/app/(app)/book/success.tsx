@@ -1,3 +1,4 @@
+import { Image } from "expo-image";
 import { StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { formatOfferingCategoryLabel } from "@welpco/domain";
@@ -6,12 +7,10 @@ import {
   Button,
   Card,
   Heading,
-  Icon,
   Screen,
   SPACE,
   Text,
   Timeline,
-  useTheme,
 } from "@welpco/ui-native";
 import { useBookingFlow } from "@/features/booking/booking-flow";
 import { useCategoryDisplayName } from "@/features/booking/copy";
@@ -23,7 +22,6 @@ import { PushPrompt } from "@/features/notifications/push-prompt";
 export default function BookingSuccess() {
   const t = useTranslations("mobile.booking.success");
   const router = useRouter();
-  const { colors } = useTheme();
   const dateLocale = useDateLocale();
   const displayName = useCategoryDisplayName();
   const tr = useTranslations("mobile.booking.repeat");
@@ -58,12 +56,7 @@ export default function BookingSuccess() {
       }
     >
       <Card tone="brand" style={styles.art}>
-        <View style={[styles.disc, { backgroundColor: colors.accentSurface }]}>
-          <Icon name="calendar-outline" size={28} color={colors.onAccentSurface} />
-          <View style={[styles.tick, { backgroundColor: colors.onAccentSurface, borderColor: colors.accentSurface }]}>
-            <Icon name="checkmark" size={14} color={colors.accentSurface} />
-          </View>
-        </View>
+        <Image source={require("../../../../assets/art/calendar.png")} style={styles.calendar} accessible={false} />
         <View style={styles.hero} accessible accessibilityRole="header" accessibilityLabel={`${t("title")}. ${t("message", { name: welperName })}`}>
           <Heading size="7" color="onBrand">{t("title")}</Heading>
           <Text color="onBrandMuted">{t("message", { name: welperName })}</Text>
@@ -89,11 +82,7 @@ export default function BookingSuccess() {
 
 const styles = StyleSheet.create({
   art: { padding: SPACE["5"], gap: SPACE["3"] },
-  tick: {
-    position: "absolute", right: -3, bottom: -2, width: 22, height: 22, borderRadius: 11,
-    borderWidth: 2, alignItems: "center", justifyContent: "center",
-  },
-  disc: { width: 60, height: 60, borderRadius: 30, alignItems: "center", justifyContent: "center" },
+  calendar: { width: 96, height: 72 },
   hero: { gap: SPACE["2"] },
   next: { gap: SPACE["4"] },
 });

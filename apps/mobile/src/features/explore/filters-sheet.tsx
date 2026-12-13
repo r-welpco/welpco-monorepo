@@ -222,8 +222,8 @@ export function FiltersSheet({ visible, value, onApply, onClose }: FiltersSheetP
 }
 
 const styles = StyleSheet.create({
-  content: { padding: PAGE_GUTTER, gap: SPACE["5"], paddingBottom: SPACE["8"] },
-  group: { gap: SPACE["3"] },
+  content: { padding: PAGE_GUTTER, gap: SPACE["6"], paddingBottom: SPACE["6"] },
+  group: { gap: SPACE["2"] },
   groupHeader: { flexDirection: "row", flexWrap: "wrap", gap: SPACE["2"], alignItems: "center", justifyContent: "space-between" },
   times: { flexDirection: "row", flexWrap: "wrap", gap: SPACE["3"] },
   time: { flexGrow: 1, flexBasis: 124 },
