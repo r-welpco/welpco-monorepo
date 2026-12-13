@@ -1,4 +1,4 @@
-import { Redirect } from "expo-router";
+import { Redirect, usePathname } from "expo-router";
 import { useAuth } from "@/auth/auth-context";
 import { routeForSignupState } from "@/auth/signup-flow";
 import { hasSeenOnboarding } from "@/features/onboarding/onboarding-store";
@@ -12,6 +12,10 @@ import { encodeTarget, isGuestLink, peekPendingLink } from "@/links/targets";
  */
 export default function Index() {
   const { status, signupCompleted, signupState, mode } = useAuth();
+  // Re-render when the route settles. The first redirect after a guard flip can
+  // run before the navigator has the new screens and is dropped; without this
+  // nothing retries it and the screen stays blank after sign-in or sign-out.
+  usePathname();
   if (status !== "signedIn") {
     // A shared welper link opens for guests too; other links wait for sign-in.
     const link = peekPendingLink();
