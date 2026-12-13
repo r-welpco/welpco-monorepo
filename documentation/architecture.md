@@ -17,7 +17,7 @@ The BFF is the only backend and the only process that touches the database. Web,
 are clients of its REST API. The web app's own route handlers are few (`apps/web/app/api`).
 
 **Deployment.** No deployment configuration is checked in: no `vercel.json`, no `api/` function
-entry, no Dockerfile, no CI workflow; `infrastructure/` is an empty AWS CDK skeleton. The code
+entry, no Dockerfile, no deploy workflow (CI only runs the checks); `infrastructure/` is an empty AWS CDK skeleton. The code
 targets Vercel: `apps/bff/webpack.config.js` bundles the `@welpco/*` packages into `dist/main.js`
 and the web app reads Vercel geo headers. The BFF entry is a normal server (`main.ts` calls
 `app.listen`). See [operations.md](operations.md).

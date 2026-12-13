@@ -151,7 +151,8 @@ Found while documenting the rules in [money](domains/money.md); paths under `app
 - **Payout batch status `approved` is never set** (Medium, money): queries filter on it, but approval
   goes from `review` straight to `executing`. `apps/bff/src/domains/payment/payout-batch.service.ts`;
   runbook in [operations](operations.md).
-- **No CI**: there is no `.github` folder, so checks run only in local git hooks.
+- **CI runs no end-to-end tests**: `.github/workflows/ci.yml` runs `pnpm check` only. The backend and
+  Playwright suites need a database, and CI cannot build one until the migrations item above is fixed.
 - **Non-UUID welper id returns 500**: `GET /api/search/welpers/:welperId` has no `ParseUUIDPipe`
   (same for `/reviews` and `/view`). `apps/bff/src/domains/service-discovery/service-discovery.controller.ts:77`.
 - **No `migration:create` script**, and `down()` paths are untested. `apps/bff/package.json`.

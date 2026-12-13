@@ -18,8 +18,10 @@ Pointers are `path:line`. Admin endpoints are under `/api/admin`, in
   `.github` workflow and no serverless entry point for the backend. Projects, domains and environment
   variables are set in the hosting dashboards. Code comments name Vercel as the host
   (`apps/bff/webpack.config.js:17`, `apps/bff/.env.example:122`).
-- **No CI.** The only automatic gates are the Husky hooks: `pre-commit` lints staged files, `pre-push`
-  runs type-check, lint, tests, design lint and the message sync. Run `pnpm check` before a release.
+- **CI.** `.github/workflows/ci.yml` runs `pnpm check` on pushes and pull requests to `main` and
+  `preview`. It does not deploy and runs no end-to-end tests: run `pnpm test:e2e:local` and
+  `pnpm test:web:local` before a release. The Husky hooks still gate locally: `pre-commit` lints
+  staged files, `pre-push` runs type-check, lint, tests, design lint and the message sync.
 
 ## 2. Runtime
 

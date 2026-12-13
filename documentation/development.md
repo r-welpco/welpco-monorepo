@@ -240,6 +240,13 @@ Husky installs the hooks on `pnpm install`. Do not skip them with `--no-verify`.
 - `pre-push` runs `turbo run type-check lint test` (cached), `pnpm check:design-lint` and
   `pnpm check:mobile-messages`.
 
+## CI
+
+`.github/workflows/ci.yml` runs on every push and pull request to `main` and `preview`: install with
+the frozen lockfile, then `pnpm check`. Node comes from `volta.node` and pnpm from `packageManager`
+in the root `package.json`, so a version bump there moves CI too. It needs no database and no
+secrets, and it does not run the end-to-end suites (see the [backlog](backlog.md)).
+
 ## Troubleshooting
 
 | Symptom | Cause and fix |
