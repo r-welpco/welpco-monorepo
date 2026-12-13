@@ -7,26 +7,26 @@
 :root:has([data-ui="next"]) .radix-themes {
   --default-font-family: var(--nx-font-body, var(--font-geist-sans, system-ui)), sans-serif;
   --heading-font-family: var(--default-font-family);
-  --nx-bg: #f8faf8;
+  --nx-bg: #faf9f5;
   --nx-surface: #ffffff;
   --nx-surface-2: #f1f8f1;
-  --nx-border: #dfe2de;
+  --nx-border: #e5e7df;
   --nx-border-strong: #c4c8c2;
-  --nx-divider: #e7eae6;
-  --nx-text: #1d211c;
+  --nx-divider: #eceee7;
+  --nx-text: #192a23;
   --nx-text-2: #474c46;
   --nx-muted: #60655f;
   --nx-disabled: #8b918a;
-  --nx-primary: #00492f;
+  --nx-primary: #00462f;
   --nx-primary-hover: #003a23;
   --nx-brand-surface: var(--nx-primary);
   --nx-on-brand: var(--nx-on-primary);
   --nx-on-primary: #ffffff;
-  --nx-accent-text: #00492f;
-  --nx-tint: #e9f6e9;
-  --nx-tint-border: #c9e8ca;
+  --nx-accent-text: #00462f;
+  --nx-tint: #e5f4eb;
+  --nx-tint-border: #c4e5d3;
   --nx-tint-text: #0b2a1b;
-  --nx-cream: #faf1e5;
+  --nx-cream: #fbf1e2;
   --nx-cream-border: #ecdcc5;
   --nx-cream-text: #3d3222;
   --nx-amber: #fff1c9;
@@ -37,43 +37,47 @@
   --nx-red-border: #f5c6c1;
   --nx-red-text: #9b1c14;
   --nx-danger: #b3261e;
-  --nx-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
-  --nx-shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.12);
+  --nx-shadow: 0 1px 2px rgb(18 52 36 / 4%), 0 5px 18px rgb(18 52 36 / 4%);
+  --nx-shadow-pop: 0 4px 12px rgb(18 52 36 / 6%), 0 18px 48px rgb(18 52 36 / 12%);
   --nx-control-height: 48px;
   --nx-press-duration: 120ms;
-  --nx-radius-card: 16px;
+  --nx-radius-card: 18px;
+  --nx-radius-dialog: 24px;
+  --nx-focus-halo: color-mix(in srgb, var(--nx-accent-text) 12%, transparent);
+  --nx-lift: 0 2px 4px rgb(18 52 36 / 5%), 0 10px 26px rgb(18 52 36 / 8%);
   --nx-radius-control: 12px;
 }
 
 /* Radix colour scales switch on the themed element, so the dark tokens are
    resolved there (this also covers dialogs and menus rendered in a portal). */
 :root:has([data-ui="next"]) .radix-themes:where(.dark, .dark-theme) {
-  --nx-bg: var(--gray-1);
-  --nx-surface: var(--gray-2);
+  --nx-bg: #0e1714;
+  --nx-lift: 0 8px 24px rgb(0 0 0 / 32%);
+  --nx-surface: #17221e;
   --nx-surface-2: var(--grass-2);
-  --nx-border: var(--gray-6);
+  --nx-border: #304039;
   --nx-border-strong: var(--gray-8);
-  --nx-divider: var(--gray-5);
-  --nx-text: var(--gray-12);
+  --nx-divider: #26372f;
+  --nx-text: #edf3ee;
   --nx-text-2: var(--gray-11);
   --nx-muted: var(--gray-11);
   --nx-disabled: var(--gray-9);
   --nx-primary: var(--grass-9);
   --nx-primary-hover: var(--grass-10);
-  --nx-brand-surface: var(--grass-4);
+  --nx-brand-surface: #123f30;
   --nx-on-brand: var(--gray-12);
   --nx-on-primary: #08130b;
   --nx-accent-text: var(--grass-11);
-  --nx-tint: var(--grass-3);
+  --nx-tint: #1c352b;
   --nx-tint-border: var(--grass-6);
   --nx-tint-text: var(--grass-12);
-  --nx-cream: var(--amber-2);
+  --nx-cream: #28251f;
   --nx-cream-border: var(--amber-5);
   --nx-cream-text: var(--amber-12);
   --nx-amber: var(--amber-3);
   --nx-amber-border: var(--amber-6);
   --nx-amber-text: var(--amber-11);
-  --nx-gray-pill: var(--gray-4);
+  --nx-gray-pill: #26332e;
   --nx-red: var(--red-3);
   --nx-red-border: var(--red-6);
   --nx-red-text: var(--red-11);
@@ -118,7 +122,8 @@
 /* ---------- shell ---------- */
 .nx-header {
   background: var(--nx-surface);
-  border-bottom: 1px solid var(--nx-border);
+  border-bottom: 1px solid var(--nx-divider);
+  box-shadow: var(--nx-shadow);
   position: sticky;
   top: 0;
   z-index: 20;
@@ -149,6 +154,7 @@
 }
 
 .nx-root a.nx-nav-link {
+  min-height: 44px;
   padding: 10px 14px;
   border-radius: 999px;
   font-size: 15px;
@@ -292,6 +298,7 @@
     z-index: 20;
     background: var(--nx-surface);
     border-top: 1px solid var(--nx-border);
+    box-shadow: 0 -4px 16px color-mix(in srgb, var(--nx-text) 4%, transparent);
     padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
   }
 
@@ -310,6 +317,8 @@
     border-radius: 12px;
     text-align: center;
   }
+
+  .nx-root a.nx-mobile-nav-link[aria-current="page"] svg { stroke-width: 2.3; }
 
   .nx-root a.nx-mobile-nav-link[aria-current="page"] {
     color: var(--nx-accent-text);
@@ -479,10 +488,11 @@
 
 .nx-h1 {
   margin: 0;
-  font-size: 34px;
+  font-size: 36px;
+  text-wrap: balance;
   line-height: 1.15;
   font-weight: 600;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.035em;
   overflow-wrap: anywhere;
 }
 
@@ -493,6 +503,7 @@
 }
 
 .nx-h2 {
+  letter-spacing: -0.018em;
   margin: 0;
   font-size: 18px;
   line-height: 1.3;
@@ -500,6 +511,7 @@
 }
 
 .nx-h3 {
+  letter-spacing: -0.012em;
   margin: 0;
   font-size: 16px;
   line-height: 1.35;
@@ -754,7 +766,7 @@ button.nx-list-row {
   justify-content: center;
   gap: 8px;
   min-height: var(--nx-control-height);
-  padding: 0 20px;
+  padding: 8px 20px;
   border-radius: var(--nx-radius-control);
   border: 1px solid transparent;
   font: inherit;
@@ -771,8 +783,11 @@ button.nx-list-row {
 @media (prefers-reduced-motion: no-preference) {
   .nx-btn,
   .nx-icon-btn,
+  .nx-root a.nx-nav-link,
+  .nx-root a.nx-mobile-nav-link,
+  .nx-chip,
   .nx-input {
-    transition-property: background-color, border-color, transform;
+    transition-property: background-color, color, border-color, box-shadow, transform;
     transition-duration: var(--nx-press-duration);
   }
 
@@ -784,7 +799,7 @@ button.nx-list-row {
 .nx-btn-sm,
 .nx-root a.nx-btn-sm {
   min-height: 40px;
-  padding: 0 14px;
+  padding: 6px 14px;
   font-size: 14px;
 }
 
@@ -797,9 +812,11 @@ button.nx-list-row {
   background: var(--nx-primary);
   border-color: var(--nx-primary);
   color: var(--nx-on-primary);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%), 0 2px 4px rgb(0 45 27 / 10%);
 }
 
-.nx-btn-primary:hover {
+.nx-btn-primary:hover:not(:disabled),
+.nx-root a.nx-btn-primary:hover {
   background: var(--nx-primary-hover);
   border-color: var(--nx-primary-hover);
 }
@@ -852,7 +869,7 @@ button.nx-list-row {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 3px 10px;
+  padding: 3px 9px;
   border-radius: 999px;
   font-size: 13px;
   font-weight: 600;
@@ -969,6 +986,12 @@ textarea.nx-input {
 
 .nx-input::placeholder {
   color: var(--nx-muted);
+}
+
+.nx-input:focus:not([aria-invalid="true"]),
+.nx-input.nx-select[data-state="open"] {
+  border-color: var(--nx-accent-text);
+  box-shadow: 0 0 0 4px var(--nx-focus-halo);
 }
 
 .nx-input[aria-invalid="true"] {
@@ -1088,6 +1111,7 @@ textarea.nx-input {
 }
 
 .nx-empty-icon {
+  position: relative;
   box-shadow: 0 0 0 6px var(--nx-surface-2);
   margin-bottom: 6px;
   border: 1px solid var(--nx-tint-border);
@@ -1099,6 +1123,26 @@ textarea.nx-input {
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+/* A pair of leaves echoes the arms of the Welpco mark. */
+.nx-empty-icon::before,
+.nx-empty-icon::after {
+  content: "";
+  position: absolute;
+  width: 12px;
+  height: 7px;
+  border-radius: 100% 0;
+  background: var(--nx-accent-text);
+  top: 0;
+  right: -8px;
+}
+
+.nx-empty-icon::after {
+  transform: rotate(-52deg);
+  top: -7px;
+  right: 1px;
+  background: var(--nx-tint-border);
 }
 
 .nx-skeleton {
@@ -1187,12 +1231,12 @@ textarea.nx-input {
 
 /* ---------- shared Radix widgets inside the redesign ---------- */
 :root:has([data-ui="next"]) .radix-themes:where(.light, .light-theme) {
-  --accent-9: #00492f;
+  --accent-9: #00462f;
   --accent-10: #003a23;
   --accent-11: #00603a;
   --accent-contrast: #ffffff;
-  --accent-indicator: #00492f;
-  --accent-track: #00492f;
+  --accent-indicator: #00462f;
+  --accent-track: #00462f;
 }
 
 .nx-root .rt-Card,

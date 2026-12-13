@@ -8,7 +8,7 @@ export function SearchResultsSkeleton({ label, count = 3 }: { label?: string; co
       {Array.from({ length: count }, (_, i) => (
         <div key={i} className="nx-card nx-search-card" aria-hidden>
           <span className="nx-search-card-avatar">
-            <Skeleton width={64} height={64} style={{ borderRadius: 999 }} />
+            <Skeleton width={76} height={76} style={{ borderRadius: 22 }} />
           </span>
           <div className="nx-search-card-body">
             <Skeleton width="40%" height={20} />

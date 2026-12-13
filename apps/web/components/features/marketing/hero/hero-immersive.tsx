@@ -1,6 +1,6 @@
 "use client";
 
-import { ShieldCheck, CreditCard } from "lucide-react";
+import { ArrowRight, ShieldCheck, CreditCard } from "lucide-react";
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
@@ -21,7 +21,7 @@ import { Link as LocaleLink } from "@/i18n/navigation";
 
 const HERO_TYPO = {
   headlineFont: "body" as const,
-  headlineWeight: 400,
+  headlineWeight: 550,
   subheadWeight: 420,
 };
 
@@ -30,7 +30,7 @@ export function HeroImmersive() {
   const locale = useLocale();
   const searchHref = useSearchDestination();
   const headlineFamily = IMMERSIVE_HEADLINE_FONT_CSS[HERO_TYPO.headlineFont];
-  const accentLineFont = immersiveHeadlineItalicFont(HERO_TYPO.headlineFont);
+  const accentLineFont = immersiveHeadlineItalicFont("display");
 
   const immersiveShellVars = {
     "--immersive-shell-w": IMMERSIVE_SHELL_WIDTH,
@@ -94,15 +94,15 @@ export function HeroImmersive() {
           display: "flex",
           flexDirection: "column",
           alignItems: "flex-start",
-          gap: 24,
+          gap: "clamp(16px, 2.5vw, 26px)",
         }}
       >
         <h1
           style={{
             color: "var(--cream)",
             fontFamily: headlineFamily,
-            fontSize: "clamp(36px, 5.5vw, 64px)",
-            lineHeight: 1.05,
+            fontSize: "clamp(35px, 5.6vw, 76px)",
+            lineHeight: 1.04,
             margin: 0,
             fontWeight: HERO_TYPO.headlineWeight,
           }}
@@ -126,7 +126,7 @@ export function HeroImmersive() {
             fontSize: "clamp(16px, 2vw, 19px)",
             lineHeight: 1.55,
             color: "var(--cream)",
-            maxWidth: 560,
+            maxWidth: 510,
             fontWeight: HERO_TYPO.subheadWeight,
           }}
         >
@@ -139,7 +139,7 @@ export function HeroImmersive() {
             style={{ justifyContent: "center", padding: "14px 22px" }}
             onClick={() => syncPublicRouteLocale(locale)}
           >
-            {t("findHelp")} <span aria-hidden="true">→</span>
+            {t("findHelp")} <ArrowRight size={20} aria-hidden />
           </Link>
           <LocaleLink
             href="/register"

@@ -17,7 +17,6 @@ import { useTranslations } from "@/i18n";
 
 type Photo = PublicPortfolioPhoto & { url: string };
 
-const COLUMNS = 3;
 const GAP = SPACE["2"];
 /** Drag distance that dismisses the viewer. */
 const DISMISS_DISTANCE = 120;
@@ -106,7 +105,7 @@ function PhotoViewer({ photos, index, onClose }: ViewerProps) {
   );
 }
 
-/** Square thumbnails, three across; tapping one opens the viewer. Hidden when empty. */
+/** Larger thumbnails on phones, a landscape crop for a single photo; tapping one opens the viewer. Hidden when empty. */
 export function PhotoGallery({ photos }: { photos: PublicPortfolioPhoto[] | undefined }) {
   const tp = useTranslations("publicWelperProfile");
   const { colors } = useTheme();
@@ -118,7 +117,9 @@ export function PhotoGallery({ photos }: { photos: PublicPortfolioPhoto[] | unde
     [photos],
   );
   if (displayable.length === 0) return null;
-  const tile = width ? Math.floor((width - GAP * (COLUMNS - 1)) / COLUMNS) : 0;
+  const columns = Math.min(displayable.length, width >= 520 ? 3 : 2);
+  const tile = width ? Math.floor((width - GAP * (columns - 1)) / columns) : 0;
+  const height = columns === 1 ? tile * 0.625 : tile;
 
   return (
     <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={styles.grid}>
@@ -133,7 +134,7 @@ export function PhotoGallery({ photos }: { photos: PublicPortfolioPhoto[] | unde
               }
               style={({ pressed }) => [
                 styles.thumb,
-                { borderColor: colors.border, width: tile, height: tile, backgroundColor: colors.roles.neutral[3], opacity: pressed ? 0.8 : 1 },
+                { borderColor: colors.border, width: tile, height, backgroundColor: colors.roles.neutral[3], opacity: pressed ? 0.8 : 1 },
               ]}
             >
               <Image source={{ uri: photo.url }} style={StyleSheet.absoluteFill} contentFit="cover" transition={reduced ? 0 : DURATION.fast} recyclingKey={photo.id} />
@@ -150,7 +151,7 @@ export function PhotoGallery({ photos }: { photos: PublicPortfolioPhoto[] | unde
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: GAP },
-  thumb: { borderWidth: 1, borderRadius: RADIUS.medium, overflow: "hidden" },
+  thumb: { borderWidth: 1, borderRadius: RADIUS.large, overflow: "hidden" },
   viewer: { flex: 1 },
   viewerBar: {
     flexDirection: "row",

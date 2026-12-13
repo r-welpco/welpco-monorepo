@@ -25,6 +25,8 @@ export interface AvatarProps {
   /** Photo URL. Missing or failing images fall back to initials. */
   uri?: string | null;
   size?: AvatarSize;
+  /** Rounded portrait crop on discovery cards and profiles. */
+  portrait?: boolean;
   /** Green check overlay for identity-verified welpers. */
   verified?: boolean;
   /** Spoken suffix when verified, e.g. "verified". */
@@ -54,6 +56,7 @@ export function Avatar({
   name,
   uri,
   size = "3",
+  portrait = false,
   verified = false,
   verifiedLabel,
   decorative = false,
@@ -84,6 +87,7 @@ export function Avatar({
       <View
         style={[
           styles.circle,
+          portrait ? { borderRadius: Math.round(diameter * 0.3) } : null,
           { width: diameter, height: diameter, backgroundColor: fill, borderColor: scheme === "dark" ? colors.roles.primary[7] : fill },
         ]}
       >

@@ -740,7 +740,7 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
       <BackLink href={BOOKINGS_HREF}>{backLabel}</BackLink>
 
       {/* aria-live so status changes after an action are announced. */}
-      <div className="nx-col nx-gap-2" aria-live="polite">
+      <div className="nx-col nx-gap-2 nx-booking-hero" aria-live="polite">
         <div>
           <Badge tone={bookingStatusTone(booking.status)}>
             {bookingStatusText(booking.status, isWelper)}

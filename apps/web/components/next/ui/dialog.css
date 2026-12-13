@@ -4,7 +4,8 @@
   position: fixed;
   inset: 0;
   z-index: 200;
-  background: rgba(12, 20, 15, 0.48);
+  background: rgb(7 25 17 / 50%);
+  backdrop-filter: blur(4px);
   animation: nx-dialog-fade 160ms ease-out;
 }
 
@@ -19,7 +20,7 @@
   max-height: min(calc(100dvh - 48px), 760px);
   display: flex;
   flex-direction: column;
-  border-radius: 24px;
+  border-radius: var(--nx-radius-dialog);
   border: 1px solid var(--nx-border);
   background: var(--nx-surface);
   color: var(--nx-text);
@@ -77,7 +78,7 @@
   font-size: 22px;
   line-height: 1.25;
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.024em;
   overflow-wrap: anywhere;
 }
 
@@ -368,7 +369,7 @@
     width: 100%;
     max-width: none;
     max-height: calc(100dvh - 32px);
-    border-radius: 24px 24px 0 0;
+    border-radius: var(--nx-radius-dialog) var(--nx-radius-dialog) 0 0;
     border-width: 1px 0 0;
     animation: nx-dialog-sheet 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
   }
@@ -378,8 +379,8 @@
     content: "";
     flex: 0 0 auto;
     align-self: center;
-    width: 40px;
-    height: 4px;
+    width: 36px;
+    height: 5px;
     margin-top: 10px;
     border-radius: 999px;
     background: var(--nx-border-strong);

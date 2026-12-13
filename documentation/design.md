@@ -15,18 +15,18 @@ New web work goes into the redesigned dashboard ("v2", `apps/web/components/next
 
 | Group | Values (`apps/web/components/next/next.css:6`; dark mode at `:46`) |
 |---|---|
-| Brand | `--nx-primary` `#00492f` (forest), `-hover` `#003a23`, `--nx-on-primary` `#ffffff` |
-| Surface | `--nx-bg` `#f8faf8`, `--nx-surface` `#ffffff`, `--nx-surface-2` `#f1f8f1` |
-| Line | `--nx-border` `#dfe2de`, `--nx-border-strong` `#c4c8c2`, `--nx-divider` `#e7eae6` |
-| Text | `--nx-text` `#1d211c`, `--nx-text-2` `#474c46`, `--nx-muted` `#60655f`, `--nx-disabled` `#8b918a` |
-| Green | `--nx-tint` `#e9f6e9`, `-border` `#c9e8ca`, `-text` `#0b2a1b`, `--nx-accent-text` `#00492f` |
-| Cream, gray | `--nx-cream` `#faf1e5`, `-border` `#ecdcc5`, `-text` `#3d3222`; `--nx-gray-pill` `#eff1ef` |
+| Brand | `--nx-primary` `#00462f` (forest), `-hover` `#003a23`, `--nx-on-primary` `#ffffff` |
+| Surface | `--nx-bg` `#faf9f5`, `--nx-surface` `#ffffff`, `--nx-surface-2` `#f1f8f1` |
+| Line | `--nx-border` `#e5e7df`, `--nx-border-strong` `#c4c8c2`, `--nx-divider` `#eceee7` |
+| Text | `--nx-text` `#192a23`, `--nx-text-2` `#474c46`, `--nx-muted` `#60655f`, `--nx-disabled` `#8b918a` |
+| Green | `--nx-tint` `#e5f4eb`, `-border` `#c4e5d3`, `-text` `#0b2a1b`, `--nx-accent-text` `#00462f` |
+| Cream, gray | `--nx-cream` `#fbf1e2`, `-border` `#ecdcc5`, `-text` `#3d3222`; `--nx-gray-pill` `#eff1ef` |
 | Amber | `--nx-amber` `#fff1c9`, `-border` `#ecd58a`, `-text` `#5c3900` |
 | Red | `--nx-red` `#fde8e6`, `-border` `#f5c6c1`, `-text` `#9b1c14`, `--nx-danger` `#b3261e` |
-| Radius | `--nx-radius-card` 16px, `--nx-radius-control` 12px, pills 999px, dialogs 24px |
-| Shadow | `--nx-shadow` `0 1px 2px rgba(0,0,0,.06)`, `--nx-shadow-pop` `0 8px 24px rgba(0,0,0,.12)` |
+| Radius | `--nx-radius-card` 18px, `--nx-radius-control` 12px, pills 999px, dialogs 24px |
+| Shadow | Use `--nx-shadow` for cards, `--nx-lift` for hover and `--nx-shadow-pop` for overlays |
 | Spacing | 4, 8, 12, 16, 20, 24 (`nx-gap-1` to `nx-gap-6`); 2, 6, 10 inside controls; card padding 20 |
-| Type | Geist, body 16/1.5; h1 34 (28 on phones), h2 18, h3 16, lead 17, controls 15, labels 14, small 13 |
+| Type | Geist, body 16/1.5; h1 36 (28 on phones), h2 18, h3 16, lead 17, controls 15, labels 14, small 13 |
 | Weight | 600 headings, buttons, labels; 500 nav, tabs, menu items; 700 count badges; 400 body |
 | Breakpoints | `max-width` 860 (tab bar), 640 (phone layout, sheets), 520 (narrow phone) |
 | Z-index | 1–5 local, 19 booking bar, 20 header and tab bar, 200/201 dialog, 210 menu, 220 select list |
@@ -40,8 +40,8 @@ New web work goes into the redesigned dashboard ("v2", `apps/web/components/next
 
 - Source: `packages/ui-native/src/theme`. Build screens from `@welpco/ui-native`; no hex in screens.
 - Roles `primary`, `neutral`, `info`, `success`, `warning`, `danger`, each a 12-step Radix scale.
-- Light primary is forest `#00492f` (pressed `#003a23`), background `#f8faf8`, cream `#faf1e5`.
-- `SPACE` 4, 8, 12, 16, 24, 32, 40, 48, 64; `PAGE_GUTTER` 20; `RADIUS` 6, 12, 16, 24, 9999.
+- Light primary is forest `#00462f` (pressed `#003a23`), background `#faf9f5`, cream `#fbf1e2`.
+- `SPACE` 4, 8, 12, 16, 24, 32, 40, 48, 64; `PAGE_GUTTER` 20; `RADIUS` 6, 12, 18, 24, 9999.
 - `TEXT_SIZE` 13, 14, 16 (body), 18, 20, 24, 28, 48, 60 in Geist; `DURATION` 120, 200, 320 ms.
 - `MIN_TOUCH_TARGET` 44; buttons are 48 or 40 high, fields 48 or 40.
 

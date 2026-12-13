@@ -15,13 +15,7 @@
 }
 
 .nx-home-h1 {
-  font-size: 34px;
-}
-
-@media (max-width: 640px) {
-  .nx-home-h1 {
-    font-size: 28px;
-  }
+  color: var(--nx-text);
 }
 
 .nx-home-h2 {
@@ -781,6 +775,23 @@
 
 .nx-root .nx-home-hero a.nx-home-chip {
   border-color: transparent;
+  padding-inline: 8px 16px;
+  gap: 8px;
+}
+
+.nx-home-chip svg {
+  width: 30px;
+  height: 30px;
+  padding: 6px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: var(--nx-tint);
+  color: var(--nx-accent-text);
+}
+
+.nx-home-chip:nth-child(even) svg {
+  background: var(--nx-cream);
+  color: var(--nx-cream-text);
 }
 
 @media (min-width: 1000px) {

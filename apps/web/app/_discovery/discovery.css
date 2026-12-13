@@ -47,7 +47,14 @@
   background: var(--nx-cream);
   border-color: var(--nx-cream-border);
 }
-.nx-public-intro .nx-avatar { box-shadow: 0 0 0 4px var(--nx-surface); }
+.nx-public-intro .nx-avatar {
+  border-radius: 30%;
+  box-shadow: 0 0 0 4px var(--nx-surface), var(--nx-lift);
+}
+.nx-public-intro .nx-public-bio { line-height: 1.65; max-width: 62ch; }
+.nx-public-profile .nx-public-review { border-color: var(--nx-tint-border); }
+.nx-public-photos .rt-Grid > :only-child { grid-column: 1 / -1; }
+.nx-public-photos .rt-Grid > :only-child img { aspect-ratio: 16 / 10 !important; }
 .nx-public-intro .nx-h1 { color: var(--nx-cream-text); }
 .nx-public-intro .nx-public-trust {
   gap: 6px 12px;
@@ -58,7 +65,7 @@
 }
 .nx-public-review { background: var(--nx-surface-2); }
 .nx-public-book { border-top: 1px solid var(--nx-divider); padding-top: 12px; }
-.nx-public-profile .nx-public-photos button { border-radius: var(--nx-radius-control) !important; }
+.nx-public-profile .nx-public-photos button { border-radius: var(--nx-radius-card) !important; }
 @media (prefers-reduced-motion: no-preference) {
   .nx-public-profile .nx-public-photos img { transition: transform 160ms ease; }
   .nx-public-photos button:hover img { transform: scale(1.035); }

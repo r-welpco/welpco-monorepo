@@ -59,7 +59,10 @@ export default function BookingSuccess() {
     >
       <Card tone="brand" style={styles.art}>
         <View style={[styles.disc, { backgroundColor: colors.accentSurface }]}>
-          <Icon name="checkmark" size={32} color={colors.onAccentSurface} />
+          <Icon name="calendar-outline" size={28} color={colors.onAccentSurface} />
+          <View style={[styles.tick, { backgroundColor: colors.onAccentSurface, borderColor: colors.accentSurface }]}>
+            <Icon name="checkmark" size={14} color={colors.accentSurface} />
+          </View>
         </View>
         <View style={styles.hero} accessible accessibilityRole="header" accessibilityLabel={`${t("title")}. ${t("message", { name: welperName })}`}>
           <Heading size="7" color="onBrand">{t("title")}</Heading>
@@ -86,7 +89,11 @@ export default function BookingSuccess() {
 
 const styles = StyleSheet.create({
   art: { padding: SPACE["5"], gap: SPACE["3"] },
-  disc: { width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center" },
+  tick: {
+    position: "absolute", right: -3, bottom: -2, width: 22, height: 22, borderRadius: 11,
+    borderWidth: 2, alignItems: "center", justifyContent: "center",
+  },
+  disc: { width: 60, height: 60, borderRadius: 30, alignItems: "center", justifyContent: "center" },
   hero: { gap: SPACE["2"] },
   next: { gap: SPACE["4"] },
 });

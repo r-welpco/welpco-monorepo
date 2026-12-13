@@ -10,6 +10,7 @@ import type { SemanticRole } from "../theme/colors";
 import { useTheme } from "../theme/theme-provider";
 import { MIN_TOUCH_TARGET, RADIUS, SPACE } from "../theme/tokens";
 import { Icon, type IconName } from "./icon";
+import { useReducedMotion } from "./internal";
 import { Text } from "./text";
 
 export type ButtonVariant = "solid" | "soft" | "outline" | "ghost";
@@ -46,6 +47,7 @@ export function Button({
   ...rest
 }: ButtonProps) {
   const { colors } = useTheme();
+  const reduced = useReducedMotion();
   const scale = colors.roles[color];
   const neutral = colors.roles.neutral;
   const inactive = disabled || loading;
@@ -79,7 +81,7 @@ export function Button({
 
   // Loading keeps the variant's colors (it's in progress, not unavailable).
   const showDisabled = disabled && !loading;
-  const fg = showDisabled ? neutral[8] : palette.fg;
+  const fg = showDisabled ? neutral[10] : palette.fg;
 
   return (
     <Pressable
@@ -91,6 +93,7 @@ export function Button({
       accessibilityState={{ disabled: !!inactive, busy: loading }}
       style={({ pressed }) => [
         styles.base,
+        pressed && !inactive && !reduced ? styles.pressed : null,
         {
           minHeight: height,
           backgroundColor: showDisabled
@@ -120,6 +123,7 @@ export function Button({
 }
 
 const styles = StyleSheet.create({
+  pressed: { transform: [{ scale: 0.985 }] },
   base: {
     borderRadius: RADIUS.medium,
     borderWidth: 1,

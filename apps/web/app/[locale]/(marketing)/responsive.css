@@ -458,7 +458,20 @@
 }
 
 .welpco [data-hero="immersive"] {
-  --hero-shade: linear-gradient(90deg, rgba(0,31,21,.89), rgba(0,31,21,.74) 38%, rgba(0,31,21,.12) 85%);
+  --hero-shade: linear-gradient(90deg, rgba(0,31,21,.92), rgba(0,31,21,.74) 38%, rgba(0,31,21,.08) 90%);
+}
+.welpco [data-hero="immersive"] h1 {
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.welpco [data-hero="immersive"] h1 span {
+  font-weight: 450;
+  letter-spacing: -0.035em;
+}
+.welpco [data-hero="immersive"] h1 + p { text-wrap: pretty; }
+@media (prefers-reduced-motion: no-preference) {
+  .welpco .marketing-find svg { transition: transform 160ms ease-out; }
+  .welpco .marketing-find:hover svg { transform: translateX(3px); }
 }
 .welpco .marketing-hero-actions, .welpco .marketing-hero-trust {
   display: flex;
@@ -467,10 +480,14 @@
 }
 .welpco .marketing-hero-actions .marketing-find {
   min-width: 196px;
+  box-shadow: var(--shadow-md);
+  gap: 12px;
   font-weight: 700;
   background: var(--accent-soft);
 }
 .welpco .marketing-hero-trust {
+  padding-top: 18px;
+  border-top: 1px solid rgb(255 255 255 / 30%);
   color: white;
   font-size: 14px;
   gap: 10px 20px;
@@ -528,7 +545,8 @@
   .welpco [data-marketing-top-nav] .container { height: 68px !important; }
 }
 @media (max-width: 480px) {
-  .welpco .marketing-hero-actions { width: 100%; gap: 8px; }
+  .welpco .marketing-hero-actions { width: 100%; gap: 10px; }
+  .welpco .marketing-hero-trust { padding-top: 14px; gap: 8px; }
   .welpco .marketing-hero-actions .btn { width: 100%; }
   .welpco [data-marketing-top-nav] .btn-primary { padding-inline: 10px !important; }
 }

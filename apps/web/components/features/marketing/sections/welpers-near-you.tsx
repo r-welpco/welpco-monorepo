@@ -282,13 +282,13 @@ function WelperRailCard({
           <img
             src={item.profilePhotoUrl}
             alt=""
-            width={64}
-            height={64}
+            width={72}
+            height={72}
             loading="lazy"
             style={{
-              width: 64,
-              height: 64,
-              borderRadius: 18,
+              width: 72,
+              height: 72,
+              borderRadius: 22,
               objectFit: "cover",
               flexShrink: 0,
               background: "var(--bg-soft)",
@@ -298,9 +298,9 @@ function WelperRailCard({
           <div
             aria-hidden
             style={{
-              width: 64,
-              height: 64,
-              borderRadius: 18,
+              width: 72,
+              height: 72,
+              borderRadius: 22,
               flexShrink: 0,
               background: "var(--spring-soft)",
               color: "var(--evergreen)",

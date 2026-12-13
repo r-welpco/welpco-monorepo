@@ -584,7 +584,7 @@ function PublicWelperProfileContent({ welperId }: { welperId: string }) {
       <div className="nx-public-profile">
         <section className="nx-card nx-card-pad nx-col nx-gap-4 nx-public-intro">
           <div className="nx-row nx-gap-4">
-            <ProfileAvatar src={profile.profilePhotoUrl} name={displayName} size={88} />
+            <ProfileAvatar src={profile.profilePhotoUrl} name={displayName} size={96} />
             <div className="nx-col nx-gap-2 nx-public-name">
               <h1 className="nx-h1">{displayName}</h1>
               <div className="nx-row">

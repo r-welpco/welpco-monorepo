@@ -21,6 +21,8 @@ import {
   SPACE,
   Stat,
   Text,
+  DURATION,
+  useReducedMotion,
   useTheme,
 } from "@welpco/ui-native";
 import { canHaveDispute, useBooking, useBookingDispute, useBookingReview } from "@/data/bookings";
@@ -42,6 +44,7 @@ export default function ReceiptScreen() {
   const tShell = useTranslations("mobile.shell.common");
   const router = useRouter();
   const { colors } = useTheme();
+  const reduced = useReducedMotion();
   const format = useBookingFormat();
   const query = useBooking(id);
   const booking = query.data;
@@ -127,9 +130,12 @@ export default function ReceiptScreen() {
           accessible
           accessibilityLabel={`${t("total")}, ${format.moneyCents(breakdown.totalCents)}${paymentNote ? `. ${paymentNote}` : ""}`}
         >
-          <Text size="2" color="onBrandMuted">
-            {t("total")}
-          </Text>
+          <View style={styles.totalLabel}>
+            <Icon name="receipt-outline" size={20} color="onBrandMuted" />
+            <Text size="2" weight="semibold" color="onBrandMuted" style={styles.flex}>
+              {t("total")}
+            </Text>
+          </View>
           <Text size="7" weight="semibold" color="onBrand" style={styles.tabular}>
             {format.moneyCents(breakdown.totalCents)}
           </Text>
@@ -208,7 +214,7 @@ export default function ReceiptScreen() {
                   { borderColor: colors.border, backgroundColor: colors.roles.neutral[4], opacity: pressed ? 0.8 : 1 },
                 ]}
               >
-                <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />
+                <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" transition={reduced ? 0 : DURATION.fast} />
               </Pressable>
             ))}
           </View>
@@ -260,6 +266,7 @@ const styles = StyleSheet.create({
   topBar: { flexDirection: "row", paddingVertical: SPACE["2"] },
   skeleton: { gap: SPACE["4"] },
   hero: { gap: SPACE["3"] },
+  totalLabel: { flexDirection: "row", gap: SPACE["2"], alignItems: "center" },
   totalCard: { gap: SPACE["2"] },
   tabular: { fontVariant: ["tabular-nums"] },
   note: { flexDirection: "row", alignItems: "flex-start", gap: SPACE["2"], marginTop: SPACE["2"] },

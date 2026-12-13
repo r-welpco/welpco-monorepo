@@ -28,7 +28,8 @@ function CategoryTile({ category }: { category: DiscoveryCategory }) {
   const t = useTranslations("dashboard.search.hero");
   const displayName = useCategoryDisplayName();
   const label = displayName(category.name);
-  const tint = colors.roles.primary;
+  const icon = categoryIcon(category.name);
+  const warm = /paw|leaf|sparkles|hammer/.test(icon);
   return (
     <Pressable
       onPress={() => router.push(paths.search({ categoryId: category.id }))}
@@ -47,8 +48,8 @@ function CategoryTile({ category }: { category: DiscoveryCategory }) {
             },
           ]}
         >
-          <View style={[styles.disc, { backgroundColor: tint[3] }]}>
-            <Icon name={categoryIcon(category.name)} size={20} color={tint[11]} />
+          <View style={[styles.disc, { backgroundColor: warm ? colors.accentSurface : colors.roles.primary[3] }]}>
+            <Icon name={icon} size={20} color={warm ? colors.onAccentSurface : colors.roles.primary[11]} />
           </View>
           <Text size="2" weight="semibold" style={styles.cell}>
             {label}
@@ -127,7 +128,7 @@ const styles = StyleSheet.create({
   disc: {
     width: 34,
     height: 34,
-    borderRadius: RADIUS.medium,
+    borderRadius: RADIUS.full,
     alignItems: "center",
     justifyContent: "center",
   },

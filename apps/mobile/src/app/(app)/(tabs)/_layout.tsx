@@ -14,7 +14,12 @@ export default function CustomerTabsLayout() {
   const { colors } = useTheme();
   const unread = useUnreadChatCount();
   return (
-    <NativeTabs tintColor={colors.roles.primary[11]}>
+    <NativeTabs
+      tintColor={colors.roles.primary[11]}
+      indicatorColor={colors.roles.primary[3]}
+      iconColor={{ default: colors.textMuted, selected: colors.roles.primary[11] }}
+      labelStyle={{ default: { color: colors.textMuted }, selected: { color: colors.roles.primary[11], fontWeight: "600" } }}
+    >
       <NativeTabs.Trigger name="explore">
         <NativeTabs.Trigger.Icon sf={{ default: "magnifyingglass", selected: "magnifyingglass" }} md="search" />
         <NativeTabs.Trigger.Label>{t("explore")}</NativeTabs.Trigger.Label>

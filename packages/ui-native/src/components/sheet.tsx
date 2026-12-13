@@ -3,6 +3,7 @@ import { Modal, Platform, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTheme } from "../theme/theme-provider";
 import { PAGE_GUTTER, SPACE } from "../theme/tokens";
+import { useReducedMotion } from "./internal";
 import { Button } from "./button";
 import { Heading } from "./text";
 
@@ -22,19 +23,23 @@ export interface SheetProps {
  */
 export function Sheet({ visible, onClose, title, closeLabel, children }: SheetProps) {
   const { colors } = useTheme();
+  const reduced = useReducedMotion();
   return (
     <Modal
       visible={visible}
       onRequestClose={onClose}
-      animationType="slide"
+      animationType={reduced ? "none" : "slide"}
       presentationStyle={Platform.OS === "ios" ? "pageSheet" : "fullScreen"}
     >
       <SafeAreaView
         edges={Platform.OS === "ios" ? ["bottom"] : ["top", "bottom"]}
         style={[styles.flex, { backgroundColor: colors.background }]}
       >
+        {Platform.OS === "ios" ? (
+          <View style={[styles.handle, { backgroundColor: colors.borderStrong }]} />
+        ) : null}
         <View style={[styles.header, { borderBottomColor: colors.border }]}>
-          <Heading size="5" style={styles.title} numberOfLines={1}>
+          <Heading size="5" style={styles.title} numberOfLines={2}>
             {title}
           </Heading>
           <Button variant="ghost" color="neutral" size="2" onPress={onClose}>
@@ -49,6 +54,7 @@ export function Sheet({ visible, onClose, title, closeLabel, children }: SheetPr
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  handle: { alignSelf: "center", width: 36, height: 5, borderRadius: 3, marginTop: SPACE["2"] },
   header: {
     flexDirection: "row",
     alignItems: "center",

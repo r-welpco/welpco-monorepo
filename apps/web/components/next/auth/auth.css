@@ -36,15 +36,15 @@
   width: 100%;
 }
 
-/* Cards: flat white surface, hairline border, large corners. */
+/* Keep the Radix form surface aligned with the V2 card elevation. */
 .nx-auth .rt-BaseCard {
   --base-card-border-radius: var(--nx-radius-card);
 }
 
 .nx-auth .rt-BaseCard:where(.rt-variant-surface) {
-  --base-card-surface-box-shadow: 0 0 0 1px var(--nx-border);
-  --base-card-surface-hover-box-shadow: 0 0 0 1px var(--nx-border);
-  --base-card-surface-active-box-shadow: 0 0 0 1px var(--nx-border);
+  --base-card-surface-box-shadow: 0 0 0 1px var(--nx-border), var(--nx-shadow);
+  --base-card-surface-hover-box-shadow: 0 0 0 1px var(--nx-border), var(--nx-shadow);
+  --base-card-surface-active-box-shadow: 0 0 0 1px var(--nx-border), var(--nx-shadow);
 }
 
 .nx-auth .rt-BaseCard:where(.rt-variant-surface)::before {

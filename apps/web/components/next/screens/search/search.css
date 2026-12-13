@@ -87,7 +87,7 @@
 .nx-search-results {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 16px;
   min-width: 0;
   list-style: none;
   margin: 0;
@@ -292,7 +292,7 @@
   aspect-ratio: 1 / 1;
   padding: 0;
   border: 1px solid var(--nx-border);
-  border-radius: var(--nx-radius-control);
+  border-radius: var(--nx-radius-card);
   background: var(--nx-gray-pill);
   overflow: hidden;
   cursor: pointer;
@@ -323,7 +323,7 @@
   position: relative;
   width: 100%;
   height: min(60vh, 520px);
-  border-radius: var(--nx-radius-control);
+  border-radius: var(--nx-radius-card);
   background: var(--nx-gray-pill);
   overflow: hidden;
 }
@@ -520,8 +520,8 @@ button.nx-offer-pick:hover {
 
 @media (min-width: 1000px) {
   .nx-search-results > li {
-    flex: 1 1 calc(50% - 6px);
-    max-width: calc(50% - 6px);
+    flex: 1 1 calc(50% - 8px);
+    max-width: calc(50% - 8px);
   }
 
   .nx-search-card {
@@ -596,7 +596,22 @@ button.nx-offer-pick:hover {
 
 .nx-search-card-avatar .nx-avatar,
 .nx-person-title .nx-avatar {
-  box-shadow: 0 0 0 3px var(--nx-surface), 0 0 0 4px var(--nx-tint-border);
+  border-radius: 30%;
+  box-shadow: var(--nx-shadow);
+}
+
+.nx-search-card-avatar span.nx-avatar {
+  background: linear-gradient(145deg, var(--nx-tint), var(--nx-surface-2));
+  border: 1px solid var(--nx-tint-border);
+  letter-spacing: -0.04em;
+}
+
+.nx-search-card-side { align-self: flex-end; }
+.nx-search-card-side .nx-btn { min-height: 44px; }
+
+.nx-search-card .nx-search-price-tag .nx-muted {
+  font-size: 13px;
+  font-weight: 500;
 }
 
 .nx-search-card-body > .nx-muted {
@@ -607,12 +622,12 @@ button.nx-offer-pick:hover {
 .nx-search-card-name { font-size: 20px; }
 
 @media (hover: hover) {
-  .nx-search-card:hover, .nx-search-card:focus-within { border-color: var(--nx-border-strong); }
+  .nx-search-card:hover, .nx-search-card:focus-within { border-color: var(--nx-border-strong); box-shadow: var(--nx-lift); }
   .nx-search-photo:hover { border-color: var(--nx-accent-text); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .nx-search-card, .nx-search-photo { transition: border-color var(--nx-press-duration) ease; }
+  .nx-search-card, .nx-search-photo { transition: border-color var(--nx-press-duration) ease, box-shadow 180ms ease; }
 }
 
 @media (max-width: 520px) {

@@ -94,9 +94,9 @@ export function PaymentCard({
               : null}
           </p>
         ) : paymentPhase === "captured" ? (
-          <p className="nx-muted nx-booking-detail-p">{t("paid")}</p>
+          <p className="nx-callout nx-callout-green nx-booking-detail-p">{t("paid")}</p>
         ) : cardProblem ? (
-          <p className="nx-muted nx-booking-detail-p">{t("failed")}</p>
+          <p className="nx-callout nx-callout-red nx-booking-detail-p">{t("failed")}</p>
         ) : null
       ) : null}
 

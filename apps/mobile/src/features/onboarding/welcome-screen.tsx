@@ -1,7 +1,7 @@
 import { StyleSheet, View } from "react-native";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import { BottomBar, Button, Heading, RADIUS, Screen, SPACE, Text, useTheme } from "@welpco/ui-native";
+import { BottomBar, Button, CARD_SHADOW, Heading, RADIUS, Screen, SPACE, Text, useReducedMotion, useTheme } from "@welpco/ui-native";
 import { useTranslations } from "@/i18n";
 import { markOnboardingSeen } from "./onboarding-store";
 
@@ -14,6 +14,7 @@ export function WelcomeScreen() {
   const router = useRouter();
   // The mark is forest green: tint it on a dark background so it stays visible.
   const { scheme, colors } = useTheme();
+  const reduced = useReducedMotion();
 
   // Anyone leaving for sign-in or sign-up has seen enough: don't show the tour again.
   const leaveFor = (path: "/login" | "/sign-up") => {
@@ -36,8 +37,18 @@ export function WelcomeScreen() {
         </BottomBar>
       }
     >
-      <Image source={COMMUNITY} style={styles.photo} contentFit="cover" accessible={false} />
-      <Image source={LOGO} style={styles.logo} contentFit="contain" tintColor={scheme === "dark" ? colors.text : undefined} accessibilityLabel="Welpco" />
+      <View style={styles.art}>
+        <Image source={COMMUNITY} style={styles.photo} transition={reduced ? 0 : 180} contentFit="cover" accessible={false} />
+        <View style={[styles.seal, { backgroundColor: colors.surface, borderColor: colors.background }]}>
+          <Image
+            source={LOGO}
+            style={styles.logo}
+            contentFit="contain"
+            tintColor={scheme === "dark" ? colors.text : undefined}
+            accessibilityLabel="Welpco"
+          />
+        </View>
+      </View>
       <View style={styles.copy}>
         <Heading size="7">{t("title")}</Heading>
         <Text size="4" color="muted">
@@ -50,7 +61,13 @@ export function WelcomeScreen() {
 
 const styles = StyleSheet.create({
   content: { justifyContent: "center", gap: SPACE["4"] },
-  photo: { width: "100%", aspectRatio: 1.55, maxHeight: 320, borderRadius: RADIUS.xlarge },
-  logo: { width: 48, height: 48 },
-  copy: { gap: SPACE["3"] },
+  art: { paddingBottom: SPACE["6"] },
+  seal: {
+    position: "absolute", bottom: 0, left: SPACE["4"],
+    width: 68, height: 68, alignItems: "center", justifyContent: "center",
+    borderRadius: RADIUS.full, borderWidth: 4, boxShadow: CARD_SHADOW,
+  },
+  photo: { width: "100%", aspectRatio: 1.35, maxHeight: 320, borderRadius: RADIUS.xlarge },
+  logo: { width: 40, height: 40 },
+  copy: { gap: SPACE["2"], paddingHorizontal: SPACE["1"] },
 });

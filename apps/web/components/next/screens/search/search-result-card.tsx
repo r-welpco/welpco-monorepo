@@ -74,7 +74,7 @@ export function SearchResultCard({
         className="nx-search-card-avatar"
         onErrorCapture={() => setBrokenPhoto(item.imageUrl ?? null)}
       >
-        <Avatar src={photo} name={item.name} size={64} />
+        <Avatar src={photo} name={item.name} size={76} />
       </span>
       <div className="nx-search-card-body">
         <div className="nx-row nx-gap-2">

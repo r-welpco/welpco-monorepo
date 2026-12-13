@@ -67,9 +67,9 @@ export function FieldShell({ label, required, helper, error, aside, children }: 
 export function useFieldBorder(focused: boolean, error?: string | null) {
   const { colors } = useTheme();
   const color = error
-    ? colors.roles.danger[8]
+    ? colors.roles.danger[9]
     : focused
-      ? colors.roles.primary[8]
+      ? colors.roles.primary[9]
       : colors.borderStrong;
   // Focus/error ring: 2px total, the only place 2px is allowed.
   return {

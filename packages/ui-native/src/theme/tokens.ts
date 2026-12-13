@@ -30,14 +30,14 @@ export const FORM_SPACING = {
 /** Page gutter on phones. */
 export const PAGE_GUTTER = 20;
 export const CARD_PADDING = 20;
-export const CARD_SHADOW = "0 1px 2px rgba(0, 0, 0, 0.06)";
+export const CARD_SHADOW = "0 1px 2px rgba(18, 52, 36, 0.04), 0 5px 18px rgba(18, 52, 36, 0.04)";
 
 /** Corner radii. */
 export const RADIUS = {
   none: 0,
   small: 6,
   medium: 12,
-  large: 16,
+  large: 18,
   xlarge: 24,
   full: 9999,
 } as const;

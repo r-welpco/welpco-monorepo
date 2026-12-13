@@ -3,7 +3,7 @@
 import { formatClockRange, formatDay as formatLongDay } from "@/components/next/lib/clock";
 import { useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
-import { Check } from "lucide-react";
+import { CalendarCheck2 } from "lucide-react";
 import { KeyValue, LinkBtn, Page, Section, StepDot } from "@/components/next/ui";
 import { useDateFnsLocale } from "@/lib/i18n/date-fns-locale";
 import { useBookingNewLabels } from "@/lib/i18n/use-dashboard-labels";
@@ -55,7 +55,7 @@ export function BookingConfirmation({ data }: { data: BookingConfirmationData })
     <Page maxWidth={640}>
       <div className="nx-bn-done-head">
         <span className="nx-bn-done-mark" aria-hidden="true">
-          <Check size={28} />
+          <CalendarCheck2 size={28} />
         </span>
         <h1
           ref={headingRef}

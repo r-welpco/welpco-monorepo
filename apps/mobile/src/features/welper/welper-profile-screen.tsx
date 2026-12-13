@@ -262,7 +262,7 @@ function Profile({ profile, distanceKm }: { profile: PublicWelperProfile; distan
       >
         <HeroHeader style={[styles.heroBlock, { paddingTop: insets.top + TOP_BAR + SPACE["2"] }]}>
           <View style={styles.heroRow}>
-            <Avatar name={name} uri={profile.profilePhotoUrl} size="6" decorative />
+            <Avatar name={name} uri={profile.profilePhotoUrl} size="6" portrait decorative />
             <View style={styles.heroText}>
               <Heading size="7" color="onAccent">
                 {name}

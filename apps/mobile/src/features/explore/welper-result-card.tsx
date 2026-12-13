@@ -80,7 +80,7 @@ export const WelperResultCard = memo(function WelperResultCard({ item, onPress }
       {({ pressed }) => (
         <Card style={pressed ? { backgroundColor: colors.roles.neutral[3] } : null}>
           <View style={styles.top}>
-            <Avatar name={name} uri={item.profilePhotoUrl} size="5" decorative />
+            <Avatar name={name} uri={item.profilePhotoUrl} size="5" portrait decorative />
             <View style={styles.identity}>
               <View style={styles.nameRow}>
                 <Text size="4" weight="semibold" style={styles.shrink}>
@@ -143,7 +143,7 @@ export function WelperResultCardSkeleton() {
   return (
     <Card>
       <View style={styles.top}>
-        <Skeleton width={64} height={64} radius="full" />
+        <Skeleton width={64} height={64} radius="large" />
         <View style={styles.identity}>
           <Skeleton width="60%" height={16} radius="small" />
           <Skeleton width="45%" height={12} radius="small" />
@@ -160,7 +160,7 @@ export function WelperResultCardSkeleton() {
 
 const styles = StyleSheet.create({
   top: { flexDirection: "row", alignItems: "center", gap: SPACE["3"] },
-  identity: { flex: 1, gap: 2 },
+  identity: { flex: 1, gap: SPACE["1"] },
   nameRow: { flexDirection: "row", alignItems: "center", gap: SPACE["1"] + 2 },
   footer: {
     flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: SPACE["2"],

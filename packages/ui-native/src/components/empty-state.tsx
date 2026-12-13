@@ -49,6 +49,12 @@ export function EmptyState({
           ]}
         >
           <View pointerEvents="none" style={[styles.halo, { borderColor: tint[2] }]} />
+          {color === "primary" ? (
+            <>
+              <View style={[styles.leaf, { backgroundColor: tint[11] }]} />
+              <View style={[styles.leaf, styles.upperLeaf, { backgroundColor: tint[6] }]} />
+            </>
+          ) : null}
           <Icon name={icon} size={compact ? 26 : 32} color={tint[11]} />
         </View>
       ) : null}
@@ -84,6 +90,11 @@ const styles = StyleSheet.create({
     gap: SPACE["4"],
     paddingHorizontal: SPACE["4"],
   },
+  leaf: {
+    position: "absolute", width: 12, height: 7, top: 0, right: -8,
+    borderTopLeftRadius: 10, borderBottomRightRadius: 10,
+  },
+  upperLeaf: { top: -7, right: 1, transform: [{ rotate: "-52deg" }] },
   halo: {
     position: "absolute",
     inset: -7,

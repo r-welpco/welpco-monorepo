@@ -11,7 +11,7 @@ import {
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
-import { Avatar, Badge, Button, Card, Divider, Heading, Icon, PAGE_GUTTER, RADIUS, SPACE, Text, useReducedMotion, useTheme, type IconName } from "@welpco/ui-native";
+import { Avatar, Badge, Button, CARD_SHADOW, Card, Divider, Heading, Icon, PAGE_GUTTER, RADIUS, SPACE, Text, useReducedMotion, useTheme, type IconName } from "@welpco/ui-native";
 import { useTranslations } from "@/i18n";
 import { markOnboardingSeen } from "./onboarding-store";
 import { isLastStep, pageForOffset, TOUR_ART, TOUR_STEPS, type TourStep } from "./tour";
@@ -201,7 +201,7 @@ const styles = StyleSheet.create({
   // Top-aligned so the artwork doesn't jump when the copy length changes between pages.
   page: { paddingHorizontal: PAGE_GUTTER, paddingVertical: SPACE["4"], gap: SPACE["5"] },
   copy: { gap: SPACE["3"] },
-  art: { minHeight: 280, borderRadius: RADIUS.large * 2, alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  art: { minHeight: 280, borderRadius: RADIUS.xlarge, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   artPadded: { paddingHorizontal: SPACE["5"], alignItems: "stretch" },
   sample: { gap: SPACE["3"] },
   sampleRow: { flexDirection: "row", alignItems: "center", gap: SPACE["3"] },
@@ -210,12 +210,12 @@ const styles = StyleSheet.create({
   ring: { position: "absolute", width: 240, height: 240, borderRadius: RADIUS.full, borderWidth: 1 },
   halo: { position: "absolute", width: 150, height: 150, borderRadius: RADIUS.full },
   disc: { width: 96, height: 96, borderRadius: RADIUS.full, alignItems: "center", justifyContent: "center" },
-  accent: { position: "absolute", width: 48, height: 48, borderRadius: RADIUS.full, alignItems: "center", justifyContent: "center" },
-  accentTop: { top: 44, left: 48 },
-  accentBottom: { bottom: 44, right: 48 },
+  accent: { boxShadow: CARD_SHADOW, position: "absolute", width: 48, height: 48, borderRadius: RADIUS.full, alignItems: "center", justifyContent: "center" },
+  accentTop: { top: 40, left: "14%" },
+  accentBottom: { bottom: 40, right: "14%" },
   bottom: { paddingHorizontal: PAGE_GUTTER, gap: SPACE["5"] },
   dots: { flexDirection: "row", gap: SPACE["2"], alignSelf: "center" },
   dot: { width: 8, height: 8, borderRadius: RADIUS.full },
-  dotActive: { width: 24 },
+  dotActive: { width: 28 },
   actions: { gap: SPACE["3"] },
 });

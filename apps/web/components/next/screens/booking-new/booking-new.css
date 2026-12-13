@@ -176,7 +176,8 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: 4px 10px;
-  font-size: 30px;
+  letter-spacing: -0.035em;
+  font-size: 32px;
   font-weight: 600;
   line-height: 1.15;
   color: var(--nx-accent-text);
@@ -293,7 +294,10 @@
 
 /* "Request sent" confirmation shown in place of the form. */
 .nx-bn-done-head {
-  background: var(--nx-tint);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(120deg, var(--nx-tint), var(--nx-surface-2));
   border: 1px solid var(--nx-tint-border);
   border-radius: var(--nx-radius-card);
   padding: 20px;
@@ -303,14 +307,38 @@
   gap: 8px;
 }
 
+.nx-bn-done-head::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 148px;
+  height: 148px;
+  top: -24px;
+  right: -20px;
+  background: var(--nx-accent-text);
+  mask: url("/logos/Welpco_Isotype_Primary_Reg_128x128.svg") center / contain no-repeat;
+  opacity: 0.055;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nx-bn-done-mark { animation: nx-confirm-in 200ms ease-out; }
+}
+
+@keyframes nx-confirm-in {
+  from { opacity: 0; transform: translateY(4px) scale(0.94); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
 .nx-bn-done-mark {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 56px;
   height: 56px;
-  margin-bottom: 4px;
+  margin: 6px 0 12px 6px;
   border-radius: 999px;
+  box-shadow: 0 0 0 6px var(--nx-surface), 0 0 0 7px var(--nx-tint-border);
   background: var(--nx-primary);
   color: var(--nx-on-primary);
 }

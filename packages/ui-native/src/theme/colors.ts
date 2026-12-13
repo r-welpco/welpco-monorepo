@@ -35,7 +35,7 @@ function toScale(radix: Record<string, string>): Scale {
  * Welpco brand colours, taken from the logo files: the forest green of the
  * mark and the cream of its light variant.
  */
-export const BRAND = { forest: "#00492f", forestDeep: "#003a23", cream: "#faf1e5" } as const;
+export const BRAND = { forest: "#00462f", forestDeep: "#003a23", cream: "#fbf1e2" } as const;
 
 /**
  * Light-mode primary: grass tints for steps 1–8 (fills, borders), then the
@@ -45,10 +45,10 @@ export const BRAND = { forest: "#00492f", forestDeep: "#003a23", cream: "#faf1e5
 const BRAND_LIGHT: Record<string, string> = {
   brand1: grass.grass1,
   brand2: "#f1f8f1",
-  brand3: "#e9f6e9",
+  brand3: "#e5f4eb",
   brand4: grass.grass4,
   brand5: grass.grass5,
-  brand6: "#c9e8ca",
+  brand6: "#c4e5d3",
   brand7: grass.grass7,
   brand8: grass.grass8,
   brand9: BRAND.forest,
@@ -66,7 +66,7 @@ const BRAND_LIGHT: Record<string, string> = {
 const RADIX: Record<ColorScheme, Record<SemanticRole, Record<string, string>>> = {
   light: { primary: BRAND_LIGHT, neutral: olive, info: blue, success: green, warning: amber, danger: red },
   dark: {
-    primary: grassDark,
+    primary: { ...grassDark, grass3: "#1c352b" },
     neutral: oliveDark,
     info: blueDark,
     success: greenDark,
@@ -114,16 +114,16 @@ export function buildColors(scheme: ColorScheme): ThemeColors {
   const light = scheme === "light";
   return {
     // Match V2 page and card surfaces while keeping the dark Radix scale.
-    background: light ? "#f8faf8" : neutral[1],
-    surface: light ? "#ffffff" : neutral[2],
-    accentSurface: light ? BRAND.cream : neutral[3],
+    background: light ? "#faf9f5" : "#0e1714",
+    surface: light ? "#ffffff" : "#17221e",
+    accentSurface: light ? BRAND.cream : "#28251f",
     onAccentSurface: light ? BRAND.forest : neutral[12],
-    brandSurface: light ? BRAND.forest : roles.primary[4],
+    brandSurface: light ? BRAND.forest : "#123f30",
     onBrandSurface: light ? "#ffffff" : neutral[12],
-    onBrandSurfaceMuted: light ? "#c9e8ca" : roles.primary[11],
-    text: neutral[12],
+    onBrandSurfaceMuted: light ? "#c4e5d3" : "#b7dfca",
+    text: light ? "#192a23" : "#edf3ee",
     textMuted: neutral[11],
-    border: light ? "#dfe2de" : neutral[6],
+    border: light ? "#e5e7df" : "#304039",
     borderStrong: neutral[7],
     roles,
     contrast: light ? CONTRAST : { ...CONTRAST, primary: neutral[1] },

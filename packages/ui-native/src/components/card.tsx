@@ -40,7 +40,11 @@ export function Card({ size = "3", tone = "surface", style, children, ...rest }:
         style,
       ]}
     >
-      {tone === "brand" ? <View pointerEvents="none" style={styles.ring} /> : null}
+      {tone === "brand" ? (
+        <View pointerEvents="none" style={styles.ring}>
+          <View style={[styles.ring, styles.innerRing]} />
+        </View>
+      ) : null}
       {children}
     </View>
   );
@@ -64,6 +68,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.14)",
   },
+  innerRing: { width: 188, height: 188, right: 15, top: 15, opacity: 0.6 },
   raised: {
     boxShadow: CARD_SHADOW,
   },

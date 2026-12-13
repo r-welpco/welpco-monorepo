@@ -6,6 +6,7 @@ import {
   Avatar,
   BottomBar,
   Button,
+  Card,
   EmptyState,
   Heading,
   IconButton,
@@ -128,7 +129,7 @@ export default function ReviewScreen() {
       ) : (
         <>
           <View style={styles.center}>
-            <Avatar name={name} uri={booking?.welperPhotoUrl} size="5" decorative />
+            <Avatar name={name} uri={booking?.welperPhotoUrl} size="5" portrait decorative />
             <Heading size="6" align="center" accessibilityRole="header">
               {t("question", { name })}
             </Heading>
@@ -137,7 +138,7 @@ export default function ReviewScreen() {
             </Text>
           </View>
 
-          <View style={styles.center}>
+          <Card tone="accent" style={styles.rating}>
             <RatingStars
               value={rating}
               onChange={(n) => {
@@ -147,7 +148,7 @@ export default function ReviewScreen() {
               starLabel={(count) => `${t("starLabel", { count })}, ${t(`ratingWords.${count as Stars}`)}`}
               accessibilityLabel={t("ratingQuestion")}
               error={errors.rating}
-              size={44}
+              size={36}
             />
             <Text
               weight="medium"
@@ -157,7 +158,7 @@ export default function ReviewScreen() {
             >
               {rating ? t(`ratingWords.${rating}`) : t("tapToRate")}
             </Text>
-          </View>
+          </Card>
 
           <TextArea
             label={t("commentLabel")}
@@ -181,5 +182,6 @@ export default function ReviewScreen() {
 const styles = StyleSheet.create({
   topBar: { flexDirection: "row", alignItems: "center", gap: SPACE["3"], paddingVertical: SPACE["2"] },
   title: { flex: 1 },
+  rating: { alignItems: "center", paddingHorizontal: SPACE["2"] },
   center: { alignItems: "center", gap: SPACE["3"] },
 });

@@ -1,6 +1,7 @@
 /* WelpersNearYou — scroll-snap rail of real Welper profiles. */
 
 .section {
+  background: var(--cream-soft);
   overflow-x: clip;
 }
 
@@ -20,7 +21,7 @@
   overscroll-behavior-x: contain;
   scrollbar-width: none;
   padding-top: 4px;
-  padding-bottom: 10px;
+  padding-bottom: 18px;
 }
 
 .rail::-webkit-scrollbar {
@@ -41,6 +42,7 @@
   gap: 14px;
   padding: 22px;
   background: var(--card);
+  box-shadow: var(--shadow-sm);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   color: var(--fg);
@@ -53,8 +55,8 @@
 
 .card:hover {
   transform: translateY(-3px);
-  border-color: var(--accent);
-  box-shadow: 0 14px 30px rgba(0, 73, 47, 0.1);
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-md);
 }
 
 .card:focus-visible {

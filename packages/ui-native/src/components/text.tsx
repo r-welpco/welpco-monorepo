@@ -49,6 +49,6 @@ export function Heading({ size = "6", weight = "semibold", color, style, ...rest
   const pageTitle = size === "7" || size === "8" || size === "9";
   const resolved = color ?? (pageTitle && scheme === "light" ? "primary" : "default");
   // Large titles tighten slightly, as in the brand type.
-  const tight = TEXT_SIZE[size].fontSize >= 20 ? { letterSpacing: -TEXT_SIZE[size].fontSize * 0.02 } : null;
+  const tight = { letterSpacing: -TEXT_SIZE[size].fontSize * (pageTitle ? 0.035 : 0.018) };
   return <Text accessibilityRole="header" size={size} weight={weight} color={resolved} style={[tight, style]} {...rest} />;
 }
