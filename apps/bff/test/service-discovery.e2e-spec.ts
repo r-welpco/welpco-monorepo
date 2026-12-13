@@ -4,6 +4,11 @@ import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { ServiceDiscoveryService } from '../src/domains/service-discovery/service-discovery.service';
 import { ReviewService } from '../src/domains/review/review.service';
+const W1 = '11111111-1111-4111-8111-111111111111';
+const W_EMPTY = '22222222-2222-4222-8222-222222222222';
+const W_UNKNOWN = '33333333-3333-4333-8333-333333333333';
+const W_HIDDEN = '44444444-4444-4444-8444-444444444444';
+
 describe('BFF Service Discovery (e2e)', () => {
   let app: INestApplication;
   const mockServiceDiscoveryService = {
@@ -48,7 +53,7 @@ describe('BFF Service Discovery (e2e)', () => {
       mockServiceDiscoveryService.searchServices.mockResolvedValueOnce({
         items: [
           {
-            welperId: 'w1',
+            welperId: W1,
             name: 'Jane Doe',
             title: 'Care',
             location: '—',
@@ -74,7 +79,7 @@ describe('BFF Service Discovery (e2e)', () => {
           expect(res.body).toHaveProperty('limit', 20);
           expect(Array.isArray(res.body.items)).toBe(true);
           expect(res.body.items[0]).toMatchObject({
-            welperId: 'w1',
+            welperId: W1,
             name: 'Jane Doe',
             title: 'Care',
             hourlyRate: 25,
@@ -138,7 +143,7 @@ describe('BFF Service Discovery (e2e)', () => {
     it('should return public welper profile with Wave 1 trust signals (no auth required)', () => {
       const profile = {
         id: 'prof-1',
-        welperId: 'w1',
+        welperId: W1,
         firstName: 'Jane',
         lastName: 'Doe',
         bio: 'Experienced sitter',
@@ -168,11 +173,11 @@ describe('BFF Service Discovery (e2e)', () => {
       mockServiceDiscoveryService.getPublicWelperProfile.mockResolvedValueOnce(profile);
 
       return request(app.getHttpServer())
-        .get('/api/search/welpers/w1')
+        .get(`/api/search/welpers/${W1}`)
         .expect(200)
         .expect((res) => {
           expect(res.body).toMatchObject({
-            welperId: 'w1',
+            welperId: W1,
             firstName: 'Jane',
             lastName: 'Doe',
             bio: 'Experienced sitter',
@@ -201,7 +206,7 @@ describe('BFF Service Discovery (e2e)', () => {
       // responseTimeMinutes=null when nothing is known.
       const profile = {
         id: 'prof-1',
-        welperId: 'w-empty',
+        welperId: W_EMPTY,
         firstName: 'New',
         lastName: 'Welper',
         bio: null,
@@ -217,7 +222,7 @@ describe('BFF Service Discovery (e2e)', () => {
       mockServiceDiscoveryService.getPublicWelperProfile.mockResolvedValueOnce(profile);
 
       return request(app.getHttpServer())
-        .get('/api/search/welpers/w-empty')
+        .get(`/api/search/welpers/${W_EMPTY}`)
         .expect(200)
         .expect((res) => {
           expect(res.body.verified).toBe(false);
@@ -235,21 +240,31 @@ describe('BFF Service Discovery (e2e)', () => {
       );
 
       return request(app.getHttpServer())
-        .get('/api/search/welpers/nonexistent-id')
+        .get(`/api/search/welpers/${W_UNKNOWN}`)
         .expect(404);
+    });
+  });
+
+  describe('an id that is not a UUID', () => {
+    it('answers 400 on the profile, reviews and view routes without reaching the services', async () => {
+      mockServiceDiscoveryService.getPublicWelperProfile.mockClear();
+      await request(app.getHttpServer()).get('/api/search/welpers/not-a-uuid').expect(400);
+      await request(app.getHttpServer()).get('/api/search/welpers/not-a-uuid/reviews').expect(400);
+      await request(app.getHttpServer()).post('/api/search/welpers/not-a-uuid/view').send({}).expect(400);
+      expect(mockServiceDiscoveryService.getPublicWelperProfile).not.toHaveBeenCalled();
     });
   });
 
   describe('GET /api/search/welpers/:welperId/reviews', () => {
     it('lists reviews without auth and leaves out booking and reviewer ids', async () => {
-      mockServiceDiscoveryService.getPublicWelperProfile.mockResolvedValueOnce({ welperId: 'w1' });
+      mockServiceDiscoveryService.getPublicWelperProfile.mockResolvedValueOnce({ welperId: W1 });
       mockReviewService.getReviewsForWelper.mockResolvedValueOnce({
         data: [
           {
             id: 'r1',
             bookingId: 'b1',
             reviewerId: 'c1',
-            revieweeId: 'w1',
+            revieweeId: W1,
             reviewerType: 'customer',
             rating: 5,
             comment: 'Great',
@@ -263,7 +278,7 @@ describe('BFF Service Discovery (e2e)', () => {
       });
 
       const res = await request(app.getHttpServer())
-        .get('/api/search/welpers/w1/reviews?limit=500')
+        .get(`/api/search/welpers/${W1}/reviews?limit=500`)
         .expect(200);
 
       expect(res.body.data).toEqual([
@@ -271,7 +286,7 @@ describe('BFF Service Discovery (e2e)', () => {
       ]);
       expect(res.body.total).toBe(1);
       // The page size is capped for the public route.
-      expect(mockReviewService.getReviewsForWelper).toHaveBeenCalledWith('w1', 1, 50);
+      expect(mockReviewService.getReviewsForWelper).toHaveBeenCalledWith(W1, 1, 50);
     });
 
     it('returns 404 and no reviews when the profile is not public', async () => {
@@ -280,7 +295,7 @@ describe('BFF Service Discovery (e2e)', () => {
         new NotFoundException('Welper profile not found'),
       );
 
-      await request(app.getHttpServer()).get('/api/search/welpers/hidden/reviews').expect(404);
+      await request(app.getHttpServer()).get(`/api/search/welpers/${W_HIDDEN}/reviews`).expect(404);
       expect(mockReviewService.getReviewsForWelper).not.toHaveBeenCalled();
     });
   });

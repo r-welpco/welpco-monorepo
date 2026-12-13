@@ -112,6 +112,50 @@ describe('AdminService', () => {
     usersService = module.get(UsersService);
   });
 
+  describe('deleteReview', () => {
+    const stub = (stats: { avgRating: string | null; count: string }) => {
+      const qb = {
+        select: jest.fn().mockReturnThis(),
+        addSelect: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        andWhere: jest.fn().mockReturnThis(),
+        getRawOne: jest.fn().mockResolvedValue(stats),
+      };
+      const reviewRepository = {
+        findOne: jest.fn().mockResolvedValue({ id: 'review-1', revieweeId: 'welper-1' }),
+        remove: jest.fn().mockResolvedValue(undefined),
+        createQueryBuilder: jest.fn().mockReturnValue(qb),
+      };
+      const profile = { welperId: 'welper-1', rating: 2, reviewCount: 2 };
+      const welperProfileRepository = {
+        findOne: jest.fn().mockResolvedValue(profile),
+        save: jest.fn().mockImplementation(async (value) => value),
+      };
+      Object.assign(service as any, { reviewRepository, welperProfileRepository });
+      return { qb, reviewRepository, welperProfileRepository, profile };
+    };
+
+    it('recomputes the stored rating from the customer reviews that remain', async () => {
+      const { qb, reviewRepository, welperProfileRepository, profile } = stub({ avgRating: '5.00', count: '1' });
+
+      await service.deleteReview('review-1');
+
+      expect(reviewRepository.remove).toHaveBeenCalled();
+      expect(qb.where).toHaveBeenCalledWith('r.reviewee_id = :welperId', { welperId: 'welper-1' });
+      expect(qb.andWhere).toHaveBeenCalledWith('r.reviewer_type = :reviewerType', { reviewerType: 'customer' });
+      expect(profile).toMatchObject({ rating: 5, reviewCount: 1 });
+      expect(welperProfileRepository.save).toHaveBeenCalledWith(profile);
+    });
+
+    it('clears the rating when the last review is deleted', async () => {
+      const { profile } = stub({ avgRating: null, count: '0' });
+
+      await service.deleteReview('review-1');
+
+      expect(profile).toMatchObject({ rating: null, reviewCount: 0 });
+    });
+  });
+
   describe('setBackgroundCheckStatus', () => {
     it('should set background check status for Welper', async () => {
       usersService.findById.mockResolvedValue(mockWelper);

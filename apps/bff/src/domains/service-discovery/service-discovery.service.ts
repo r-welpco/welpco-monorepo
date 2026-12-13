@@ -24,7 +24,10 @@ import type { WeeklyAvailabilitySummaryDto } from '../profile-management/availab
 import { PortfolioService } from '../profile-management/sharing/portfolio.service';
 import { HandleService } from '../profile-management/sharing/handle.service';
 import { formatWelperDisplayNameForCustomer } from '../../common/display-name.util';
-import { customerHourlyChargeFromWelperRate } from '../booking/booking-pricing';
+import {
+  CUSTOMER_CHARGE_MULTIPLIER,
+  customerHourlyChargeFromWelperRate,
+} from '../booking/booking-pricing';
 import { isMinorWelper } from '../safety-verification/background-check-age.util';
 import { BackgroundCheckStatus } from '../user-management/entities/verification-status.entity';
 import { BookingRequestStatus } from '../booking/entities/booking-request.entity';
@@ -377,11 +380,19 @@ export class ServiceDiscoveryService {
       }
     }
 
+    // The bounds are prices the customer sees; min_rate is what the welper set.
+    const customerRate = 'ROUND(min_so.min_rate * :chargeMultiplier, 2)';
     if (minPrice != null && typeof minPrice === 'number') {
-      qb.andWhere('(min_so.min_rate IS NOT NULL AND min_so.min_rate >= :minPrice)', { minPrice });
+      qb.andWhere(`(min_so.min_rate IS NOT NULL AND ${customerRate} >= :minPrice)`, {
+        minPrice,
+        chargeMultiplier: CUSTOMER_CHARGE_MULTIPLIER,
+      });
     }
     if (maxPrice != null && typeof maxPrice === 'number') {
-      qb.andWhere('(min_so.min_rate IS NOT NULL AND min_so.min_rate <= :maxPrice)', { maxPrice });
+      qb.andWhere(`(min_so.min_rate IS NOT NULL AND ${customerRate} <= :maxPrice)`, {
+        maxPrice,
+        chargeMultiplier: CUSTOMER_CHARGE_MULTIPLIER,
+      });
     }
 
     // Order

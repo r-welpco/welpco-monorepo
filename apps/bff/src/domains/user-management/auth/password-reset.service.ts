@@ -98,7 +98,7 @@ export class PasswordResetService {
       });
     } catch (error) {
       this.logger.warn(
-        `Password reset event publish failed for ${user.email}: ${(error as Error).message}`,
+        `Password reset event publish failed for user ${user.id}: ${(error as Error).message}`,
       );
     }
   }

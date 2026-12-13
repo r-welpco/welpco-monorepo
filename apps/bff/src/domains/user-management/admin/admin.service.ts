@@ -13,6 +13,7 @@ import { ServiceOffering } from '../../profile-management/entities/service-offer
 import { ProfileCompletionStatus } from '../../profile-management/entities/profile-completion-status.enum';
 import { ProfileVisibility } from '../../profile-management/entities/profile-visibility.enum';
 import { Review } from '../../review/entities/review.entity';
+import { ReviewerType } from '../../review/entities/reviewer-type.enum';
 import { Notification } from '../../notification/entities/notification.entity';
 import { ReferralCode } from '../entities/referral-code.entity';
 import { Referral } from '../entities/referral.entity';
@@ -1150,7 +1151,25 @@ export class AdminService {
   async deleteReview(id: string): Promise<void> {
     const review = await this.reviewRepository.findOne({ where: { id } });
     if (!review) throw new NotFoundException('Review not found');
+    const { revieweeId } = review;
     await this.reviewRepository.remove(review);
+    await this.refreshWelperRating(revieweeId);
+  }
+
+  /** Same rule as ReviewService: the stored score counts customer reviews only. */
+  private async refreshWelperRating(welperId: string): Promise<void> {
+    const profile = await this.welperProfileRepository.findOne({ where: { welperId } });
+    if (!profile) return;
+    const stats = await this.reviewRepository
+      .createQueryBuilder('r')
+      .select('AVG(r.rating)', 'avgRating')
+      .addSelect('COUNT(r.id)', 'count')
+      .where('r.reviewee_id = :welperId', { welperId })
+      .andWhere('r.reviewer_type = :reviewerType', { reviewerType: ReviewerType.CUSTOMER })
+      .getRawOne<{ avgRating: string | null; count: string }>();
+    profile.rating = stats?.avgRating != null ? parseFloat(stats.avgRating) : null;
+    profile.reviewCount = stats?.count != null ? parseInt(stats.count, 10) : 0;
+    await this.welperProfileRepository.save(profile);
   }
 
   // --- Notifications ---

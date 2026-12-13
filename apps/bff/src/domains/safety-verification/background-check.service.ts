@@ -262,7 +262,7 @@ export class BackgroundCheckService {
       });
       order.failureReason = null;
       await this.orderRepo.save(order);
-      this.logger.log(`Background check invite email resent to ${user.email}`);
+      this.logger.log(`Background check invite email resent to user ${user.id}`);
     } catch (err) {
       const message = (err as Error).message;
       this.logger.error(`Background check email resend failed for order ${order.id}: ${message}`);
@@ -400,7 +400,7 @@ export class BackgroundCheckService {
       order.failureReason = null;
       if (result.inviteDeliveredViaEmail && !order.certnApplicantUrl) {
         this.logger.log(
-          `Certn invite ${result.applicationId}: screening link emailed to ${user.email}`,
+          `Certn invite ${result.applicationId}: screening link emailed to user ${user.id}`,
         );
       }
       order.submittedAt = new Date();
@@ -445,7 +445,7 @@ export class BackgroundCheckService {
       order.submittedAt = new Date();
       await this.orderRepo.save(order);
       this.logger.log(
-        `Background check link emailed to ${user.email} (manual Certn flow)`,
+        `Background check link emailed to user ${user.id} (manual Certn flow)`,
       );
     } catch (err) {
       const message = (err as Error).message;

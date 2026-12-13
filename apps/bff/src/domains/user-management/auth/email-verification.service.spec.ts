@@ -93,6 +93,40 @@ describe('EmailVerificationService', () => {
   });
 
   describe('generateVerificationToken', () => {
+    it('skips a code a live token already holds', async () => {
+      tokenRepository.delete.mockResolvedValue({} as any);
+      tokenRepository.create.mockImplementation((value) => value as EmailVerificationToken);
+      tokenRepository.save.mockImplementation(async (value) => value as EmailVerificationToken);
+      userRepository.findOne.mockResolvedValue(null);
+      tokenRepository.findOne
+        .mockResolvedValueOnce({ id: 'live', usedAt: null, expiresAt: new Date(Date.now() + 60_000) } as any)
+        .mockResolvedValueOnce(null);
+
+      const token = await service.generateVerificationToken('user-1');
+
+      expect(tokenRepository.findOne).toHaveBeenCalledTimes(2);
+      expect(tokenRepository.findOne.mock.calls[1][0]).toEqual({ where: { token } });
+      expect(tokenRepository.delete).not.toHaveBeenCalledWith({ id: 'live' });
+    });
+
+    it('reuses a code whose old token was used, and removes that row', async () => {
+      tokenRepository.delete.mockResolvedValue({} as any);
+      tokenRepository.create.mockImplementation((value) => value as EmailVerificationToken);
+      tokenRepository.save.mockImplementation(async (value) => value as EmailVerificationToken);
+      userRepository.findOne.mockResolvedValue(null);
+      tokenRepository.findOne.mockResolvedValueOnce({
+        id: 'old',
+        usedAt: new Date(),
+        expiresAt: new Date(Date.now() + 60_000),
+      } as any);
+
+      const token = await service.generateVerificationToken('user-1');
+
+      expect(token).toMatch(/^\d{6}$/);
+      expect(tokenRepository.findOne).toHaveBeenCalledTimes(1);
+      expect(tokenRepository.delete).toHaveBeenCalledWith({ id: 'old' });
+    });
+
     it('should generate and save verification token', async () => {
       tokenRepository.delete.mockResolvedValue({} as any);
       tokenRepository.create.mockReturnValue(mockToken);

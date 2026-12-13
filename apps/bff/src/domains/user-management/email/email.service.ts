@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { maskEmail } from '../../../common/mask.util';
 import {
   getBackgroundCheckInviteEmailHtml,
   getBackgroundCheckInviteEmailSubject,
@@ -126,10 +127,10 @@ export class EmailService {
         this.mailConfig,
       );
 
-      this.logger.log(`Email sent successfully to ${options.to}`);
+      this.logger.log(`Email sent successfully to ${maskEmail(options.to)}`);
     } catch (error) {
       this.logger.error(
-        `Failed to send email to ${options.to}: ${(error as Error).message}`,
+        `Failed to send email to ${maskEmail(options.to)}: ${(error as Error).message}`,
         (error as Error).stack,
       );
       throw error;

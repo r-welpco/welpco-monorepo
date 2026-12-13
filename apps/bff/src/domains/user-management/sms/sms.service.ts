@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { maskPhone } from '../../../common/mask.util';
 import {
   hasTwilioCredentials,
   sendSms,
@@ -45,7 +46,7 @@ export class SmsService {
   async sendSms(options: SmsOptions): Promise<SendSmsResult> {
     const result = await sendSms(options, this.smsConfig);
     this.logger.debug(
-      `SMS sent via ${result.provider} to=${options.to} sid=${result.sid} status=${result.status}`,
+      `SMS sent via ${result.provider} to=${maskPhone(options.to)} sid=${result.sid} status=${result.status}`,
     );
     return result;
   }

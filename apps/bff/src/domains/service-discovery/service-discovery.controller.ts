@@ -7,6 +7,7 @@ import {
   HttpStatus,
   Param,
   ParseIntPipe,
+  ParseUUIDPipe,
   Post,
   Query,
 } from '@nestjs/common';
@@ -83,7 +84,7 @@ export class ServiceDiscoveryController {
     type: PublicWelperProfileDto,
   })
   @ApiResponse({ status: 404, description: 'Welper profile not found or not public' })
-  async getPublicWelperProfile(@Param('welperId') welperId: string) {
+  async getPublicWelperProfile(@Param('welperId', ParseUUIDPipe) welperId: string) {
     return this.serviceDiscoveryService.getPublicWelperProfile(welperId);
   }
 
@@ -100,7 +101,7 @@ export class ServiceDiscoveryController {
   @ApiResponse({ status: 200, description: 'Paginated reviews' })
   @ApiResponse({ status: 404, description: 'Welper profile not found or not public' })
   async getPublicWelperReviews(
-    @Param('welperId') welperId: string,
+    @Param('welperId', ParseUUIDPipe) welperId: string,
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit: number,
   ) {
@@ -134,7 +135,7 @@ export class ServiceDiscoveryController {
   @ApiParam({ name: 'welperId', description: 'Welper user ID' })
   @ApiResponse({ status: 204, description: 'Always — including for unknown welpers' })
   async recordProfileView(
-    @Param('welperId') welperId: string,
+    @Param('welperId', ParseUUIDPipe) welperId: string,
     @Body() dto: RecordProfileViewDto,
   ): Promise<void> {
     await this.profileViewsService.recordView(welperId, dto?.src);

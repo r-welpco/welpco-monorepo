@@ -41,18 +41,17 @@ export class RateLimiterService {
       await this.sleep(100);
     }
 
-    // Check time-based rate limit
-    const now = Date.now();
-    const elapsed = now - this.lastRequestTime;
-    
-    if (elapsed < this.minIntervalMs) {
-      const waitTime = this.minIntervalMs - elapsed;
-      this.logger.debug(`Rate limiter: throttling for ${waitTime}ms`);
-      await this.sleep(waitTime);
-    }
-
-    this.lastRequestTime = Date.now();
+    // Take the slot and the start time before waiting again: callers that wake
+    // together would otherwise all pass the checks above.
     this.activeRequests++;
+    const now = Date.now();
+    const startAt = Math.max(now, this.lastRequestTime + this.minIntervalMs);
+    this.lastRequestTime = startAt;
+
+    if (startAt > now) {
+      this.logger.debug(`Rate limiter: throttling for ${startAt - now}ms`);
+      await this.sleep(startAt - now);
+    }
   }
 
   /**

@@ -19,13 +19,7 @@ import { VerificationStatus } from '../entities/verification-status.entity';
 import { EventPublisherService } from '../events/event-publisher.service';
 import { EmailService } from '../email/email.service';
 import { emailLocaleForUser } from './user-locale.helper';
-
-/** `someone@example.com` as `s•••@example.com`, for a notice sent to another address. */
-function maskEmail(email: string): string {
-  const at = email.lastIndexOf('@');
-  if (at < 1) return '•••';
-  return `${email[0]}•••${email.slice(at)}`;
-}
+import { maskEmail } from '../../../common/mask.util';
 
 @Injectable()
 export class EmailVerificationService {
@@ -47,6 +41,24 @@ export class EmailVerificationService {
    * Generate a verification token for the user (e.g. after registration).
    * @param manager - Optional EntityManager to run in an existing transaction so user_id FK is visible.
    */
+  /**
+   * A six-digit code no live token holds. Codes are unique across the table and
+   * sign-up verification looks a code up on its own, so a code still waiting to
+   * be used cannot be issued twice. A used or expired row holding it is removed.
+   */
+  private async freshCode(repo: Repository<EmailVerificationToken>): Promise<string> {
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const code = randomInt(100000, 1000000).toString();
+      const holder = await repo.findOne({ where: { token: code } });
+      if (!holder) return code;
+      if (holder.usedAt || holder.expiresAt < new Date()) {
+        await repo.delete({ id: holder.id });
+        return code;
+      }
+    }
+    throw new Error('Could not create a verification code');
+  }
+
   async generateVerificationToken(userId: string, manager?: EntityManager): Promise<string> {
     const repo = manager ? manager.getRepository(EmailVerificationToken) : this.tokenRepository;
 
@@ -55,7 +67,7 @@ export class EmailVerificationService {
       usedAt: IsNull(),
     });
 
-    const token = randomInt(100000, 999999).toString();
+    const token = await this.freshCode(repo);
     const expiresAt = new Date();
     expiresAt.setHours(expiresAt.getHours() + this.TOKEN_EXPIRATION_HOURS);
 
@@ -71,7 +83,7 @@ export class EmailVerificationService {
     const user = await userRepo.findOne({ where: { id: userId } });
     if (user) {
       try {
-        // Send email via EmailService (Resend when RESEND_API_KEY is set, else SMTP/MailHog)
+        // Send email via EmailService (Resend when RESEND_API_KEY is set, else SMTP/Mailpit)
         await this.emailService.sendVerificationEmail(
           user.email,
           token,
@@ -227,7 +239,7 @@ export class EmailVerificationService {
     await this.userRepository.save(user);
 
     await this.tokenRepository.delete({ userId, usedAt: IsNull() });
-    const code = randomInt(100000, 999999).toString();
+    const code = await this.freshCode(this.tokenRepository);
     const expiresAt = new Date();
     expiresAt.setHours(expiresAt.getHours() + this.TOKEN_EXPIRATION_HOURS);
     await this.tokenRepository.save(this.tokenRepository.create({ userId, token: code, expiresAt }));
