@@ -16,6 +16,13 @@
       "autoPort": false
     },
     {
+      "name": "admin",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "@welpco/admin", "dev"],
+      "port": 8082,
+      "autoPort": false
+    },
+    {
       "name": "mobile",
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["--filter", "@welpco/mobile", "start"],
