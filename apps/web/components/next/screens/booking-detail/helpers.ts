@@ -73,12 +73,12 @@ export function previewReceiptTotalCents(
 const IMAGE_EXTENSIONS = new Set(["jpg", "jpeg", "png", "webp", "gif", "heic"]);
 
 /** Human filename from the opaque storage key (everything after the last slash). */
-export function evidenceFilename(file: ReceiptEvidenceFile, fallback: string): string {
+export function evidenceFilename(file: Pick<ReceiptEvidenceFile, "key">, fallback: string): string {
   const tail = file.key.split("/").pop() ?? file.key;
   return tail || fallback;
 }
 
-export function isImageEvidence(file: ReceiptEvidenceFile): boolean {
+export function isImageEvidence(file: Pick<ReceiptEvidenceFile, "key">): boolean {
   const dot = file.key.lastIndexOf(".");
   if (dot === -1) return false;
   return IMAGE_EXTENSIONS.has(file.key.slice(dot + 1).toLowerCase());

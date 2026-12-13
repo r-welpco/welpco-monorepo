@@ -66,13 +66,14 @@ export function useDisputes(params: DisputesListParams = {}) {
   });
 }
 
-export function useDispute(disputeId: string | undefined) {
+export function useDispute(disputeId: string | undefined, options?: { refetchInterval?: number }) {
   const isAuthenticated = useIsAuthenticated();
   return useQuery({
     queryKey: ["dispute", disputeId],
     queryFn: () => getDisputeById(disputeId!),
     enabled: !!disputeId && isAuthenticated,
     staleTime: 60 * 1000,
+    refetchInterval: options?.refetchInterval,
   });
 }
 

@@ -30,5 +30,6 @@
     "answeredOn": "Réponse envoyée le {date}.",
     "notAnsweredYet": "L’autre personne n’a pas encore répondu.",
     "attachmentsHint": "Joignez des photos, des captures d’écran ou des PDF à l’appui de votre réponse. Jusqu’à {maxFiles} fichiers, {maxSizeMb} Mo chacun."
-  }
+  },
+  "attachmentName": "Pièce jointe {index}"
 }

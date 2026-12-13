@@ -1,101 +1,16 @@
 "use client";
 
-import { Download, Paperclip } from "lucide-react";
+import { Download } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import type { BookingItem, ReceiptEvidenceFile } from "@/lib/services/booking-service";
+import type { BookingItem } from "@/lib/services/booking-service";
 import {
   useCustomerBookingDetailLabels,
   useWelperBookingDetailLabels,
 } from "@/lib/i18n/use-dashboard-labels";
 import { useDateFnsLocale } from "@/lib/i18n/date-fns-locale";
 import { Badge, Callout, Divider, KeyValue, LinkBtn, Section } from "@/components/next/ui";
-import { evidenceFilename, formatDateTime, isImageEvidence } from "./helpers";
-
-/**
- * Evidence the welper attached to the receipt. Images open in a new tab from
- * a thumbnail grid; other files are download rows. A file whose signed URL is
- * missing stays listed but disabled, with a tooltip.
- */
-function ReceiptEvidence({ files }: { files: ReceiptEvidenceFile[] }) {
-  const t = useTranslations("next.bookingDetail");
-  const welperDetail = useWelperBookingDetailLabels();
-  const images = files.filter(isImageEvidence);
-  const others = files.filter((file) => !isImageEvidence(file));
-
-  return (
-    <div className="nx-col nx-gap-3">
-      <h3 className="nx-h3">{welperDetail.attachmentsTitle}</h3>
-      {images.length > 0 ? (
-        <div className="nx-booking-detail-evidence-grid">
-          {images.map((file, index) => {
-            const filename = evidenceFilename(file, welperDetail.attachmentFallback);
-            const key = file.id ?? `${file.key}-${index}`;
-            if (!file.signedUrl) {
-              return (
-                  <span
-                    key={key}
-                    role="img"
-                    tabIndex={0}
-                    title={welperDetail.previewUnavailable}
-                    className="nx-booking-detail-thumb nx-booking-detail-disabled"
-                    aria-label={t("evidenceUnavailableAria", { name: filename })}
-                  />
-              );
-            }
-            return (
-              <a
-                key={key}
-                href={file.signedUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={t("evidenceViewAria", { name: filename })}
-                className="nx-booking-detail-thumb"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL */}
-                <img src={file.signedUrl} alt="" loading="lazy" />
-              </a>
-            );
-          })}
-        </div>
-      ) : null}
-      {others.length > 0 ? (
-        <div className="nx-col nx-gap-2">
-          {others.map((file, index) => {
-            const filename = evidenceFilename(file, welperDetail.attachmentFallback);
-            const key = file.id ?? `${file.key}-${index}`;
-            if (!file.signedUrl) {
-              return (
-                  <span
-                    key={key}
-                    tabIndex={0}
-                    title={welperDetail.previewUnavailable}
-                    className="nx-booking-detail-file nx-booking-detail-disabled"
-                    aria-label={t("evidenceUnavailableAria", { name: filename })}
-                  >
-                    <Paperclip size={16} aria-hidden />
-                    {filename}
-                  </span>
-              );
-            }
-            return (
-              <a
-                key={key}
-                href={file.signedUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={t("evidenceDownloadAria", { name: filename })}
-                className="nx-booking-detail-file"
-              >
-                <Download size={16} aria-hidden />
-                {filename}
-              </a>
-            );
-          })}
-        </div>
-      ) : null}
-    </div>
-  );
-}
+import { EvidenceFiles } from "./evidence-files";
+import { formatDateTime } from "./helpers";
 
 /** The confirmed service receipt: billed time, amount, tax, notes, evidence. */
 export function ReceiptCard({
@@ -159,7 +74,7 @@ export function ReceiptCard({
       {receipt.evidenceFiles.length > 0 ? (
         <>
           <Divider />
-          <ReceiptEvidence files={receipt.evidenceFiles} />
+          <EvidenceFiles files={receipt.evidenceFiles} title={welperDetail.attachmentsTitle} />
         </>
       ) : null}
       {canDownload ? (

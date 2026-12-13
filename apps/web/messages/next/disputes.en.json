@@ -30,5 +30,6 @@
     "answeredOn": "Answered on {date}.",
     "notAnsweredYet": "The other person hasn't answered yet.",
     "attachmentsHint": "Attach photos, screenshots, or PDFs that support your answer. Up to {maxFiles} files, {maxSizeMb} MB each."
-  }
+  },
+  "attachmentName": "Attachment {index}"
 }

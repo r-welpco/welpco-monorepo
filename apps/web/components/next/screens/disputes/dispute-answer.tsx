@@ -7,7 +7,7 @@ import { Btn, Callout, Section, Textarea } from "@/components/next/ui";
 import { EvidencePicker, type EvidenceRow } from "@/components/next/screens/booking-detail/report-dialog";
 import { useRespondToDispute } from "@/lib/hooks/use-disputes";
 import { useDateFnsLocale } from "@/lib/i18n/date-fns-locale";
-import { useDisputeLabels, useWelperBookingDetailLabels } from "@/lib/i18n/use-dashboard-labels";
+import { useWelperBookingDetailLabels } from "@/lib/i18n/use-dashboard-labels";
 import { uploadDisputeEvidence } from "@/lib/services/dispute-evidence-upload-service";
 import {
   canRespondToDispute,
@@ -16,6 +16,7 @@ import {
   isDisputeAnswerClosedError,
   type DisputeItem,
 } from "@/lib/services/dispute-service";
+import { DisputeEvidence } from "./dispute-evidence";
 // The attachment picker's styles live with the report dialog.
 import "@/components/next/screens/booking-detail/booking-detail.css";
 
@@ -34,19 +35,18 @@ export function DisputeAnswer({
   onClosed: () => void;
 }) {
   const t = useTranslations("next.disputes.answer");
-  const d = useDisputeLabels().detail;
   const dateLocale = useDateFnsLocale();
   const isFiler = !!userId && dispute.filerId === userId;
 
   if (dispute.response) {
-    const attached = dispute.response.evidence?.length ?? 0;
+    const attached = dispute.response.evidence ?? [];
     return (
       <Section title={isFiler ? t("theirAnswerTitle") : t("yourAnswerTitle")}>
         <p className="nx-disputes-body">{dispute.response.message}</p>
         <p className="nx-disputes-note">
           {t("answeredOn", { date: format(new Date(dispute.response.respondedAt), "PP", { locale: dateLocale }) })}
-          {attached > 0 ? ` ${d.evidenceCount(attached)}` : ""}
         </p>
+        {attached.length > 0 ? <DisputeEvidence evidence={attached} /> : null}
       </Section>
     );
   }

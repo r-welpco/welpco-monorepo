@@ -23,6 +23,7 @@ import { useDisputeCategoryLabel } from "@/lib/i18n/dispute-labels";
 import { useDisputeLabels } from "@/lib/i18n/use-dashboard-labels";
 import { useUser } from "@/stores/authStore";
 import { DisputeAnswer } from "./dispute-answer";
+import { DisputeEvidence } from "./dispute-evidence";
 import { DisputeStatusPill, disputeGroup } from "./dispute-status";
 import "./disputes.css";
 
@@ -36,7 +37,10 @@ export function DisputeDetailScreen({ disputeId }: { disputeId: string }) {
   const tCommon = useTranslations("next.shell.common");
   const formatCategory = useDisputeCategoryLabel();
   const dateLocale = useDateFnsLocale();
-  const { data: dispute, isLoading, isError, error, refetch } = useDispute(disputeId);
+  // File links last 15 minutes; reloading keeps them usable while the page stays open.
+  const { data: dispute, isLoading, isError, error, refetch } = useDispute(disputeId, {
+    refetchInterval: 10 * 60 * 1000,
+  });
   const user = useUser();
   const withdrawMutation = useWithdrawDispute(disputeId);
   const [withdrawConfirmOpen, setWithdrawConfirmOpen] = useState(false);
@@ -120,9 +124,7 @@ export function DisputeDetailScreen({ disputeId }: { disputeId: string }) {
                 </Section>
                 {dispute.evidence && dispute.evidence.length > 0 ? (
                   <Section title={d.evidence}>
-                    <p className="nx-muted" style={{ margin: 0 }}>
-                      {d.evidenceCount(dispute.evidence.length)}
-                    </p>
+                    <DisputeEvidence evidence={dispute.evidence} />
                   </Section>
                 ) : null}
                 <DisputeAnswer dispute={dispute} userId={user?.id} onClosed={() => void refetch()} />
