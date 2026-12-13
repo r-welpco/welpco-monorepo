@@ -15,7 +15,7 @@ if ! docker info > /dev/null 2>&1; then
     exit 1
 fi
 
-echo -e "${BLUE}📦 Starting Docker services (PostgreSQL + MailHog)...${NC}"
+echo -e "${BLUE}📦 Starting Docker services (PostgreSQL, Mailpit, MinIO)...${NC}"
 cd "$(dirname "$0")/.."
 docker-compose up -d
 

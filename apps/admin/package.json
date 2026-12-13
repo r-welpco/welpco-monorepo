@@ -8,6 +8,7 @@
     "start": "next start -p 8082",
     "lint": "eslint .",
     "type-check": "tsc --noEmit",
+    "test": "node --import tsx --test \"lib/**/*.spec.ts\"",
     "clean": "rm -rf .next .turbo"
   },
   "dependencies": {
@@ -27,6 +28,7 @@
     "@types/react-dom": "catalog:",
     "eslint": "catalog:",
     "eslint-config-next": "16.5.1",
+    "tsx": "^4.20.6",
     "typescript": "catalog:"
   },
   "volta": {

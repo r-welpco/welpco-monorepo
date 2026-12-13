@@ -1,4 +1,5 @@
 import type { NextAuthConfig } from "next-auth";
+import { accessTokenExpiresAt } from "./access-token-expiry";
 
 const NEXT_PUBLIC_API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000";
 
@@ -48,7 +49,7 @@ export const authConfig: NextAuthConfig = {
         }
         if ("accessToken" in user) token.accessToken = user.accessToken as string;
         if ("refreshToken" in user) token.refreshToken = user.refreshToken as string;
-        token.accessTokenExpires = Date.now() + 15 * 60 * 1000;
+        token.accessTokenExpires = accessTokenExpiresAt(token.accessToken as string | undefined);
       }
 
       if (trigger === "update" && token && session?.user) {
@@ -56,7 +57,7 @@ export const authConfig: NextAuthConfig = {
           token.emailVerified = session.user.emailVerified as boolean;
         }
         if (token.accessToken) {
-          token.accessTokenExpires = Date.now() + 15 * 60 * 1000;
+          token.accessTokenExpires = accessTokenExpiresAt(token.accessToken as string);
         }
       }
 
@@ -125,7 +126,7 @@ export const authConfig: NextAuthConfig = {
         token.onboardingCompleted = undefined;
       } else if (result?.accessToken) {
         token.accessToken = result.accessToken;
-        token.accessTokenExpires = Date.now() + 15 * 60 * 1000;
+        token.accessTokenExpires = accessTokenExpiresAt(result.accessToken);
         // Keep the newest refresh token in the encrypted NextAuth JWT.
         if (result.refreshToken) {
           token.refreshToken = result.refreshToken;

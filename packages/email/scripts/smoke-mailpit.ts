@@ -1,6 +1,6 @@
 /**
- * Smoke-test branded emails against MailHog (localhost:1025).
- * Run: pnpm --filter @welpco/email smoke:mailhog
+ * Smoke-test branded emails against Mailpit (localhost:1025).
+ * Run: pnpm --filter @welpco/email smoke:mailpit
  */
 import {
   createSmtpTransport,
@@ -362,7 +362,7 @@ async function main() {
     transport,
   );
 
-  console.log(`Smoke emails sent to MailHog. Check http://localhost:8025 (recipient: ${to})`);
+  console.log(`Smoke emails sent to Mailpit. Check http://localhost:8025 (recipient: ${to})`);
 }
 
 main().catch((err) => {
