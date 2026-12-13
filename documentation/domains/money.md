@@ -19,7 +19,7 @@ Statuses: `booking/entities/booking-request.entity.ts:5`. Allowed moves:
 | `in_progress` | `completed` | Welper check-out or service receipt (`:1370`, `:1498`) |
 | `in_progress` | `cancelled` | Admin only; `cancelByAdmin` does not use the state machine (`:1133`) |
 | `completed` | `payment_released` | The system, when the receipt total is captured (`payment/payment-settlement.ts:83`) |
-| `in_progress`, `completed`, `payment_released` | `disputed` | Either participant (`dispute/dispute.service.ts:469`) |
+| `in_progress`, `completed`, `payment_released` | `disputed` | Either participant (`dispute/dispute.service.ts:477`) |
 | `disputed` | `completed`, `in_progress` or `cancelled` | Admin resolution or withdrawal by the filer (section 5). `in_progress` when no service receipt exists yet |
 
 `declined` and `cancelled` are terminal. `no_show` is in the enum, but no code sets it.
@@ -203,23 +203,28 @@ summary when its amount differs or it was reversed. The final status counts ever
 
 In this section a bare `:line` is in `dispute/dispute.service.ts`.
 
-- **Who and when.** Either participant (`:465`), while the booking is `in_progress`, or within the
-  report window after completion for `completed` and `payment_released` (`:471`,
-  `booking/dispute-report-window.ts:20`, `:46`). One open dispute per booking (`:478`).
-- **Effect.** The booking becomes `disputed` (`:501`) and cannot be cancelled. Its ledger row becomes
+- **Who and when.** Either participant (`:473`), while the booking is `in_progress`, or within the
+  report window after completion for `completed` and `payment_released` (`:479`,
+  `booking/dispute-report-window.ts:20`, `:46`). One open dispute per booking (`:486`).
+- **Effect.** The booking becomes `disputed` (`:509`) and cannot be cancelled. Its ledger row becomes
   `excluded` with reason `dispute_open` and leaves any batch in review; a transferred row is not
   touched (`payment/welper-payout-ledger.service.ts:282`).
 - **Statuses** (`dispute/entities/dispute-status.enum.ts:9`): `open`, `awaiting_refund`,
   `awaiting_recovery`, `resolved` and `withdrawn` are used. `in_review`, `escalated` and `closed`
   exist but nothing sets them.
-- **Withdrawal.** The filer only, while `open` (`:1026`). The booking returns to `completed`, or to
-  `in_progress` when it has no service receipt, so the welper can still submit it (`:1073`).
-- **Resolution** (admin, `:739`). Types: `refund`, `partial_refund`, `warning`, `no_action`, `closed`
+- **Answer.** The participant who did not file can answer once, while the dispute is `open`
+  (`:688`, `POST disputes/:id/response`): a message of 10 to 5,000 characters and up to 5 evidence
+  references, checked like the report's. It is stored on the dispute row, cannot be edited, and does
+  not change the dispute or booking status. The filer is notified; both participants and admins see
+  it. An admin can resolve without waiting for it.
+- **Withdrawal.** The filer only, while `open` (`:1097`). The booking returns to `completed`, or to
+  `in_progress` when it has no service receipt, so the welper can still submit it (`:1144`).
+- **Resolution** (admin, `:810`). Types: `refund`, `partial_refund`, `warning`, `no_action`, `closed`
   (`dispute/dto/create-resolution.dto.ts:5`). Booking outcome: `completed` (default) or `cancelled`.
   "Completed" on a booking without a receipt puts it back to `in_progress`; "cancelled" releases a
   card hold that was never captured.
 - **Refunds are issued by hand in the Stripe Dashboard.** The app never creates a refund. A refund
-  resolution stores a target amount and sets the dispute to `awaiting_refund` (`:798`, `:837`).
+  resolution stores a target amount and sets the dispute to `awaiting_refund` (`:869`, `:908`).
   Refund webhooks confirm it (`payment/stripe-operations.service.ts:403`): at the target, the dispute
   is `resolved` and the booking outcome applied (`payment/stripe-operations.service.ts:660`); above
   the target, the workflow becomes an `exception`.

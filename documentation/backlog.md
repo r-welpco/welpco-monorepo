@@ -28,10 +28,11 @@ Medium / Low tag appears only where there is a reason for it. Delete an item whe
 - **Chat has no contact-detail filter and no rate limit** (Medium, off-platform payment): the policy in
   `apps/bff/src/common/validators/marketplace-description.validator.ts` is not applied to
   `apps/bff/src/domains/communication/dto/send-message.dto.ts`.
-- **Welper cannot answer a dispute** (High, one-sided decisions): no comment or response endpoint.
-  `apps/bff/src/domains/dispute/dispute.controller.ts`.
+- **Dispute answer has no deadline or reminder** (Low): the other party can answer once while the
+  dispute is open, but nothing asks them again and an admin can resolve before they do.
+  `apps/bff/src/domains/dispute/dispute.service.ts`.
 - **Dispute detail shows an evidence count, not the files** (Medium): the API already returns signed
-  links. `apps/web/components/next/screens/disputes/dispute-detail-screen.tsx`.
+  links, for the report and for the answer. `apps/web/components/next/screens/disputes/dispute-detail-screen.tsx`.
 - **Users cannot report a review** (Medium): admins can delete one, but nothing sends them reports.
   Also missing (Low): welper reply, review photos. `apps/bff/src/domains/review/review.controller.ts`.
 - **No reminder to leave a review** (Low): the completion email carries the link, nothing follows up.
