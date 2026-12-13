@@ -33,4 +33,10 @@ export class SupportTicketResponseDto {
 
   @ApiPropertyOptional({ nullable: true })
   internalNote?: string | null;
+
+  @ApiPropertyOptional({ nullable: true, description: 'On a user report: the person reported' })
+  reportedUserId?: string | null;
+
+  @ApiPropertyOptional({ nullable: true, description: 'On a user report: the booking it came from' })
+  bookingId?: string | null;
 }

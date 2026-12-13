@@ -28,4 +28,12 @@ export class SupportTicket extends BaseEntity {
 
   @Column({ name: 'internal_note', type: 'text', nullable: true })
   internalNote!: string | null;
+
+  /** Set on a `user_report` ticket: the person the ticket is about. */
+  @Column({ name: 'reported_user_id', type: 'uuid', nullable: true })
+  reportedUserId!: string | null;
+
+  /** Set on a `user_report` ticket made from a booking or its conversation. */
+  @Column({ name: 'booking_id', type: 'uuid', nullable: true })
+  bookingId!: string | null;
 }

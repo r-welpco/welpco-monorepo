@@ -61,6 +61,7 @@ import { formatWelperDisplayNameForCustomer } from '../../common/display-name.ut
 import type { Address } from '../../common/types';
 import { BookingRequest } from '../booking/entities/booking-request.entity';
 import { UsersService } from '../user-management/users/users.service';
+import { UserBlockService } from '../user-management/users/user-block.service';
 import { buildDashboardActionUrl, getFrontendBaseUrl } from '../notification/notification-locale.helper';
 
 type JobNotifyKind =
@@ -144,6 +145,7 @@ export class JobPostingService {
     private readonly usersService: UsersService,
     @Inject(GEOCODE_SERVICE)
     private readonly geocodeService: IGeocodeService,
+    private readonly userBlockService: UserBlockService,
   ) {}
 
   // ─── Customer: create ─────────────────────────────────────────────────
@@ -534,6 +536,7 @@ export class JobPostingService {
         throw new NotFoundException('Job posting not found');
       }
       lockedJob = await maybeRefreshJobStatus(lockedJob, jobRepo, this.bookingRepo);
+      await this.userBlockService.assertNotBlocked(welperId, lockedJob.customerId);
 
       const existing = await appRepo.findOne({
         where: { jobPostingId: jobId, welperId },

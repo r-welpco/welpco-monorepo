@@ -14,6 +14,7 @@ import { WelperProfile } from '../profile-management/entities/welper-profile.ent
 import { CustomerProfile } from '../profile-management/entities/customer-profile.entity';
 import { BookingService } from '../booking/booking.service';
 import { UsersService } from '../user-management/users/users.service';
+import { BlockState, UserBlockService } from '../user-management/users/user-block.service';
 import { WelperProfileService } from '../profile-management/welper-profile/welper-profile.service';
 import { CustomerProfileService } from '../profile-management/customer-profile/customer-profile.service';
 import { ServiceOfferingService } from '../profile-management/service-offering/service-offering.service';
@@ -87,6 +88,7 @@ export class CommunicationService {
     private readonly notificationService: NotificationService,
     private readonly applicationSettings: ApplicationSettingsService,
     private readonly serviceOfferingService: ServiceOfferingService,
+    private readonly userBlockService: UserBlockService,
   ) {}
 
   /**
@@ -131,7 +133,7 @@ export class CommunicationService {
     // cursor is private metadata.
     const booking = await this.bookingRepo.findOne({ where: { id: bookingId } });
     const side = booking ? resolveChatSide(booking, userId) : null;
-    return this.toThreadDto(thread, side);
+    return this.toThreadDto(thread, side, await this.blockStateFor(booking, userId));
   }
 
   /**
@@ -167,7 +169,7 @@ export class CommunicationService {
       thread.lastReadAtWelper = now;
     }
     const saved = await this.threadRepo.save(thread);
-    return this.toThreadDto(saved, side);
+    return this.toThreadDto(saved, side, await this.blockStateFor(booking, userId));
   }
 
   async getMessages(
@@ -430,6 +432,7 @@ export class CommunicationService {
   ): Promise<MessageDto> {
     await this.assertParticipant(bookingId, userId, accountType);
     const booking = await this.assertMessagingAllowed(bookingId);
+    await this.userBlockService.assertNotBlocked(booking.customerId, booking.welperId);
     const content = dto.content.trim();
     if (!content) {
       throw new BadRequestException('Message content cannot be empty');
@@ -493,9 +496,20 @@ export class CommunicationService {
     return savedDto;
   }
 
+  /** Whether a block closes this conversation, seen from the requesting user. */
+  private async blockStateFor(
+    booking: Pick<BookingRequest, 'customerId' | 'welperId'> | null,
+    userId: string,
+  ): Promise<BlockState> {
+    if (!booking) return { blocked: false, blockedByMe: false };
+    const otherId = booking.customerId === userId ? booking.welperId : booking.customerId;
+    return this.userBlockService.stateBetween(userId, otherId);
+  }
+
   private toThreadDto(
     thread: ChatThread,
     side: 'customer' | 'welper' | null,
+    blockState: BlockState,
   ): ChatThreadDto {
     return {
       id: thread.id,
@@ -505,6 +519,8 @@ export class CommunicationService {
       // Defensive: when side resolution failed (booking row not found), surface
       // null rather than leaking the wrong party's cursor.
       lastReadAt: side ? pickLastReadAt(thread, side) : null,
+      blocked: blockState.blocked,
+      blockedByMe: blockState.blockedByMe,
     };
   }
 

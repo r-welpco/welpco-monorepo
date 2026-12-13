@@ -7,6 +7,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import {
   UserAccount,
+  UserBlock,
   VerificationStatus,
   ReferralCode,
   Referral,
@@ -60,6 +61,7 @@ import { PromoCode, PromoRedemption } from '../domains/promotions/promo.entities
 export const allEntities = [
   PromoCode, PromoRedemption,
   UserAccount,
+  UserBlock,
   VerificationStatus,
   ReferralCode,
   Referral,

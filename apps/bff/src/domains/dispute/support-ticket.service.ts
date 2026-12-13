@@ -6,6 +6,8 @@ import { CreateSupportTicketDto } from './dto/create-support-ticket.dto';
 import { SupportTicketResponseDto } from './dto/support-ticket-response.dto';
 import { UpdateSupportTicketAdminDto } from './dto/update-support-ticket-admin.dto';
 import { UserAccount, AccountType } from '../user-management/entities/user-account.entity';
+import { BookingRequest } from '../booking/entities/booking-request.entity';
+import { ReportUserDto, USER_REPORT_CATEGORY, USER_REPORT_REASON_LABELS } from './dto/report-user.dto';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -31,6 +33,8 @@ export class SupportTicketService {
       updatedAt: t.updatedAt.toISOString(),
       assignedToUserId: t.assignedToUserId ?? null,
       internalNote: t.internalNote ?? null,
+      reportedUserId: t.reportedUserId ?? null,
+      bookingId: t.bookingId ?? null,
     };
   }
 
@@ -46,6 +50,43 @@ export class SupportTicketService {
       internalNote: null,
     });
     const saved = await this.ticketRepo.save(ticket);
+    return this.toDto(saved);
+  }
+
+  /**
+   * A report about another person. It is a ticket like any other, so admins
+   * handle it in the same screen; `reportedUserId` says who it is about.
+   * The caller checks that the reported account exists.
+   */
+  async createUserReport(
+    reporterId: string,
+    reportedUserId: string,
+    dto: ReportUserDto,
+  ): Promise<SupportTicketResponseDto> {
+    if (dto.bookingId) {
+      const booking = await this.ticketRepo.manager.getRepository(BookingRequest).findOne({
+        where: { id: dto.bookingId },
+        select: { id: true, customerId: true, welperId: true },
+      });
+      const parties = booking ? [booking.customerId, booking.welperId] : [];
+      if (!parties.includes(reporterId) || !parties.includes(reportedUserId)) {
+        throw new BadRequestException('bookingId is not a booking between these two people');
+      }
+    }
+    const saved = await this.ticketRepo.save(
+      this.ticketRepo.create({
+        userId: reporterId,
+        subject: `User report: ${USER_REPORT_REASON_LABELS[dto.reason]}`,
+        category: USER_REPORT_CATEGORY,
+        description: dto.details?.trim() || null,
+        priority: 'high',
+        status: 'open',
+        assignedToUserId: null,
+        internalNote: null,
+        reportedUserId,
+        bookingId: dto.bookingId ?? null,
+      }),
+    );
     return this.toDto(saved);
   }
 

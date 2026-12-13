@@ -25,4 +25,10 @@ export class ChatThreadDto {
     description: 'ISO 8601 timestamp of the requesting user\'s last-read cursor; null means never read.',
   })
   lastReadAt!: string | null;
+
+  @ApiProperty({ description: 'A block between the two people closes the conversation: messages cannot be sent' })
+  blocked!: boolean;
+
+  @ApiProperty({ description: 'The requesting user is the one who blocked, and can unblock' })
+  blockedByMe!: boolean;
 }

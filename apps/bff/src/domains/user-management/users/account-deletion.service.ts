@@ -28,6 +28,7 @@ import { BackgroundCheckOrder } from '../../safety-verification/entities/backgro
 import { MinorGuardianConsent } from '../../safety-verification/entities/minor-guardian-consent.entity';
 import { StatusChangeReasonCode } from '../admin/dto/status-change-reason-code.enum';
 import { EmailVerificationToken } from '../entities/email-verification-token.entity';
+import { UserBlock } from '../entities/user-block.entity';
 import { AccountStatus, UserAccount } from '../entities/user-account.entity';
 import { EventPublisherService } from '../events/event-publisher.service';
 
@@ -289,6 +290,8 @@ export class AccountDeletionService {
 
     await manager.delete(FavoriteWelper, { customerId: userId });
     await manager.delete(FavoriteWelper, { welperId: userId });
+    await manager.delete(UserBlock, { blockerId: userId });
+    await manager.delete(UserBlock, { blockedId: userId });
     await manager.delete(Notification, { userId });
     await manager.delete(NotificationPreference, { userId });
     await manager.delete(PushDevice, { userId });

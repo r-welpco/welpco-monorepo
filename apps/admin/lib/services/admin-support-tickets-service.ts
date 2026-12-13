@@ -11,6 +11,10 @@ export interface SupportTicketItem {
   createdAt: string;
   updatedAt: string;
   assignedToUserId?: string | null;
+  /** Set on a report about another user (category `user_report`). */
+  reportedUserId?: string | null;
+  /** The booking a user report is about, when it was sent from one. */
+  bookingId?: string | null;
   internalNote?: string | null;
 }
 

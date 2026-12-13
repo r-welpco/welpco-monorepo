@@ -3,3 +3,4 @@ export * from './verification-status.entity';
 export * from './referral-code.entity';
 export * from './referral.entity';
 export * from './email-verification-token.entity';
+export * from './user-block.entity';

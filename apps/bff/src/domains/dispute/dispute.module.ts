@@ -9,6 +9,9 @@ import { DisputeService } from './dispute.service';
 import { DisputeController } from './dispute.controller';
 import { SupportTicketService } from './support-ticket.service';
 import { SupportTicketController } from './support-ticket.controller';
+import { UserReportController } from './user-report.controller';
+import { UserBlockService } from '../user-management/users/user-block.service';
+import { RateLimitGuard } from '../user-management/auth/guards/rate-limit.guard';
 import { PaymentModule } from '../payment/payment.module';
 import { AdminAuditModule } from '../user-management/admin/admin-audit.module';
 import { NotificationModule } from '../notification/notification.module';
@@ -35,8 +38,9 @@ import { ChatThread, Message } from '../communication/entities';
     AdminAuditModule,
     NotificationModule,
   ],
-  controllers: [DisputeController, SupportTicketController],
-  providers: [DisputeService, SupportTicketService],
+  controllers: [DisputeController, SupportTicketController, UserReportController],
+  // UserBlockService only needs the data source, so it is provided here directly.
+  providers: [DisputeService, SupportTicketService, UserBlockService, RateLimitGuard],
   exports: [DisputeService, SupportTicketService],
 })
 export class DisputeModule {}

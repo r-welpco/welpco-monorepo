@@ -30,6 +30,16 @@ export default async function SupportTicketDetailPage({ params }: { params: Prom
         <p style={{ margin: 0 }}>
           <Link href={`/users/${ticket.userId}`}>{ticket.userId}</Link>
         </p>
+        {ticket.reportedUserId ? (
+          <p>
+            <strong>Reported user</strong> · <Link href={`/users/${ticket.reportedUserId}`}>{ticket.reportedUserId}</Link>
+          </p>
+        ) : null}
+        {ticket.bookingId ? (
+          <p>
+            <strong>Booking</strong> · <Link href={`/bookings/${ticket.bookingId}`}>{ticket.bookingId}</Link>
+          </p>
+        ) : null}
         {ticket.description ? (
           <p style={{ marginTop: "1rem", whiteSpace: "pre-wrap" }}>{ticket.description}</p>
         ) : null}

@@ -15,6 +15,10 @@ export interface ChatThread {
    * client (no more localStorage cursor!).
    */
   lastReadAt: string | null;
+  /** A block between the two people closes the conversation: sending is refused. */
+  blocked?: boolean;
+  /** The requesting user is the one who blocked, and can unblock. */
+  blockedByMe?: boolean;
 }
 
 export interface ChatMessage {

@@ -11,6 +11,7 @@ import { CustomerProfile } from '../profile-management/entities/customer-profile
 import { BookingService } from '../booking/booking.service';
 import { ApplicationSettingsService } from '../payment/application-settings.service';
 import { UsersService } from '../user-management/users/users.service';
+import { UserBlockService } from '../user-management/users/user-block.service';
 import { WelperProfileService } from '../profile-management/welper-profile/welper-profile.service';
 import { CustomerProfileService } from '../profile-management/customer-profile/customer-profile.service';
 import { ServiceOfferingService } from '../profile-management/service-offering/service-offering.service';
@@ -122,6 +123,13 @@ describe('CommunicationService', () => {
         { provide: getRepositoryToken(Message), useValue: mockMessageRepo },
         { provide: BookingService, useValue: mockBookingService },
         { provide: UsersService, useValue: mockUsersService },
+        {
+          provide: UserBlockService,
+          useValue: {
+            assertNotBlocked: async () => undefined,
+            stateBetween: async () => ({ blocked: false, blockedByMe: false }),
+          },
+        },
         { provide: WelperProfileService, useValue: mockWelperProfileService },
         { provide: CustomerProfileService, useValue: mockCustomerProfileService },
         { provide: NotificationService, useValue: mockNotificationService },

@@ -5,6 +5,8 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Param,
+  ParseUUIDPipe,
   Post,
   Put,
   UseGuards,
@@ -26,13 +28,17 @@ import {
   UpdateUserDto,
 } from '../../domains/user-management/users/dto/update-user.dto';
 import { UserResponseDto } from '../../domains/user-management/users/dto/user-response.dto';
+import { BlockedUser, UserBlockService } from '../../domains/user-management/users/user-block.service';
 
 @ApiTags('Users')
 @Controller('users')
 @UseGuards(JwtAuthGuard)
 @ApiBearerAuth('JWT-auth')
 export class UsersController {
-  constructor(private readonly usersService: UsersService) {}
+  constructor(
+    private readonly usersService: UsersService,
+    private readonly userBlockService: UserBlockService,
+  ) {}
 
   @Get('me')
   @ApiOperation({ summary: 'Get current user' })
@@ -97,5 +103,40 @@ export class UsersController {
   async deleteCurrentUser(@CurrentUser() user: CurrentUserData) {
     const eraseAfter = await this.usersService.deleteAccount(user.userId);
     return { message: 'Account deactivated successfully', eraseAfter: eraseAfter.toISOString() };
+  }
+
+  @Get('me/blocks')
+  @ApiOperation({ summary: 'People the current user has blocked' })
+  @ApiResponse({ status: 200, description: 'Blocked people, newest first' })
+  async listBlocks(@CurrentUser() user: CurrentUserData): Promise<BlockedUser[]> {
+    return this.userBlockService.listMine(user.userId);
+  }
+
+  @Post(':id/block')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Block a person',
+    description:
+      'Closes contact both ways: no new booking, job application or chat message between the two. Existing bookings are not cancelled. The other person is not told.',
+  })
+  @ApiResponse({ status: 204, description: 'Blocked (also when already blocked)' })
+  @ApiResponse({ status: 400, description: 'Own account' })
+  @ApiResponse({ status: 404, description: 'User not found' })
+  async block(
+    @CurrentUser() user: CurrentUserData,
+    @Param('id', new ParseUUIDPipe()) otherUserId: string,
+  ): Promise<void> {
+    await this.userBlockService.block(user.userId, otherUserId);
+  }
+
+  @Delete(':id/block')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Unblock a person' })
+  @ApiResponse({ status: 204, description: 'Unblocked (also when not blocked)' })
+  async unblock(
+    @CurrentUser() user: CurrentUserData,
+    @Param('id', new ParseUUIDPipe()) otherUserId: string,
+  ): Promise<void> {
+    await this.userBlockService.unblock(user.userId, otherUserId);
   }
 }

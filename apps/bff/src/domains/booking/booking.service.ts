@@ -45,6 +45,7 @@ import { CustomerProfileService } from '../profile-management/customer-profile/c
 import { WelperProfileService } from '../profile-management/welper-profile/welper-profile.service';
 import { formatWelperDisplayNameForCustomer } from '../../common/display-name.util';
 import { UsersService } from '../user-management/users/users.service';
+import { UserBlockService } from '../user-management/users/user-block.service';
 import { BackgroundCheckService } from '../safety-verification/background-check.service';
 import { StripeConnectService } from '../payment/stripe-connect.service';
 import { PayoutMethodChoice } from '../profile-management/entities/payout-method-choice.enum';
@@ -112,6 +113,7 @@ export class BookingService {
     private readonly stripeConnectService: StripeConnectService,
     @Inject(forwardRef(() => JobPostingService))
     private readonly jobPostingService: JobPostingService,
+    private readonly userBlockService: UserBlockService,
   ) {}
 
   // ─── Helpers ──────────────────────────────────────────────────────────
@@ -726,6 +728,7 @@ export class BookingService {
     if (customerId === dto.welperId) {
       throw new BadRequestException('Cannot book your own service');
     }
+    await this.userBlockService.assertNotBlocked(customerId, dto.welperId);
 
     const hasJobLinkage = !!(dto.jobPostingId && dto.jobApplicationId);
     if (!!dto.promoCode !== !!dto.promoRevision) {

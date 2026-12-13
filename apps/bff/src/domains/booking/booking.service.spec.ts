@@ -17,6 +17,7 @@ import { BookingTaxService } from '../payment/booking-tax.service';
 import { CustomerProfileService } from '../profile-management/customer-profile/customer-profile.service';
 import { WelperProfileService } from '../profile-management/welper-profile/welper-profile.service';
 import { UsersService } from '../user-management/users/users.service';
+import { UserBlockService } from '../user-management/users/user-block.service';
 import { S3UrlPresignerService } from '../../clients/s3';
 import { BackgroundCheckService } from '../safety-verification/background-check.service';
 import { StripeConnectService } from '../payment/stripe-connect.service';
@@ -188,6 +189,13 @@ describe('BookingService', () => {
         { provide: CustomerProfileService, useValue: mockCustomerProfileService },
         { provide: WelperProfileService, useValue: mockWelperProfileService },
         { provide: UsersService, useValue: mockUsersService },
+        {
+          provide: UserBlockService,
+          useValue: {
+            assertNotBlocked: async () => undefined,
+            stateBetween: async () => ({ blocked: false, blockedByMe: false }),
+          },
+        },
         { provide: BackgroundCheckService, useValue: mockBackgroundCheckService },
         { provide: StripeConnectService, useValue: mockStripeConnectService },
         { provide: JobPostingService, useValue: {} },
