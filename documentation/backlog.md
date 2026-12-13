@@ -130,9 +130,6 @@ Found while documenting the rules in [money](domains/money.md); paths under `app
 - **No Stripe Tax record for the late cancellation fee** (Medium, tax): tax is charged on the fee but
   no tax transaction is created, because that is tied to a service receipt.
   `payment/stripe-operations.service.ts` (`ensureTaxTransaction`).
-- **The Stripe fee of a second payment needs the manual refresh** (Low, operations): the fee is not
-  known when the charge succeeds, so the payout line waits as `stripe_fee_pending` until an admin
-  runs "refresh pending fees" (runbook step 2). Nothing does it automatically.
 - **Cancel after capture, and a refund after transfer outside a dispute, are only logged** (Medium).
   `booking/booking.service.ts:1779`, `payment/welper-payout-ledger.service.ts:324`.
 - **`payout.failed` is only logged** (Medium): no notification, no admin flag.
@@ -141,8 +138,6 @@ Found while documenting the rules in [money](domains/money.md); paths under `app
   total is saved before the welper's payout line is reduced, so a retry sees no difference left to
   apply, and the reconcile script reads the same saved total. `syncBookingPaymentFromStripeCharge`
   in `payment/payment.service.ts`.
-- **The payment job runs five steps in one `try`** (Medium): an early error skips the rest until the
-  next run. `payment/payment-capture.scheduler.ts:16`.
 - **The capture-delay setting does nothing** (Low): capture happens at receipt submission; the admin
   setting and `processDueCaptures` (`payment/payment.service.ts:1717`) are unused.
 - **Search price filter uses the welper rate, results show the customer rate** (x 1.25) (Medium).

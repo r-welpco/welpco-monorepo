@@ -13,14 +13,20 @@ export class PaymentCaptureScheduler {
 
   @Cron('*/15 * * * *')
   async runPaymentOperations(): Promise<void> {
-    try {
-      await this.paymentService.processDeferredAuthorizations();
-      await this.paymentService.cancelExpiredAuthorizationBookings();
-      await this.paymentService.reconcileStalePaymentRows();
-      await this.paymentService.reconcileCompletedServiceReceipts();
-      await this.paymentService.retryPendingTaxTransactions();
-    } catch (e) {
-      this.logger.warn(`payment operations scheduler: ${(e as Error).message}`);
+    // Each step is independent: one that fails must not skip the others until the next run.
+    const steps: Array<[string, () => Promise<unknown>]> = [
+      ['deferred authorizations', () => this.paymentService.processDeferredAuthorizations()],
+      ['expired authorizations', () => this.paymentService.cancelExpiredAuthorizationBookings()],
+      ['stale payment rows', () => this.paymentService.reconcileStalePaymentRows()],
+      ['completed service receipts', () => this.paymentService.reconcileCompletedServiceReceipts()],
+      ['pending tax transactions', () => this.paymentService.retryPendingTaxTransactions()],
+    ];
+    for (const [name, run] of steps) {
+      try {
+        await run();
+      } catch (e) {
+        this.logger.warn(`payment operations scheduler, ${name}: ${(e as Error).message}`);
+      }
     }
   }
 }

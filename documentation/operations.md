@@ -106,7 +106,7 @@ Screen: `apps/admin/app/(dashboard)/payouts/`. Payouts are never automatic. A li
 | Step | Endpoint | Notes |
 |---|---|---|
 | 1. Preview | `GET payouts/upcoming` (`admin.controller.ts:571`) | Shows eligible lines per welper and Connect readiness |
-| 2. Clear pending items | `POST payouts/refresh-pending-fees` (`:663`), `GET payouts/tax-failures` (`:600`), `POST payouts/retry-tax` (`:674`) | Lines with an unknown Stripe fee or a missing tax record are excluded until these succeed |
+| 2. Clear pending items | `POST payouts/refresh-pending-fees` (`:663`), `GET payouts/tax-failures` (`:600`), `POST payouts/retry-tax` (`:674`) | Lines with an unknown Stripe fee or a missing tax record are excluded until these succeed. Building a batch runs the fee refresh by itself; the tax retry stays manual |
 | 3. Build | `POST payouts/batches/build` (`:632`) | The date must be a Monday, the upcoming one or earlier. Status `review`. Building again replaces only a batch still in `review` |
 | 4. Change date | `PATCH payouts/batches/:id/date` (`:647`) | Only for a batch in `review` |
 | 5. Approve | `POST payouts/batches/:id/approve` (`:685`) | Refused before the payout date, or if no welper in the batch can be paid. A welper whose Stripe account has payouts disabled is left out: their lines go back to `pending` for the next batch and the batch page says how many were left out. Sends one transfer per welper at once; the batch ends `completed`, `partial` or `failed` |
@@ -118,7 +118,7 @@ Screen: `apps/admin/app/(dashboard)/payouts/`. Payouts are never automatic. A li
 1. Read the error in the backend log and in Stripe, then fix the cause, for example a Connect
    account that is not ready or a platform balance that is too low.
 2. Build the next batch. Failed lines without a transfer id go back to `pending` and are included
-   (`apps/bff/src/domains/payment/payout-batch.service.ts:272`). The idempotency key prevents a
+   (`apps/bff/src/domains/payment/payout-batch.service.ts:281`). The idempotency key prevents a
    double transfer for the same set of lines.
 
 **A batch stays `executing`.** The transfer run was interrupted (crash, deploy or request time
@@ -133,7 +133,7 @@ limit). Nothing resumes it automatically.
    above. If the result says some transfers should be checked, compare their amounts in Stripe.
 
 The endpoint is `POST /api/admin/payouts/batches/:id/resume`
-(`apps/bff/src/domains/payment/payout-batch.service.ts:683`). Do not approve another batch for the
+(`apps/bff/src/domains/payment/payout-batch.service.ts:692`). Do not approve another batch for the
 same lines while one is `executing`.
 
 **A bank payout failed** (`payout.failed`). The app only logs it. Follow up in Stripe with the welper.

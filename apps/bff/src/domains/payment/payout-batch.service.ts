@@ -267,6 +267,15 @@ export class PayoutBatchService {
     const date = payoutDate ?? getUpcomingPayoutDate();
     this.assertBuildableDate(date);
 
+    // A line whose Stripe fee was not known when it was charged waits as
+    // excluded. Pick those up now, so building does not depend on the admin
+    // having run the refresh first. Stripe being unreachable must not block the build.
+    try {
+      await this.ledgerService.refreshPendingStripeFees();
+    } catch (e) {
+      this.logger.warn(`Could not refresh pending Stripe fees before building ${date}: ${(e as Error).message}`);
+    }
+
     const batchId = await this.dataSource.transaction(async (manager) => {
       await this.lockBatchScheduling(manager);
       await manager.update(

@@ -1022,8 +1022,12 @@ describe('PayoutBatchService', () => {
         },
       ]);
 
+      // Pending Stripe fees are refreshed first; a failure there must not block the build.
+      mockLedgerService.refreshPendingStripeFees.mockRejectedValueOnce(new Error('stripe is down'));
+
       const result = await service.buildDraftBatch(monday);
 
+      expect(mockLedgerService.refreshPendingStripeFees).toHaveBeenCalledTimes(1);
       expect(result.id).toBe('batch-1');
 
       expect(txBatchRepo.save).toHaveBeenCalledWith(
@@ -1042,6 +1046,7 @@ describe('PayoutBatchService', () => {
 
     it('rejects non-Monday payout dates', async () => {
       await expect(service.buildDraftBatch('2026-06-06')).rejects.toBeInstanceOf(BadRequestException);
+      expect(mockLedgerService.refreshPendingStripeFees).not.toHaveBeenCalled();
     });
   });
 

@@ -182,22 +182,22 @@ released on or before the payout date, and 24 hours elapsed since `paymentReleas
 
 **Batches are manual** (bare `:line` is in `payment/payout-batch.service.ts`). No job builds or pays
 a batch. An admin builds a batch for a Monday (America/Toronto, `payment/payout-eligibility.ts:4`,
-`:73`), reviews it, then approves it, which executes it in the same call (`:266`, `:559`). Approval
-needs status `review` and the payout date reached (`:566`, `:569`). A welper whose Stripe account
+`:73`), reviews it, then approves it, which executes it in the same call (`:266`, `:568`). Approval
+needs status `review` and the payout date reached (`:575`, `:578`). A welper whose Stripe account
 cannot receive payouts is left out: their lines go back to `pending` for the next batch and the
-batch records them under `leftOut`; approval is refused only when nobody can be paid (`:580`,
-`:607`). One Stripe transfer per welper, `transfer_group` = batch id (`:1063`). Batch statuses
+batch records them under `leftOut`; approval is refused only when nobody can be paid (`:589`,
+`:616`). One Stripe transfer per welper, `transfer_group` = batch id (`:1072`). Batch statuses
 (`payment/entities/payout-ledger-status.enum.ts:9`): `review`, `executing`, then `completed`,
-`partial` or `failed` (`:981`). `approved` is defined but never set. Moving money from the Connect
+`partial` or `failed` (`:990`). `approved` is defined but never set. Moving money from the Connect
 balance to the welper's bank follows Stripe's payout schedule, outside the app.
 
-**Interrupted run.** The run records its outcomes on the batch after every welper (`:930`). A batch
+**Interrupted run.** The run records its outcomes on the batch after every welper (`:939`). A batch
 still `executing` with no recorded progress for 10 minutes (`PAYOUT_BATCH_RESUME_AFTER_MINUTES`) can
-be resumed by an admin (`:683`); nothing resumes it automatically. A resume pays only lines that are
-still `scheduled` with no transfer. It first lists the Stripe transfers of the batch (`:766`): one
+be resumed by an admin (`:692`); nothing resumes it automatically. A resume pays only lines that are
+still `scheduled` with no transfer. It first lists the Stripe transfers of the batch (`:775`): one
 that exists for a welper is recorded on the lines and never sent again, and is flagged in the
 summary when its amount differs or it was reversed. The final status counts every line of the batch
-(`:947`).
+(`:956`).
 
 ## 5. Disputes
 
