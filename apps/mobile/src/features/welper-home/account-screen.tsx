@@ -51,6 +51,7 @@ const CHECK_TONE: Record<BackgroundCheckStep, BadgeTone> = {
 export function WelperAccountScreen() {
   const t = useTranslations("mobile.welperShell.account");
   const tAccount = useTranslations("mobile.account");
+  const tSafety = useTranslations("mobile.safety");
   const tNotifications = useTranslations("mobile.notifications");
   const tPayout = useTranslations("mobile.payout.state");
   const tEarnings = useTranslations("mobile.payout.earnings");
@@ -254,6 +255,11 @@ export function WelperAccountScreen() {
       </ListSection>
 
       <ListSection>
+        <ListItem
+          icon="ban-outline"
+          title={tSafety("listTitle")}
+          onPress={() => router.push("/account/blocked" as Href)}
+        />
         <ListItem
           icon="trash-outline"
           title={tAccount("deleteAccount")}

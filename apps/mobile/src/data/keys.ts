@@ -25,4 +25,8 @@ export const queryKeys = {
   /** Web: ["chat-inbox"], ["booking-chat-messages", id, …]. */
   chatInbox: ["chat-inbox"] as const,
   chatMessages: (bookingId: string) => ["booking-chat-messages", bookingId] as const,
+  /** The thread itself; read for its block flags. */
+  chatThreadRoot: ["booking-chat"] as const,
+  chatThread: (bookingId: string) => ["booking-chat", bookingId] as const,
+  blockedUsers: ["blocked-users"] as const,
 };

@@ -6,6 +6,7 @@ import { useMemo } from "react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   getBookingChatMessages,
+  getBookingChatThread,
   getChatInbox,
   markBookingChatRead,
   sendBookingMessage,
@@ -57,6 +58,15 @@ export function useChatMessages(bookingId: string, options: { poll?: boolean } =
   return { ...query, messages };
 }
 
+/** The thread itself: whether a block between the two people closes it. */
+export function useChatThread(bookingId: string) {
+  return useQuery({
+    queryKey: queryKeys.chatThread(bookingId),
+    queryFn: () => getBookingChatThread(bookingId),
+    enabled: !!bookingId,
+  });
+}
+
 export function useSendMessage(bookingId: string) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -78,6 +88,7 @@ export function useMarkChatRead(bookingId: string) {
   return useMutation({
     mutationFn: () => markBookingChatRead(bookingId),
     onSuccess: (thread) => {
+      queryClient.setQueryData(queryKeys.chatThread(bookingId), thread);
       queryClient.setQueryData<ChatInboxItem[]>(queryKeys.chatInbox, (old) =>
         old?.map((item) => (item.bookingId === bookingId ? { ...item, lastReadAt: thread.lastReadAt } : item)),
       );

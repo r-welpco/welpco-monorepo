@@ -39,6 +39,8 @@ import setupEn from "./messages/mobile/features/setup.en.json";
 import setupFr from "./messages/mobile/features/setup.fr.json";
 import onboardingEn from "./messages/mobile/features/onboarding.en.json";
 import onboardingFr from "./messages/mobile/features/onboarding.fr.json";
+import safetyEn from "./messages/mobile/features/safety.en.json";
+import safetyFr from "./messages/mobile/features/safety.fr.json";
 
 export { useLocale, useTranslations } from "use-intl";
 
@@ -54,8 +56,8 @@ export type AppLocale = "en" | "fr";
  * `mobile.<feature>`, so features can be edited independently.
  */
 const FEATURES = {
-  en: { shell: shellEn, explore: exploreEn, welper: welperEn, booking: bookingEn, bookings: bookingsEn, payments: paymentsEn, account: accountEn, dispute: disputeEn, welperShell: welperShellEn, jobs: jobsEn, availability: availabilityEn, payout: payoutEn, chat: chatEn, notifications: notificationsEn, links: linksEn, setup: setupEn, onboarding: onboardingEn },
-  fr: { shell: shellFr, explore: exploreFr, welper: welperFr, booking: bookingFr, bookings: bookingsFr, payments: paymentsFr, account: accountFr, dispute: disputeFr, welperShell: welperShellFr, jobs: jobsFr, availability: availabilityFr, payout: payoutFr, chat: chatFr, notifications: notificationsFr, links: linksFr, setup: setupFr, onboarding: onboardingFr },
+  en: { shell: shellEn, explore: exploreEn, welper: welperEn, booking: bookingEn, bookings: bookingsEn, payments: paymentsEn, account: accountEn, dispute: disputeEn, welperShell: welperShellEn, jobs: jobsEn, availability: availabilityEn, payout: payoutEn, chat: chatEn, notifications: notificationsEn, links: linksEn, setup: setupEn, onboarding: onboardingEn, safety: safetyEn },
+  fr: { shell: shellFr, explore: exploreFr, welper: welperFr, booking: bookingFr, bookings: bookingsFr, payments: paymentsFr, account: accountFr, dispute: disputeFr, welperShell: welperShellFr, jobs: jobsFr, availability: availabilityFr, payout: payoutFr, chat: chatFr, notifications: notificationsFr, links: linksFr, setup: setupFr, onboarding: onboardingFr, safety: safetyFr },
 } as const;
 
 export const MESSAGES = {

@@ -11,6 +11,8 @@ import {
 import { useFocusEffect, useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
+import { useQueryClient } from "@tanstack/react-query";
+import { isUserBlockedError } from "@welpco/api-client/services/user-safety-service";
 import { canMessageBookingParticipant } from "@welpco/domain";
 import {
   Avatar,
@@ -31,11 +33,13 @@ import {
 } from "@welpco/ui-native";
 import { useAuth } from "@/auth/auth-context";
 import { useBooking } from "@/data/bookings";
-import { useChatInbox, useChatMessages, useMarkChatRead, useSendMessage } from "@/data/chat";
+import { useChatInbox, useChatMessages, useChatThread, useMarkChatRead, useSendMessage } from "@/data/chat";
 import { useBookingFormat } from "@/features/bookings/use-booking-format";
+import { PersonActionsButton } from "@/features/safety/person-actions";
 import { dateLocale, useLocale, useTranslations } from "@/i18n";
 import { encodeTarget } from "@/links/targets";
 import { useErrorMessage } from "@/lib/errors";
+import { queryKeys } from "@/data/keys";
 import { setOpenChat } from "@/push/foreground";
 import { buildThreadItems, dayKey, MESSAGE_MAX_LENGTH, type PendingMessage, type ThreadItem } from "./model";
 
@@ -73,6 +77,10 @@ export function ThreadScreen() {
   const thread = useChatMessages(bookingId, { poll: focused });
   const send = useSendMessage(bookingId);
   const markRead = useMarkChatRead(bookingId);
+  // Only read for the block flags.
+  const threadInfo = useChatThread(bookingId).data;
+  const queryClient = useQueryClient();
+  const tSafety = useTranslations("mobile.safety");
 
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState<PendingMessage[]>([]);
@@ -90,7 +98,9 @@ export function ThreadScreen() {
     : inboxItem?.scheduledDate
       ? format.date({ scheduledDate: inboxItem.scheduledDate })
       : "";
-  const canSend = booking.data ? canMessageBookingParticipant(booking.data) : true;
+  const blocked = threadInfo?.blocked === true;
+  const canSend = (booking.data ? canMessageBookingParticipant(booking.data) : true) && !blocked;
+  const otherUserId = booking.data ? (iAmWelper ? booking.data.customerId : booking.data.welperId) : undefined;
 
   // Silence pushes for this conversation while it's on screen.
   useFocusEffect(
@@ -130,10 +140,16 @@ export function ThreadScreen() {
         setPending((list) => list.filter((p) => p.localId !== message.localId));
       } catch (error) {
         setPending((list) => list.map((p) => (p.localId === message.localId ? { ...p, status: "failed" } : p)));
+        if (isUserBlockedError(error)) {
+          // The other person blocked while this was open: show the closed note.
+          void queryClient.invalidateQueries({ queryKey: queryKeys.chatThread(bookingId) });
+          toast.show({ message: tSafety("conversationClosed"), tone: "danger" });
+          return;
+        }
         toast.show({ message: errorMessage(error, t("failed")), tone: "danger" });
       }
     },
-    [errorMessage, send, t, toast],
+    [bookingId, errorMessage, queryClient, send, t, tSafety, toast],
   );
 
   const over = draft.length - MESSAGE_MAX_LENGTH;
@@ -265,6 +281,7 @@ export function ThreadScreen() {
         </View>
       </Pressable>
       <IconButton icon="information-circle-outline" accessibilityLabel={t("openBooking")} onPress={openBooking} />
+      <PersonActionsButton userId={otherUserId} name={otherName} bookingId={bookingId} />
     </View>
   );
 
@@ -279,7 +296,15 @@ export function ThreadScreen() {
       quickReplies={iAmWelper ? WELPER_REPLIES : CUSTOMER_REPLIES}
     />
   ) : (
-    <ClosedNotice />
+    <ClosedNotice
+      message={
+        blocked
+          ? threadInfo?.blockedByMe
+            ? tSafety("blockedByMe", { name: otherName })
+            : tSafety("conversationClosed")
+          : undefined
+      }
+    />
   );
 
   let body;
@@ -398,12 +423,12 @@ function Composer({
   );
 }
 
-function ClosedNotice() {
+function ClosedNotice({ message }: { message?: string }) {
   const t = useTranslations("mobile.chat.thread");
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.closed, { paddingBottom: Math.max(insets.bottom, SPACE[3]) }]}>
-      <Callout tone="info">{t("closed")}</Callout>
+      <Callout tone="info">{message ?? t("closed")}</Callout>
     </View>
   );
 }

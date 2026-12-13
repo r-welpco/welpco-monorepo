@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Animated, Platform, Share, StyleSheet, View, type ScrollViewInstance } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -29,6 +29,7 @@ import {
 } from "@welpco/ui-native";
 import { pingWelperProfileView, usePublicWelper } from "@/data/discovery";
 import { AccountPrompt } from "@/features/guest/account-prompt";
+import { PersonActionsButton } from "@/features/safety/person-actions";
 import { useBrowsePaths, useBrowseScope } from "@/features/guest/browse-scope";
 import { useLocale, useTranslations } from "@/i18n";
 import { useCategoryDisplayName } from "@/features/booking/copy";
@@ -54,11 +55,14 @@ function TopBar({
   scrollY,
   onBack,
   onShare,
+  actions,
 }: {
   title: string;
   scrollY: Animated.Value;
   onBack: () => void;
   onShare?: () => void;
+  /** Extra button at the end of the bar (report / block). */
+  actions?: ReactNode;
 }) {
   const { colors } = useTheme();
   const tc = useTranslations("mobile.shell.common");
@@ -96,6 +100,7 @@ function TopBar({
       ) : (
         <View style={styles.topBarSpacer} />
       )}
+      {actions}
     </View>
   );
 }
@@ -342,7 +347,13 @@ function Profile({ profile, distanceKm }: { profile: PublicWelperProfile; distan
         <ReviewsSection welperId={profile.welperId} />
         </View>
       </Animated.ScrollView>
-      <TopBar title={name} scrollY={scrollY} onBack={back} onShare={share} />
+      <TopBar
+        title={name}
+        scrollY={scrollY}
+        onBack={back}
+        onShare={share}
+        actions={<PersonActionsButton userId={profile.welperId} name={name} variant="surface" />}
+      />
       {scope === "guest" ? (
         <AccountPrompt
           visible={promptOpen}

@@ -36,6 +36,7 @@ import { CancelJobSheet } from "@/features/jobs/cancel-job-sheet";
 import { checkInOpensAt } from "@/features/jobs/check-in";
 import { canMessageBookingParticipant } from "@welpco/domain";
 import { MessageRow } from "@/features/chat/message-row";
+import { PersonActionsButton } from "@/features/safety/person-actions";
 import { CustomerCard } from "@/features/jobs/customer-card";
 import { DeclineSheet } from "@/features/jobs/decline-sheet";
 import { useCheckIn } from "@/features/jobs/use-check-in";
@@ -214,7 +215,12 @@ export default function JobDetailScreen() {
 
   return (
     <Screen
-      header={topBar}
+      header={
+        <View style={[styles.topBar, styles.topBarSplit]}>
+          <IconButton icon="chevron-back" variant="surface" accessibilityLabel={t("back")} onPress={goBack} />
+          <PersonActionsButton userId={booking.customerId} name={name} bookingId={booking.id} variant="surface" />
+        </View>
+      }
       footer={footer}
       refreshControl={<RefreshControl refreshing={pulling} onRefresh={onRefresh} tintColor={colors.roles.primary[9]} />}
     >
@@ -387,6 +393,7 @@ export default function JobDetailScreen() {
 
 const styles = StyleSheet.create({
   topBar: { flexDirection: "row", paddingVertical: SPACE["2"] },
+  topBarSplit: { justifyContent: "space-between" },
   skeleton: { gap: SPACE["4"] },
   hero: { gap: SPACE["2"], alignItems: "flex-start" },
   amount: { fontVariant: ["tabular-nums"] },

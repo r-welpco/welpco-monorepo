@@ -27,6 +27,7 @@ import { usePaymentMethods } from "@/payments/use-payments";
 /** Account tab: who you are, what's on file for bookings, and app settings. */
 export default function AccountScreen() {
   const t = useTranslations("mobile.account");
+  const tSafety = useTranslations("mobile.safety");
   const tNotifications = useTranslations("mobile.notifications");
   const locale = useLocale();
   const router = useRouter();
@@ -164,6 +165,7 @@ export default function AccountScreen() {
       </ListSection>
 
       <ListSection>
+        <ListItem icon="ban-outline" title={tSafety("listTitle")} onPress={() => router.push("/account/blocked" as Href)} />
         <ListItem icon="trash-outline" title={t("deleteAccount")} onPress={() => router.push("/account/delete" as Href)} />
       </ListSection>
 

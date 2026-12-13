@@ -45,6 +45,7 @@ import { useBookingFormat } from "@/features/bookings/use-booking-format";
 import { useHoldLineCopy, useStatusCopy } from "@/features/bookings/use-status-copy";
 import { canFileNewDispute, disputeStatusTone, isDisputeActive } from "@/features/dispute/status";
 import { MessageRow } from "@/features/chat/message-row";
+import { PersonActionsButton } from "@/features/safety/person-actions";
 import { useTranslations } from "@/i18n";
 
 const CALLOUT_TONE: Record<string, CalloutTone> = {
@@ -182,7 +183,12 @@ export default function BookingDetailScreen() {
 
   return (
     <Screen
-      header={topBar}
+      header={
+        <View style={[styles.topBar, styles.topBarSplit]}>
+          <IconButton icon="chevron-back" variant="surface" accessibilityLabel={t("back")} onPress={goBack} />
+          <PersonActionsButton userId={booking.welperId} name={name} bookingId={booking.id} variant="surface" />
+        </View>
+      }
       footer={footer}
       refreshControl={<RefreshControl refreshing={pulling} onRefresh={onRefresh} tintColor={colors.roles.primary[9]} />}
     >
@@ -406,6 +412,7 @@ export default function BookingDetailScreen() {
 
 const styles = StyleSheet.create({
   topBar: { flexDirection: "row", paddingVertical: SPACE["2"] },
+  topBarSplit: { justifyContent: "space-between" },
   skeleton: { gap: SPACE["4"] },
   hero: { gap: SPACE["2"], alignItems: "flex-start" },
   amount: { fontVariant: ["tabular-nums"] },
