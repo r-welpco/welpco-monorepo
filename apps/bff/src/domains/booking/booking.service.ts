@@ -1794,18 +1794,28 @@ export class BookingService {
       this.resolvePersonDisplayName('customer', savedBooking.customerId),
       this.resolvePersonDisplayName('welper', savedBooking.welperId),
     ]);
+    const cancelNotice: BookingEmailVariables = {
+      cancellationReason: reason ?? undefined,
+      cancelledByRole: role,
+      cancelWithinFreeWindow: withinFreeWindow ? 'true' : 'false',
+      customerName,
+      welperName,
+    };
     await this.notifyBookingEvent(
       savedBooking,
       notifyUserId,
       'booking_cancelled',
-      {
-        cancellationReason: reason ?? undefined,
-        cancelledByRole: role,
-        cancelRecipientRole,
-        cancelWithinFreeWindow: withinFreeWindow ? 'true' : 'false',
-        customerName,
-        welperName,
-      },
+      { ...cancelNotice, cancelRecipientRole },
+      undefined,
+      'booking_cancelled',
+    );
+    // The person who cancelled gets a confirmation too: for a customer charged
+    // the late fee it is the only written notice of that charge.
+    await this.notifyBookingEvent(
+      savedBooking,
+      userId,
+      'booking_cancelled',
+      { ...cancelNotice, cancelRecipientRole: role },
       undefined,
       'booking_cancelled',
     );
@@ -2031,6 +2041,7 @@ export class BookingService {
   /**
    * Map booking email events to SMS templates from the Welpco SMS flow.
    * Cancellation SMS: customer receives when welper cancels; welper when customer cancels.
+   * Whoever cancelled gets none (they get the email and in-app confirmation).
    */
   private resolveBookingSmsType(
     emailType: BookingEmailType,
@@ -2051,6 +2062,8 @@ export class BookingService {
       case 'booking_checked_in':
         return 'customer_booking_checked_in';
       case 'booking_cancelled':
+        // No text message to the person who just cancelled.
+        if (recipientUserId === booking.cancelledBy) return undefined;
         if (recipientUserId === booking.welperId) {
           return 'welper_booking_cancelled';
         }

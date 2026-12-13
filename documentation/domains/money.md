@@ -11,7 +11,7 @@ Statuses: `booking/entities/booking-request.entity.ts:5`. Allowed moves:
 
 | From | To | Triggered by |
 |---|---|---|
-| `pending` | `accepted` | Welper (`:1224`). Later visits of a series: the system (`:1902`) |
+| `pending` | `accepted` | Welper (`:1224`). Later visits of a series: the system (`:1912`) |
 | `pending` | `declined` | Welper (`:1321`). A welper cannot cancel a pending request (`:1724`) |
 | `pending` | `cancelled` | Customer (`:1702`), admin (`:1110`) |
 | `accepted` | `in_progress` | Welper check-in (`:1342`) |
@@ -29,7 +29,7 @@ Creating and accepting:
 - The customer needs a default saved card (`:738`, code `PAYMENT_METHOD_REQUIRED`) and a home address
   on the profile (`:740`). Nobody can book their own service (`:726`).
 - The slot must be inside the welper's availability (`:789`) and must not overlap another `pending`,
-  `accepted` or `in_progress` booking of that welper (`:2104`). Accept checks the overlap again.
+  `accepted` or `in_progress` booking of that welper (`:2117`). Accept checks the overlap again.
 - To accept, the welper needs a ready Stripe Connect account (`:1188`, `PAYOUT_ACCOUNT_REQUIRED`).
   The background check does not block it (`safety-verification/background-check.service.ts:299`).
 - Accept prepares the card authorization first, then changes the status (`:1265`). If the last step
@@ -55,7 +55,7 @@ Creating and accepting:
   the customer stops (`:187`, `:217`). Two lost visits in a row end it (`:313`).
 - An hourly job (`booking/booking-series.scheduler.ts:13`) creates visits up to 28 days ahead, never
   past `confirmedThrough` (`:324`). They are created already accepted; if the card authorization
-  fails, the visit is cancelled (`booking/booking.service.ts:1892`).
+  fails, the visit is cancelled (`booking/booking.service.ts:1902`).
 - The customer confirms every 91 days (`:240`), with a reminder 14 days before the limit (`:402`).
   Without confirmation the series ends once no visit is open (`:396`).
 - A new welper rate applies only to accepted visits more than 14 days away whose authorization is
@@ -126,6 +126,7 @@ When the card needs 3-D Secure the status is `requires_action`; the customer com
 | Welper, admin or the payment deadline job cancels | Hold cancelled. No fee (`payment/payment.service.ts:1355`) |
 | Fee capture fails, or the hold is not authorized | Hold cancelled. No fee, no payout line, and both sides get the normal cancellation notice (`payment/payment.service.ts:1409`, `booking/booking.service.ts:1791`) |
 | Cancel after capture | No automatic refund, only a log line (`booking/booking.service.ts:1779`) |
+| Notices | The other side is told by email, in-app and SMS. The person who cancelled gets a confirmation by email and in-app, no SMS; for a customer charged the late fee it says one hour is retained (`booking/booking.service.ts:1812`) |
 | Late fee and the welper | A captured fee gets a payout line (`payment/payment.service.ts:1432`, `payment/welper-payout-ledger.service.ts:227`), split like one normal hour: the welper gets one hour at their own rate, the platform keeps the service fee and holds the tax. The line is dated at the capture and follows the usual hold and Monday batch. No other cancelled booking has a line |
 
 **Statuses.** Payment rows (`payment/entities/booking-payment.entity.ts:5`): `pending`,

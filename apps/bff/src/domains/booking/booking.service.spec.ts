@@ -1027,6 +1027,11 @@ describe('BookingService', () => {
         });
         expect(result.cancellationFeeCents).toBe(5650);
         expect(notify.mock.calls[0]?.[3]).toEqual(expect.objectContaining({ cancelWithinFreeWindow: 'false' }));
+        // The customer who was charged is told so too.
+        expect(notify.mock.calls[1]?.[1]).toBe('c1');
+        expect(notify.mock.calls[1]?.[3]).toEqual(
+          expect.objectContaining({ cancelRecipientRole: 'customer', cancelledByRole: 'customer', cancelWithinFreeWindow: 'false' }),
+        );
       });
 
       it('sends the normal notice when the late fee could not be captured', async () => {
@@ -1038,6 +1043,9 @@ describe('BookingService', () => {
 
         // Nothing was charged, so nobody is told a fee is retained or will be paid out.
         expect(notify.mock.calls[0]?.[3]).toEqual(expect.objectContaining({ cancelWithinFreeWindow: 'true' }));
+        expect(notify.mock.calls[1]?.[3]).toEqual(
+          expect.objectContaining({ cancelRecipientRole: 'customer', cancelWithinFreeWindow: 'true' }),
+        );
       });
 
       it('keeps the late wording when the welper cancels at short notice', async () => {
@@ -1047,6 +1055,30 @@ describe('BookingService', () => {
         await service.cancel('late-b1', 'w1', 'welper', 'Emergency', 0);
 
         expect(notify.mock.calls[0]?.[3]).toEqual(expect.objectContaining({ cancelWithinFreeWindow: 'false' }));
+        expect(notify.mock.calls[1]?.[1]).toBe('w1');
+        expect(notify.mock.calls[1]?.[3]).toEqual(
+          expect.objectContaining({ cancelRecipientRole: 'welper', cancelledByRole: 'welper', cancelWithinFreeWindow: 'false' }),
+        );
+      });
+
+      it('confirms a free cancellation to the customer by email and in-app, without a text message', async () => {
+        const booking = startingSoon();
+        const later = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000);
+        booking.scheduledDate = later.toISOString().slice(0, 10);
+        mockPaymentService.onBookingCanceled.mockResolvedValue({ lateFeeCents: 0 });
+        mockNotificationService.send.mockClear();
+
+        await service.cancel('late-b1', 'c1', 'customer', 'Change of plans', 0);
+
+        const sent = mockNotificationService.send.mock.calls.map(([arg]) => arg);
+        expect(sent.map((n) => n.userId)).toEqual(['w1', 'c1']);
+        // The welper is alerted by text; the customer who cancelled is not.
+        expect(sent[0].smsBody).toEqual(expect.any(String));
+        expect(sent[1].smsBody).toBeUndefined();
+        expect(sent[1].bookingEmailType).toBe('booking_cancelled');
+        expect(sent[1].bookingEmailVariables).toEqual(
+          expect.objectContaining({ cancelRecipientRole: 'customer', cancelledByRole: 'customer', cancelWithinFreeWindow: 'true' }),
+        );
       });
     });
 
