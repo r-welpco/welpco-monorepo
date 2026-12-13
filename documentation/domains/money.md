@@ -11,13 +11,13 @@ Statuses: `booking/entities/booking-request.entity.ts:5`. Allowed moves:
 
 | From | To | Triggered by |
 |---|---|---|
-| `pending` | `accepted` | Welper (`:1224`). Later visits of a series: the system (`:1912`) |
-| `pending` | `declined` | Welper (`:1321`). A welper cannot cancel a pending request (`:1724`) |
-| `pending` | `cancelled` | Customer (`:1702`), admin (`:1110`) |
-| `accepted` | `in_progress` | Welper check-in (`:1342`) |
+| `pending` | `accepted` | Welper (`:1227`). Later visits of a series: the system (`:1915`) |
+| `pending` | `declined` | Welper (`:1324`). A welper cannot cancel a pending request (`:1727`) |
+| `pending` | `cancelled` | Customer (`:1705`), admin (`:1113`) |
+| `accepted` | `in_progress` | Welper check-in (`:1345`) |
 | `accepted` | `cancelled` | Customer, welper, admin, or the payment deadline job (`payment/payment.service.ts:723`) |
-| `in_progress` | `completed` | Welper check-out or service receipt (`:1367`, `:1495`) |
-| `in_progress` | `cancelled` | Admin only; `cancelByAdmin` does not use the state machine (`:1130`) |
+| `in_progress` | `completed` | Welper check-out or service receipt (`:1370`, `:1498`) |
+| `in_progress` | `cancelled` | Admin only; `cancelByAdmin` does not use the state machine (`:1133`) |
 | `completed` | `payment_released` | The system, when the receipt total is captured (`payment/payment-settlement.ts:83`) |
 | `in_progress`, `completed`, `payment_released` | `disputed` | Either participant (`dispute/dispute.service.ts:469`) |
 | `disputed` | `completed`, `in_progress` or `cancelled` | Admin resolution or withdrawal by the filer (section 5). `in_progress` when no service receipt exists yet |
@@ -26,22 +26,22 @@ Statuses: `booking/entities/booking-request.entity.ts:5`. Allowed moves:
 
 Creating and accepting:
 
-- The customer needs a default saved card (`:738`, code `PAYMENT_METHOD_REQUIRED`) and a home address
-  on the profile (`:740`). Nobody can book their own service (`:726`).
-- The slot must be inside the welper's availability (`:789`) and must not overlap another `pending`,
-  `accepted` or `in_progress` booking of that welper (`:2117`). Accept checks the overlap again.
-- To accept, the welper needs a ready Stripe Connect account (`:1188`, `PAYOUT_ACCOUNT_REQUIRED`).
+- The customer needs a default saved card (`:741`, code `PAYMENT_METHOD_REQUIRED`) and a home address
+  on the profile (`:743`). Nobody can book their own service (`:728`).
+- The slot must be inside the welper's availability (`:792`) and must not overlap another `pending`,
+  `accepted` or `in_progress` booking of that welper (`:2120`). Accept checks the overlap again.
+- To accept, the welper needs a ready Stripe Connect account (`:1191`, `PAYOUT_ACCOUNT_REQUIRED`).
   The background check does not block it (`safety-verification/background-check.service.ts:299`).
-- Accept prepares the card authorization first, then changes the status (`:1265`). If the last step
-  fails, the hold is released (`:1295`).
+- Accept prepares the card authorization first, then changes the status (`:1268`). If the last step
+  fails, the hold is released (`:1298`).
 
 | Time rule | Value | Pointer |
 |---|---|---|
 | Booked duration | 60 to 720 minutes | `booking/dto/create-booking-request.dto.ts:98` |
-| Check-in opens | 60 minutes before the scheduled start; late check-in is allowed | `:81`, `:439` |
-| Receipt check-out | At most 60 minutes in the future and 120 minutes after the scheduled end | `:82`, `:468` |
-| Billed time | 60 to 720 minutes | `:79`, `:468` |
-| Free cancellation | Up to 24 hours before the scheduled start | `:78` |
+| Check-in opens | 60 minutes before the scheduled start; late check-in is allowed | `:82`, `:441` |
+| Receipt check-out | At most 60 minutes in the future and 120 minutes after the scheduled end | `:83`, `:470` |
+| Billed time | 60 to 720 minutes | `:80`, `:470` |
+| Free cancellation | Up to 24 hours before the scheduled start | `:79` |
 | Reminder | 60 minutes before start, in-app and push; skipped if accepted inside that hour | `booking/booking-reminder.service.ts:14`, `:62` |
 | Dispute and chat window | 24 hours after completion (setting `dispute_report_window_minutes`) | `booking/dispute-report-window.ts:4` |
 | Receipt evidence | Photos only, at most 5 files of 10 MB each | `booking/receipt-evidence.ts:6` |
@@ -55,7 +55,7 @@ Creating and accepting:
   the customer stops (`:187`, `:217`). Two lost visits in a row end it (`:313`).
 - An hourly job (`booking/booking-series.scheduler.ts:13`) creates visits up to 28 days ahead, never
   past `confirmedThrough` (`:324`). They are created already accepted; if the card authorization
-  fails, the visit is cancelled (`booking/booking.service.ts:1902`).
+  fails, the visit is cancelled (`booking/booking.service.ts:1905`).
 - The customer confirms every 91 days (`:240`), with a reminder 14 days before the limit (`:402`).
   Without confirmation the series ends once no visit is open (`:396`).
 - A new welper rate applies only to accepted visits more than 14 days away whose authorization is
@@ -68,10 +68,10 @@ Creating and accepting:
 | Welper rate | $1 to $1000 per hour | `profile-management/service-offering/dto/create-service-offering.dto.ts:49` |
 | Customer rate | Welper rate x 1.25, rounded to the cent | `booking/booking-pricing.ts:14`, `:20` |
 | Billed time | Check-in rounded down, check-out rounded up to 15 minutes, at least 1 hour | `booking/booking-pricing.ts:54` |
-| Subtotal | `round(hours x round(customer rate x 100))` | `booking/booking.service.ts:459` |
+| Subtotal | `round(hours x round(customer rate x 100))` | `booking/booking.service.ts:461` |
 | Promo discount | `round(subtotal x percentage / 100)`; discounted subtotal must be 50 cents or more | `promotions/promo-pricing.ts:11` |
 | Tax | Stripe Tax on the discounted subtotal, added on top, service address first | `payment/booking-tax.service.ts:68`, `payment/booking-tax-address.util.ts:53` |
-| Total charged | Discounted subtotal + tax | `booking/booking.service.ts:1559` |
+| Total charged | Discounted subtotal + tax | `booking/booking.service.ts:1562` |
 | Welper share | `round(original subtotal x 0.8)`, before any promo discount | `booking/booking-pricing.ts:109`, `payment/welper-payout-ledger.service.ts:147` |
 | Platform share | Discounted subtotal minus welper share: the platform pays for the promo | `payment/welper-payout-ledger.service.ts:148` |
 | Stripe fee | Stored on the ledger row; not deducted from the welper | `payment/welper-payout-ledger.service.ts:155`, `:179` |
@@ -101,7 +101,7 @@ When the card needs 3-D Secure the status is `requires_action`; the customer com
 `POST /api/bookings/:id/payment-intent` until the deadline (`:825`).
 
 **Capture.** The receipt sets the booking to `completed` and captures at once
-(`booking/booking.service.ts:1597`, `:1613`):
+(`booking/booking.service.ts:1600`, `:1616`):
 
 - Capture `min(receipt total, hold)` from the hold (`:1525`). A total of 0 or less cancels the hold
   (`:1503`). The rest is charged with a second off-session PaymentIntent, kind `delta_receipt`
@@ -110,23 +110,23 @@ When the card needs 3-D Secure the status is `requires_action`; the customer com
 - If the hold expired or was cancelled (for example while a problem report was open), nothing is
   captured from it and the whole receipt total is charged as the second, off-session payment.
 - If capture fails, the receipt is kept, the customer is notified and a job retries
-  (`booking/booking.service.ts:1633`, `payment/payment.service.ts:1779`).
+  (`booking/booking.service.ts:1636`, `payment/payment.service.ts:1779`).
 - When captured amounts cover the receipt total and no payment row is open or failed, the booking
   becomes `payment_released`, `paymentReleasedAt` is set once, the ledger row is written and the
   promo is redeemed (`payment/payment-settlement.ts:59`, `:75`, `:89`, `:93`, `:109`).
 
-**Cancellation** (`booking/booking.service.ts:1739`, `payment/payment.service.ts:1343`):
+**Cancellation** (`booking/booking.service.ts:1742`, `payment/payment.service.ts:1343`):
 
 | Case | Result |
 |---|---|
 | Any cancel of a `pending` booking | Nothing is held yet. No charge |
 | Customer cancels `accepted`, 24 hours or more before start | Hold cancelled. No charge |
 | Customer cancels `accepted`, less than 24 hours before start | Fee = one hour at the customer rate plus tax, capped at the hold, captured with reason `late_cancellation` (`payment/payment.service.ts:1379`) |
-| Customer cancels after the scheduled start | No fee, on purpose (`booking/booking.service.ts:1752`). The welper can check in from 60 minutes before the start and a checked-in booking cannot be cancelled, so a booking still cancellable after its start is one the welper has not arrived for |
+| Customer cancels after the scheduled start | No fee, on purpose (`booking/booking.service.ts:1755`). The welper can check in from 60 minutes before the start and a checked-in booking cannot be cancelled, so a booking still cancellable after its start is one the welper has not arrived for |
 | Welper, admin or the payment deadline job cancels | Hold cancelled. No fee (`payment/payment.service.ts:1355`) |
-| Fee capture fails, or the hold is not authorized | Hold cancelled. No fee, no payout line, and both sides get the normal cancellation notice (`payment/payment.service.ts:1409`, `booking/booking.service.ts:1791`) |
-| Cancel after capture | No automatic refund, only a log line (`booking/booking.service.ts:1779`) |
-| Notices | The other side is told by email, in-app and SMS. The person who cancelled gets a confirmation by email and in-app, no SMS; for a customer charged the late fee it says one hour is retained (`booking/booking.service.ts:1812`) |
+| Fee capture fails, or the hold is not authorized | Hold cancelled. No fee, no payout line, and both sides get the normal cancellation notice (`payment/payment.service.ts:1409`, `booking/booking.service.ts:1794`) |
+| Cancel after capture | No automatic refund, only a log line (`booking/booking.service.ts:1782`) |
+| Notices | The other side is told by email, in-app and SMS. The person who cancelled gets a confirmation by email and in-app, no SMS; for a customer charged the late fee it says one hour is retained (`booking/booking.service.ts:1815`) |
 | Late fee and the welper | A captured fee gets a payout line (`payment/payment.service.ts:1432`, `payment/welper-payout-ledger.service.ts:227`), split like one normal hour: the welper gets one hour at their own rate, the platform keeps the service fee and holds the tax. The line is dated at the capture and follows the usual hold and Monday batch. No other cancelled booking has a line |
 
 **Statuses.** Payment rows (`payment/entities/booking-payment.entity.ts:5`): `pending`,
@@ -240,11 +240,11 @@ are in `promotions/`.
   upper case (`promo.dto.ts:36`). Usage is `once_per_customer` or `reusable` (`promo.dto.ts:39`).
 - A new code is inactive until an admin activates it (`promotions.service.ts:149`). Every edit makes
   a new revision (`promotions.service.ts:170`). The client sends the code with the revision it saw; a
-  mismatch fails with `PROMO_CHANGED` (`booking/booking.service.ts:731`).
+  mismatch fails with `PROMO_CHANGED` (`booking/booking.service.ts:734`).
 - Error codes: `PROMO_INVALID`, `PROMO_INACTIVE`, `PROMO_EXPIRED`, `PROMO_CHANGED`,
   `PROMO_ALREADY_USED`, `PROMO_RESERVED`, `PROMO_MINIMUM_AMOUNT` (`promotions.service.ts:22`).
   `POST /api/promotions/validate` changes nothing; 20 calls a minute (`promotions.controller.ts:27`).
 - Redemption states (`promo.entities.ts:24`), one row per booking: `reserved` at booking creation
-  (`booking/booking.service.ts:829`), `redeemed` at settlement (`payment/payment-settlement.ts:109`),
-  `released` when the booking is declined or cancelled (`booking/booking.service.ts:1327`, `:1764`).
+  (`booking/booking.service.ts:832`), `redeemed` at settlement (`payment/payment-settlement.ts:109`),
+  `released` when the booking is declined or cancelled (`booking/booking.service.ts:1330`, `:1767`).
 - The discount applies to the receipt subtotal, not to the hold, and never reduces the welper share.

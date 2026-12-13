@@ -21,8 +21,10 @@ Medium / Low tag appears only where there is a reason for it. Delete an item whe
 - **Messages and notifications are polled** (Medium): no websocket or SSE, so both lag.
   `apps/web/components/next/lib/chat.ts`, `apps/bff/src/domains/communication/communication.controller.ts`.
 - **No message attachments** (Medium): text only. `apps/bff/src/domains/communication/entities/message.entity.ts`.
-- **No block or report user** (High, safety): nothing in chat, profiles or admin.
-  Start in `apps/bff/src/domains/communication`.
+- **Block has gaps** (Low, safety): a blocked welper still shows in search and a blocked customer's
+  job posts still show in browse (booking and applying are refused), visits generated from a
+  recurring series that already exists are not stopped, and admins get no email for a new user
+  report. `apps/bff/src/domains/user-management/users/user-block.service.ts`.
 - **Chat has no contact-detail filter and no rate limit** (Medium, off-platform payment): the policy in
   `apps/bff/src/common/validators/marketplace-description.validator.ts` is not applied to
   `apps/bff/src/domains/communication/dto/send-message.dto.ts`.
@@ -115,7 +117,7 @@ Found while documenting the rules in [money](domains/money.md); paths under `app
   no tax transaction is created, because that is tied to a service receipt.
   `payment/stripe-operations.service.ts` (`ensureTaxTransaction`).
 - **Cancel after capture, and a refund after transfer outside a dispute, are only logged** (Medium).
-  `booking/booking.service.ts:1779`, `payment/welper-payout-ledger.service.ts:324`.
+  `booking/booking.service.ts:1782`, `payment/welper-payout-ledger.service.ts:324`.
 - **`payout.failed` is only logged** (Medium): no notification, no admin flag.
   `payment/stripe-webhook.controller.ts:92`.
 - **A refund event interrupted mid-handler can skip the payout adjustment** (Low, money): the refunded

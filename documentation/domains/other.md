@@ -15,7 +15,7 @@ continues the file named just before it. The code is the source of truth.
 | Token lifetime | Access 15 minutes, refresh 7 days, unless `JWT_EXPIRES_IN` / `JWT_REFRESH_EXPIRES_IN` are set | `apps/bff/src/common/auth/jwt-module-options.factory.ts:19`, `:50` |
 | Lockout | 5 failed logins lock the account for 15 minutes | `user-management/auth/account-lockout.service.ts:6` |
 | Email verification link | Valid 24 hours | `user-management/auth/email-verification.service.ts:27` |
-| Email change | Needs the current password. The address changes only once the 6-digit code sent to the new address is confirmed (valid 24 hours, 5 tries per 15 minutes); until then login and the verified status stay as they are. The current address gets a notice. The address is not reserved while it waits | `user-management/auth/email-verification.service.ts:213`, `:260`, `apps/bff/src/modules/users/users.controller.ts:45`, `:67` |
+| Email change | Needs the current password. The address changes only once the 6-digit code sent to the new address is confirmed (valid 24 hours, 5 tries per 15 minutes); until then login and the verified status stay as they are. The current address gets a notice. The address is not reserved while it waits | `user-management/auth/email-verification.service.ts:213`, `:260`, `apps/bff/src/modules/users/users.controller.ts:51`, `:73` |
 | Password reset | 5 requests per hour per email | `user-management/auth/password-reset.service.ts:19` |
 | Password | 8 characters or more with upper case, lower case, digit and special character | `user-management/auth/validators/password.validator.ts:19` |
 
@@ -45,6 +45,21 @@ continues the file named just before it. The code is the source of truth.
     so the job skips it. After erasure there is nothing to restore.
   - *Screens:* web settings (classic and v2) and the mobile account screen
     (`apps/mobile/src/features/account/delete-account-screen.tsx`). All three show the refusal reasons.
+- **Block** (`user-management/users/user-block.service.ts`, table `user_blocks`). Anyone signed in
+  can block another customer or welper (not themselves, not an admin): `POST`/`DELETE
+  users/:id/block`, list at `GET users/me/blocks`. While a block exists in either direction the two
+  cannot send chat messages, create a booking (one-off, recurring or a hire from a job post) or
+  apply to each other's job posts; the answer is 403 `USER_BLOCKED` with the same neutral message
+  for both, so the blocked person is not told who blocked. Bookings they already share are not
+  cancelled. Only the person who blocked can undo it. Erasing an account deletes its blocks.
+- **Report a user** (`dispute/user-report.controller.ts`, `dispute/support-ticket.service.ts`).
+  `POST users/:id/report` with a reason (`harassment`, `inappropriate`, `fraud`, `safety`, `other`),
+  optional details, an optional booking (it must be between the two) and `alsoBlock`. It creates a
+  support ticket with category `user_report`, priority `high`, `reported_user_id` and `booking_id`;
+  the admin ticket page links to both people and the booking, and an admin suspends from the user
+  page. Five reports an hour per account. The reported person is not notified.
+  *Screens for both:* the "…" menu on the welper profile, the booking and the conversation in web
+  v2 and mobile, and "Blocked people" in settings (web v2) and Account (mobile). Classic web has none.
 - **Dual role.** A welper account can act as a customer for one request by sending the header
   `X-Welpco-Role: customer`. The reverse is impossible: a customer account can never act as a
   welper, and any other value is ignored (`apps/bff/src/common/auth/effective-role.util.ts:14`).
@@ -134,7 +149,7 @@ Statuses and limits: `job-posting/entities/job-posting-status.enum.ts:1`. Transi
 - The application stores the welper's rate at that moment (`:563`). Withdrawing a pending
   application frees a slot (`:583`).
 - **Conversion.** The booking is created through the normal booking flow with `jobPostingId` and
-  `jobApplicationId` together (`booking/booking.service.ts:734`). The chosen application becomes
+  `jobApplicationId` together (`booking/booking.service.ts:737`). The chosen application becomes
   `accepted`, all other pending ones `rejected` (`:680`). A converted job cannot be cancelled (`:391`),
   and a job whose booking is declined or cancelled still ends as `completed`; it does not reopen.
 
@@ -156,11 +171,13 @@ Bare `:line` is in `review/review.service.ts`.
 ## communication
 
 - Chat exists only inside a booking, between its customer and welper
-  (`communication/communication.service.ts:95`).
-- **Sending is time-limited** (`communication/communication.service.ts:103`,
+  (`communication/communication.service.ts:97`).
+- **Sending is time-limited** (`communication/communication.service.ts:105`,
   `booking/dispute-report-window.ts:58`): open while the booking is `pending`, `accepted`,
   `in_progress` or `disputed`; after completion only during the report window (24 hours by default).
-  Reading history stays possible (`communication/communication.service.ts:187`).
+  Reading history stays possible (`communication/communication.service.ts:189`).
+- A block between the two closes sending both ways; the thread carries `blocked` and `blockedByMe`
+  so the screens can say why (see Block under user-management).
 - A message is at most 4000 characters (`communication/dto/send-message.dto.ts:4`).
 - A burst of messages produces one in-app row and one email per 5 minutes, but a push for every
   message (`notification/notification.service.ts:315`).
@@ -215,7 +232,7 @@ Bare `:line` is in `notification/notification.service.ts`.
 - Subcategories removed from the taxonomy have their offerings moved to a named replacement (`:122`).
 - Booking questions are attached per service category
   (`content-management/service-questions/service-questions.service.ts:54`); answers are validated when
-  a booking is created (`booking/booking.service.ts:154`).
+  a booking is created (`booking/booking.service.ts:156`).
 
 ## geocode
 

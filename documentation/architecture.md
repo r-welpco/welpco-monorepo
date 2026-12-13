@@ -53,7 +53,7 @@ because `main.ts` trusts the proxy in front (`apps/bff/src/common/http/trust-pro
 | `booking` | Booking requests, state machine, pricing, recurring series, service receipts, reminders | `bookings`, `booking-series` |
 | `communication` | One chat thread per booking, messages, inbox. Plain HTTP, no WebSockets | `bookings/:bookingId/chat`, `chat` |
 | `content-management` | Service categories, questions, static content, FAQ, marketing phrases, holidays | `categories`, `questions`, `service-questions`, `static-content`, `faq-items`, `marketing-phrases` |
-| `dispute` | Disputes, evidence, resolutions, support tickets | `disputes`, `bookings/:bookingId/dispute(s)`, `support-tickets` |
+| `dispute` | Disputes, evidence, resolutions, support tickets, reports about a user | `disputes`, `bookings/:bookingId/dispute(s)`, `support-tickets`, `users/:id/report` |
 | `geocode` | Google Maps geocoding, service-area map, outbound request pacing | `geocode` |
 | `job-posting` | Customer job posts and welper applications (the "marketplace" screens) | `jobs` |
 | `notification` | In-app notifications, preferences, fan-out to email, SMS and push, push devices | none; see `modules/notifications` |
