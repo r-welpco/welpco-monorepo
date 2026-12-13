@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import type { BookingItem } from "@welpco/api-client/services/booking-service";
 import { canMessageBookingParticipant } from "@welpco/domain";
 import { Avatar, Badge, Button, Icon, Skeleton, SPACE, Text, useTheme } from "@welpco/ui-native";
+import { showPastDate } from "@/features/bookings/schedule";
 import { useTranslations } from "@/i18n";
 import type { BookingFormat } from "./use-booking-format";
 
@@ -20,6 +21,8 @@ export interface BookingRowProps {
 export const BookingRow = memo(function BookingRow({ booking, format, onPress, countdown, onMessage }: BookingRowProps) {
   const { colors, scheme } = useTheme();
   const t = useTranslations("mobile.bookings.list");
+  const common = useTranslations("mobile.shell.common");
+  const pastDate = showPastDate(booking) ? common("pastDate") : null;
   const name = format.welperName(booking);
   const service = format.serviceName(booking);
   const when = [format.date(booking), format.timeRange(booking)].filter(Boolean).join(" · ");
@@ -31,7 +34,7 @@ export const BookingRow = memo(function BookingRow({ booking, format, onPress, c
     <Pressable
       onPress={() => onPress(booking)}
       accessibilityRole="button"
-      accessibilityLabel={[service, name, when, countdown, status, price].filter(Boolean).join(", ")}
+      accessibilityLabel={[service, name, when, pastDate, countdown, status, price].filter(Boolean).join(", ")}
       accessibilityHint={t("rowHint")}
       accessibilityActions={canMessage ? [{ name: "message", label: t("message") }] : undefined}
       onAccessibilityAction={(event) => {
@@ -55,6 +58,7 @@ export const BookingRow = memo(function BookingRow({ booking, format, onPress, c
         <Text size="2" color="muted" numberOfLines={1}>
           {booking.seriesId ? `${name} · ${t("repeats")}` : name}
         </Text>
+        {pastDate ? <Badge tone="warning" icon="calendar-outline" size="1">{pastDate}</Badge> : null}
         <View style={styles.when}>
           <Icon name="calendar-outline" size={14} color="muted" />
           <Text size="2" color="muted" style={styles.flex}>

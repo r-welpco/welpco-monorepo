@@ -17,6 +17,7 @@ import {
 import { useAuth } from "@/auth/auth-context";
 import { useChatInbox } from "@/data/chat";
 import { dateLocale, useLocale, useTranslations } from "@/i18n";
+import { useCategoryDisplayName } from "@/features/explore/category-display";
 import { isUnread } from "./model";
 
 function subscribeOnline(listener: () => void) {
@@ -50,6 +51,7 @@ export function bookingDay(day: string | null, intlLocale: string): string {
 export function InboxScreen() {
   const t = useTranslations("mobile.chat.inbox");
   const router = useRouter();
+  const categoryName = useCategoryDisplayName();
   const { colors } = useTheme();
   const { mode, account } = useAuth();
   const locale = useLocale();
@@ -77,7 +79,7 @@ export function InboxScreen() {
   const renderItem = useCallback(
     ({ item }: { item: ChatInboxItem }) => {
       const unread = isUnread(item, myId);
-      const name = item.otherPartyFirstName?.trim() || (mode === "customer" ? t("fallbackWelper") : t("fallbackCustomer"));
+      const name = item.otherPartyDisplayName?.trim() || item.otherPartyFirstName?.trim() || (mode === "customer" ? t("fallbackWelper") : t("fallbackCustomer"));
       const preview = item.lastMessagePreview
         ? item.lastMessageSenderId === myId
           ? t("youPrefix", { preview: item.lastMessagePreview })
@@ -85,11 +87,15 @@ export function InboxScreen() {
         : t("noMessagesYet");
       const when = inboxTime(item.lastMessageAt ?? item.sortAt, intlLocale);
       const bookingDate = bookingDay(item.scheduledDate, intlLocale);
+      const service = item.offeringLabel ? categoryName(item.offeringLabel) : null;
+      const context = service
+        ? [service, bookingDate].filter(Boolean).join(" · ")
+        : bookingDate ? t("bookingOn", { date: bookingDate }) : null;
       return (
         <Pressable
           onPress={() => open(item)}
           accessibilityRole="button"
-          accessibilityLabel={t(unread ? "rowLabelUnread" : "rowLabel", { name, when, preview })}
+          accessibilityLabel={[t(unread ? "rowLabelUnread" : "rowLabel", { name, when, preview }), context].filter(Boolean).join(". ")}
           style={({ pressed }) => [
             styles.row,
             { backgroundColor: pressed ? colors.roles.neutral[3] : colors.surface, borderColor: colors.border },
@@ -105,6 +111,9 @@ export function InboxScreen() {
                 {when}
               </Text>
             </View>
+            {context ? (
+              <Text size="2" color="primary" weight="medium">{context}</Text>
+            ) : null}
             <View style={styles.rowTop}>
               <Text
                 size="2"
@@ -117,16 +126,11 @@ export function InboxScreen() {
               </Text>
               {unread ? <View style={[styles.dot, { backgroundColor: colors.roles.primary[9] }]} /> : null}
             </View>
-            {bookingDate ? (
-              <Text size="1" color="muted" numberOfLines={1}>
-                {t("bookingOn", { date: bookingDate })}
-              </Text>
-            ) : null}
           </View>
         </Pressable>
       );
     },
-    [colors, intlLocale, mode, myId, open, t],
+    [categoryName, colors, intlLocale, mode, myId, open, t],
   );
 
   const header = (
@@ -165,7 +169,7 @@ export function InboxScreen() {
   }
 
   return (
-    <Screen header={header} scroll={false}>
+    <Screen header={header} scroll={false} contentStyle={styles.content}>
       <FlatList
         data={inbox.items}
         keyExtractor={(item) => item.bookingId}
@@ -205,7 +209,8 @@ function Separator() {
 }
 
 const styles = StyleSheet.create({
-  header: { gap: SPACE[2], paddingBottom: SPACE[2] },
+  content: { paddingTop: SPACE[2], paddingBottom: 0 },
+  header: { gap: SPACE[2] },
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -214,7 +219,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     borderWidth: 1,
   },
-  rowText: { flex: 1, gap: 2 },
+  rowText: { flex: 1, gap: SPACE[1] },
   rowTop: { flexDirection: "row", alignItems: "center", gap: SPACE[2] },
   name: { flex: 1 },
   preview: { flex: 1 },

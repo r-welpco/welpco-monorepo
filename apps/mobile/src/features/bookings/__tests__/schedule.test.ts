@@ -2,6 +2,7 @@ import {
   formatClock,
   formatTimeRange,
   isLateCancellation,
+  showPastDate,
   splitDuration,
   zonedStartMs,
 } from "../schedule";
@@ -67,4 +68,16 @@ describe("formatting", () => {
     expect(splitDuration(45)).toEqual({ hours: 0, minutes: 45 });
     expect(splitDuration(-5)).toEqual({ hours: 0, minutes: 0 });
   });
+});
+
+it("labels open requests only after the scheduled day in the service area", () => {
+  const booking = {
+    scheduledDate: "2026-03-08", scheduledStartTime: "10:00", timezoneName: "America/Toronto", status: "pending",
+  };
+  const midnight = Date.parse("2026-03-09T04:00:00Z");
+  expect(showPastDate(booking, midnight - 1)).toBe(false);
+  expect(showPastDate(booking, midnight)).toBe(true);
+  expect(showPastDate({ ...booking, status: "accepted" }, midnight)).toBe(true);
+  expect(showPastDate({ ...booking, status: "in_progress" }, midnight)).toBe(false);
+  expect(showPastDate({ ...booking, scheduledDate: null }, midnight)).toBe(false);
 });

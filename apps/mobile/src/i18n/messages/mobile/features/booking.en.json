@@ -89,7 +89,7 @@
     "notesLabel": "Notes for {name}",
     "notesHelper": "Optional. Access instructions, allergies, anything useful.",
     "notesCounter": "{count}/{max}",
-    "readinessTitle": "Before you request",
+    "readinessTitle": "Address and payment",
     "readinessFooter": "Your home address is where the service happens. Your card is only held once the Welper accepts.",
     "addressRow": "Home address",
     "addressMissing": "Add the address where the service happens.",
@@ -107,6 +107,7 @@
     "submit": "Request booking",
     "submitting": "Sending request…",
     "totalSummary": "Est. {amount} · {duration}",
+    "checkDetails": "Check the service and schedule before sending your request.",
     "readinessHint": "Add your home address and a card to send the request.",
     "policyTitle": "Cancellation policy",
     "errors": {

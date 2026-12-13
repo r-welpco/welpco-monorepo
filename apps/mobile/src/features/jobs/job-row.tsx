@@ -2,6 +2,7 @@ import { memo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import type { BookingItem } from "@welpco/api-client/services/booking-service";
 import { Avatar, Badge, Icon, Skeleton, SPACE, Text, useTheme } from "@welpco/ui-native";
+import { showPastDate } from "@/features/bookings/schedule";
 import { useTranslations } from "@/i18n";
 import type { JobFormat } from "./use-job-format";
 
@@ -19,6 +20,8 @@ export interface JobRowProps {
 export const JobRow = memo(function JobRow({ booking, format, onPress, note, highlight = false }: JobRowProps) {
   const { colors, scheme } = useTheme();
   const t = useTranslations("mobile.jobs.list");
+  const common = useTranslations("mobile.shell.common");
+  const pastDate = showPastDate(booking) ? common("pastDate") : null;
   const name = format.customerName(booking);
   const service = format.serviceName(booking);
   const when = format.when(booking);
@@ -32,7 +35,7 @@ export const JobRow = memo(function JobRow({ booking, format, onPress, note, hig
     <Pressable
       onPress={() => onPress(booking)}
       accessibilityRole="button"
-      accessibilityLabel={[service, name, when, note, status, earned].filter(Boolean).join(", ")}
+      accessibilityLabel={[service, name, when, pastDate, note, status, earned].filter(Boolean).join(", ")}
       accessibilityHint={t("rowHint")}
       unstable_pressDelay={60}
       style={({ pressed }) => [
@@ -52,6 +55,7 @@ export const JobRow = memo(function JobRow({ booking, format, onPress, note, hig
         <Text size="2" color="muted" numberOfLines={1}>
           {booking.seriesId ? `${name} · ${t("repeats")}` : name}
         </Text>
+        {pastDate ? <Badge tone="warning" icon="calendar-outline" size="1">{pastDate}</Badge> : null}
         <View style={styles.when}>
           <Icon name="calendar-outline" size={14} color="muted" />
           <Text size="2" color="muted" style={styles.flex}>

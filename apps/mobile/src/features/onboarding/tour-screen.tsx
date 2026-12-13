@@ -11,7 +11,7 @@ import {
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
-import { Avatar, Badge, Button, Card, Divider, Heading, Icon, PAGE_GUTTER, RADIUS, SPACE, Text, useTheme, type IconName } from "@welpco/ui-native";
+import { Avatar, Badge, Button, Card, Divider, Heading, Icon, PAGE_GUTTER, RADIUS, SPACE, Text, useReducedMotion, useTheme, type IconName } from "@welpco/ui-native";
 import { useTranslations } from "@/i18n";
 import { markOnboardingSeen } from "./onboarding-store";
 import { isLastStep, pageForOffset, TOUR_ART, TOUR_STEPS, type TourStep } from "./tour";
@@ -114,6 +114,7 @@ export function TourScreen() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
+  const reducedMotion = useReducedMotion();
   const scroller = useRef<ScrollViewInstance>(null);
   const [index, setIndex] = useState(0);
   const last = isLastStep(index);
@@ -125,7 +126,7 @@ export function TourScreen() {
   };
 
   const goTo = (next: number) => {
-    scroller.current?.scrollTo({ x: next * width, animated: true });
+    scroller.current?.scrollTo({ x: next * width, animated: !reducedMotion });
     setIndex(next);
     void Haptics.selectionAsync().catch(() => undefined);
   };
@@ -152,7 +153,7 @@ export function TourScreen() {
         style={styles.pager}
       >
         {TOUR_STEPS.map((step) => (
-          <View key={step} style={[styles.page, { width }]}>
+          <ScrollView key={step} style={{ width }} contentContainerStyle={styles.page}>
             <TourArt step={step} />
             <View style={styles.copy}>
               <Heading size="7">{t(`steps.${step}.title`)}</Heading>
@@ -160,7 +161,7 @@ export function TourScreen() {
                 {t(`steps.${step}.body`)}
               </Text>
             </View>
-          </View>
+          </ScrollView>
         ))}
       </ScrollView>
 
@@ -198,9 +199,9 @@ const styles = StyleSheet.create({
   topBar: { minHeight: 48, flexDirection: "row", justifyContent: "flex-end", alignItems: "center", paddingHorizontal: PAGE_GUTTER },
   pager: { flex: 1 },
   // Top-aligned so the artwork doesn't jump when the copy length changes between pages.
-  page: { paddingHorizontal: PAGE_GUTTER, paddingTop: SPACE["5"], gap: SPACE["6"] },
+  page: { paddingHorizontal: PAGE_GUTTER, paddingVertical: SPACE["4"], gap: SPACE["5"] },
   copy: { gap: SPACE["3"] },
-  art: { height: 280, borderRadius: RADIUS.large * 2, alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  art: { minHeight: 280, borderRadius: RADIUS.large * 2, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   artPadded: { paddingHorizontal: SPACE["5"], alignItems: "stretch" },
   sample: { gap: SPACE["3"] },
   sampleRow: { flexDirection: "row", alignItems: "center", gap: SPACE["3"] },

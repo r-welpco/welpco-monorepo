@@ -5,7 +5,7 @@
  * zone (`timezoneName`, e.g. "America/Toronto"). We show them as stored, and
  * only convert to an instant when comparing with "now" (late cancellation).
  */
-import { parseDateOnly } from "@welpco/domain";
+import { parseDateOnly, toLocalDateIso } from "@welpco/domain";
 
 const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
 const CLOCK = /^(\d{1,2}):(\d{2})/;
@@ -72,6 +72,18 @@ export interface ScheduledBooking {
   scheduledDate: string | null;
   scheduledStartTime: string | null;
   timezoneName?: string | null;
+}
+
+/** Calendar context for open requests only. Does not change the booking status. */
+export function showPastDate(booking: ScheduledBooking, now = Date.now()): boolean {
+  const { status, scheduledDate, timezoneName } = booking;
+  if (!scheduledDate || (status !== "pending" && status !== "accepted")) return false;
+  // Midnight following the service day, including a daylight saving change.
+  const date = parseDateOnly(scheduledDate);
+  if (!date) return false;
+  date.setDate(date.getDate() + 1);
+  const boundary = zonedStartMs(toLocalDateIso(date), "00:00", timezoneName);
+  return boundary !== null && now >= boundary;
 }
 
 /** Start instant of a booking (epoch ms), or null when unscheduled. */

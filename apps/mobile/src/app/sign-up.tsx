@@ -98,6 +98,7 @@ export default function SignUpScreen() {
           <BrandMark size={44} />
         </View>
         <Heading size="7">{t("title")}</Heading>
+        <Text weight="medium">{tb("roles")}</Text>
         <Text color="muted">{t("description")}</Text>
       </View>
 

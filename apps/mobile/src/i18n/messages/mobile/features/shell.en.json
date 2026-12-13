@@ -5,6 +5,7 @@
     "account": "Account"
   },
   "common": {
+    "pastDate": "Scheduled date has passed",
     "retry": "Try again",
     "close": "Close",
     "cancel": "Cancel",

@@ -110,7 +110,7 @@ export function Button({
       ) : (
         <>
           {icon ? <Icon name={icon} size={size === "3" ? 20 : 18} color={fg} /> : null}
-          <Text size={size === "3" ? "3" : "2"} weight={variant === "solid" ? "semibold" : "medium"} style={{ color: fg }}>
+          <Text size={size === "3" ? "3" : "2"} weight={variant === "solid" ? "semibold" : "medium"} align="center" style={{ color: fg, flexShrink: 1 }}>
             {children}
           </Text>
         </>

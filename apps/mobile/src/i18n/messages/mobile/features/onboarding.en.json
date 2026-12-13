@@ -1,7 +1,7 @@
 {
   "welcome": {
-    "title": "Help is just around the corner.",
-    "body": "Find a trusted Welper nearby for cleaning, moving, yard work and more.",
+    "title": "Local help.\nReal neighbours.",
+    "body": "Compare services, hourly rates and reviews nearby. Browse without an account.",
     "getStarted": "Get started",
     "haveAccount": "I already have an account",
     "earn": "Want to earn with Welpco?",
@@ -46,6 +46,7 @@
   "guest": {
     "title": "What do you need a hand with?",
     "signIn": "Sign in",
+    "roles": "Book local help or offer your services as a Welper.",
     "bannerTitle": "You're browsing as a guest",
     "bannerMessage": "Create an account to book and message Welpers.",
     "bannerAction": "Create account",

@@ -57,7 +57,7 @@ export function Badge({ children, tone = "neutral", icon, size = "2", style }: B
       ]}
     >
       {icon ? <Icon name={icon} size={compact ? 12 : 14} color={special ? fg : scale[11]} /> : null}
-      <Text size={size} weight="medium" numberOfLines={1} style={{ color: fg }}>
+      <Text size={size} weight="medium" style={{ color: fg, flexShrink: 1 }}>
         {children}
       </Text>
     </View>
@@ -69,6 +69,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     alignSelf: "flex-start",
+    maxWidth: "100%",
     gap: SPACE["1"],
     borderRadius: RADIUS.full,
   },

@@ -2,6 +2,7 @@
  * @welpco/ui-native — React Native kit for apps/mobile.
  * Rules: documentation/design.md ("Native tokens" covers native specifics).
  */
+export { useReducedMotion } from "./components/internal";
 export { ThemeProvider, useTheme, type Theme } from "./theme/theme-provider";
 export type { ColorScheme, Scale, SemanticRole, Step, ThemeColors } from "./theme/colors";
 export {

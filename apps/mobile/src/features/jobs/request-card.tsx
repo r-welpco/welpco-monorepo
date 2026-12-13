@@ -1,9 +1,10 @@
 import { memo, useMemo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import type { BookingItem } from "@welpco/api-client/services/booking-service";
-import { Avatar, Button, Icon, RADIUS, Skeleton, SPACE, Text, useTheme, type IconName } from "@welpco/ui-native";
+import { Avatar, Badge, Button, Icon, RADIUS, Skeleton, SPACE, Text, useTheme, type IconName } from "@welpco/ui-native";
 import { useBookingQuestions } from "@/data/bookings";
 import { buildAnswerRows, createQuestionCopy } from "@/features/bookings/answers";
+import { showPastDate } from "@/features/bookings/schedule";
 import { useTranslations } from "@/i18n";
 import type { JobFormat } from "./use-job-format";
 
@@ -51,6 +52,8 @@ export const RequestCard = memo(function RequestCard({
   const questions = useBookingQuestions(booking);
   const copy = useMemo(() => createQuestionCopy(format.locale), [format.locale]);
 
+  const common = useTranslations("mobile.shell.common");
+  const pastDate = showPastDate(booking) ? common("pastDate") : null;
   const name = format.customerName(booking);
   const service = format.serviceName(booking);
   const when = format.when(booking);
@@ -65,7 +68,7 @@ export const RequestCard = memo(function RequestCard({
   const answers = buildAnswerRows(booking.answers, questions, copy, tWebDetail("additionalDetail"));
   const notes = booking.notes?.trim();
 
-  const summary = [name, service, when, duration, city, total ? t("totalLabel", { amount: total }) : null]
+  const summary = [name, service, when, pastDate, duration, city, total ? t("totalLabel", { amount: total }) : null]
     .filter(Boolean)
     .join(", ");
 
@@ -99,6 +102,7 @@ export const RequestCard = memo(function RequestCard({
         </View>
 
         <View style={styles.lines}>
+          {pastDate ? <Badge tone="warning" icon="calendar-outline" size="1">{pastDate}</Badge> : null}
           <Line icon="calendar-outline">{when}</Line>
           {duration ? <Line icon="hourglass-outline">{duration}</Line> : null}
           {city ? <Line icon="location-outline">{city}</Line> : null}

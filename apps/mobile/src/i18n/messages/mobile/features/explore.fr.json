@@ -126,9 +126,9 @@
     "foundNear": "{count, plural, one {# Welper près de {place}} other {# Welpers près de {place}}}",
     "sortHint": "Ouvre les filtres pour changer l'ordre",
     "sorted": {
-      "relevance": "Meilleurs résultats d'abord",
-      "price": "Prix le plus bas d'abord",
-      "distance": "Les plus proches d'abord"
+      "relevance": "Pertinence",
+      "price": "Prix croissant",
+      "distance": "Proximité"
     }
   },
   "headline": "Trouvez de l'aide près de chez vous",

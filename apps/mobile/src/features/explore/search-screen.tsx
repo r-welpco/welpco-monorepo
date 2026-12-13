@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
-import { FlatList, Platform, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, FlatList, Platform, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ApiClientError, type SearchResultItem } from "@welpco/api-client";
 import { validateCategoryId } from "@welpco/domain";
@@ -14,7 +14,6 @@ import {
   Screen,
   SearchField,
   Text,
-  TextLink,
   useTheme,
 } from "@welpco/ui-native";
 import { useDiscoveryCategories, useSearchWelpers } from "@/data/discovery";
@@ -318,14 +317,19 @@ export function SearchScreen() {
             <View style={styles.summary}>
               <Text weight="semibold" color="primary" accessibilityLiveRegion="polite" style={styles.flex}>
                 {locationLabel
-                  ? t("foundNear", { count: total, place: locationLabel })
+                  ? t("foundNear", { count: total, place: locationLabel.replace(/ /g, "\u00a0") })
                   : ts("resultsList.welpersFound", { count: total })}
               </Text>
-              <Text size="2">
-                <TextLink onPress={() => setFiltersOpen(true)} accessibilityHint={t("sortHint")}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityHint={t("sortHint")}
+                onPress={() => setFiltersOpen(true)}
+                style={styles.sort}
+              >
+                <Text size="2" weight="medium" color="primary" align="right" style={styles.sortLabel}>
                   {t(`sorted.${filters.sort}`)}
-                </TextLink>
-              </Text>
+                </Text>
+              </Pressable>
             </View>
           ) : undefined
         }
@@ -385,7 +389,9 @@ const styles = StyleSheet.create({
   body: { paddingHorizontal: 0, paddingVertical: 0 },
   list: { paddingHorizontal: PAGE_GUTTER, paddingTop: SPACE["2"], paddingBottom: SPACE["8"], gap: SPACE["3"] },
   stale: { opacity: 0.55 },
-  summary: { flexDirection: "row", alignItems: "baseline", gap: SPACE["3"] },
+  summary: { flexDirection: "row", alignItems: "center", gap: SPACE["2"] },
+  sort: { minHeight: 44, maxWidth: "46%", justifyContent: "center" },
+  sortLabel: { textDecorationLine: "underline" },
   state: { paddingHorizontal: PAGE_GUTTER, gap: SPACE["4"] },
   stateScroll: { flexGrow: 1, paddingBottom: SPACE["8"] },
   footer: { paddingVertical: SPACE["4"], gap: SPACE["2"], alignItems: "center" },

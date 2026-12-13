@@ -75,7 +75,7 @@ const RADIX: Record<ColorScheme, Record<SemanticRole, Record<string, string>>> =
   },
 };
 
-/** Text color on a step-9 solid fill. Radix uses dark text on amber; white elsewhere. */
+/** Text color on a step-9 solid fill. The dark theme overrides primary for its brighter green. */
 const CONTRAST: Record<SemanticRole, string> = {
   primary: "#ffffff",
   neutral: "#ffffff",
@@ -126,6 +126,6 @@ export function buildColors(scheme: ColorScheme): ThemeColors {
     border: light ? "#e2dfd6" : neutral[6],
     borderStrong: neutral[7],
     roles,
-    contrast: CONTRAST,
+    contrast: light ? CONTRAST : { ...CONTRAST, primary: neutral[1] },
   };
 }

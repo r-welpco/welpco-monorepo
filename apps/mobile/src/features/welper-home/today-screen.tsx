@@ -393,8 +393,8 @@ export function TodayScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { gap: SPACE["6"] },
-  titles: { gap: SPACE["1"], paddingTop: SPACE["4"] },
+  content: { gap: SPACE["5"], paddingTop: SPACE["3"] },
+  titles: { gap: SPACE["1"] },
   section: { gap: SPACE["3"] },
   flex: { flex: 1, gap: 2 },
   requestRow: { flexDirection: "row", alignItems: "center", gap: SPACE["3"], minHeight: MIN_TOUCH_TARGET },

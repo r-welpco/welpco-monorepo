@@ -1,7 +1,7 @@
 {
   "welcome": {
-    "title": "De l'aide, tout près de chez vous.",
-    "body": "Trouvez un Welper de confiance près de chez vous pour le ménage, le déménagement, l'entretien du terrain et plus encore.",
+    "title": "De l’aide locale.\nDes gens d’ici.",
+    "body": "Comparez les services, les tarifs et les avis près de chez vous, sans créer de compte.",
     "getStarted": "Commencer",
     "haveAccount": "J'ai déjà un compte",
     "earn": "Envie de gagner de l'argent avec Welpco ?",
@@ -46,6 +46,7 @@
   "guest": {
     "title": "De quoi avez-vous besoin ?",
     "signIn": "Se connecter",
+    "roles": "Réservez un service ou offrez vos services comme Welper.",
     "bannerTitle": "Vous naviguez sans compte",
     "bannerMessage": "Créez un compte pour réserver et écrire aux Welpers.",
     "bannerAction": "Créer un compte",

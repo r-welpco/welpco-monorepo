@@ -24,6 +24,7 @@ import {
   SkeletonText,
   Stat,
   Text,
+  useReducedMotion,
   useTheme,
 } from "@welpco/ui-native";
 import { pingWelperProfileView, usePublicWelper } from "@/data/discovery";
@@ -165,6 +166,7 @@ function Profile({ profile, distanceKm }: { profile: PublicWelperProfile; distan
   const router = useRouter();
   const scrollRef = useRef<ScrollViewInstance>(null);
   const [scrollY] = useState(() => new Animated.Value(0));
+  const reducedMotion = useReducedMotion();
   const offeringsY = useRef(0);
 
   const name = publicWelperDisplayName(profile, t("welperFallback"));
@@ -177,7 +179,7 @@ function Profile({ profile, distanceKm }: { profile: PublicWelperProfile; distan
     : "";
   const ratingLabel = rated
     ? tp("ratedAria", {
-        rating: (profile.averageRating ?? 0).toFixed(2),
+        rating: (profile.averageRating ?? 0).toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
         count: profile.reviewCount,
         reviewLabel: profile.reviewCount === 1 ? tp("review") : tp("reviews"),
       })
@@ -236,7 +238,7 @@ function Profile({ profile, distanceKm }: { profile: PublicWelperProfile; distan
             onPress={() =>
               single
                 ? book(single.id)
-                : scrollRef.current?.scrollTo({ y: Math.max(0, offeringsY.current - TOP_BAR), animated: true })
+                : scrollRef.current?.scrollTo({ y: Math.max(0, offeringsY.current - TOP_BAR), animated: !reducedMotion })
             }
             accessibilityHint={single ? undefined : t("chooseServiceHint")}
           >
@@ -312,7 +314,7 @@ function Profile({ profile, distanceKm }: { profile: PublicWelperProfile; distan
           <SectionHeader title={tp("services")} />
           {offerings.length > 0 ? (
             offerings.map((offering) => (
-              <OfferingCard key={offering.id} offering={offering} onBook={book} primary={!!single} />
+              <OfferingCard key={offering.id} offering={offering} onBook={book} />
             ))
           ) : (
             <EmptyState
@@ -432,9 +434,9 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   frame: { paddingHorizontal: 0, paddingVertical: 0, gap: 0 },
   scroll: { paddingBottom: SPACE["8"] },
-  content: { paddingHorizontal: PAGE_GUTTER, paddingTop: SPACE["5"], gap: SPACE["5"] + 4 },
+  content: { paddingHorizontal: PAGE_GUTTER, paddingTop: SPACE["4"], gap: SPACE["4"] },
   // Leaves room for the floating back button above the identity row.
-  heroBlock: { gap: SPACE["3"] + 2 },
+  heroBlock: { gap: SPACE["3"] },
   heroRow: { flexDirection: "row", alignItems: "center", gap: SPACE["4"] },
   topBar: {
     position: "absolute",
@@ -454,7 +456,7 @@ const styles = StyleSheet.create({
   stats: { flexDirection: "row", paddingHorizontal: 0, paddingVertical: SPACE["3"], gap: 0 },
   statCell: { flex: 1, flexDirection: "row" },
   stat: { flex: 1, alignItems: "center", paddingHorizontal: SPACE["2"] },
-  section: { gap: SPACE["3"] },
+  section: { gap: SPACE["2"] },
   bio: { gap: SPACE["1"] },
   readMore: { alignSelf: "flex-start", marginLeft: -SPACE["3"] },
   skeleton: { gap: SPACE["5"], paddingTop: SPACE["2"] },

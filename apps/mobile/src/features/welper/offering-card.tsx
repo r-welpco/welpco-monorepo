@@ -8,12 +8,10 @@ import { useCategoryDisplayName } from "@/features/explore/category-display";
 export interface OfferingCardProps {
   offering: PublicServiceOffering;
   onBook: (offeringId: string) => void;
-  /** Solid button when this is the only offering; soft when several compete. */
-  primary?: boolean;
 }
 
 /** One service: what, at what customer rate, with how much experience, and a Book button. */
-export function OfferingCard({ offering, onBook, primary = false }: OfferingCardProps) {
+export function OfferingCard({ offering, onBook }: OfferingCardProps) {
   const t = useTranslations("mobile.welper");
   const tp = useTranslations("publicWelperProfile");
   const td = useTranslations("dashboard.search.profileDialog");
@@ -42,7 +40,7 @@ export function OfferingCard({ offering, onBook, primary = false }: OfferingCard
       </View>
       {offering.serviceDescription?.trim() ? <Text size="2">{offering.serviceDescription.trim()}</Text> : null}
       <Button
-        variant={primary ? "solid" : "soft"}
+        variant="soft"
         onPress={() => onBook(offering.id)}
         accessibilityLabel={t("bookService", { service: label })}
       >

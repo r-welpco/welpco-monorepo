@@ -1,5 +1,5 @@
 /**
- * Kit-internal helpers (not exported from the package): motion, haptics and
+ * Shared kit helpers: motion, haptics and
  * color resolution shared by several components.
  */
 import { useState, useSyncExternalStore } from "react";

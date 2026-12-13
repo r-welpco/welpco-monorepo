@@ -21,7 +21,7 @@ export interface RatingStarsDisplayProps extends CommonProps {
    * - compact: one star, number and count — for list rows and cards.
    */
   variant?: "stars" | "compact";
-  /** BCP 47 locale for the number (2 decimals). Omit to hide it. */
+  /** BCP 47 locale for the number (one decimal in compact mode, two otherwise). Omit to hide it. */
   locale?: string;
   /** Already formatted, e.g. "128 reviews". */
   countLabel?: string;
@@ -69,8 +69,9 @@ function RatingDisplay({
   const { colors } = useTheme();
   const star = colors.roles.warning[9];
   const rounded = Math.round(Math.min(5, Math.max(0, value)) * 2) / 2;
+  const digits = variant === "compact" ? 1 : 2;
   const number = locale
-    ? new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)
+    ? new Intl.NumberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value)
     : null;
   const textSize = size >= 20 ? "3" : "2";
 

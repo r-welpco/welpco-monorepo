@@ -44,7 +44,7 @@
       "opensAt": "Enregistrement de l'arrivée possible dès {time}"
     },
     "requests": {
-      "title": "{count, plural, one {# nouvelle demande} other {# nouvelles demandes}}",
+      "title": "{count, plural, one {# demande en attente} other {# demandes en attente}}",
       "message": "Des clients attendent votre réponse.",
       "hint": "Ouvre vos demandes",
       "seeAll": "Tout voir"

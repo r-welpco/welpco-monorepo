@@ -94,7 +94,7 @@
   },
   "check": {
     "title": "Background check",
-    "help": "A background check is required before customers can book you. It is run by Certn, a Canadian screening company.",
+    "help": "Certn, a Canadian screening company, runs your background check.",
     "price": "Price",
     "priceWas": "Regular price {price}",
     "pay": "Pay {price} and start",

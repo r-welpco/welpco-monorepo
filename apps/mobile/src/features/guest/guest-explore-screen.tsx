@@ -29,7 +29,7 @@ export function GuestExploreScreen() {
       />
 
       <View style={styles.hero}>
-        <Heading size="7">{t("title")}</Heading>
+        <Heading size="7">{te("headline")}</Heading>
         <SearchFieldButton
           size="4"
           placeholder={te("searchPlaceholder")}
@@ -68,6 +68,6 @@ const styles = StyleSheet.create({
   content: { gap: SPACE["5"], paddingTop: SPACE["3"], paddingBottom: SPACE["8"] },
   hero: { gap: SPACE["4"] },
   section: { gap: SPACE["3"] },
-  guest: { flexDirection: "row", alignItems: "center" },
+  guest: { gap: SPACE["3"] },
   guestCopy: { flex: 1, gap: 2 },
 });

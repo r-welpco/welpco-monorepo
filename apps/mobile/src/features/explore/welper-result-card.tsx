@@ -7,6 +7,7 @@ import {
   Badge,
   Card,
   Icon,
+  RatingStars,
   SPACE,
   Skeleton,
   Text,
@@ -40,7 +41,7 @@ export const WelperResultCard = memo(function WelperResultCard({ item, onPress }
   const reviews = item.reviewCount ?? 0;
   const rated = rating > 0 && reviews > 0;
   const ratingText = rated
-    ? tcard("ratedAria", { rating: rating.toFixed(2), count: reviews })
+    ? tcard("ratedAria", { rating: rating.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }), count: reviews })
     : tcard("noReviewsYet");
   const price = t("perHour", { price: formatCad(item.hourlyRate, locale) });
   const availability = item.weeklyAvailability;
@@ -58,6 +59,7 @@ export const WelperResultCard = memo(function WelperResultCard({ item, onPress }
     verified ? tcard("verifiedBadgePassed") : null,
     categories,
     ratingText,
+    item.location,
     distance,
     `${t("from")} ${price}`,
     days ? t("availableOn", { days }) : null,
@@ -66,13 +68,7 @@ export const WelperResultCard = memo(function WelperResultCard({ item, onPress }
     .join(", ");
 
   const tags = unique(item.categories.map(categoryName)).slice(0, 2);
-  const meta = [
-    rated ? `${rating.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ·${t("reviewCount", { count: reviews })}` : t("new"),
-    distance,
-    item.location,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const meta = [distance, item.location].filter(Boolean).join(" · ");
 
   return (
     <Pressable
@@ -87,17 +83,22 @@ export const WelperResultCard = memo(function WelperResultCard({ item, onPress }
             <Avatar name={name} uri={item.profilePhotoUrl} size="4" decorative />
             <View style={styles.identity}>
               <View style={styles.nameRow}>
-                <Text weight="semibold" numberOfLines={1} style={styles.shrink}>
+                <Text weight="semibold" style={styles.shrink}>
                   {name}
                 </Text>
-                {verified ? <Icon name="shield-checkmark" size={16} color="success" /> : null}
               </View>
-              <View style={styles.metaItem}>
-                {rated ? <Icon name="star" size={13} color="primary" /> : null}
-                <Text size="2" color="muted" numberOfLines={2} style={styles.shrink}>
-                  {meta}
-                </Text>
-              </View>
+              {rated ? (
+                <RatingStars
+                  variant="compact"
+                  value={rating}
+                  locale={locale}
+                  countLabel={t("reviewCount", { count: reviews })}
+                  accessibilityLabel={ratingText}
+                  size={14}
+                />
+              ) : (
+                <Text size="2" color="muted">{ratingText}</Text>
+              )}
             </View>
             <View style={styles.price}>
               <Text size="4" weight="semibold" color="primary" style={styles.tabular}>
@@ -108,8 +109,17 @@ export const WelperResultCard = memo(function WelperResultCard({ item, onPress }
               </Text>
             </View>
           </View>
-          {tags.length > 0 || days ? (
+          {meta ? (
+            <View style={styles.metaItem}>
+              <Icon name="location-outline" size={15} color="muted" />
+              <Text size="2" color="muted" style={styles.shrink}>{meta}</Text>
+            </View>
+          ) : null}
+          {tags.length > 0 || days || verified ? (
             <View style={styles.tags}>
+              {verified ? (
+                <Badge size="1" tone="success" icon="shield-checkmark">{tcard("verifiedBadgePassed")}</Badge>
+              ) : null}
               {tags.map((tag) => (
                 <Badge key={tag} size="1" tone="primary">
                   {tag}
@@ -140,6 +150,7 @@ export function WelperResultCardSkeleton() {
         </View>
         <Skeleton width={64} height={28} radius="small" />
       </View>
+      <Skeleton width="38%" height={14} radius="small" />
       <Skeleton width="55%" height={22} radius="full" />
     </Card>
   );

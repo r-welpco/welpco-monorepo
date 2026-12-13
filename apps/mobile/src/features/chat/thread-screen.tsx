@@ -80,6 +80,7 @@ export function ThreadScreen() {
   // Who's on the other side, from the booking (or the inbox row while it loads).
   const iAmWelper = booking.data ? booking.data.welperId === myId : inboxItem?.myRole === "welper";
   const otherName =
+    inboxItem?.otherPartyDisplayName?.trim() ||
     (iAmWelper ? booking.data?.customerFirstName : booking.data?.welperDisplayName)?.trim() ||
     inboxItem?.otherPartyFirstName?.trim() ||
     (iAmWelper ? tInbox("fallbackCustomer") : tInbox("fallbackWelper"));
@@ -257,7 +258,7 @@ export function ThreadScreen() {
             {otherName}
           </Text>
           {subtitle ? (
-            <Text size="1" color="muted" numberOfLines={1}>
+            <Text size="1" color="muted" numberOfLines={2}>
               {subtitle}
             </Text>
           ) : null}

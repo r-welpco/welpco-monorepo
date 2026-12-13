@@ -44,7 +44,7 @@
       "opensAt": "Check-in opens at {time}"
     },
     "requests": {
-      "title": "{count, plural, one {# new request} other {# new requests}}",
+      "title": "{count, plural, one {# pending request} other {# pending requests}}",
       "message": "Customers are waiting for your answer.",
       "hint": "Opens your requests",
       "seeAll": "See all"

@@ -89,7 +89,7 @@
     "notesLabel": "Notes pour {name}",
     "notesHelper": "Facultatif. Accès, allergies, tout ce qui peut être utile.",
     "notesCounter": "{count}/{max}",
-    "readinessTitle": "Avant d’envoyer",
+    "readinessTitle": "Adresse et paiement",
     "readinessFooter": "Le service a lieu à votre adresse domiciliaire. Votre carte n’est autorisée qu’une fois la demande acceptée.",
     "addressRow": "Adresse domiciliaire",
     "addressMissing": "Ajoutez l’adresse où le service aura lieu.",
@@ -107,6 +107,7 @@
     "submit": "Envoyer la demande",
     "submitting": "Envoi de la demande…",
     "totalSummary": "Env. {amount} · {duration}",
+    "checkDetails": "Vérifiez le service et l’horaire avant d’envoyer la demande.",
     "readinessHint": "Ajoutez votre adresse domiciliaire et une carte pour envoyer la demande.",
     "policyTitle": "Politique d’annulation",
     "errors": {

@@ -1,10 +1,11 @@
 import { StyleSheet, View } from "react-native";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import { BottomBar, Button, Heading, Screen, SPACE, Text, TextLink, useTheme } from "@welpco/ui-native";
+import { BottomBar, Button, Heading, RADIUS, Screen, SPACE, Text, useTheme } from "@welpco/ui-native";
 import { useTranslations } from "@/i18n";
 import { markOnboardingSeen } from "./onboarding-store";
 
+const COMMUNITY = require("../../../assets/community.png") as number;
 const LOGO = require("../../../assets/welpco-mark.png") as number;
 
 /** First screen on a new install: start the tour, sign in, or sign up as a Welper. */
@@ -22,7 +23,6 @@ export function WelcomeScreen() {
 
   return (
     <Screen
-      scroll={false}
       contentStyle={styles.content}
       footer={
         <BottomBar>
@@ -30,16 +30,16 @@ export function WelcomeScreen() {
           <Button variant="outline" onPress={() => leaveFor("/login")}>
             {t("haveAccount")}
           </Button>
-          <Text size="2" align="center" color="muted">
-            {`${t("earn")} `}
-            <TextLink onPress={() => leaveFor("/sign-up")}>{t("becomeWelper")}</TextLink>
-          </Text>
+          <Button variant="ghost" size="2" onPress={() => leaveFor("/sign-up")}>
+            {t("becomeWelper")}
+          </Button>
         </BottomBar>
       }
     >
+      <Image source={COMMUNITY} style={styles.photo} contentFit="cover" accessible={false} />
       <Image source={LOGO} style={styles.logo} contentFit="contain" tintColor={scheme === "dark" ? colors.text : undefined} accessibilityLabel="Welpco" />
       <View style={styles.copy}>
-        <Heading size="8">{t("title")}</Heading>
+        <Heading size="7">{t("title")}</Heading>
         <Text size="4" color="muted">
           {t("body")}
         </Text>
@@ -49,7 +49,8 @@ export function WelcomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { flex: 1, justifyContent: "center", gap: SPACE["6"] },
-  logo: { width: 72, height: 72 },
+  content: { justifyContent: "center", gap: SPACE["4"] },
+  photo: { width: "100%", aspectRatio: 1.55, maxHeight: 320, borderRadius: RADIUS.xlarge },
+  logo: { width: 48, height: 48 },
   copy: { gap: SPACE["3"] },
 });

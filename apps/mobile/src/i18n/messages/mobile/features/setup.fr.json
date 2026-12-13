@@ -94,7 +94,7 @@
   },
   "check": {
     "title": "Vérification des antécédents",
-    "help": "Une vérification des antécédents est requise avant que les clients puissent vous réserver. Elle est effectuée par Certn, une entreprise canadienne de vérification.",
+    "help": "Certn, une entreprise canadienne, effectue la vérification de vos antécédents.",
     "price": "Prix",
     "priceWas": "Prix courant {price}",
     "pay": "Payer {price} et commencer",

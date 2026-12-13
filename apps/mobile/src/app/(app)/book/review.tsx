@@ -168,6 +168,16 @@ export default function ReviewStep() {
     }
   }
 
+  const readinessHint = ready || readinessLoading
+    ? undefined
+    : !addressLine && !card && !needsDefaultCard
+      ? t("readinessHint")
+      : !addressLine
+        ? t("addressMissing")
+        : !card
+          ? t(needsDefaultCard ? "paymentNoDefault" : "paymentMissing")
+          : t("checkDetails");
+
   const totalSummary =
     price?.total != null && price.durationMinutes != null
       ? t("totalSummary", { amount: formatCad(price.total, locale), duration: formatDuration(price.durationMinutes) })
@@ -180,7 +190,7 @@ export default function ReviewStep() {
       subtitle={welperName ? t("subtitle", { name: welperName }) : undefined}
       footer={
         <BottomBar
-          summary={ready || readinessLoading ? undefined : t("readinessHint")}
+          summary={readinessHint}
           aside={
             (ready || readinessLoading) && price?.total != null && price.durationMinutes != null ? (
               <View accessible accessibilityLabel={totalSummary}>
@@ -198,7 +208,7 @@ export default function ReviewStep() {
             onPress={onSubmit}
             loading={create.isPending}
             disabled={!ready || promo.pending || readinessLoading}
-            accessibilityHint={!ready ? t("readinessHint") : undefined}
+            accessibilityHint={readinessHint}
           >
             {t("submit")}
           </Button>

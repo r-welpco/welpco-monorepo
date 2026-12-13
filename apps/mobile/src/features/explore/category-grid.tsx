@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useRouter } from "expo-router";
 import {
   EmptyState,
@@ -15,11 +15,9 @@ import { useBrowsePaths } from "@/features/guest/browse-scope";
 import { useTranslations } from "@/i18n";
 import { categoryIcon, useCategoryDisplayName } from "./category-display";
 
-const COLUMNS = 3;
-
-function rowsOf<T>(items: readonly T[]): T[][] {
+function rowsOf<T>(items: readonly T[], columns: number): T[][] {
   const rows: T[][] = [];
-  for (let i = 0; i < items.length; i += COLUMNS) rows.push(items.slice(i, i + COLUMNS));
+  for (let i = 0; i < items.length; i += columns) rows.push(items.slice(i, i + columns));
   return rows;
 }
 
@@ -50,9 +48,9 @@ function CategoryTile({ category }: { category: DiscoveryCategory }) {
           ]}
         >
           <View style={[styles.disc, { backgroundColor: tint[3] }]}>
-            <Icon name={categoryIcon(category.name)} size={22} color={tint[11]} />
+            <Icon name={categoryIcon(category.name)} size={19} color={tint[11]} />
           </View>
-          <Text size="2" weight="medium" align="center" numberOfLines={2}>
+          <Text size="2" weight="medium" style={styles.cell}>
             {label}
           </Text>
         </View>
@@ -61,27 +59,27 @@ function CategoryTile({ category }: { category: DiscoveryCategory }) {
   );
 }
 
-function GridSkeleton() {
+function GridSkeleton({ columns }: { columns: number }) {
   return (
     <View style={styles.grid} accessible accessibilityState={{ busy: true }}>
       {[0, 1].map((row) => (
         <View key={row} style={styles.row}>
-          <Skeleton height={108} radius="large" style={styles.cell} />
-          <Skeleton height={108} radius="large" style={styles.cell} />
-          <Skeleton height={108} radius="large" style={styles.cell} />
+          {Array.from({ length: columns }, (_, i) => <Skeleton key={i} height={64} radius="large" style={styles.cell} />)}
         </View>
       ))}
     </View>
   );
 }
 
-/** Three-column grid of top-level categories; each opens search filtered to it. */
+/** Responsive grid of top-level categories; each opens search filtered to it. */
 export function CategoryGrid() {
   const t = useTranslations("mobile.explore");
   const categories = useDiscoveryCategories();
+  const { width, fontScale } = useWindowDimensions();
+  const columns = width / fontScale < 360 ? 1 : 2;
   const topLevel = useMemo(() => (categories.data ?? []).filter((c) => !c.parentId), [categories.data]);
 
-  if (categories.isPending) return <GridSkeleton />;
+  if (categories.isPending) return <GridSkeleton columns={columns} />;
   if (categories.isError && topLevel.length === 0) {
     return (
       <EmptyState
@@ -97,12 +95,12 @@ export function CategoryGrid() {
   }
   return (
     <View style={styles.grid}>
-      {rowsOf(topLevel).map((row, r) => (
+      {rowsOf(topLevel, columns).map((row, r) => (
         <View key={row[0]?.id ?? r} style={styles.row}>
           {row.map((category) => (
             <CategoryTile key={category.id} category={category} />
           ))}
-          {Array.from({ length: COLUMNS - row.length }, (_, i) => (
+          {Array.from({ length: columns - row.length }, (_, i) => (
             <View key={i} style={styles.cell} />
           ))}
         </View>
@@ -112,22 +110,23 @@ export function CategoryGrid() {
 }
 
 const styles = StyleSheet.create({
-  grid: { gap: SPACE["2"] + 2 },
-  row: { flexDirection: "row", gap: SPACE["2"] + 2 },
+  grid: { gap: SPACE["2"] },
+  row: { flexDirection: "row", gap: SPACE["2"] },
   cell: { flex: 1 },
   tile: {
     flex: 1,
-    minHeight: 108,
-    paddingVertical: SPACE["4"],
+    minHeight: 64,
+    flexDirection: "row",
+    paddingVertical: SPACE["2"],
     paddingHorizontal: SPACE["2"],
-    gap: SPACE["2"] + 2,
+    gap: SPACE["2"],
     alignItems: "center",
     borderRadius: RADIUS.large,
     borderWidth: 1,
   },
   disc: {
-    width: 44,
-    height: 44,
+    width: 34,
+    height: 34,
     borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
