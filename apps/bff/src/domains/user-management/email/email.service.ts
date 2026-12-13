@@ -4,6 +4,10 @@ import {
   getBackgroundCheckInviteEmailHtml,
   getBackgroundCheckInviteEmailSubject,
   getBackgroundCheckInviteEmailText,
+  getEmailChangeCodeEmailHtml,
+  getEmailChangeCodeEmailSubject,
+  getEmailChangeNoticeEmailHtml,
+  getEmailChangeNoticeEmailSubject,
   getGuardianReviewEmailHtml,
   getGuardianReviewEmailSubject,
   getGuardianReviewEmailText,
@@ -153,6 +157,34 @@ export class EmailService {
       to: email,
       subject: getVerificationEmailSubject(locale),
       html,
+    });
+  }
+
+  /** The code that confirms an email change, sent to the new address. */
+  async sendEmailChangeCodeEmail(
+    newEmail: string,
+    code: string,
+    localeInput?: UserPreferredLocale,
+  ): Promise<void> {
+    const locale = resolvePreferredLocale(localeInput) as EmailLocale;
+    await this.sendEmail({
+      to: newEmail,
+      subject: getEmailChangeCodeEmailSubject(locale),
+      html: getEmailChangeCodeEmailHtml({ code, locale, publicAppUrl: this.publicAppUrl }),
+    });
+  }
+
+  /** Tells the current address that a change was requested. */
+  async sendEmailChangeNoticeEmail(
+    currentEmail: string,
+    maskedNewEmail: string,
+    localeInput?: UserPreferredLocale,
+  ): Promise<void> {
+    const locale = resolvePreferredLocale(localeInput) as EmailLocale;
+    await this.sendEmail({
+      to: currentEmail,
+      subject: getEmailChangeNoticeEmailSubject(locale),
+      html: getEmailChangeNoticeEmailHtml({ maskedNewEmail, locale, publicAppUrl: this.publicAppUrl }),
     });
   }
 

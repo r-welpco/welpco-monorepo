@@ -1166,7 +1166,7 @@
         "payment": "Payment"
       },
       "privacyCustomerNote": "Customer profiles aren't shown to Welpers, so there's nothing else to manage here yet. As we add reviews and ratings, you'll be able to choose what appears publicly.",
-      "emailUpdated": "Email updated. Sign in with the new address next time, and verify it from the verification screen so we know it's really you.",
+      "emailUpdated": "Email updated. Use the new address next time you sign in.",
       "passwordUpdated": "Password updated.",
       "genericError": "Something went wrong. Try again in a moment.",
       "deleteAccount": "Delete account",

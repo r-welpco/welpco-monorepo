@@ -1,10 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { NotFoundException, ForbiddenException } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { UserAccount, AccountType, AccountStatus } from '../entities/user-account.entity';
 import { EventPublisherService } from '../events/event-publisher.service';
-import { UpdateUserDto } from './dto/update-user.dto';
 
 describe('UsersService', () => {
   let service: UsersService;
@@ -89,75 +88,6 @@ describe('UsersService', () => {
       const result = await service.findByEmail(email);
 
       expect(result).toBeNull();
-    });
-  });
-
-  describe('updateAccount', () => {
-    const userId = 'user-id';
-    const updateDto: UpdateUserDto = { email: 'newemail@example.com' };
-
-    it('should successfully update user account', async () => {
-      const existingUser = {
-        id: userId,
-        email: 'oldemail@example.com',
-        accountType: AccountType.CUSTOMER,
-        status: AccountStatus.ACTIVE,
-      };
-      const updatedUser = { ...existingUser, email: updateDto.email };
-
-      mockUserRepository.findOne
-        .mockResolvedValueOnce(existingUser) // findById call
-        .mockResolvedValueOnce(null); // findByEmail check (no conflict)
-      mockUserRepository.save.mockResolvedValue(updatedUser);
-
-      const result = await service.updateAccount(userId, updateDto);
-
-      expect(mockUserRepository.findOne).toHaveBeenCalledWith({ where: { id: userId } });
-      expect(mockUserRepository.findOne).toHaveBeenCalledWith({ where: { email: updateDto.email } });
-      expect(mockUserRepository.save).toHaveBeenCalled();
-      expect(result.email).toBe(updateDto.email);
-    });
-
-    it('should throw NotFoundException if user not found', async () => {
-      mockUserRepository.findOne.mockResolvedValue(null);
-
-      await expect(service.updateAccount(userId, updateDto)).rejects.toThrow(NotFoundException);
-    });
-
-    it('should throw ForbiddenException if email is already in use by another user', async () => {
-      const existingUser = {
-        id: userId,
-        email: 'oldemail@example.com',
-      };
-      const conflictingUser = {
-        id: 'other-user-id',
-        email: updateDto.email,
-      };
-
-      mockUserRepository.findOne
-        .mockResolvedValueOnce(existingUser) // findById call
-        .mockResolvedValueOnce(conflictingUser); // findByEmail check (conflict found)
-
-      await expect(service.updateAccount(userId, updateDto)).rejects.toThrow(ForbiddenException);
-      expect(mockUserRepository.save).not.toHaveBeenCalled();
-    });
-
-    it('should allow updating to same email', async () => {
-      const existingUser = {
-        id: userId,
-        email: updateDto.email,
-        accountType: AccountType.CUSTOMER,
-        status: AccountStatus.ACTIVE,
-      };
-
-      mockUserRepository.findOne
-        .mockResolvedValueOnce(existingUser) // findById call
-        .mockResolvedValueOnce(existingUser); // findByEmail check (same user)
-      mockUserRepository.save.mockResolvedValue(existingUser);
-
-      const result = await service.updateAccount(userId, updateDto);
-
-      expect(result).toEqual(existingUser);
     });
   });
 

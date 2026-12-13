@@ -94,3 +94,76 @@ export function getPasswordResetEmailHtml(params: PasswordResetEmailParams): str
 
   return wrapEmail({ content, locale, documentTitle: title, publicAppUrl: params.publicAppUrl });
 }
+
+export interface EmailChangeCodeEmailParams {
+  code: string;
+  locale?: EmailLocale;
+  publicAppUrl?: string;
+}
+
+export interface EmailChangeNoticeEmailParams {
+  /** The requested address, already masked. */
+  maskedNewEmail: string;
+  locale?: EmailLocale;
+  publicAppUrl?: string;
+}
+
+export function getEmailChangeCodeEmailSubject(locale: EmailLocale = "en"): string {
+  return locale === "fr" ? "Confirmez votre nouvelle adresse courriel" : "Confirm your new email address";
+}
+
+export function getEmailChangeNoticeEmailSubject(locale: EmailLocale = "en"): string {
+  return locale === "fr"
+    ? "Demande de changement de votre adresse courriel Welpco"
+    : "A change to your Welpco email address was requested";
+}
+
+/** Sent to the new address: the code that confirms the change. No link, the code is entered in Settings. */
+export function getEmailChangeCodeEmailHtml(params: EmailChangeCodeEmailParams): string {
+  const locale = params.locale ?? "en";
+  const fr = locale === "fr";
+  const title = getEmailChangeCodeEmailSubject(locale);
+  const intro = fr
+    ? "Quelqu\u2019un a demandé à utiliser cette adresse pour son compte Welpco. Pour confirmer, entrez ce code dans les paramètres de votre compte\u00a0:"
+    : "Someone asked to use this address for their Welpco account. To confirm, enter this code in your account settings:";
+  const footer = fr
+    ? "Ce code expirera dans 24 heures. Si ce n\u2019était pas vous, ignorez ce courriel\u00a0: rien ne changera."
+    : "This code will expire in 24 hours. If this wasn't you, ignore this email: nothing will change.";
+
+  const content = [
+    `<h1 style="${h1Style}">${title}</h1>`,
+    `<p style="${pStyle}">${greeting(undefined, locale)}</p>`,
+    `<p style="${pStyle}">${intro}</p>`,
+    `<div style="text-align: center; margin: 20px 0;">`,
+    `<div style="${codeBoxStyle}"><div style="${codeStyle}">${escapeHtml(params.code)}</div></div>`,
+    `</div>`,
+    `<p style="${mutedStyle}">${footer}</p>`,
+  ].join("\n");
+
+  return wrapEmail({ content, locale, documentTitle: title, publicAppUrl: params.publicAppUrl });
+}
+
+/** Sent to the current address when a change is requested. */
+export function getEmailChangeNoticeEmailHtml(params: EmailChangeNoticeEmailParams): string {
+  const locale = params.locale ?? "en";
+  const fr = locale === "fr";
+  const title = getEmailChangeNoticeEmailSubject(locale);
+  const masked = escapeHtml(params.maskedNewEmail);
+  const intro = fr
+    ? `Une demande a été faite pour remplacer l\u2019adresse courriel de votre compte Welpco par <strong>${masked}</strong>. Le changement ne sera appliqué qu\u2019une fois la nouvelle adresse confirmée.`
+    : `A request was made to change the email address of your Welpco account to <strong>${masked}</strong>. The change only takes effect once the new address is confirmed.`;
+  const ok = fr ? "Si c\u2019était vous, aucune action n\u2019est requise ici." : "If this was you, there is nothing to do here.";
+  const warn = fr
+    ? "Si ce n\u2019était pas vous, changez votre mot de passe dès maintenant\u00a0: quelqu\u2019un d\u2019autre le connaît."
+    : "If this wasn't you, change your password now: someone else knows it.";
+
+  const content = [
+    `<h1 style="${h1Style}">${title}</h1>`,
+    `<p style="${pStyle}">${greeting(undefined, locale)}</p>`,
+    `<p style="${pStyle}">${intro}</p>`,
+    `<p style="${pStyle}">${ok}</p>`,
+    `<p style="${pStyle}"><strong>${warn}</strong></p>`,
+  ].join("\n");
+
+  return wrapEmail({ content, locale, documentTitle: title, publicAppUrl: params.publicAppUrl });
+}

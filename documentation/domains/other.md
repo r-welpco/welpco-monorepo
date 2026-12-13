@@ -14,15 +14,16 @@ continues the file named just before it. The code is the source of truth.
 | Role choice | Locked once the identity step is done (code `ROLE_LOCKED`) | `user-management/auth/signup-orchestrator.service.ts:909` |
 | Token lifetime | Access 15 minutes, refresh 7 days, unless `JWT_EXPIRES_IN` / `JWT_REFRESH_EXPIRES_IN` are set | `apps/bff/src/common/auth/jwt-module-options.factory.ts:19`, `:50` |
 | Lockout | 5 failed logins lock the account for 15 minutes | `user-management/auth/account-lockout.service.ts:6` |
-| Email verification link | Valid 24 hours | `user-management/auth/email-verification.service.ts:22` |
+| Email verification link | Valid 24 hours | `user-management/auth/email-verification.service.ts:33` |
+| Email change | Needs the current password. The address changes only once the 6-digit code sent to the new address is confirmed (valid 24 hours, 5 tries per 15 minutes); until then login and the verified status stay as they are. The current address gets a notice. The address is not reserved while it waits | `user-management/auth/email-verification.service.ts:201`, `:248`, `apps/bff/src/modules/users/users.controller.ts:45`, `:67` |
 | Password reset | 5 requests per hour per email | `user-management/auth/password-reset.service.ts:19` |
 | Password | 8 characters or more with upper case, lower case, digit and special character | `user-management/auth/validators/password.validator.ts:19` |
 
 - **Session revocation.** Every token carries `authVersion`. A status change, a password reset and an
-  account deletion increase it, which ends all sessions (`user-management/users/users.service.ts:65`,
-  `:85`, `apps/bff/src/common/auth/strategies/jwt.strategy.ts:82`).
+  account deletion increase it, which ends all sessions (`user-management/users/users.service.ts:41`,
+  `:61`, `apps/bff/src/common/auth/strategies/jwt.strategy.ts:82`).
 - **Deletion is deactivation.** `DELETE /api/users/me` sets the status to `Deactivated` and revokes
-  sessions. No data is erased or anonymised (`user-management/users/users.service.ts:81`).
+  sessions. No data is erased or anonymised (`user-management/users/users.service.ts:57`).
 - **Dual role.** A welper account can act as a customer for one request by sending the header
   `X-Welpco-Role: customer`. The reverse is impossible: a customer account can never act as a
   welper, and any other value is ignored (`apps/bff/src/common/auth/effective-role.util.ts:14`).

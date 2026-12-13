@@ -17,8 +17,10 @@ import { Button } from "@welpco/ui/button";
 import { Skeleton } from "@welpco/ui/skeleton";
 import { SEMANTIC_COLOR } from "@welpco/ui/tokens";
 import { useAuthStore } from "@/stores/authStore";
+import { useSession } from "next-auth/react";
 import {
   useChangePassword,
+  useConfirmEmailChange,
   useUpdateEmail,
   useDeleteAccount,
 } from "@/lib/hooks/use-settings";
@@ -71,6 +73,8 @@ function SettingsPageContent() {
 
   const changePasswordMutation = useChangePassword();
   const updateEmailMutation = useUpdateEmail();
+  const confirmEmailMutation = useConfirmEmailChange();
+  const { update: updateSession } = useSession();
   const deleteAccountMutation = useDeleteAccount();
   // Day 15 Dispatch C — bookable-action wrapper for email-change + payment
   // method writes (both BFF `EmailVerifiedGuard`-gated).
@@ -78,10 +82,13 @@ function SettingsPageContent() {
   const isLoading =
     changePasswordMutation.isPending ||
     updateEmailMutation.isPending ||
+    confirmEmailMutation.isPending ||
     deleteAccountMutation.isPending;
 
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  /** The new address while its confirmation code is awaited. */
+  const [pendingEmail, setPendingEmail] = useState<string | null>(null);
 
   const isCustomer = user?.role === "customer";
   const isWelper = user?.role === "welper";
@@ -97,7 +104,16 @@ function SettingsPageContent() {
     hint: settingsFormLabels.emailHint,
     submit: settingsFormLabels.emailSubmit,
     submitting: settingsFormLabels.emailSubmitting,
-    validation: settingsFormLabels.emailValidation,
+    passwordLabel: settingsFormLabels.passwordCurrent,
+    codeHint: settingsFormLabels.emailCodeHint,
+    codeLabel: settingsFormLabels.emailCodeLabel,
+    codeSubmit: settingsFormLabels.emailCodeSubmit,
+    codeCancel: settingsFormLabels.emailCodeCancel,
+    validation: {
+      ...settingsFormLabels.emailValidation,
+      passwordRequired: settingsFormLabels.passwordValidation.currentRequired,
+      codeInvalid: settingsFormLabels.emailCodeInvalid,
+    },
   };
   const passwordFormLabels = {
     title: settingsFormLabels.passwordTitle,
@@ -152,13 +168,19 @@ function SettingsPageContent() {
   // (PUT /users/me). Wrap the mutation through `useBookableAction` so an
   // unverified user gets the focused dialog with one-click resend instead of
   // a generic 403 toast.
-  const handleUpdateEmail = async (values: { email: string }) => {
+  // Step one: the address is not swapped here. A code goes to the new address
+  // and the form moves to its confirmation step.
+  const handleUpdateEmail = async (values: { email: string; currentPassword: string }) => {
     setSuccessMessage(null);
+    confirmEmailMutation.reset();
     try {
       await bookable.run(() =>
-        updateEmailMutation.mutateAsync({ email: values.email }),
+        updateEmailMutation.mutateAsync({
+          email: values.email,
+          currentPassword: values.currentPassword,
+        }),
       );
-      setSuccessMessage(settingsLabels.emailUpdated);
+      setPendingEmail(values.email.trim());
     } catch (err) {
       if (err instanceof EmailVerificationRequiredError) {
         // bookable.run already opened the dialog; swallow.
@@ -166,6 +188,21 @@ function SettingsPageContent() {
       }
       throw err;
     }
+  };
+
+  // Step two: the code proves the new mailbox; the mutation's error shows in the callout.
+  const handleConfirmEmail = async (code: string) => {
+    setSuccessMessage(null);
+    try {
+      await confirmEmailMutation.mutateAsync({ code });
+    } catch {
+      return;
+    }
+    setPendingEmail(null);
+    setSuccessMessage(settingsLabels.emailUpdated);
+    // The session still carries the old address until it is refreshed. An
+    // argument is required: without one the session is re-read, not refreshed.
+    void updateSession({}).catch(() => undefined);
   };
 
   const handleUpdatePassword = async (values: {
@@ -247,10 +284,11 @@ function SettingsPageContent() {
                     <Callout.Text>{successMessage}</Callout.Text>
                   </Callout.Root>
                 )}
-                {(updateEmailMutation.error || changePasswordMutation.error) && (
+                {(updateEmailMutation.error || confirmEmailMutation.error || changePasswordMutation.error) && (
                   <Callout.Root color={SEMANTIC_COLOR.danger} role="alert">
                     <Callout.Text>
                       {(updateEmailMutation.error as Error)?.message ||
+                        (confirmEmailMutation.error as Error)?.message ||
                         (changePasswordMutation.error as Error)?.message ||
                         settingsLabels.genericError}
                     </Callout.Text>
@@ -262,6 +300,12 @@ function SettingsPageContent() {
                     defaultEmail={user.email || ""}
                     loading={isLoading}
                     onSubmit={handleUpdateEmail}
+                    pendingEmail={pendingEmail}
+                    onConfirm={handleConfirmEmail}
+                    onCancelPending={() => {
+                      confirmEmailMutation.reset();
+                      setPendingEmail(null);
+                    }}
                     labels={emailFormLabels}
                   />
                   <PasswordChangeForm

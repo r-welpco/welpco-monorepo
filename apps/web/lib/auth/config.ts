@@ -95,6 +95,7 @@ function getRefreshPromiseMap(): Map<string, Promise<WelpcoRefreshPayload>> {
 }
 
 type SignupSessionState = {
+  email?: string;
   emailVerified?: boolean;
   signupCompleted?: boolean;
 };
@@ -226,6 +227,10 @@ export const authConfig: NextAuthConfig = {
               token.refreshToken = sessionData.refreshToken;
             }
             token.emailVerified = Boolean(signupState.emailVerified);
+            // The address can change in Settings; the session follows it.
+            if (typeof signupState.email === "string" && signupState.email) {
+              token.email = signupState.email;
+            }
             token.signupCompleted = Boolean(signupState.signupCompleted);
             token.onboardingCompleted = Boolean(signupState.signupCompleted);
           }

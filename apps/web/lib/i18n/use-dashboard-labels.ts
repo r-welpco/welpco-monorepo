@@ -1598,6 +1598,12 @@ export function useDashboardSettingsFormLabels() {
     emailValidation: {
       emailInvalid: t("emailValidationInvalid"),
     },
+    emailCodeTitle: t("emailCodeTitle"),
+    emailCodeHint: (email: string) => t("emailCodeHint", { email }),
+    emailCodeLabel: t("emailCodeLabel"),
+    emailCodeSubmit: t("emailCodeSubmit"),
+    emailCodeCancel: t("emailCodeCancel"),
+    emailCodeInvalid: t("emailCodeInvalid"),
     passwordTitle: t("passwordTitle"),
     passwordDescription: t("passwordDescription"),
     passwordCurrent: t("passwordCurrent"),

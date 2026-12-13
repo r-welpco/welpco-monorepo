@@ -110,11 +110,33 @@ test.describe('Settings Form Functionality', () => {
     }
   });
 
+  test('asks for the current password before an email change', async ({ page }) => {
+    await page.goto('/dashboard/settings');
+    await page.waitForLoadState('domcontentloaded');
+
+    let requested = false;
+    page.on('request', (request) => {
+      if (request.method() === 'PUT' && request.url().includes('/api/users/me')) requested = true;
+    });
+
+    await page.locator('#email-update').fill('someone-new@example.com');
+    await page.getByRole('button', { name: /update email/i }).click();
+
+    // The field is required, so the browser stops the submit before any request.
+    const missing = await page
+      .locator('#email-update-password')
+      .evaluate((input: HTMLInputElement) => input.validity.valueMissing);
+    expect(missing).toBe(true);
+    await expect(page.locator('#email-update-code')).toHaveCount(0);
+    expect(requested).toBe(false);
+  });
+
   test('should show error for incorrect current password', async ({ page }) => {
     await page.goto('/dashboard/settings');
     await page.waitForLoadState('domcontentloaded');
 
-    await page.getByRole('textbox', { name: 'Current password' }).fill('WrongPassword123!');
+    // By id: the email form asks for the current password too.
+    await page.locator('#current-password').fill('WrongPassword123!');
     await page.getByRole('textbox', { name: 'New password', exact: true }).fill('NewPassword123!');
     await page.getByRole('textbox', { name: 'Confirm new password' }).fill('NewPassword123!');
 

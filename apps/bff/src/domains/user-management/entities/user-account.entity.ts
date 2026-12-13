@@ -69,6 +69,13 @@ export class UserAccount {
   emailVerified!: boolean;
 
   /**
+   * A new address the account holder asked for and has not confirmed yet.
+   * `email` only changes once the code sent to this address is entered.
+   */
+  @Column({ name: 'pending_email', type: 'varchar', nullable: true })
+  pendingEmail!: string | null;
+
+  /**
    * Increment to invalidate every access and refresh token previously issued
    * for this account.
    */

@@ -1,7 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { Repository, IsNull } from 'typeorm';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import * as bcrypt from 'bcrypt';
 import { EmailVerificationService } from './email-verification.service';
 import { EmailVerificationToken } from '../entities/email-verification-token.entity';
 import { UserAccount, AccountType, AccountStatus } from '../entities/user-account.entity';
@@ -15,6 +16,7 @@ describe('EmailVerificationService', () => {
   let userRepository: jest.Mocked<Repository<UserAccount>>;
   let verificationRepository: jest.Mocked<Repository<VerificationStatus>>;
   let eventPublisher: jest.Mocked<EventPublisherService>;
+  let emailService: jest.Mocked<EmailService>;
 
   const mockUser: UserAccount = {
     id: 'user-1',
@@ -75,6 +77,8 @@ describe('EmailVerificationService', () => {
           provide: EmailService,
           useValue: {
             sendVerificationEmail: jest.fn(),
+            sendEmailChangeCodeEmail: jest.fn(),
+            sendEmailChangeNoticeEmail: jest.fn(),
           },
         },
       ],
@@ -85,6 +89,7 @@ describe('EmailVerificationService', () => {
     userRepository = module.get(getRepositoryToken(UserAccount));
     verificationRepository = module.get(getRepositoryToken(VerificationStatus));
     eventPublisher = module.get(EventPublisherService);
+    emailService = module.get(EmailService);
   });
 
   describe('generateVerificationToken', () => {
@@ -255,5 +260,171 @@ describe('EmailVerificationService', () => {
       );
     });
   });
-});
 
+  describe('email change', () => {
+    // `bcrypt` is replaced by a stand-in in the unit-test setup; these tests decide what it answers.
+    const password = 'Correct-Horse-1';
+    const passwordHash = 'stored-hash';
+
+    beforeEach(() => {
+      (bcrypt.compare as jest.Mock).mockImplementation(
+        async (given: string, hash: string) => given === password && hash === passwordHash,
+      );
+    });
+
+    afterEach(() => {
+      (bcrypt.compare as jest.Mock).mockReset().mockResolvedValue(true);
+    });
+
+    function verifiedUser(overrides: Partial<UserAccount> = {}): UserAccount {
+      return {
+        ...mockUser,
+        email: 'old@example.com',
+        emailVerified: true,
+        passwordHash,
+        pendingEmail: null,
+        ...overrides,
+      } as UserAccount;
+    }
+
+    /** `findOne` by id returns the account; by email returns whoever holds that address. */
+    function mockUsers(user: UserAccount, holders: Record<string, Partial<UserAccount>> = {}) {
+      userRepository.findOne.mockImplementation(async (options) => {
+        const where = (options as { where: { id?: string; email?: string } }).where;
+        if (where.id) return where.id === user.id ? user : null;
+        return (holders[where.email ?? ''] as UserAccount | undefined) ?? null;
+      });
+      userRepository.save.mockImplementation(async (value) => value as UserAccount);
+    }
+
+    describe('requestEmailChange', () => {
+      beforeEach(() => {
+        tokenRepository.create.mockImplementation((value) => value as EmailVerificationToken);
+      });
+
+      it('keeps the current address and sends a code to the new one and a notice to the old one', async () => {
+        const user = verifiedUser();
+        mockUsers(user);
+
+        const result = await service.requestEmailChange(user.id, '  New@Example.com ', password);
+
+        expect(result.email).toBe('old@example.com');
+        expect(result.emailVerified).toBe(true);
+        expect(result.pendingEmail).toBe('new@example.com');
+        expect(tokenRepository.delete).toHaveBeenCalledWith({ userId: user.id, usedAt: IsNull() });
+        const saved = tokenRepository.save.mock.calls[0][0] as EmailVerificationToken;
+        expect(saved.token).toMatch(/^\d{6}$/);
+        expect(emailService.sendEmailChangeCodeEmail).toHaveBeenCalledWith('new@example.com', saved.token, expect.anything());
+        expect(emailService.sendEmailChangeNoticeEmail).toHaveBeenCalledWith('old@example.com', 'n•••@example.com', expect.anything());
+        expect(emailService.sendVerificationEmail).not.toHaveBeenCalled();
+      });
+
+      it.each([['a wrong', 'not-the-password'], ['no', undefined]])('refuses with %s password and changes nothing', async (_label, given) => {
+        const user = verifiedUser();
+        mockUsers(user);
+
+        await expect(service.requestEmailChange(user.id, 'new@example.com', given)).rejects.toThrow(
+          new BadRequestException('Current password is incorrect'),
+        );
+
+        expect(userRepository.save).not.toHaveBeenCalled();
+        expect(tokenRepository.save).not.toHaveBeenCalled();
+        expect(emailService.sendEmailChangeCodeEmail).not.toHaveBeenCalled();
+        expect(emailService.sendEmailChangeNoticeEmail).not.toHaveBeenCalled();
+      });
+
+      it('refuses an address another account uses', async () => {
+        const user = verifiedUser();
+        mockUsers(user, { 'taken@example.com': { id: 'someone-else' } });
+
+        await expect(service.requestEmailChange(user.id, 'taken@example.com', password)).rejects.toThrow(ForbiddenException);
+
+        expect(userRepository.save).not.toHaveBeenCalled();
+        expect(emailService.sendEmailChangeCodeEmail).not.toHaveBeenCalled();
+      });
+
+      it('does nothing when the address is the current one, even without a password', async () => {
+        const user = verifiedUser();
+        mockUsers(user);
+
+        await expect(service.requestEmailChange(user.id, 'OLD@example.com', undefined)).resolves.toBe(user);
+
+        expect(userRepository.save).not.toHaveBeenCalled();
+        expect(emailService.sendEmailChangeCodeEmail).not.toHaveBeenCalled();
+      });
+
+      it('still succeeds when the notice to the old address cannot be sent', async () => {
+        const user = verifiedUser();
+        mockUsers(user);
+        emailService.sendEmailChangeNoticeEmail.mockRejectedValue(new Error('provider down'));
+
+        await expect(service.requestEmailChange(user.id, 'new@example.com', password)).resolves.toMatchObject({
+          pendingEmail: 'new@example.com',
+        });
+      });
+
+      it('fails when the code cannot be sent to the new address', async () => {
+        const user = verifiedUser();
+        mockUsers(user);
+        emailService.sendEmailChangeCodeEmail.mockRejectedValue(new Error('provider down'));
+
+        await expect(service.requestEmailChange(user.id, 'new@example.com', password)).rejects.toThrow('provider down');
+        expect(user.email).toBe('old@example.com');
+      });
+    });
+
+    describe('confirmEmailChange', () => {
+      function codeFor(user: UserAccount, overrides: Partial<EmailVerificationToken> = {}): EmailVerificationToken {
+        return { ...mockToken, userId: user.id, token: '123456', usedAt: null, ...overrides } as EmailVerificationToken;
+      }
+
+      it('swaps the address on a valid code and uses the code up', async () => {
+        const user = verifiedUser({ pendingEmail: 'new@example.com' });
+        mockUsers(user);
+        const token = codeFor(user);
+        tokenRepository.findOne.mockResolvedValue(token);
+
+        const result = await service.confirmEmailChange(user.id, '123456');
+
+        expect(tokenRepository.findOne).toHaveBeenCalledWith({ where: { token: '123456', userId: user.id } });
+        expect(result).toMatchObject({ email: 'new@example.com', pendingEmail: null, emailVerified: true });
+        expect(token.usedAt).toBeInstanceOf(Date);
+        expect(tokenRepository.save).toHaveBeenCalledWith(token);
+      });
+
+      it.each([
+        ['an unknown code', null],
+        ['a used code', { isUsed: () => true }],
+        ['an expired code', { isExpired: () => true }],
+      ])('refuses %s and keeps the current address', async (_label, tokenOverrides) => {
+        const user = verifiedUser({ pendingEmail: 'new@example.com' });
+        mockUsers(user);
+        tokenRepository.findOne.mockResolvedValue(tokenOverrides ? codeFor(user, tokenOverrides) : null);
+
+        await expect(service.confirmEmailChange(user.id, '123456')).rejects.toThrow(BadRequestException);
+
+        expect(user.email).toBe('old@example.com');
+        expect(userRepository.save).not.toHaveBeenCalled();
+      });
+
+      it('refuses when no change is pending', async () => {
+        const user = verifiedUser();
+        mockUsers(user);
+
+        await expect(service.confirmEmailChange(user.id, '123456')).rejects.toThrow(BadRequestException);
+        expect(tokenRepository.findOne).not.toHaveBeenCalled();
+      });
+
+      it('refuses and drops the pending address when someone else took it meanwhile', async () => {
+        const user = verifiedUser({ pendingEmail: 'new@example.com' });
+        mockUsers(user, { 'new@example.com': { id: 'someone-else' } });
+        tokenRepository.findOne.mockResolvedValue(codeFor(user));
+
+        await expect(service.confirmEmailChange(user.id, '123456')).rejects.toThrow(ForbiddenException);
+
+        expect(user.email).toBe('old@example.com');
+        expect(user.pendingEmail).toBeNull();
+      });
+    });
+  });
+});

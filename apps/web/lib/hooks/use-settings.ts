@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { changePassword, updateEmail, deleteAccount } from "@/lib/services/user-service";
+import { changePassword, confirmEmailChange, updateEmail, deleteAccount } from "@/lib/services/user-service";
 
 export function useChangePassword() {
   return useMutation({
@@ -8,9 +8,17 @@ export function useChangePassword() {
   });
 }
 
+/** Asks for the change: a code goes to the new address, nothing is swapped yet. */
 export function useUpdateEmail() {
   return useMutation({
-    mutationFn: ({ email }: { email: string }) => updateEmail(email),
+    mutationFn: ({ email, currentPassword }: { email: string; currentPassword: string }) =>
+      updateEmail(email, currentPassword),
+  });
+}
+
+export function useConfirmEmailChange() {
+  return useMutation({
+    mutationFn: ({ code }: { code: string }) => confirmEmailChange(code),
   });
 }
 

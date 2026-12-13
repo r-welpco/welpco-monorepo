@@ -267,9 +267,14 @@ export async function changePassword(currentPassword: string, newPassword: strin
   await apiClient.post("/api/auth/change-password", { currentPassword, newPassword });
 }
 
-// Settings: Update email
-export async function updateEmail(email: string): Promise<void> {
-  await apiClient.put("/api/users/me", { email });
+// Settings: ask for an email change. The address only changes once the code
+// sent to the new mailbox is confirmed with `confirmEmailChange`.
+export async function updateEmail(email: string, currentPassword: string): Promise<void> {
+  await apiClient.put("/api/users/me", { email, currentPassword });
+}
+
+export async function confirmEmailChange(code: string): Promise<void> {
+  await apiClient.post("/api/users/me/email/confirm", { code });
 }
 
 // Settings: Delete (deactivate) account

@@ -11,6 +11,7 @@ import {
   SelectedRole,
   UserAccount,
 } from '../src/domains/user-management/entities/user-account.entity';
+import { EmailService } from '../src/domains/user-management/email/email.service';
 import { SENSITIVE_USER_FIELDS } from '../src/test/fixtures/user-account.fixture';
 import { TestAuthHelper } from './helpers/test-auth.helper';
 
@@ -186,19 +187,36 @@ describe('BFF auth/users security (e2e)', () => {
       expectNoSensitiveFields(res.body.user);
     });
 
-    it('PUT /api/users/me still updates the email and returns the allow-listed view', async () => {
+    it('PUT /api/users/me asks for an email change and returns the allow-listed view, address unchanged', async () => {
+      // No real email leaves the test run. The full flow is in email-change.e2e-spec.ts.
+      const sendCode = jest.spyOn(EmailService.prototype, 'sendEmailChangeCodeEmail').mockResolvedValue(undefined);
+      const sendNotice = jest.spyOn(EmailService.prototype, 'sendEmailChangeNoticeEmail').mockResolvedValue(undefined);
       const editable = await seedUser({});
       const newEmail = `e2e-sec-${run}-renamed@example.test`;
 
-      const res = await request(app.getHttpServer())
-        .put('/api/users/me')
-        .set('Authorization', `Bearer ${tokenFor(editable)}`)
-        .send({ email: newEmail })
-        .expect(200);
+      try {
+        // A session alone is not enough: the current password is required.
+        await request(app.getHttpServer())
+          .put('/api/users/me')
+          .set('Authorization', `Bearer ${tokenFor(editable)}`)
+          .send({ email: newEmail })
+          .expect(400);
 
-      expect(res.body.email).toBe(newEmail);
-      expect(res.body.emailVerified).toBe(false);
-      expectNoSensitiveFields(res.body);
+        const res = await request(app.getHttpServer())
+          .put('/api/users/me')
+          .set('Authorization', `Bearer ${tokenFor(editable)}`)
+          .send({ email: newEmail, currentPassword: PASSWORD })
+          .expect(200);
+
+        expect(res.body.email).toBe(editable.email);
+        expect(res.body.emailVerified).toBe(true);
+        expect(res.body).not.toHaveProperty('pendingEmail');
+        expectNoSensitiveFields(res.body);
+        expect(sendCode).toHaveBeenCalledWith(newEmail, expect.stringMatching(/^\d{6}$/), expect.anything());
+      } finally {
+        sendCode.mockRestore();
+        sendNotice.mockRestore();
+      }
     });
 
     it('DELETE /api/users/me still deactivates the account', async () => {

@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { HttpException } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { UsersService as DomainUsersService } from '../../domains/user-management/users/users.service';
+import { EmailVerificationService } from '../../domains/user-management/auth/email-verification.service';
 import {
   SENSITIVE_USER_FIELDS,
   buildUserAccountWithSecrets,
@@ -10,25 +11,33 @@ import {
 describe('UsersService', () => {
   let service: UsersService;
   let domainUsersService: jest.Mocked<
-    Pick<DomainUsersService, 'findById' | 'updateAccount' | 'deleteAccount'>
+    Pick<DomainUsersService, 'findById' | 'deleteAccount'>
+  >;
+  let emailVerificationService: jest.Mocked<
+    Pick<EmailVerificationService, 'requestEmailChange' | 'confirmEmailChange'>
   >;
 
   beforeEach(async () => {
     const mockDomainUsersService = {
       findById: jest.fn(),
-      updateAccount: jest.fn(),
       deleteAccount: jest.fn(),
+    };
+    const mockEmailVerificationService = {
+      requestEmailChange: jest.fn(),
+      confirmEmailChange: jest.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         UsersService,
         { provide: DomainUsersService, useValue: mockDomainUsersService },
+        { provide: EmailVerificationService, useValue: mockEmailVerificationService },
       ],
     }).compile();
 
     service = module.get<UsersService>(UsersService);
     domainUsersService = module.get(DomainUsersService);
+    emailVerificationService = module.get(EmailVerificationService);
   });
 
   describe('findById', () => {
@@ -62,18 +71,48 @@ describe('UsersService', () => {
   });
 
   describe('updateAccount', () => {
-    it('should delegate and return the public view', async () => {
-      domainUsersService.updateAccount.mockResolvedValue(
-        buildUserAccountWithSecrets({ email: 'new@example.com' }),
+    it('asks for an email change with the password and returns the public view', async () => {
+      emailVerificationService.requestEmailChange.mockResolvedValue(
+        buildUserAccountWithSecrets({ pendingEmail: 'new@example.com' }),
       );
 
       const result = await service.updateAccount('user-1', {
         email: 'new@example.com',
+        currentPassword: 'secret',
       });
 
-      expect(domainUsersService.updateAccount).toHaveBeenCalledWith('user-1', {
-        email: 'new@example.com',
-      });
+      expect(emailVerificationService.requestEmailChange).toHaveBeenCalledWith(
+        'user-1',
+        'new@example.com',
+        'secret',
+      );
+      // The address is not swapped by the request.
+      expect(result.email).toBe('test@example.com');
+      expect(result).not.toHaveProperty('pendingEmail');
+      for (const field of SENSITIVE_USER_FIELDS) {
+        expect(result).not.toHaveProperty(field);
+      }
+    });
+
+    it('returns the account untouched when no email is given', async () => {
+      domainUsersService.findById.mockResolvedValue(buildUserAccountWithSecrets());
+
+      const result = await service.updateAccount('user-1', {});
+
+      expect(emailVerificationService.requestEmailChange).not.toHaveBeenCalled();
+      expect(result.email).toBe('test@example.com');
+    });
+  });
+
+  describe('confirmEmailChange', () => {
+    it('confirms with the code and returns the public view', async () => {
+      emailVerificationService.confirmEmailChange.mockResolvedValue(
+        buildUserAccountWithSecrets({ email: 'new@example.com' }),
+      );
+
+      const result = await service.confirmEmailChange('user-1', '123456');
+
+      expect(emailVerificationService.confirmEmailChange).toHaveBeenCalledWith('user-1', '123456');
       expect(result.email).toBe('new@example.com');
       for (const field of SENSITIVE_USER_FIELDS) {
         expect(result).not.toHaveProperty(field);

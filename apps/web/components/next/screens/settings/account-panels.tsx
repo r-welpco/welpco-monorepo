@@ -13,42 +13,62 @@ import { Panel, SaveFoot } from "@/components/next/ui/panel";
 import { EmailVerificationRequiredError } from "@/lib/api/client";
 import { performClientSignOut } from "@/lib/auth/client-sign-out";
 import { useBookableAction } from "@/lib/hooks/use-bookable-action";
-import { useChangePassword, useDeleteAccount, useUpdateEmail } from "@/lib/hooks/use-settings";
+import {
+  useChangePassword,
+  useConfirmEmailChange,
+  useDeleteAccount,
+  useUpdateEmail,
+} from "@/lib/hooks/use-settings";
 import {
   useDashboardSettingsFormLabels,
   useDashboardSettingsLabels,
 } from "@/lib/i18n/use-dashboard-labels";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const CODE_PATTERN = /^\d{6}$/;
 const PASSWORD_MIN = 8;
 
 function messageOf(error: unknown, fallback: string): string {
   return error instanceof Error && error.message ? error.message : fallback;
 }
 
-/** The sign-in address: where it stands, and a form to change it. */
+/**
+ * The sign-in address: where it stands, and a form to change it. A change
+ * takes two steps: the new address and the current password, then the code
+ * sent to the new address. The sign-in address only moves at the second step.
+ */
 export function EmailPanel({ email }: { email: string }) {
   const t = useTranslations("next.settings.account");
   const settingsLabels = useDashboardSettingsLabels();
   const formLabels = useDashboardSettingsFormLabels();
-  const { data: session } = useSession();
+  const { data: session, update: updateSession } = useSession();
   const update = useUpdateEmail();
+  const confirmChange = useConfirmEmailChange();
   // Changing the email is gated on a verified address; a refusal opens the
   // verification dialog instead of a bare error.
   const bookable = useBookableAction();
 
   const [saved, setSaved] = useState(email);
   const [draft, setDraft] = useState<string | null>(null);
+  const [password, setPassword] = useState("");
+  /** The new address while its code is awaited; null outside the second step. */
+  const [pending, setPending] = useState<string | null>(null);
+  const [code, setCode] = useState("");
   const [fieldError, setFieldError] = useState<string | null>(null);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [codeError, setCodeError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [justSaved, setJustSaved] = useState(false);
+  /** Confirmed in this visit: verified even if the session refresh has not landed. */
+  const [confirmedHere, setConfirmedHere] = useState(false);
 
   const value = draft ?? saved;
   const dirty = value.trim().toLowerCase() !== saved.trim().toLowerCase();
   // Only the address the session knows about can be called verified.
   const verified =
-    session?.user?.emailVerified === true &&
-    (session.user.email ?? "").toLowerCase() === saved.toLowerCase();
+    confirmedHere ||
+    (session?.user?.emailVerified === true &&
+      (session.user.email ?? "").toLowerCase() === saved.toLowerCase());
 
   async function save() {
     if (update.isPending) return;
@@ -57,12 +77,17 @@ export function EmailPanel({ email }: { email: string }) {
       setFieldError(formLabels.emailValidation.emailInvalid);
       return;
     }
+    if (password.length === 0) {
+      setPasswordError(formLabels.passwordValidation.currentRequired);
+      return;
+    }
     setSaveError(null);
     try {
-      await update.mutateAsync({ email: next });
-      setSaved(next);
-      setDraft(null);
-      setJustSaved(true);
+      await update.mutateAsync({ email: next, currentPassword: password });
+      setPassword("");
+      setCode("");
+      setCodeError(null);
+      setPending(next);
     } catch (err) {
       if (err instanceof EmailVerificationRequiredError) {
         bookable.setDialogOpen(true);
@@ -70,6 +95,37 @@ export function EmailPanel({ email }: { email: string }) {
       }
       setSaveError(messageOf(err, settingsLabels.genericError));
     }
+  }
+
+  async function confirm() {
+    if (confirmChange.isPending || !pending) return;
+    const entered = code.trim();
+    if (!CODE_PATTERN.test(entered)) {
+      setCodeError(formLabels.emailCodeInvalid);
+      return;
+    }
+    setSaveError(null);
+    try {
+      await confirmChange.mutateAsync({ code: entered });
+      setSaved(pending);
+      setDraft(null);
+      setPending(null);
+      setCode("");
+      setConfirmedHere(true);
+      setJustSaved(true);
+      // The session still carries the old address; a failed refresh only delays that.
+      // An argument is required: without one the session is re-read, not refreshed.
+      void updateSession({}).catch(() => undefined);
+    } catch (err) {
+      setSaveError(messageOf(err, settingsLabels.genericError));
+    }
+  }
+
+  function cancelPending() {
+    setPending(null);
+    setCode("");
+    setCodeError(null);
+    setSaveError(null);
   }
 
   return (
@@ -83,14 +139,25 @@ export function EmailPanel({ email }: { email: string }) {
           : { tone: "amber", label: t("notVerified") }
       }
       footer={
-        <SaveFoot
-          note={dirty ? t("unsaved") : justSaved ? t("emailSaved") : null}
-          tone={!dirty && justSaved ? "good" : "muted"}
-        >
-          <Btn onClick={() => void save()} loading={update.isPending} disabled={!dirty}>
-            {formLabels.emailSubmit}
-          </Btn>
-        </SaveFoot>
+        pending ? (
+          <SaveFoot note={null} tone="muted">
+            <Btn variant="secondary" onClick={cancelPending} disabled={confirmChange.isPending}>
+              {formLabels.emailCodeCancel}
+            </Btn>
+            <Btn onClick={() => void confirm()} loading={confirmChange.isPending}>
+              {formLabels.emailCodeSubmit}
+            </Btn>
+          </SaveFoot>
+        ) : (
+          <SaveFoot
+            note={dirty ? t("unsaved") : justSaved ? t("emailSaved") : null}
+            tone={!dirty && justSaved ? "good" : "muted"}
+          >
+            <Btn onClick={() => void save()} loading={update.isPending} disabled={!dirty}>
+              {formLabels.emailSubmit}
+            </Btn>
+          </SaveFoot>
+        )
       }
     >
       <EmailVerificationDialog
@@ -107,7 +174,7 @@ export function EmailPanel({ email }: { email: string }) {
         </Callout>
       ) : null}
 
-      {!verified && !dirty ? (
+      {!verified && !dirty && !pending ? (
         <Callout
           tone="amber"
           title={t("verifyTitle")}
@@ -121,32 +188,90 @@ export function EmailPanel({ email }: { email: string }) {
         </Callout>
       ) : null}
 
-      <Field
-        label={formLabels.emailLabel}
-        hint={dirty ? formLabels.emailHint : undefined}
-        error={fieldError}
-      >
-        {(ids) => (
-          <Input
-            id={ids.id}
-            aria-describedby={ids.describedBy}
-            aria-invalid={ids.invalid}
-            type="email"
-            inputMode="email"
-            autoComplete="email"
-            placeholder={formLabels.emailPlaceholder}
-            value={value}
-            onChange={(event) => {
-              setDraft(event.target.value);
-              setFieldError(null);
-              setJustSaved(false);
-            }}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && dirty) void save();
-            }}
-          />
-        )}
-      </Field>
+      {pending ? (
+        <form
+          className="nx-settings-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void confirm();
+          }}
+        >
+          <Callout tone="cream" title={formLabels.emailCodeTitle}>
+            {formLabels.emailCodeHint(pending)}
+          </Callout>
+          <Field label={formLabels.emailCodeLabel} error={codeError}>
+            {(ids) => (
+              <Input
+                id={ids.id}
+                aria-describedby={ids.describedBy}
+                aria-invalid={ids.invalid}
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                autoFocus
+                value={code}
+                onChange={(event) => {
+                  setCode(event.target.value.replace(/\D/g, ""));
+                  setCodeError(null);
+                }}
+              />
+            )}
+          </Field>
+        </form>
+      ) : (
+        <form
+          className="nx-settings-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (dirty) void save();
+          }}
+        >
+          <Field
+            label={formLabels.emailLabel}
+            hint={dirty ? formLabels.emailHint : undefined}
+            error={fieldError}
+          >
+            {(ids) => (
+              <Input
+                id={ids.id}
+                aria-describedby={ids.describedBy}
+                aria-invalid={ids.invalid}
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                placeholder={formLabels.emailPlaceholder}
+                value={value}
+                onChange={(event) => {
+                  setDraft(event.target.value);
+                  setFieldError(null);
+                  setJustSaved(false);
+                }}
+              />
+            )}
+          </Field>
+          {dirty ? (
+            <Field label={formLabels.passwordCurrent} error={passwordError}>
+              {(ids) => (
+                <Input
+                  id={ids.id}
+                  aria-describedby={ids.describedBy}
+                  aria-invalid={ids.invalid}
+                  type="password"
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(event) => {
+                    setPassword(event.target.value);
+                    setPasswordError(null);
+                  }}
+                />
+              )}
+            </Field>
+          ) : null}
+          {/* Enter submits a form only when it has a submit control. */}
+          <button type="submit" hidden />
+        </form>
+      )}
     </Panel>
   );
 }

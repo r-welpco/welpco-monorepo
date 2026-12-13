@@ -1166,7 +1166,7 @@
         "payment": "Paiement"
       },
       "privacyCustomerNote": "Les profils clients ne sont pas visibles par les Welpers; il n'y a rien d'autre à gérer ici pour l'instant. Lorsque les avis et évaluations seront ajoutés, vous pourrez choisir ce qui apparaît publiquement.",
-      "emailUpdated": "Courriel mis à jour. Utilisez la nouvelle adresse à la prochaine connexion et vérifiez-la depuis l'écran de vérification.",
+      "emailUpdated": "Courriel mis à jour. Utilisez la nouvelle adresse à votre prochaine connexion.",
       "passwordUpdated": "Mot de passe mis à jour.",
       "genericError": "Une erreur s'est produite. Réessayez.",
       "deleteAccount": "Supprimer le compte",

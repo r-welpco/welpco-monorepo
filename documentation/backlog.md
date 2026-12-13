@@ -5,11 +5,9 @@ Medium / Low tag appears only where there is a reason for it. Delete an item whe
 
 ## Product features
 
-- **Email change is applied at once** (High, account takeover): the address is swapped before the new
-  one is confirmed and the old one is not told. `updateAccount` in
-  `apps/bff/src/domains/user-management/users/users.service.ts`.
 - **Account deletion only deactivates** (High, store and privacy rules): no check for open bookings,
-  disputes or payouts, no grace period, no erasure. `deleteAccount` in the same file; design in
+  disputes or payouts, no grace period, no erasure. `deleteAccount` in
+  `apps/bff/src/domains/user-management/users/users.service.ts`; design in
   [mobile phase 5](../docs/mobile-phase-5-plan.md), S-D1.
 - **No data export** (Medium, Quebec Law 25): no endpoint, no settings entry.
   `apps/bff/src/modules/users/users.controller.ts`.
@@ -117,7 +115,7 @@ crawler rules with `/llms.txt`, and Search Console, Bing and IndexNow.
   `apps/web/next.config.ts:143`, `apps/admin/next.config.ts`.
 - **Geocode concurrency cap can be bypassed** (Low). `apps/bff/src/domains/geocode/rate-limiter.service.ts:33`.
 - **Email codes are globally unique with no retry on collision** (Low).
-  `apps/bff/src/domains/user-management/auth/email-verification.service.ts:47`.
+  `apps/bff/src/domains/user-management/auth/email-verification.service.ts:58`.
 - **Nothing in the repo deploys or provisions**: `infrastructure/lib` holds empty CDK stacks. Current
   process: [operations](operations.md).
 

@@ -1,11 +1,14 @@
 import {
   Injectable,
   BadRequestException,
+  ForbiddenException,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, Repository, IsNull } from 'typeorm';
 import { randomInt } from 'crypto';
+import * as bcrypt from 'bcrypt';
 import {
   UserAccount,
   AccountStatus,
@@ -17,8 +20,16 @@ import { EventPublisherService } from '../events/event-publisher.service';
 import { EmailService } from '../email/email.service';
 import { emailLocaleForUser } from './user-locale.helper';
 
+/** `someone@example.com` as `s•••@example.com`, for a notice sent to another address. */
+function maskEmail(email: string): string {
+  const at = email.lastIndexOf('@');
+  if (at < 1) return '•••';
+  return `${email[0]}•••${email.slice(at)}`;
+}
+
 @Injectable()
 export class EmailVerificationService {
+  private readonly logger = new Logger(EmailVerificationService.name);
   private readonly TOKEN_EXPIRATION_HOURS = 24;
 
   constructor(
@@ -178,5 +189,96 @@ export class EmailVerificationService {
 
     await this.generateVerificationToken(userId);
   }
-}
 
+  /**
+   * First half of an email change. The account keeps its current address, its
+   * login and its verified status; the new address is only remembered, and a
+   * code is sent to it. `confirmEmailChange` does the swap.
+   *
+   * The current password is required because a signed-in session alone must
+   * not be enough to redirect password resets to another mailbox.
+   */
+  async requestEmailChange(
+    userId: string,
+    requestedEmail: string,
+    currentPassword: string | undefined,
+  ): Promise<UserAccount> {
+    const user = await this.userRepository.findOne({ where: { id: userId } });
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    const newEmail = requestedEmail.trim().toLowerCase();
+    if (newEmail === user.email.trim().toLowerCase()) {
+      return user;
+    }
+
+    // 400, not 401: the caller is signed in, and clients treat 401 as an expired session.
+    if (!currentPassword || !(await bcrypt.compare(currentPassword, user.passwordHash))) {
+      throw new BadRequestException('Current password is incorrect');
+    }
+
+    const taken = await this.userRepository.findOne({ where: { email: newEmail } });
+    if (taken) {
+      throw new ForbiddenException('Email already in use');
+    }
+
+    user.pendingEmail = newEmail;
+    await this.userRepository.save(user);
+
+    await this.tokenRepository.delete({ userId, usedAt: IsNull() });
+    const code = randomInt(100000, 999999).toString();
+    const expiresAt = new Date();
+    expiresAt.setHours(expiresAt.getHours() + this.TOKEN_EXPIRATION_HOURS);
+    await this.tokenRepository.save(this.tokenRepository.create({ userId, token: code, expiresAt }));
+
+    const locale = emailLocaleForUser(user);
+    // Without the code the change cannot be finished, so a failure here is the caller's to see.
+    await this.emailService.sendEmailChangeCodeEmail(newEmail, code, locale);
+    try {
+      await this.emailService.sendEmailChangeNoticeEmail(user.email, maskEmail(newEmail), locale);
+    } catch (error) {
+      this.logger.warn(`Email change notice not sent for user ${userId}: ${(error as Error).message}`);
+    }
+
+    return user;
+  }
+
+  /** Second half of an email change: the code proves the new mailbox is the caller's. */
+  async confirmEmailChange(userId: string, code: string): Promise<UserAccount> {
+    const user = await this.userRepository.findOne({ where: { id: userId } });
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+    if (!user.pendingEmail) {
+      throw new BadRequestException('No email change is waiting for confirmation');
+    }
+
+    const token = await this.tokenRepository.findOne({ where: { token: code, userId } });
+    if (!token || token.isUsed()) {
+      throw new BadRequestException('This code is not valid');
+    }
+    if (token.isExpired()) {
+      throw new BadRequestException('This code has expired. Request the change again');
+    }
+
+    const newEmail = user.pendingEmail;
+    // The address is not reserved while it waits: someone else may have taken it since.
+    const taken = await this.userRepository.findOne({ where: { email: newEmail } });
+    if (taken && taken.id !== user.id) {
+      user.pendingEmail = null;
+      await this.userRepository.save(user);
+      throw new ForbiddenException('Email already in use');
+    }
+
+    user.email = newEmail;
+    user.pendingEmail = null;
+    user.emailVerified = true;
+    const saved = await this.userRepository.save(user);
+
+    token.usedAt = new Date();
+    await this.tokenRepository.save(token);
+
+    return saved;
+  }
+}

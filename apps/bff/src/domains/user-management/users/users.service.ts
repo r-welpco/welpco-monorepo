@@ -1,12 +1,7 @@
-import {
-  Injectable,
-  NotFoundException,
-  ForbiddenException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { UserAccount, AccountStatus } from '../entities/user-account.entity';
-import { UpdateUserDto } from './dto/update-user.dto';
 import { EventPublisherService } from '../events/event-publisher.service';
 
 @Injectable()
@@ -33,25 +28,6 @@ export class UsersService {
     return this.userRepository.findOne({
       where: { email },
     });
-  }
-
-  async updateAccount(
-    userId: string,
-    updateDto: UpdateUserDto,
-  ): Promise<UserAccount> {
-    const user = await this.findById(userId);
-
-    if (updateDto.email && updateDto.email !== user.email) {
-      // Check if new email is already taken
-      const existingUser = await this.findByEmail(updateDto.email);
-      if (existingUser && existingUser.id !== userId) {
-        throw new ForbiddenException('Email already in use');
-      }
-      user.email = updateDto.email;
-      user.emailVerified = false; // Require re-verification
-    }
-
-    return this.userRepository.save(user);
   }
 
   async updateStatus(
