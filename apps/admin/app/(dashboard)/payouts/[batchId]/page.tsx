@@ -46,7 +46,13 @@ export default async function PayoutBatchPage({ params }: { params: Promise<{ ba
     );
   }
 
-  const blockedWelpers = batch.welpers.filter((w) => w.welperNetCents > 0 && !w.connectReady).length;
+  // Welpers whose Stripe account cannot receive payouts are left out on approval.
+  const blocked = batch.welpers.filter((w) => w.welperNetCents > 0 && !w.connectReady);
+  const blockedWelpers = blocked.length;
+  const payableWelpers = batch.welpers.filter((w) => w.welperNetCents > 0 && w.connectReady).length;
+  const leftOut = (batch.executionSummary as { leftOut?: unknown[] } | null)?.leftOut;
+  const leftOutCount = Array.isArray(leftOut) ? leftOut.length : 0;
+  const payableNetCents = batch.totalWelperNetCents - blocked.reduce((sum, w) => sum + w.welperNetCents, 0);
   const dates = payoutDateOptions();
 
   return (
@@ -96,6 +102,12 @@ export default async function PayoutBatchPage({ params }: { params: Promise<{ ba
                 Executed <AdminDateTime value={batch.executedAt} />
               </Text>
             ) : null}
+            {leftOutCount > 0 ? (
+              <Text size="2" color="gray">
+                {leftOutCount} welper{leftOutCount === 1 ? " was" : "s were"} left out (Stripe payouts not enabled); their
+                bookings stay pending for the next batch.
+              </Text>
+            ) : null}
           </Flex>
           <Flex direction="column" gap="2" align="end">
             {batch.status === "executing" ? (
@@ -107,8 +119,8 @@ export default async function PayoutBatchPage({ params }: { params: Promise<{ ba
                 payoutDate={batch.payoutDate}
                 initialToday={dates.today}
                 status={batch.status}
-                totalWelperNetCents={batch.totalWelperNetCents}
-                welperCount={batch.welperCount}
+                totalWelperNetCents={payableNetCents}
+                welperCount={payableWelpers}
                 blockedWelpers={blockedWelpers}
               />
             )}
@@ -157,7 +169,7 @@ export default async function PayoutBatchPage({ params }: { params: Promise<{ ba
               </Text>
             </div>
             <Badge color={welper.connectReady ? "green" : "red"}>
-              {welper.connectReady ? "Connect ready" : "Connect missing"}
+              {welper.connectReady ? "Connect ready" : "Payouts not enabled"}
             </Badge>
             <PayoutWelperDetailsButton welper={welper} />
           </Flex>

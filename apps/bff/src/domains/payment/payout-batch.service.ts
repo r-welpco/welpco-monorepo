@@ -575,9 +575,14 @@ export class PayoutBatchService {
     const review = await this.getBatchReview(batchId, {
       liveConnectCheck: true,
     });
-    const notReady = review.welpers.filter((w) => w.welperNetCents > 0 && !w.connectReady);
-    if (notReady.length > 0) {
-      throw new BadRequestException(`${notReady.length} welper(s) are not Connect-ready for payout`);
+    // A welper whose Stripe account cannot receive payouts must not hold up
+    // everyone else: their lines go back to pending for the next batch.
+    const owed = review.welpers.filter((w) => w.welperNetCents > 0);
+    const notReady = owed.filter((w) => !w.connectReady);
+    if (notReady.length > 0 && notReady.length === owed.length) {
+      throw new BadRequestException(
+        `None of the ${owed.length} welper(s) in this batch can be paid: Stripe payouts are not enabled on their accounts`,
+      );
     }
 
     const lockedLines = await this.dataSource.transaction(async (manager) => {
@@ -599,6 +604,28 @@ export class PayoutBatchService {
         );
       }
 
+      if (notReady.length > 0) {
+        await ledgerRepo.update(
+          {
+            payoutBatchId: batchId,
+            status: WelperPayoutLedgerStatus.SCHEDULED,
+            welperId: In(notReady.map((w) => w.welperId)),
+          },
+          { status: WelperPayoutLedgerStatus.PENDING, payoutBatchId: null },
+        );
+        lockedBatch.executionSummary = {
+          ...(lockedBatch.executionSummary ?? {}),
+          leftOut: notReady.map((w) => ({
+            welperId: w.welperId,
+            amountCents: w.welperNetCents,
+            reason: 'payouts_not_enabled',
+          })),
+        };
+        this.logger.warn(
+          `Payout batch ${batchId}: ${notReady.length} welper(s) left out, Stripe payouts not enabled; their lines stay pending`,
+        );
+      }
+
       const lines = await ledgerRepo.find({
         where: {
           payoutBatchId: batchId,
@@ -606,6 +633,7 @@ export class PayoutBatchService {
         },
         lock: { mode: 'pessimistic_write' },
       });
+      if (notReady.length > 0) Object.assign(lockedBatch, computeTotalsFromLines(lines));
 
       for (const line of lines) {
         if (line.welperNetCents <= 0) {

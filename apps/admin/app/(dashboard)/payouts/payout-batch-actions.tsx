@@ -201,7 +201,12 @@ export function PayoutApproveAction({
   }, []);
 
   const dateReached = payoutDate <= today;
-  const canApprove = status === "review" && dateReached && blockedWelpers === 0 && totalWelperNetCents > 0;
+  // totalWelperNetCents and welperCount cover only the welpers who can be paid.
+  const canApprove = status === "review" && dateReached && totalWelperNetCents > 0;
+  const blockedNotice =
+    totalWelperNetCents > 0
+      ? `${blockedWelpers} welper(s) cannot be paid now: Stripe payouts are not enabled on their accounts. They will be left out and stay pending for the next batch.`
+      : `No welper in this batch can be paid: Stripe payouts are not enabled on their accounts.`;
 
   async function onApprove() {
     if (!canApprove) return;
@@ -217,18 +222,21 @@ export function PayoutApproveAction({
               transferId?: string;
               error?: string;
             }>;
+            leftOut?: Array<{ welperId: string }>;
           }
         | null
         | undefined;
       const transfers = summary?.transfers ?? [];
       const succeeded = transfers.filter((t) => t.transferId && !t.error).length;
       const failed = transfers.filter((t) => t.error).length;
+      const leftOut = summary?.leftOut?.length ?? 0;
+      const leftOutNote = leftOut > 0 ? ` ${leftOut} welper(s) left out; their bookings stay pending.` : "";
       if (batch.status === "partial") {
         setSuccess(`Batch partial: ${succeeded} transfer(s) succeeded, ${failed} failed. Review details below.`);
       } else if (batch.status === "failed") {
         setSuccess(`Batch failed: no transfers completed (${failed} failure(s)).`);
       } else {
-        setSuccess(`Batch ${batch.status}: ${succeeded} transfer(s) completed.`);
+        setSuccess(`Batch ${batch.status}: ${succeeded} transfer(s) completed.${leftOutNote}`);
       }
       setConfirmOpen(false);
       router.refresh();
@@ -248,11 +256,7 @@ export function PayoutApproveAction({
           Available {formatPayoutDate(payoutDate)} (Toronto). To catch up on a missed Monday, change the payout date below.
         </Text>
       ) : null}
-      {blockedWelpers > 0 ? (
-        <AdminErrorCallout
-          message={`${blockedWelpers} welper(s) are missing Stripe Connect — resolve before approving.`}
-        />
-      ) : null}
+      {status === "review" && blockedWelpers > 0 ? <AdminErrorCallout message={blockedNotice} /> : null}
       {!confirmOpen ? (
         <Button type="button" disabled={!canApprove || loading} onClick={() => setConfirmOpen(true)}>
           Approve &amp; Transfer
@@ -264,6 +268,11 @@ export function PayoutApproveAction({
             Transfer {formatAdminMoneyCents(totalWelperNetCents, "CAD")} to {welperCount} welper
             {welperCount === 1 ? "" : "s"} via Stripe Connect. This cannot be undone automatically.
           </Text>
+          {blockedWelpers > 0 ? (
+            <Text size="2" color="gray">
+              {blockedWelpers} welper{blockedWelpers === 1 ? "" : "s"} will be left out and stay pending.
+            </Text>
+          ) : null}
           <Flex gap="2">
             <Button type="button" disabled={loading || !canApprove} onClick={() => void onApprove()}>
               Confirm transfer

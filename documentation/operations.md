@@ -109,7 +109,7 @@ Screen: `apps/admin/app/(dashboard)/payouts/`. Payouts are never automatic. A li
 | 2. Clear pending items | `POST payouts/refresh-pending-fees` (`:663`), `GET payouts/tax-failures` (`:600`), `POST payouts/retry-tax` (`:674`) | Lines with an unknown Stripe fee or a missing tax record are excluded until these succeed |
 | 3. Build | `POST payouts/batches/build` (`:632`) | The date must be a Monday, the upcoming one or earlier. Status `review`. Building again replaces only a batch still in `review` |
 | 4. Change date | `PATCH payouts/batches/:id/date` (`:647`) | Only for a batch in `review` |
-| 5. Approve | `POST payouts/batches/:id/approve` (`:685`) | Refused before the payout date or if any welper is not Connect-ready. Sends one transfer per welper at once; the batch ends `completed`, `partial` or `failed` |
+| 5. Approve | `POST payouts/batches/:id/approve` (`:685`) | Refused before the payout date, or if no welper in the batch can be paid. A welper whose Stripe account has payouts disabled is left out: their lines go back to `pending` for the next batch and the batch page says how many were left out. Sends one transfer per welper at once; the batch ends `completed`, `partial` or `failed` |
 | 6. Export | `GET payouts/batches/:id/export` (`:723`) | CSV for bookkeeping |
 | If interrupted | `POST payouts/batches/:id/resume` (`:703`) | Only for a batch left in `executing` with no progress for 10 minutes. See below |
 
@@ -133,7 +133,7 @@ limit). Nothing resumes it automatically.
    above. If the result says some transfers should be checked, compare their amounts in Stripe.
 
 The endpoint is `POST /api/admin/payouts/batches/:id/resume`
-(`apps/bff/src/domains/payment/payout-batch.service.ts:655`). Do not approve another batch for the
+(`apps/bff/src/domains/payment/payout-batch.service.ts:683`). Do not approve another batch for the
 same lines while one is `executing`.
 
 **A bank payout failed** (`payout.failed`). The app only logs it. Follow up in Stripe with the welper.

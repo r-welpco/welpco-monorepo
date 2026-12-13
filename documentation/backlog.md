@@ -130,10 +130,6 @@ Found while documenting the rules in [money](domains/money.md); paths under `app
 - **No Stripe Tax record for the late cancellation fee** (Medium, tax): tax is charged on the fee but
   no tax transaction is created, because that is tied to a service receipt.
   `payment/stripe-operations.service.ts` (`ensureTaxTransaction`).
-- **One welper who cannot be paid blocks the whole batch** (Medium, operations): building includes
-  welpers whose Stripe account has payouts disabled, approval is then refused for everyone, and no
-  admin action removes one welper from a batch. `payment/payout-batch.service.ts` (`approveAndExecute`).
-  The admin page calls this "Connect missing" and still shows the warning on a completed batch.
 - **The Stripe fee of a second payment needs the manual refresh** (Low, operations): the fee is not
   known when the charge succeeds, so the payout line waits as `stripe_fee_pending` until an admin
   runs "refresh pending fees" (runbook step 2). Nothing does it automatically.

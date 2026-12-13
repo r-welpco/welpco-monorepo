@@ -84,6 +84,8 @@ describe('PayoutBatchService', () => {
     transaction: jest.fn(),
   };
 
+  const txLedgerUpdate = jest.fn();
+
   function mockApproveTransaction(
     lines = [scheduledLine],
     payoutDate = '2026-06-08',
@@ -110,6 +112,7 @@ describe('PayoutBatchService', () => {
               find: jest.fn().mockResolvedValue(lines),
               findOne: jest.fn(),
               save: jest.fn(async (line) => line),
+              update: txLedgerUpdate,
               createQueryBuilder: jest.fn(() => ({
                 setLock: jest.fn().mockReturnThis(),
                 where: jest.fn().mockReturnThis(),
@@ -248,7 +251,62 @@ describe('PayoutBatchService', () => {
       expect(transfersCreate).not.toHaveBeenCalled();
     });
 
-    it('rejects when welpers are not Connect-ready', async () => {
+    it('pays the welpers who can be paid and leaves the others pending for the next batch', async () => {
+      const blockedLine = {
+        ...scheduledLine,
+        id: 'l2',
+        bookingId: 'b2',
+        welperId: 'w2',
+        welperNetCents: 4000,
+      } as WelperPayoutLedger;
+      mockBatchRepo.findOne.mockResolvedValue({
+        id: 'batch-1',
+        status: PayoutBatchStatus.REVIEW,
+        payoutDate: '2026-06-08',
+      });
+      // The review sees both welpers; after the blocked one is detached only w1's line is left.
+      mockLedgerRepo.find.mockResolvedValueOnce([scheduledLine, blockedLine]).mockResolvedValue([scheduledLine]);
+      mockApproveTransaction([scheduledLine]);
+      mockUserRepo.find.mockResolvedValue([
+        { id: 'w1', email: 'welper@test.com' },
+        { id: 'w2', email: 'blocked@test.com' },
+      ]);
+      const profiles = ['w1', 'w2'].map((welperId) => ({
+        welperId,
+        stripeConnectAccountId: `acct_real_${welperId}`,
+        payoutMethodChoice: PayoutMethodChoice.STRIPE,
+      }));
+      mockWelperProfileRepo.find.mockResolvedValue(profiles);
+      mockWelperProfileRepo.findOne.mockResolvedValue(profiles[0]);
+      mockStripeConnect.getStatus.mockImplementation(async (welperId: string) => ({
+        onboardingComplete: true,
+        payoutsEnabled: welperId !== 'w2',
+      }));
+
+      await service.approveAndExecute('batch-1', 'admin-1');
+
+      expect(txLedgerUpdate).toHaveBeenCalledWith(
+        expect.objectContaining({ payoutBatchId: 'batch-1', status: WelperPayoutLedgerStatus.SCHEDULED }),
+        { status: WelperPayoutLedgerStatus.PENDING, payoutBatchId: null },
+      );
+      expect(transfersCreate).toHaveBeenCalledTimes(1);
+      expect(transfersCreate).toHaveBeenCalledWith(
+        expect.objectContaining({ amount: 10000, destination: 'acct_real_w1' }),
+        expect.anything(),
+      );
+      expect(mockBatchRepo.save).toHaveBeenCalledWith(
+        expect.objectContaining({
+          status: PayoutBatchStatus.COMPLETED,
+          welperCount: 1,
+          totalWelperNetCents: 10000,
+          executionSummary: expect.objectContaining({
+            leftOut: [{ welperId: 'w2', amountCents: 4000, reason: 'payouts_not_enabled' }],
+          }),
+        }),
+      );
+    });
+
+    it('rejects when no welper in the batch has a Connect account', async () => {
       mockBatchRepo.findOne.mockResolvedValue({
         id: 'batch-1',
         status: PayoutBatchStatus.REVIEW,
@@ -277,7 +335,7 @@ describe('PayoutBatchService', () => {
       expect(transfersCreate).not.toHaveBeenCalled();
     });
 
-    it('rejects when Connect onboarding is complete but payouts are disabled', async () => {
+    it('rejects when the only welper has payouts disabled, and detaches nothing', async () => {
       mockBatchRepo.findOne.mockResolvedValue({
         id: 'batch-1',
         status: PayoutBatchStatus.REVIEW,
@@ -290,7 +348,8 @@ describe('PayoutBatchService', () => {
         payoutsEnabled: false,
       });
 
-      await expect(service.approveAndExecute('batch-1', 'admin-1')).rejects.toBeInstanceOf(BadRequestException);
+      await expect(service.approveAndExecute('batch-1', 'admin-1')).rejects.toThrow(/None of the 1 welper/);
+      expect(txLedgerUpdate).not.toHaveBeenCalled();
     });
 
     it('creates Stripe transfers per welper when Connect-ready', async () => {
