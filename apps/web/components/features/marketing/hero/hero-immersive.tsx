@@ -1,5 +1,6 @@
 "use client";
 
+import { ShieldCheck, CreditCard } from "lucide-react";
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
@@ -44,7 +45,7 @@ export function HeroImmersive() {
         ...immersiveShellVars,
         position: "relative",
         width: "100%",
-        minHeight: "100dvh",
+        minHeight: "clamp(590px, 78svh, 820px)",
         isolation: "isolate",
         overflow: "hidden",
         display: "flex",
@@ -52,12 +53,12 @@ export function HeroImmersive() {
         alignItems: "flex-start",
         justifyContent: "center",
         padding: "112px 24px 56px 0",
-        marginBottom: 48,
       }}
     >
       <HeroImmersiveFloatingNav headlineFontCss={headlineFamily} />
 
       <div
+        className="marketing-hero-media"
         aria-hidden="true"
         style={{
           position: "absolute",
@@ -78,8 +79,7 @@ export function HeroImmersive() {
           inset: 0,
           zIndex: 1,
           pointerEvents: "none",
-          background:
-            "linear-gradient(180deg, rgba(0,25,18,0.55) 0%, rgba(0,25,18,0.15) 38%, rgba(0,25,18,0.35) 100%)",
+          background: "var(--hero-shade)",
         }}
       />
 
@@ -87,7 +87,7 @@ export function HeroImmersive() {
         style={{
           position: "relative",
           zIndex: 2,
-          width: "100%",
+          width: "calc(100% - var(--immersive-shell-x) - var(--immersive-shell-logo-pad))",
           maxWidth: 820,
           marginLeft: "calc(var(--immersive-shell-x) + var(--immersive-shell-logo-pad))",
           textAlign: "left",
@@ -125,26 +125,17 @@ export function HeroImmersive() {
             fontFamily: "var(--font-body)",
             fontSize: "clamp(16px, 2vw, 19px)",
             lineHeight: 1.55,
-            color: "rgba(250,241,229,0.88)",
+            color: "var(--cream)",
             maxWidth: 560,
             fontWeight: HERO_TYPO.subheadWeight,
           }}
         >
           {t("subhead")}
         </p>
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            gap: 12,
-            width: "100%",
-            maxWidth: 320,
-            marginTop: 8,
-          }}
-        >
+        <div className="marketing-hero-actions">
           <Link
             href={searchHref}
-            className="btn btn-accent"
+            className="btn btn-accent marketing-find"
             style={{ justifyContent: "center", padding: "14px 22px" }}
             onClick={() => syncPublicRouteLocale(locale)}
           >
@@ -156,14 +147,18 @@ export function HeroImmersive() {
             style={{
               justifyContent: "center",
               padding: "14px 22px",
-              background: "var(--mustard)",
-              color: "var(--evergreen)",
-              border: "none",
+              background: "rgba(0,32,21,.28)",
+              color: "white",
+              border: "1px solid rgba(255,255,255,.72)",
               fontWeight: 600,
             }}
           >
             {t("becomeWelper")}
           </LocaleLink>
+        </div>
+        <div className="marketing-hero-trust">
+          <span><ShieldCheck size={18} aria-hidden />{t("badgeHint")}</span>
+          <span><CreditCard size={18} aria-hidden />{t("paymentHint")}</span>
         </div>
       </div>
     </section>

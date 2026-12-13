@@ -36,6 +36,7 @@
     "signOut": "Sign out"
   },
   "common": {
+    "pastDate": "Scheduled date has passed",
     "loading": "Loading",
     "retry": "Try again",
     "loadError": "We couldn't load this. Check your connection and try again.",

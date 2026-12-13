@@ -1,6 +1,7 @@
 import type { StripeConnectStatusDto } from "@/lib/services/stripe-connect-service";
 import type { WelperEarningItem, WelperEarningStatus } from "@/lib/services/payout-service";
 import type { Tone } from "@/components/next/ui";
+import type { PanelTone } from "@/components/next/ui/panel";
 
 /** Same reading of the payout ledger and Stripe Connect status as the mobile app. */
 
@@ -38,7 +39,7 @@ export function payoutState(status: StripeConnectStatusDto | null | undefined): 
   return "actionNeeded";
 }
 
-export const PAYOUT_TONE: Record<PayoutState, Tone> = {
+export const PAYOUT_TONE: Record<PayoutState, PanelTone> = {
   notConnected: "gray",
   actionNeeded: "amber",
   inReview: "gray",

@@ -104,18 +104,16 @@ button.nx-week-day[data-open="true"] {
 
 @media (max-width: 640px) {
   .nx-week-day {
-    width: 36px;
     height: 36px;
   }
 }
 
-/* The pills are small; give the tappable ones a full-size touch target. */
-button.nx-week-day {
-  position: relative;
+/* Keep touch targets separate when seven days cannot fit across the card. */
+.nx-week-days:has(button) {
+  grid-template-columns: repeat(auto-fit, 44px);
+  gap: 4px;
 }
 
-button.nx-week-day::after {
-  content: "";
-  position: absolute;
-  inset: -6px -3px;
+.nx-week-days:has(button) .nx-week-day {
+  height: 44px;
 }

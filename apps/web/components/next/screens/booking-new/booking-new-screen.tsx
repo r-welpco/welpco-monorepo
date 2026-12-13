@@ -1030,6 +1030,7 @@ export function BookingNewScreen({
         })
       : null;
 
+  const summaryReason = readiness.blockReason || (!canSubmit && missingText);
   const side = (
     <section
       id="booking-summary"
@@ -1160,24 +1161,20 @@ export function BookingNewScreen({
 
       {readiness.section}
 
+      {summaryReason ? (
+        <p id="booking-ready-reason" role="status" className="nx-bn-ready-reason">
+          {summaryReason}
+        </p>
+      ) : null}
       <Btn
         block
         loading={creating}
         disabled={!canSubmit || creating || !!readiness.blockReason}
-        aria-describedby={readiness.blockReason ? "booking-ready-reason" : undefined}
+        aria-describedby={summaryReason ? "booking-ready-reason" : undefined}
         onClick={() => void handleSubmit()}
       >
         {submitLabel}
       </Btn>
-      {readiness.blockReason ? (
-        <p id="booking-ready-reason" role="status" className="nx-bn-ready-reason">
-          {readiness.blockReason}
-        </p>
-      ) : !canSubmit && missingText ? (
-        <p role="status" className="nx-bn-ready-reason">
-          {missingText}
-        </p>
-      ) : null}
 
       <p className="nx-bn-note">{t("paymentNote")}</p>
 
@@ -1234,7 +1231,7 @@ export function BookingNewScreen({
         value={
           hasEstimate && estimatedTotal !== null ? formatCurrency(estimatedTotal, locale) : t("bar.noEstimate")
         }
-        action={t("bar.review")}
+        action={canSubmit && !readiness.blockReason && !repeatError ? t("bar.review") : t("bar.summary")}
       />
     </Page>
   );

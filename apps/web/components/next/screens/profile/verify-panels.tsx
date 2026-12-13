@@ -7,6 +7,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { PAYOUT_TONE, payoutState } from "../earnings/helpers";
 import { useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { ShieldCheck, Users, Wallet } from "lucide-react";
@@ -72,6 +73,7 @@ export function PayoutPanel() {
   const connectReturn = useSearchParams().get("connect");
   const t = useTranslations("next.profile.panels.payout");
   const tc = useTranslations("next.shell.common");
+  const earnings = useTranslations("next.earnings");
   const tAuth = useTranslations("auth.common");
   const labels = useWelperPayoutStepLabels();
   const refreshSetup = useRefreshSetup();
@@ -126,14 +128,15 @@ export function PayoutPanel() {
   const loading = status.isLoading && !connected;
   const error = syncError ?? status.error?.message ?? createLink.error?.message ?? null;
 
-  const pill: PanelStatus | null = loading
-    ? null
-    : connected
-      ? { tone: "green", label: t("connected") }
-      : { tone: "amber", label: t("notConnected") };
+  const displayState = status.data && !status.isError ? payoutState(status.data) : null;
+  const pill: PanelStatus | null = displayState
+    ? { tone: PAYOUT_TONE[displayState], label: earnings(`account.${displayState}.label`) }
+    : null;
+  const lead = displayState ? earnings(`account.${displayState}.message`)
+    : status.isLoading ? tc("loading") : earnings("how.unavailable");
 
   return (
-    <Panel Icon={Wallet} title={t("title")} lead={connected ? t("leadConnected") : t("lead")} status={pill}>
+    <Panel Icon={Wallet} title={t("title")} lead={lead} status={pill}>
       {error ? (
         <Callout
           tone="red"
@@ -161,7 +164,6 @@ export function PayoutPanel() {
         <PanelSkeleton label={tc("loading")} />
       ) : connected ? (
         <>
-          <Facts items={[t("connectedFact1"), t("connectedFact2")]} />
           <div className="nx-panel-actions">
             <LinkBtn href="/dashboard/earnings" variant="secondary">
               {t("seeEarnings")}

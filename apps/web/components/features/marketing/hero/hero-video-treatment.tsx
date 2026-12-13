@@ -9,16 +9,10 @@ export type HeroVideoTreatmentValues = {
   grain: number;
 };
 
-// export const HERO_VIDEO_TREATMENT: HeroVideoTreatmentValues = {
-//   blurPx: 3,
-//   darken: 0.05,
-//   grain: 0.5,
-// };
-
 export const HERO_VIDEO_TREATMENT: HeroVideoTreatmentValues = {
-  blurPx: 10,
-  darken: 0.3,
-  grain: 0.7,
+  blurPx: 1,
+  darken: 0.09,
+  grain: 0.18,
 };
 
 export type HeroVideoTreatmentProps = {

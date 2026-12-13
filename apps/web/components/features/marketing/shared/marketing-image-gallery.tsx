@@ -69,7 +69,7 @@ export function MarketingImageGallery({
         <div
           className={styles.mobileTrack}
           data-marketing-image-gallery
-          role="region"
+          role="region" tabIndex={0}
           aria-label={ariaLabel}
         >
           {items.map((item) => (

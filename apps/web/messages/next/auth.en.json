@@ -1,6 +1,6 @@
 {
   "tips": {
-    "begin": "Your progress is saved after each step, so you can stop and come back.",
+    "begin": "You can book help or offer services as a Welper. Your progress is saved after each step.",
     "select-role": "Customers book local help. Welpers offer services and get paid.",
     "identity": "Welpco connects real neighbours, so tell us who you are.",
     "welper-bio": "Clients compare services, rates and reviews before they choose a Welper.",
@@ -17,8 +17,8 @@
     "sets": {
       "generic": [
         {
-          "title": "Help is just around the corner.",
-          "body": "Find a trusted Welper nearby for cleaning, moving, yard work and more.",
+          "title": "Find help or lend a hand.",
+          "body": "Book a local service or become a Welper and choose your own rates and hours.",
           "art": {
             "kind": "search",
             "query": "What do you need a hand with?",

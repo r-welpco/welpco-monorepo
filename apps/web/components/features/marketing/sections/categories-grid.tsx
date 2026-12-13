@@ -124,8 +124,8 @@ function CategoryCard({
       >
         <div
           style={{
-            width: 56,
-            height: 56,
+            width: 44,
+            height: 44,
             borderRadius: 16,
             background: TONE_BG[cat.tone],
             display: "flex",
@@ -140,15 +140,15 @@ function CategoryCard({
           type="button"
           onClick={() => setExpanded((e) => !e)}
           aria-expanded={expanded}
-          aria-controls={listId}
+          aria-controls={expanded ? listId : undefined}
           aria-label={
             expanded
               ? t("hideServices", { name: cat.name })
               : t("showServices", { count: cat.services.length, name: cat.name })
           }
           style={{
-            width: 36,
-            height: 36,
+            width: 44,
+            height: 44,
             borderRadius: "50%",
             border: "1px solid var(--line)",
             background: expanded ? "var(--evergreen)" : "var(--bg-soft)",

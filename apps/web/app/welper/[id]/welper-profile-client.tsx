@@ -32,6 +32,23 @@ import { PublicSiteFooter } from "@/components/layout/public-site-footer";
 import { useIsAuthenticated } from "@/stores/authStore";
 import type { PublicPortfolioPhoto, PublicWelperProfile } from "@/types";
 import { format } from "date-fns";
+import { DiscoveryFrame, useNextDiscovery } from "../../_discovery/frame";
+import {
+  Avatar as ProfileAvatar,
+  BackLink,
+  Badge,
+  Btn,
+  Callout as Note,
+  EmptyState,
+  LinkBtn,
+  ListSkeleton,
+  Page,
+  StepDot,
+} from "@/components/next/ui";
+import { Dialog as PhotoDialog } from "@/components/next/ui/dialog";
+import { Stars } from "@/components/next/ui/stars";
+import { formatHourlyRate } from "@/components/next/screens/search/helpers";
+import { useSearchLabels } from "@/lib/i18n/use-dashboard-labels";
 import { Dialog, DialogContent } from "@welpco/ui/dialog";
 
 /**
@@ -82,6 +99,16 @@ function ServicesSkeleton() {
   );
 }
 
+function NextProfileLoading() {
+  const t = useTranslations("next.shell.common");
+  return (
+    <div className="nx-public-profile" aria-busy="true">
+      <div className="nx-card"><ListSkeleton label={t("loading")} /></div>
+      <div className="nx-card"><ListSkeleton rows={2} label={t("loading")} /></div>
+    </div>
+  );
+}
+
 function ProfileLoading() {
   return (
     <Flex direction="column" gap="6" aria-busy="true" aria-live="polite">
@@ -121,6 +148,8 @@ function RatingLine({
   reviewCount?: number | null;
 }) {
   const t = useTranslations("publicWelperProfile");
+  const nextUi = useNextDiscovery();
+  const locale = useLocale();
   const hasRating =
     typeof averageRating === "number" &&
     averageRating > 0 &&
@@ -135,7 +164,9 @@ function RatingLine({
     );
   }
 
-  const rating = (averageRating ?? 0).toFixed(2);
+  const rating = nextUi
+    ? new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(averageRating)
+    : averageRating.toFixed(2);
   const reviewLabel = reviewCount === 1 ? t("review") : t("reviews");
   return (
     <Flex
@@ -176,9 +207,9 @@ function RatingLine({
 function PublicReviewsSection({ welperId }: { welperId: string }) {
   const t = useTranslations("publicWelperProfile");
   const dateLocale = useDateFnsLocale();
+  const nextUi = useNextDiscovery();
   const { data, isLoading } = useWelperReviews(welperId, { limit: 5 });
-  const reviews =
-    data?.data.filter((r) => r.reviewerType === "customer") ?? [];
+  const reviews = data?.data.filter((r) => r.reviewerType === "customer") ?? [];
   const total = data?.total ?? 0;
 
   // Hide entirely while loading on first paint — the aggregate "No reviews yet"
@@ -186,35 +217,54 @@ function PublicReviewsSection({ welperId }: { welperId: string }) {
   if (isLoading) return null;
   if (reviews.length === 0) return null;
 
+  const items = reviews.map((r) => ({
+    id: r.id,
+    // Reviewer identity is intentionally minimal (honesty + privacy):
+    // we don't expose reviewer profiles publicly. A plain human label beats
+    // an id-derived hex handle, which reads as fabricated (adoption report
+    // C2). When customer profiles surface a public display name, swap in.
+    reviewerName: t("welpcoCustomer"),
+    rating: r.rating,
+    comment: r.comment ?? undefined,
+    date: (() => {
+      try {
+        return format(new Date(r.createdAt), "MMM d, yyyy", {
+          locale: dateLocale,
+        });
+      } catch {
+        return r.createdAt;
+      }
+    })(),
+    // Every review is tied to a real booking (BFF enforces it), so the
+    // verified-booking signal is always true. When a moderation/flag
+    // workflow exists, this can be conditional.
+    verified: true,
+  }));
   return (
     <Box>
       <Heading as="h2" size="5" mb="3" trim="start">
         {t("reviewsHeading")}
       </Heading>
-      <ReviewList
-        reviews={reviews.map((r) => ({
-          // Reviewer identity is intentionally minimal (honesty + privacy):
-          // we don't expose reviewer profiles publicly. A plain human label beats
-          // an id-derived hex handle, which reads as fabricated (adoption report
-          // C2). When customer profiles surface a public display name, swap in.
-          reviewerName: t("welpcoCustomer"),
-          rating: r.rating,
-          comment: r.comment ?? undefined,
-          date: (() => {
-            try {
-              return format(new Date(r.createdAt), "MMM d, yyyy", {
-                locale: dateLocale,
-              });
-            } catch {
-              return r.createdAt;
-            }
-          })(),
-          // Every review is tied to a real booking (BFF enforces it), so the
-          // verified-booking signal is always true. When a moderation/flag
-          // workflow exists, this can be conditional.
-          verified: true,
-        }))}
-      />
+      {nextUi ? (
+        <div className="nx-col nx-gap-3">
+          {items.map((item) => (
+            <article className="nx-card nx-card-pad nx-col nx-gap-2" key={item.id}>
+              <div className="nx-row nx-between nx-gap-2">
+                <strong>{item.reviewerName}</strong>
+                <span className="nx-small nx-muted">{item.date}</span>
+              </div>
+              <div className="nx-row nx-gap-2">
+                <Stars value={item.rating} />
+                <span className="nx-small">{item.rating} / 5</span>
+                <VerifiedBooking />
+              </div>
+              {item.comment && <p className="nx-public-bio">{item.comment}</p>}
+            </article>
+          ))}
+        </div>
+      ) : (
+        <ReviewList reviews={items} />
+      )}
       {total > reviews.length ? (
         <Box mt="3">
           <Text size="2" color="gray" highContrast>
@@ -226,6 +276,11 @@ function PublicReviewsSection({ welperId }: { welperId: string }) {
   );
 }
 
+function VerifiedBooking() {
+  const t = useTranslations("next.search");
+  return <Badge tone="green">{t("verifiedBooking")}</Badge>;
+}
+
 /**
  * Signed-out conversion strip — a quiet, honest explanation of the booking
  * flow, shown between the hero and the services list. Every claim (the
@@ -235,12 +290,30 @@ function PublicReviewsSection({ welperId }: { welperId: string }) {
  * reads as one surface. Signed-in users already know the flow — hidden.
  */
 function HowBookingWorksStrip() {
+  const nextUi = useNextDiscovery();
   const t = useTranslations("publicWelperProfile");
   const steps = [
     { title: t("bookingStep1Title"), detail: t("bookingStep1Detail") },
     { title: t("bookingStep2Title"), detail: t("bookingStep2Detail") },
     { title: t("bookingStep3Title"), detail: t("bookingStep3Detail") },
   ] as const;
+
+  if (nextUi)
+    return (
+      <aside className="nx-public-steps nx-col nx-gap-4" aria-label={t("howBookingWorksAria")}>
+        <h2 className="nx-h2">{t("howBookingWorks")}</h2>
+        {steps.map((step, index) => (
+          <div className="nx-row nx-gap-3" key={step.title}>
+            <StepDot n={index + 1} />
+            <div className="nx-col nx-grow">
+              <strong>{step.title}</strong>
+              <span className="nx-muted">{step.detail}</span>
+            </div>
+          </div>
+        ))}
+        <p className="nx-small">{t("freeCancellation")}</p>
+      </aside>
+    );
 
   return (
     <Box
@@ -257,12 +330,7 @@ function HowBookingWorksStrip() {
       </Heading>
       <Flex gap={{ initial: "3", sm: "5" }} wrap="wrap">
         {steps.map((step, index) => (
-          <Flex
-            key={step.title}
-            gap="2"
-            align="start"
-            style={{ flex: "1 1 200px", minWidth: 0 }}
-          >
+          <Flex key={step.title} gap="2" align="start" style={{ flex: "1 1 200px", minWidth: 0 }}>
             <Flex
               align="center"
               justify="center"
@@ -306,6 +374,8 @@ function HowBookingWorksStrip() {
  */
 function WorkPhotosSection({ photos }: { photos: PublicPortfolioPhoto[] }) {
   const t = useTranslations("publicWelperProfile");
+  const nextUi = useNextDiscovery();
+  const photoTrigger = useRef<HTMLButtonElement>(null);
   const [openPhoto, setOpenPhoto] = useState<PublicPortfolioPhoto | null>(null);
   const displayable = photos.filter(
     (photo): photo is PublicPortfolioPhoto & { url: string } =>
@@ -314,8 +384,29 @@ function WorkPhotosSection({ photos }: { photos: PublicPortfolioPhoto[] }) {
 
   if (displayable.length === 0) return null;
 
+  const photoContent = openPhoto?.url ? (
+    <Flex direction="column" gap="2">
+      {/* eslint-disable-next-line @next/next/no-img-element -- S3 host is env-dependent */}
+      <img
+        src={openPhoto.url}
+        alt={openPhoto.caption || t("workPhoto")}
+        style={{
+          width: "100%",
+          maxHeight: "70vh",
+          objectFit: "contain",
+          display: "block",
+          borderRadius: "var(--radius-3)",
+        }}
+      />
+      {openPhoto.caption ? (
+        <Text as="p" size="2" color="gray" highContrast>
+          {openPhoto.caption}
+        </Text>
+      ) : null}
+    </Flex>
+  ) : null;
   return (
-    <Box>
+    <Box className={nextUi ? "nx-public-photos" : undefined}>
       <Heading as="h2" size="5" mb="3" trim="start">
         {t("workPhotos")}
       </Heading>
@@ -329,7 +420,10 @@ function WorkPhotosSection({ photos }: { photos: PublicPortfolioPhoto[] }) {
                   ? t("viewPhotoCaption", { caption: photo.caption })
                   : t("viewWorkPhoto", { index: index + 1 })
               }
-              onClick={() => setOpenPhoto(photo)}
+              onClick={(event) => {
+                photoTrigger.current = event.currentTarget;
+                setOpenPhoto(photo);
+              }}
               style={{
                 display: "block",
                 width: "100%",
@@ -365,36 +459,30 @@ function WorkPhotosSection({ photos }: { photos: PublicPortfolioPhoto[] }) {
         ))}
       </Grid>
 
-      <Dialog
-        open={openPhoto !== null}
-        onOpenChange={(open) => {
-          if (!open) setOpenPhoto(null);
-        }}
-      >
-        <DialogContent aria-describedby={undefined}>
-          {openPhoto?.url ? (
-            <Flex direction="column" gap="2">
-              {/* eslint-disable-next-line @next/next/no-img-element -- S3 host is env-dependent */}
-              <img
-                src={openPhoto.url}
-                alt={openPhoto.caption || t("workPhoto")}
-                style={{
-                  width: "100%",
-                  maxHeight: "70vh",
-                  objectFit: "contain",
-                  display: "block",
-                  borderRadius: "var(--radius-3)",
-                }}
-              />
-              {openPhoto.caption ? (
-                <Text as="p" size="2" color="gray" highContrast>
-                  {openPhoto.caption}
-                </Text>
-              ) : null}
-            </Flex>
-          ) : null}
-        </DialogContent>
-      </Dialog>
+      {nextUi ? (
+        <PhotoDialog
+          title={t("workPhoto")}
+          open={!!openPhoto}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            photoTrigger.current?.focus();
+          }}
+          onOpenChange={(open) => {
+            if (!open) setOpenPhoto(null);
+          }}
+        >
+          {photoContent}
+        </PhotoDialog>
+      ) : (
+        <Dialog
+          open={openPhoto !== null}
+          onOpenChange={(open) => {
+            if (!open) setOpenPhoto(null);
+          }}
+        >
+          <DialogContent aria-describedby={undefined}>{photoContent}</DialogContent>
+        </Dialog>
+      )}
     </Box>
   );
 }
@@ -421,6 +509,7 @@ function ServicesEmptyState({ welperName }: { welperName: string }) {
 function PublicWelperProfileContent({ welperId }: { welperId: string }) {
   const t = useTranslations("publicWelperProfile");
   const locale = useLocale() as Locale;
+  const nextUi = useNextDiscovery();
   const categoryDisplayName = useCategoryDisplayName();
   const router = useRouter();
   const isAuthenticated = useIsAuthenticated();
@@ -428,10 +517,23 @@ function PublicWelperProfileContent({ welperId }: { welperId: string }) {
   const profile = data as PublicWelperProfileWithTrust | undefined;
 
   if (isLoading) {
-    return <ProfileLoading />;
+    return nextUi ? <NextProfileLoading /> : <ProfileLoading />;
   }
 
   if (isError || !profile) {
+    if (nextUi) {
+      return (
+        <Note
+          tone="red"
+          role="alert"
+          title={t("loadError")}
+          action={<LinkBtn href="/search">{t("backToSearch")}</LinkBtn>}
+        >
+          {error instanceof Error && error.message ? error.message : t("loadErrorFallback")}{" "}
+          {t("loadErrorHint")}
+        </Note>
+      );
+    }
     return <ProfileError error={error} />;
   }
 
@@ -476,6 +578,72 @@ function PublicWelperProfileContent({ welperId }: { welperId: string }) {
       hours: Math.max(1, Math.round(minutes / 60)),
     });
   };
+
+  if (nextUi) {
+    return (
+      <div className="nx-public-profile">
+        <section className="nx-card nx-card-pad nx-col nx-gap-4">
+          <div className="nx-row nx-gap-4">
+            <ProfileAvatar src={profile.profilePhotoUrl} name={displayName} size={76} />
+            <div className="nx-col nx-gap-2 nx-public-name">
+              <h1 className="nx-h1">{displayName}</h1>
+              <div className="nx-row">
+                <Badge tone={profile.verified ? "green" : "gray"}>
+                  {profile.verified ? t("verifiedBadgePassed") : t("verifiedBadgeNotPassed")}
+                </Badge>
+              </div>
+            </div>
+          </div>
+          <div className="nx-row nx-gap-4">
+            <RatingLine averageRating={profile.averageRating} reviewCount={profile.reviewCount} />
+            <span className="nx-row nx-gap-1 nx-muted">
+              <BriefcaseBusiness size={16} aria-hidden />
+              {t("completedJobs", { count: profile.completedBookingsCount })}
+            </span>
+            {typeof profile.responseTimeMinutes === "number" && (
+              <span className="nx-muted">{formatResponseTime(profile.responseTimeMinutes)}</span>
+            )}
+          </div>
+          {profile.bio && <p className="nx-public-bio">{profile.bio}</p>}
+          {hasOfferings && (
+            <div>
+              <LinkBtn href={bookHref}>{bookLabel}</LinkBtn>
+            </div>
+          )}
+        </section>
+        <section id="services" className="nx-col nx-gap-4">
+          <div className="nx-row nx-between nx-gap-2">
+            <h2 className="nx-h2">{t("services")}</h2>
+            {!isAuthenticated && hasOfferings && (
+              <LinkBtn variant="secondary" href={`${loginPath}?next=${encodeURIComponent(profileHref)}`}>
+                {t("signInToBook")}
+              </LinkBtn>
+            )}
+          </div>
+          {profile.serviceOfferings.map((offering) => (
+            <PublicOffering
+              key={offering.id}
+              offering={offering}
+              onBook={() => handleBookOffering(offering.id)}
+            />
+          ))}
+          {!hasOfferings && (
+            <EmptyState
+              title={t("noServicesTitle")}
+              action={<LinkBtn href="/search">{t("browseWelpers")}</LinkBtn>}
+            >
+              {t("noServicesBody", { name: displayName })}
+            </EmptyState>
+          )}
+          {!isAuthenticated && <HowBookingWorksStrip />}
+        </section>
+        <div className="nx-col nx-gap-6 nx-public-more">
+          <WorkPhotosSection photos={profile.portfolioPhotos ?? []} />
+          <PublicReviewsSection welperId={profile.welperId} />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <Flex direction="column" gap="6">
@@ -648,6 +816,17 @@ export default function WelperProfilePageClient({
   const profileHref = `/welper/${id}`;
 
   useProfileViewPing(id);
+  const nextUi = useNextDiscovery();
+  if (nextUi) {
+    return (
+      <DiscoveryFrame signedIn={isAuthenticated} returnTo={profileHref}>
+        <Page>
+          <BackLink href="/search">{t("backToSearch")}</BackLink>
+          <PublicWelperProfileContent welperId={id} />
+        </Page>
+      </DiscoveryFrame>
+    );
+  }
 
   return (
     <Flex direction="column" minHeight="100vh">
@@ -677,5 +856,37 @@ export default function WelperProfilePageClient({
       <Separator size="4" />
       <PublicSiteFooter />
     </Flex>
+  );
+}
+
+function PublicOffering({
+  offering,
+  onBook,
+}: {
+  offering: PublicWelperProfile["serviceOfferings"][number];
+  onBook: () => void;
+}) {
+  const locale = useLocale();
+  const labels = useSearchLabels();
+  const category = useCategoryDisplayName();
+  const t = useTranslations("publicWelperProfile");
+  const ui = useTranslations("next.search");
+  return (
+    <article className="nx-card nx-card-pad nx-col nx-gap-3">
+      {offering.parentCategoryName && offering.parentCategoryName !== offering.categoryName && (
+        <span className="nx-small nx-muted">{category(offering.parentCategoryName)}</span>
+      )}
+      <h3 className="nx-h2">{category(offering.categoryName)}</h3>
+      {offering.serviceDescription && <p className="nx-public-bio">{offering.serviceDescription}</p>}
+      <div className="nx-row nx-between nx-gap-3">
+        <div className="nx-col">
+          <span className="nx-public-rate">
+            {formatHourlyRate(offering.hourlyRate, locale, labels.filters.priceAmount)}
+          </span>
+          <span className="nx-small nx-muted">{ui("perHour")}</span>
+        </div>
+        <Btn onClick={onBook}>{t("bookNow")}</Btn>
+      </div>
+    </article>
   );
 }

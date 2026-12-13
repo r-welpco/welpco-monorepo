@@ -48,6 +48,7 @@ export function HowItWorks() {
                 <button
                   key={item.id}
                   type="button"
+                  aria-pressed={tab === item.id}
                   onClick={() => setTab(item.id)}
                   style={{
                     padding: "10px 18px",

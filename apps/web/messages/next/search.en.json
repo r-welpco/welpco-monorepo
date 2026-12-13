@@ -1,4 +1,6 @@
 {
+  "verifiedBooking": "Verified booking",
+  "whenFilter": "Date and time",
   "formAria": "Search for Welpers",
   "postalPlaceholder": "e.g. H2X 1Y4",
   "startTitle": "Where do you need help?",

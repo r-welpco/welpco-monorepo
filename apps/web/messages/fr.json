@@ -64,9 +64,11 @@
       "hero": {
         "line1": "De l'aide locale.",
         "line2": "Des gens d'ici.",
-        "subhead": "Entrez en contact avec des Welpers de votre communauté — garde d'enfants, tonte de pelouse, tutorat, assistance technologique et bien plus.",
+        "subhead": "Trouvez des Welpers pour la garde d’enfants, la tonte de pelouse, le tutorat et plus encore.",
         "findHelp": "Trouver de l'aide",
         "becomeWelper": "Devenir Welper",
+        "badgeHint": "Repérez le badge de vérification",
+        "paymentHint": "Payez après le service",
         "searchKeywordPlaceholder": "De quoi avez-vous besoin?",
         "searchPostalPlaceholder": "Votre code postal",
         "searchSubmit": "Rechercher",
@@ -169,9 +171,9 @@
       },
       "howItWorks": {
         "eyebrow": "Comment ça fonctionne",
-        "titleLine1": "Trois étapes.",
-        "titleLine2": "Sans friction.",
-        "subtitle": "Que vous réserviez un service ou que vous en offriez un, la mise en route prend quelques minutes.",
+        "titleLine1": "De la recherche",
+        "titleLine2": "au paiement.",
+        "subtitle": "Découvrez comment réserver ou offrir un service.",
         "tabCustomer": "J'ai besoin d'aide",
         "tabWelper": "Je veux Welper",
         "customerSteps": [
@@ -214,6 +216,8 @@
         "titleLine1": "Des Welpers",
         "titleLine2": "près de chez vous.",
         "subtitle": "De vraies personnes, des badges de vérification d'antécédents, des avis honnêtes — réservez en quelques minutes.",
+        "area": "Zone de recherche · {postal}",
+        "noReviews": "Aucun avis pour le moment",
         "postalLabel": "Votre code postal",
         "postalPlaceholder": "p. ex. H2X 1Y4",
         "postalSubmit": "Mettre à jour",
@@ -224,7 +228,7 @@
         "reviewCount": "({count})",
         "ratingAria": "Note de {rating} sur 5 d'après {count} avis",
         "verified": "Antécédents vérifiés",
-        "seeAll": "Voir tous les Welpers près de chez vous",
+        "seeAll": "Voir tous les Welpers",
         "emptyForPostal": "Pas encore de Welpers à cet endroit — essayez un autre code postal ou parcourez tous les profils.",
         "browseAll": "Parcourir tous les Welpers",
         "marketplaceTitle": "Vous ne trouvez pas le bon Welper ?",
@@ -426,7 +430,7 @@
         "eyebrow": "— Comment ça fonctionne",
         "title": "Comment Welpco",
         "titleItalic": "fonctionne.",
-        "sub": "Deux parcours — réserver et offrir un service. Trois étapes chacun."
+        "sub": "Choisissez un Welper, proposez une heure et payez après le service. Vous offrez un service? Fixez vos tarifs et vos horaires."
       },
       "welper": {
         "eyebrow": "— Devenir Welper",

@@ -4,6 +4,7 @@ import { formatClockRange, formatDay, formatMoment } from "@/components/next/lib
 import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { PastDate } from "@/components/next/ui/past-date";
 import { format, type Locale } from "date-fns";
 import { CalendarDays, MapPin, Repeat } from "lucide-react";
 import { ConfirmDialog } from "@/components/next/ui/dialog";
@@ -434,6 +435,9 @@ function BookingRow({
           <Badge tone={bookingStatusTone(booking.status)}>
             {statusText(booking.status, isWelper)}
           </Badge>
+          {booking.status === "pending" || booking.status === "accepted" ? (
+            <PastDate value={booking.scheduledDate} />
+          ) : null}
           {booking.seriesId ? (
             <span className="nx-bookings-repeats">
               <Repeat size={14} aria-hidden="true" />

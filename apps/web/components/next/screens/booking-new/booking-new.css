@@ -426,7 +426,11 @@
 
 .nx-bn-ready-reason {
   margin: 0;
-  font-size: 13px;
+  background: var(--nx-surface);
+  border-left: 3px solid var(--nx-amber-border);
+  border-radius: 4px;
+  padding: 10px 12px;
+  font-size: 14px;
   line-height: 1.5;
   color: var(--nx-text-2);
 }
@@ -442,7 +446,7 @@
     position: fixed;
     left: 0;
     right: 0;
-    bottom: calc(60px + env(safe-area-inset-bottom));
+    bottom: calc(61px + env(safe-area-inset-bottom));
     z-index: 19;
     display: flex;
     align-items: center;
@@ -455,7 +459,10 @@
     transition: transform 0.2s ease, opacity 0.2s ease;
   }
 
+  .nx-bn-bar .nx-btn { min-height: 44px; }
+
   .nx-bn-bar[data-hidden] {
+    visibility: hidden;
     transform: translateY(100%);
     opacity: 0;
     pointer-events: none;

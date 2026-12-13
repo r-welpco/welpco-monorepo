@@ -234,7 +234,7 @@ export function MessagesScreen() {
     : undefined;
 
   return (
-    <Page>
+    <Page className={view === "thread" ? "nx-thread-page" : undefined}>
       <div className="nx-messages-back" data-view={view}>
         <BackLink href="/dashboard/messages">{t("backToConversations")}</BackLink>
       </div>

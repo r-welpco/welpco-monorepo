@@ -4,6 +4,7 @@ import { formatClock } from "@/components/next/lib/clock";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
+import { PastDate } from "@/components/next/ui/past-date";
 import { ConfirmDialog } from "@/components/next/ui/dialog";
 import { cadLocale, formatCadFromCents, parseDateOnly } from "@welpco/domain";
 
@@ -568,6 +569,7 @@ function PendingRequests({
                       {title}
                     </Link>
                   </h3>
+                  <PastDate value={booking.scheduledDate} />
                   {details ? <span className="nx-muted">{details}</span> : null}
                 </div>
                 {typeof booking.welperEstimatedEarningsCents === "number" ? (

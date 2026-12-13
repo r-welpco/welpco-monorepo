@@ -26,7 +26,7 @@ function stripRegisterPath(pathname: string): string {
   return stripLocale(pathname);
 }
 
-/** Key of the short note the redesign shows under a sign-up screen. */
+/** Key of the short note the redesign shows with a sign-up step. */
 function tipKeyFor(registerPath: string): string | null {
   if (registerPath === "/register") return "begin";
   if (registerPath === "/register/finish") return "finish";
@@ -77,10 +77,15 @@ export default function RegisterLayoutClient({
   // the single centered column).
   const showEduPanel = !isCompletePage;
   // The redesign keeps the side panel on wide screens; on a phone one short
-  // note under the step replaces the compact card.
+  // note with the step replaces the compact card.
   const showCompactPanel = showEduPanel && version !== "next";
   const tipKey = version === "next" ? tipKeyFor(registerPath) : null;
   const tip = tipKey ? tips[tipKey] : undefined;
+  const stepNote = tip ? (
+    <Box mx="auto" style={{ width: "100%", maxWidth: "560px" }}>
+      <p className="nx-auth-tip">{tip}</p>
+    </Box>
+  ) : null;
 
   // Uncommitted role preview (select-role step click) — cleared once the
   // committed role lands in the signup state.
@@ -164,14 +169,11 @@ export default function RegisterLayoutClient({
                   </Box>
                 ) : null}
 
+                {tipKey === "begin" && stepNote}
                 <Flex justify="center" style={{ width: "100%" }}>
                   {children}
                 </Flex>
-                {tip ? (
-                  <Box mx="auto" style={{ width: "100%", maxWidth: "560px" }}>
-                    <p className="nx-auth-tip">{tip}</p>
-                  </Box>
-                ) : null}
+                {tipKey !== "begin" && stepNote}
               </Flex>
             </Container>
           </AuthBackground>

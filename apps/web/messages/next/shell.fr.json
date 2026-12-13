@@ -36,6 +36,7 @@
     "signOut": "Se déconnecter"
   },
   "common": {
+    "pastDate": "Date prévue passée",
     "loading": "Chargement",
     "retry": "Réessayer",
     "loadError": "Impossible de charger cette section. Vérifiez votre connexion et réessayez.",

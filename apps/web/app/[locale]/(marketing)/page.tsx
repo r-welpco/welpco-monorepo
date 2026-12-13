@@ -35,8 +35,8 @@ export default function MarketingNewHomePage() {
       <WelpersNearYou />
       <CategoriesGrid />
       <HowItWorks />
-      <Testimonials />
       <TrustSafety />
+      <Testimonials />
       <BecomeWelperCTA />
       <FAQTeaser />
     </>

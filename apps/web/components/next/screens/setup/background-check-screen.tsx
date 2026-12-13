@@ -56,6 +56,7 @@ export function BackgroundCheckSetupScreen() {
   const checkoutSessionId = searchParams.get("session_id");
   const pendingStripeReturn = paymentReturn === "success" && Boolean(checkoutSessionId);
   const t = useTranslations("dashboard.setup.backgroundCheck");
+  const setup = useTranslations("next.setup");
   const tCommon = useTranslations("auth.common");
   const tc = useTranslations("next.shell.common");
   const labels = useWelperBackgroundCheckStepLabels();
@@ -120,6 +121,7 @@ export function BackgroundCheckSetupScreen() {
   };
 
   const bg = bgCheckStatus.data;
+  const approved = bg?.backgroundCheckStatus?.toLowerCase() === "passed";
   const filledBg = state?.filledData?.welperBackgroundCheck as FilledBackgroundCheck | undefined;
 
   const listPriceCents = bg?.pricing.listPriceCents ?? filledBg?.listPriceCents ?? DEFAULT_PRICE_CENTS;
@@ -169,7 +171,7 @@ export function BackgroundCheckSetupScreen() {
   return (
     <Page maxWidth={680}>
       <BackLink href="/dashboard">{tc("back")}</BackLink>
-      <PageHeader title={t("pageTitle")} subtitle={t("pageSubtitle")} />
+      <PageHeader title={t("pageTitle")} subtitle={approved ? undefined : t("pageSubtitle")} />
 
       {error ? (
         <Callout
@@ -187,6 +189,8 @@ export function BackgroundCheckSetupScreen() {
         </Callout>
       ) : null}
 
+      {approved && <Callout tone="green" role="status">{t("adminApproved")}</Callout>}
+
       {filledBg?.skipped ? (
         <Section title={labels.title}>
           <p className="nx-muted" style={{ margin: 0 }}>
@@ -202,7 +206,7 @@ export function BackgroundCheckSetupScreen() {
         <>
           <Section title={labels.title}>
             <p className="nx-muted" style={{ margin: 0 }}>
-              {labels.description}
+              {approved ? setup("alreadyApproved") : labels.description}
             </p>
             {pricingLoading ? (
               <div role="status" aria-label={tc("loading")}>
@@ -228,6 +232,7 @@ export function BackgroundCheckSetupScreen() {
             {!paid ? (
               <div className="nx-setup-actions">
                 <Btn
+                  variant={approved ? "secondary" : "primary"}
                   onClick={handlePay}
                   disabled={busy}
                   loading={createBgCheckout.isPending || confirmingReturn}
@@ -282,9 +287,7 @@ export function BackgroundCheckSetupScreen() {
             </>
           ) : null}
 
-          <p className="nx-small" style={{ margin: 0 }}>
-            {labels.footer}
-          </p>
+          {!approved && <p className="nx-small" style={{ margin: 0 }}>{labels.footer}</p>}
         </>
       )}
     </Page>

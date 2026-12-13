@@ -195,7 +195,9 @@ export function WelperProfile({ userId }: { userId: string }) {
     const taskId = TASK_FOR_TAB[tab];
     const task = taskId ? taskById.get(taskId) : undefined;
     if (!task) return null;
-    if (task.completed) return "done";
+    // Finishing onboarding does not establish that Stripe has enabled payouts.
+    // The payout panel shows the live account status when opened.
+    if (task.completed) return tab === "payout" ? null : "done";
     // A step that isn't required still says it is open, instead of a blank.
     return task.required ? "todo" : "optional";
   };

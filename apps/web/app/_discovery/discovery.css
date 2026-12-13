@@ -1,0 +1,82 @@
+.nx-discovery #discovery-main {
+  flex: 1 0 auto;
+  min-width: 0;
+  outline: none;
+}
+.nx-discovery .nx-skip:not(:focus) {
+  position: absolute;
+  clip-path: inset(50%);
+}
+.nx-discovery .nx-skip:focus {
+  padding: 12px 20px;
+}
+.nx-discovery .nx-badge {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.nx-discovery .nx-back, .nx-discovery .nx-logo { min-height: 44px; }
+.nx-discovery .nx-search-h1,
+.nx-discovery #services { scroll-margin-top: 84px; }
+.nx-discovery .nx-form-line { align-items: end; }
+.nx-discovery .nx-error { color: var(--nx-danger); }
+.nx-public-when { padding: 0 16px; }
+.nx-public-when summary {
+  cursor: pointer;
+  padding: 12px 0;
+  font-weight: 600;
+  color: var(--nx-accent-text);
+}
+.nx-public-when[open] { padding-bottom: 16px; }
+.nx-public-when .rt-TextFieldRoot { min-height: 48px; border-radius: var(--nx-radius-control); }
+.nx-public-when .rt-Button { min-height: 44px; }
+.nx-public-profile {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  grid-template-columns: minmax(0, 1.45fr) minmax(360px, 1fr);
+  align-items: start;
+  gap: 24px;
+  overflow-wrap: anywhere;
+}
+.nx-public-profile #services { grid-column: 2; grid-row: 1 / span 2; }
+.nx-public-profile .nx-public-more { grid-column: 1; }
+.nx-public-more:empty { display: none; }
+.nx-public-profile .nx-public-bio { margin: 0; color: var(--nx-text-2); white-space: pre-line; }
+.nx-public-profile .nx-public-name { flex: 1 1 190px; }
+.nx-public-profile .nx-public-photos button { border-radius: var(--nx-radius-control) !important; }
+.nx-public-profile .nx-public-photos img { transition: transform 160ms ease; }
+@media (prefers-reduced-motion: no-preference) {
+  .nx-public-photos button:hover img { transform: scale(1.035); }
+}
+.nx-public-profile .nx-public-steps {
+  background: var(--nx-tint);
+  border: 1px solid var(--nx-tint-border);
+  border-radius: var(--nx-radius-card);
+  padding: 20px;
+}
+.nx-public-steps > p { margin: 0; }
+.nx-public-profile .nx-public-rate { font-size: 20px; font-weight: 600; }
+@media (max-width: 860px) {
+  .nx-public-profile { display: flex; flex-direction: column; align-items: stretch; gap: 20px; }
+  .nx-discovery .nx-search-form .nx-form-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+}
+@media (max-width: 520px) {
+  .nx-discovery .nx-public-search { padding-top: 16px; gap: 14px; }
+  .nx-discovery .nx-form-line > .nx-btn { padding-inline: 12px; }
+  .nx-discovery .nx-header .nx-btn { padding-inline: 12px; min-height: 44px; }
+  .nx-discovery .nx-search-card-side, .nx-discovery .nx-search-card-side > .nx-row { flex-wrap: wrap; }
+  .nx-discovery .nx-search-card-side .nx-btn { padding-inline: 12px; }
+  /* Let availability use the full width under the photo. */
+  .nx-discovery .nx-search-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px 14px;
+    padding: 16px;
+  }
+  .nx-discovery .nx-search-card-avatar { grid-row: 1 / span 2; }
+  .nx-discovery .nx-search-card-body { display: contents; }
+  .nx-discovery .nx-search-card-body > * { grid-column: 2; }
+  .nx-discovery .nx-search-card-body > .nx-week,
+  .nx-discovery .nx-search-card-side { grid-column: 1 / -1; }
+  .nx-discovery .nx-week-days { grid-template-columns: repeat(7, minmax(0, 44px)); gap: 4px; }
+}

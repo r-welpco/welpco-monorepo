@@ -1,6 +1,6 @@
 {
   "tips": {
-    "begin": "Votre progression est enregistrée après chaque étape; vous pouvez arrêter et revenir.",
+    "begin": "Vous pouvez réserver de l’aide ou offrir vos services comme Welper. Votre progression est enregistrée à chaque étape.",
     "select-role": "Les clients réservent de l'aide locale. Les Welpers offrent des services et sont payés.",
     "identity": "Welpco met en relation de vrais voisins; dites-nous qui vous êtes.",
     "welper-bio": "Les clients comparent les services, les tarifs et les avis avant de choisir un Welper.",
@@ -17,8 +17,8 @@
     "sets": {
       "generic": [
         {
-          "title": "De l’aide, tout près de chez vous.",
-          "body": "Trouvez un Welper de confiance près de chez vous pour le ménage, le déménagement, l’entretien du terrain et plus encore.",
+          "title": "Trouvez ou offrez de l’aide.",
+          "body": "Réservez un service local ou devenez Welper et choisissez vos tarifs et vos horaires.",
           "art": {
             "kind": "search",
             "query": "De quoi avez-vous besoin?",

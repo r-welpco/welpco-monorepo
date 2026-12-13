@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Menu, X } from "lucide-react";
+import { MobileNavigation } from "./mobile-navigation";
 import { useLocale, useTranslations } from "next-intl";
 import NextLink from "next/link";
 import { Link, usePathname } from "@/i18n/navigation";
@@ -18,24 +17,9 @@ import { LanguageSwitcher } from "./language-switcher";
 export function TopNav() {
   const pathname = usePathname() ?? "/";
   const locale = useLocale();
-  const [drawerOpen, setDrawerOpen] = useState(false);
   const t = useTranslations("marketing");
   const tNav = useTranslations("marketing.nav");
   const searchHref = useSearchDestination();
-
-  useEffect(() => {
-    if (!drawerOpen) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") setDrawerOpen(false);
-    }
-    window.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = prev;
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [drawerOpen]);
 
   return (
     <header
@@ -119,86 +103,9 @@ export function TopNav() {
               →
             </span>
           </NextLink>
-          <button
-            type="button"
-            onClick={() => setDrawerOpen((o) => !o)}
-            data-topnav-burger
-            aria-expanded={drawerOpen}
-            aria-controls="welpco-mobile-nav"
-            aria-label={drawerOpen ? t("a11y.closeMenu") : t("a11y.openMenu")}
-            style={{
-              display: "none",
-              alignItems: "center",
-              justifyContent: "center",
-              width: 44,
-              height: 44,
-              borderRadius: 999,
-              border: "1px solid var(--line-strong)",
-              background: "transparent",
-              color: "var(--fg)",
-              cursor: "pointer",
-            }}
-          >
-            {drawerOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
-          </button>
+          <MobileNavigation searchHref={searchHref} />
         </div>
       </div>
-
-      {drawerOpen && (
-        <div
-          id="welpco-mobile-nav"
-          data-mobile-drawer
-          role="dialog"
-          aria-modal="true"
-          aria-label={t("a11y.mobileNav")}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setDrawerOpen(false);
-          }}
-        >
-          <div data-mobile-panel>
-            <nav aria-label={t("a11y.mobileNav")}>
-              {MARKETING_PRIMARY_NAV_HREFS.map((href) => {
-                const active = isMarketingNavActive(pathname, href);
-                const key = MARKETING_NAV_KEY_BY_HREF[href];
-                return (
-                  <Link
-                    key={href}
-                    href={href}
-                    aria-current={active ? "page" : undefined}
-                    onClick={() => setDrawerOpen(false)}
-                  >
-                    {tNav(key)}
-                  </Link>
-                );
-              })}
-            </nav>
-            <div data-mobile-lang>
-              <LanguageSwitcher />
-            </div>
-            <div data-mobile-cta-row>
-              <Link
-                href="/login"
-                className="btn btn-ghost"
-                style={{ justifyContent: "center", fontSize: 14, padding: "12px 16px" }}
-                onClick={() => setDrawerOpen(false)}
-              >
-                {tNav("signIn")}
-              </Link>
-              <NextLink
-                href={searchHref}
-                className="btn btn-primary"
-                style={{ justifyContent: "center", fontSize: 14, padding: "12px 16px" }}
-                onClick={() => {
-                  syncPublicRouteLocale(locale);
-                  setDrawerOpen(false);
-                }}
-              >
-                {tNav("findHelp")}
-              </NextLink>
-            </div>
-          </div>
-        </div>
-      )}
     </header>
   );
 }

@@ -25,7 +25,7 @@ export function MarketingSwipeRow({
       <div
         data-swipe-row
         data-marketing-swipe-row
-        role="region"
+        role="region" tabIndex={0}
         aria-label={ariaLabel}
         className={[styles.swipeRow, className].filter(Boolean).join(" ")}
         style={style}

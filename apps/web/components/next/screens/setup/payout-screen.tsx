@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { PAYOUT_TONE, payoutState } from "../earnings/helpers";
 import { useSearchParams } from "next/navigation";
 
 import {
@@ -37,6 +38,7 @@ export function PayoutSetupScreen() {
   const connectReturn = searchParams.get("connect");
   const t = useTranslations("dashboard.setup.payout");
   const tc = useTranslations("next.shell.common");
+  const earnings = useTranslations("next.earnings");
   const labels = useWelperPayoutStepLabels();
   const { genericError } = useDashboardCommonLabels();
 
@@ -84,6 +86,7 @@ export function PayoutSetupScreen() {
   };
 
   const connect = stripeConnectStatus.data;
+  const displayState = connect && !stripeConnectStatus.isError ? payoutState(connect) : null;
   const filledPayout = state?.filledData?.welperPayout as
     | { stripeOnboardingCompleted?: boolean }
     | undefined;
@@ -105,7 +108,7 @@ export function PayoutSetupScreen() {
   return (
     <Page maxWidth={680}>
       <BackLink href="/dashboard">{tc("back")}</BackLink>
-      <PageHeader title={t("pageTitle")} subtitle={t("pageSubtitle")} />
+      <PageHeader title={t("pageTitle")} subtitle={onboardingComplete ? undefined : t("pageSubtitle")} />
 
       {error ? (
         <Callout
@@ -123,6 +126,18 @@ export function PayoutSetupScreen() {
         </Callout>
       ) : null}
 
+      {!statusLoading && (
+        <Callout
+          tone={displayState ? PAYOUT_TONE[displayState] : "gray"}
+          role="status"
+          title={displayState ? earnings(`account.${displayState}.label`) : undefined}
+        >
+          {displayState
+            ? earnings(`account.${displayState}.message`)
+            : stripeConnectStatus.isLoading ? tc("loading") : earnings("how.unavailable")}
+        </Callout>
+      )}
+
       {statusLoading ? (
         <Section>
           <div role="status" aria-label={tc("loading")} className="nx-col nx-gap-3">
@@ -134,9 +149,6 @@ export function PayoutSetupScreen() {
         </Section>
       ) : onboardingComplete ? (
         <>
-          <Callout tone="green" role="status">
-            {t("connectedSuccess")}
-          </Callout>
           <div className="nx-setup-actions">
             <Btn
               disabled={busy}

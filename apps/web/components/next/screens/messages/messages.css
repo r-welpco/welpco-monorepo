@@ -312,7 +312,7 @@
 
 .nx-messages-quick-chip {
   flex-shrink: 0;
-  min-height: 36px;
+  min-height: 44px;
   padding: 6px 14px;
   border-radius: 999px;
   border: 1px solid var(--nx-border-strong);
@@ -380,11 +380,48 @@
   color: var(--nx-danger);
 }
 
-/* The bottom tab bar is on screen up to 860px; leave room for it. */
+/* Use the actual space left after the title, banners, quick replies and
+   composer. The tab bar and safe area are outside the page. */
+.nx-thread-page {
+  height: calc(100dvh - 65px);
+  flex: none;
+  padding-bottom: 16px;
+}
+
+.nx-thread-page .nx-messages-layout {
+  flex: 1 1 0;
+  min-height: 0;
+  align-items: stretch;
+}
+
+.nx-thread-page .nx-messages-list {
+  max-height: 100%;
+}
+
+.nx-thread-page .nx-messages-thread {
+  min-height: 0;
+}
+
+.nx-thread-page .nx-messages-log {
+  flex: 1 1 0;
+  min-height: 0;
+  height: auto;
+}
+
+.nx-messages-thread > :not(.nx-messages-log) { flex-shrink: 0; }
+.nx-messages-thread-head .nx-btn { min-height: 44px; }
+
 @media (max-width: 860px) {
-  .nx-messages-layout {
-    --nx-messages-pane-h: max(480px, calc(100dvh - 370px));
+  .nx-thread-page {
+    height: calc(100dvh - 65px - 64px - env(safe-area-inset-bottom));
+    padding-block: 8px;
+    gap: 8px;
   }
+}
+
+/* A short landscape viewport needs a scrollable page as a fallback. */
+@media (max-height: 620px) {
+  .nx-thread-page { min-height: 570px; }
 }
 
 @media (max-width: 767.98px) {
@@ -398,14 +435,7 @@
     overflow: hidden;
   }
 
-  /* Header, back link, thread heading, composer and the bottom tab bar stay
-     on screen around the scrolling messages. */
-  .nx-messages-layout {
-    --nx-messages-pane-h: max(340px, calc(100dvh - 300px));
-  }
-
   .nx-messages-log {
-    min-height: 180px;
     padding: 16px;
   }
 

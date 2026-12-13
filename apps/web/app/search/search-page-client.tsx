@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -28,7 +28,12 @@ import {
   SearchEmptyState,
   WelperProfileCardCompact,
 } from "@welpco/ui/platform";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { DiscoveryFrame, useNextDiscovery } from "../_discovery/frame";
+import { SearchResultCard } from "@/components/next/screens/search/search-result-card";
+import { SearchResultsSkeleton } from "@/components/next/screens/search/search-skeleton";
+import { Btn, Callout as Note, EmptyState, Field, Input, LinkBtn, Page } from "@/components/next/ui";
+import { Select } from "@/components/next/ui/select";
+import { ChevronLeft, ChevronRight, MapPin, X } from "lucide-react";
 import {
   useSearchServices,
   useDiscoveryCategories,
@@ -71,7 +76,7 @@ const DEFAULT_SEARCH_COUNTRY_CODE =
     ? process.env.NEXT_PUBLIC_DEFAULT_COUNTRY_CODE.trim()
     : "CA";
 
-function SearchPageContent() {
+function usePublicSearch() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const locale = useLocale() as Locale;
@@ -80,6 +85,7 @@ function SearchPageContent() {
   const availabilityLabels = useWelperAvailabilityDisplayLabels();
   const categoryDisplayName = useCategoryDisplayName();
   const isAuthenticated = useIsAuthenticated();
+  const nextUi = useNextDiscovery();
   const postJobHref = withNext(
     localizedPath("/register", locale),
     "/dashboard/marketplace/new",
@@ -341,9 +347,9 @@ function SearchPageContent() {
   }, [hasSearchCenter, data, total, page, totalPages, updateParams]);
 
   useEffect(() => {
-    if (!hasSearchCenter) return;
+    if (!hasSearchCenter || nextUi) return;
     window.scrollTo({ top: 0, behavior: "smooth" });
-  }, [page, hasSearchCenter]);
+  }, [page, hasSearchCenter, nextUi]);
 
   const showEmpty =
     hasSearchCenter &&
@@ -368,6 +374,31 @@ function SearchPageContent() {
     },
     [router],
   );
+
+  return {
+    router, locale, t, searchLabels, availabilityLabels, isAuthenticated, postJobHref,
+    localPostalCode, setLocalPostalCode, handlePostalSubmit, handleCategorySelect,
+    handleUseMyLocation, heroCategories, isLoading, locationLoading, locationError,
+    postalError, isGeocodingUnavailable, selectedCategoryName, showLocationPrompt,
+    hasSearchCenter, when, handleWhenChange, isError, showResultsRegion, error,
+    refetch, total, page, pageSize, sort, handleSortChange, isPageTransition,
+    showResultCards, cardItems, openProfile, showResultLoading, hasPrev, hasNext,
+    updateParams, totalPages, showEmpty, handleResetFilters,
+    postalCode, categoryId,
+  };
+}
+
+function SearchPageContent() {
+  const {
+    router, locale, t, searchLabels, availabilityLabels, isAuthenticated, postJobHref,
+    localPostalCode, setLocalPostalCode, handlePostalSubmit, handleCategorySelect,
+    handleUseMyLocation, heroCategories, isLoading, locationLoading, locationError,
+    postalError, isGeocodingUnavailable, selectedCategoryName, showLocationPrompt,
+    hasSearchCenter, when, handleWhenChange, isError, showResultsRegion, error,
+    refetch, total, page, pageSize, sort, handleSortChange, isPageTransition,
+    showResultCards, cardItems, openProfile, showResultLoading, hasPrev, hasNext,
+    updateParams, totalPages, showEmpty, handleResetFilters,
+  } = usePublicSearch();
 
   return (
     <>
@@ -607,6 +638,7 @@ export default function PublicSearchPageClient() {
   const searchParams = useSearchParams();
   const { data: session, status } = useSession();
   const isAuthenticated = status === "authenticated";
+  const nextUi = useNextDiscovery();
   const returnTo = useMemo(() => {
     const qs = searchParams.toString();
     return qs ? `/search?${qs}` : "/search";
@@ -626,6 +658,14 @@ export default function PublicSearchPageClient() {
 
   if (status === "loading" || shouldRedirect) {
     return <Flex minHeight="100vh" aria-busy="true" />;
+  }
+
+  if (nextUi) {
+    return (
+      <DiscoveryFrame signedIn={isAuthenticated} returnTo={returnTo}>
+        <NextPublicSearch />
+      </DiscoveryFrame>
+    );
   }
 
   return (
@@ -648,5 +688,241 @@ export default function PublicSearchPageClient() {
       <Separator size="4" />
       <PublicSiteFooter />
     </Flex>
+  );
+}
+
+function NextPublicSearch() {
+  const search = usePublicSearch();
+  const {
+    t,
+    searchLabels: labels,
+    heroCategories,
+    selectedCategoryName,
+    isLoading,
+    isPageTransition,
+    showResultCards,
+    showResultLoading,
+    showResultsRegion,
+    hasSearchCenter,
+    total,
+    page,
+    pageSize,
+  } = search;
+  const ui = useTranslations("next.search");
+  const heading = useRef<HTMLHeadingElement>(null);
+  const locationError = search.postalError
+    ? search.isGeocodingUnavailable
+      ? labels.geocodingUnavailableRetry
+      : labels.postalNotFound
+    : search.locationError;
+  const title = showResultLoading
+    ? ui("searchingTitle")
+    : !hasSearchCenter || search.isError
+      ? t("pageTitle")
+      : search.postalCode
+        ? ui("resultsNearPostal", { count: total, postal: search.postalCode })
+        : ui("resultsNearYou", { count: total });
+
+  function focusResults() {
+    heading.current?.focus({ preventScroll: true });
+    heading.current?.scrollIntoView({ block: "start" });
+  }
+
+  return (
+    <Page className="nx-public-search">
+      <form
+        className="nx-card nx-search-form"
+        aria-label={ui("formAria")}
+        onSubmit={(event) => {
+          event.preventDefault();
+          search.handlePostalSubmit(search.localPostalCode);
+          focusResults();
+        }}
+      >
+        <div className="nx-form-line">
+          <Field label={labels.hero.postalAria} flex="1 1 160px">
+            {({ id }) => (
+              <Input
+                id={id}
+                value={search.localPostalCode}
+                placeholder={ui("postalPlaceholder")}
+                onChange={(event) => search.setLocalPostalCode(event.target.value)}
+                disabled={isLoading}
+                aria-invalid={!!locationError}
+                aria-describedby={locationError ? "postal-error" : undefined}
+              />
+            )}
+          </Field>
+          <Btn variant="secondary" onClick={search.handleUseMyLocation} disabled={search.locationLoading}>
+            <MapPin size={16} aria-hidden />
+            <span className="nx-search-locate-text">
+              {search.locationLoading ? labels.hero.detecting : labels.hero.useMyLocation}
+            </span>
+          </Btn>
+          <Field label={labels.filters.serviceCategory} flex="1 1 170px">
+            {({ id }) => (
+              <Select
+                id={id}
+                value={search.categoryId ?? ""}
+                onChange={(id) => search.handleCategorySelect(id || undefined)}
+              >
+                <option value="">{labels.filters.anyCategory}</option>
+                {selectedCategoryName && !heroCategories.some((c) => c.id === search.categoryId) && (
+                  <option value={search.categoryId}>{selectedCategoryName}</option>
+                )}
+                {heroCategories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.label}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+          <Btn type="submit" disabled={isLoading || !search.localPostalCode.trim()}>
+            {isLoading ? labels.hero.searching : labels.hero.search}
+          </Btn>
+        </div>
+        {locationError && (
+          <span role="alert" className="nx-error" id="postal-error">
+            {locationError}
+          </span>
+        )}
+      </form>
+      <div className="nx-search-head">
+        <div className="nx-search-head-text">
+          <h1 className="nx-search-h1" ref={heading} tabIndex={-1} aria-live="polite">
+            {title}
+          </h1>
+          {showResultCards && (
+            <span className="nx-muted">
+              {labels.toolbar.showingRange(
+                (page - 1) * pageSize + 1,
+                Math.min(page * pageSize, total),
+                total,
+              )}
+            </span>
+          )}
+        </div>
+        {selectedCategoryName && (
+          <button
+            type="button"
+            className="nx-chip"
+            onClick={() => search.handleCategorySelect(undefined)}
+            aria-label={t("clearCategoryAria", { category: selectedCategoryName })}
+          >
+            {selectedCategoryName}
+            <X size={16} aria-hidden />
+          </button>
+        )}
+        {showResultsRegion && (
+          <Select
+            className="nx-search-sort"
+            aria-label={labels.toolbar.sortAria}
+            value={search.sort}
+            disabled={isLoading || isPageTransition}
+            onChange={(value) => search.handleSortChange(value as typeof search.sort)}
+          >
+            <option value="relevance">{ui("sortOption", { label: labels.toolbar.sortRelevance })}</option>
+            <option value="distance">{ui("sortOption", { label: labels.toolbar.sortDistance })}</option>
+            <option value="price">{ui("sortOption", { label: labels.toolbar.sortPrice })}</option>
+          </Select>
+        )}
+      </div>
+      {search.showLocationPrompt && (
+        <section className="nx-card nx-card-pad nx-col nx-gap-4">
+          <h2 className="nx-h2">{ui("startTitle")}</h2>
+          <span className="nx-muted">{labels.locationPrompt}</span>
+          <div role="group" aria-label={labels.hero.browseByCategory} className="nx-row nx-gap-2">
+            {heroCategories.map((c) => (
+              <button
+                type="button"
+                className="nx-chip"
+                key={c.id}
+                aria-pressed={search.categoryId === c.id}
+                onClick={() => search.handleCategorySelect(c.id)}
+              >
+                {c.label}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+      {hasSearchCenter && (
+        <details className="nx-card nx-public-when" open={search.when.date ? true : undefined}>
+          <summary>{ui("whenFilter")}</summary>
+          <SearchWhenFilter value={search.when} onChange={search.handleWhenChange} />
+        </details>
+      )}
+      {search.isError && !search.postalError && (
+        <Note role="alert" tone="red" action={<Btn onClick={() => search.refetch()}>{labels.tryAgain}</Btn>}>
+          {labels.loadError} {(search.error instanceof Error && search.error.message) || labels.genericError}
+        </Note>
+      )}
+      {showResultLoading && <SearchResultsSkeleton label={labels.toolbar.loading} />}
+      {showResultCards && (
+        <ul className="nx-search-results" aria-label={labels.resultsHeading}>
+          {search.cardItems.map((item) => (
+            <li key={item.welperId}>
+              <SearchResultCard
+                item={{ ...item, specialties: [] }}
+                availabilityLabels={search.availabilityLabels}
+                onView={search.openProfile}
+                onBook={search.openProfile}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+      {showResultsRegion && (search.hasPrev || search.hasNext) && (
+        <div className="nx-pager">
+          <Btn
+            variant="secondary"
+            disabled={!search.hasPrev || isPageTransition}
+            aria-label={labels.prevPage}
+            onClick={() => {
+              search.updateParams({ page: page - 1 });
+              focusResults();
+            }}
+          >
+            <ChevronLeft aria-hidden />
+          </Btn>
+          <span>{labels.pageOf(page, search.totalPages)}</span>
+          <Btn
+            variant="secondary"
+            disabled={!search.hasNext || isPageTransition}
+            aria-label={labels.nextPage}
+            onClick={() => {
+              search.updateParams({ page: page + 1 });
+              focusResults();
+            }}
+          >
+            <ChevronRight aria-hidden />
+          </Btn>
+        </div>
+      )}
+      {search.showEmpty && (
+        <EmptyState
+          title={labels.emptyTitle}
+          action={
+            <div className="nx-row nx-gap-2">
+              <Btn onClick={() => search.router.push(search.postJobHref)}>{t("postJob")}</Btn>
+              <Btn variant="secondary" onClick={search.handleResetFilters}>
+                {labels.clearSearchFilters}
+              </Btn>
+            </div>
+          }
+        >
+          {labels.emptyDescription}
+        </EmptyState>
+      )}
+      {!search.isAuthenticated && (
+        <Note
+          tone="green"
+          action={<LinkBtn href={localizedPath("/register", search.locale)}>{t("createAccountCta")}</LinkBtn>}
+        >
+          {t("createAccountCallout")}
+        </Note>
+      )}
+    </Page>
   );
 }

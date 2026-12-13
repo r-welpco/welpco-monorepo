@@ -28,6 +28,8 @@ export interface DialogProps {
   flush?: boolean;
   /** Keys pressed anywhere in the dialog (photo viewer arrows). */
   onKeyDown?: KeyboardEventHandler;
+  /** Restore focus for dialogs opened by controls outside Dialog.Root. */
+  onCloseAutoFocus?: (event: Event) => void;
   className?: string;
 }
 
@@ -47,6 +49,7 @@ export function Dialog({
   alert = false,
   flush = false,
   onKeyDown,
+  onCloseAutoFocus,
   className,
 }: DialogProps) {
   const t = useTranslations("next.shell.common");
@@ -68,7 +71,8 @@ export function Dialog({
         <RadixDialog.Content
           className={cx("nx-dialog", className)}
           data-size={size}
-          role={alert ? "alertdialog" : undefined}
+          role={alert ? "alertdialog" : "dialog"}
+          onCloseAutoFocus={onCloseAutoFocus}
           aria-describedby={description ? descriptionId : undefined}
           onKeyDown={onKeyDown}
           onPointerDownOutside={blockDismiss}

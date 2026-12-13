@@ -64,9 +64,11 @@
       "hero": {
         "line1": "Local help.",
         "line2": "Real neighbours.",
-        "subhead": "Connect with Welpers in your community — childcare, lawn care, tutoring, tech help, and more.",
+        "subhead": "Find local Welpers for childcare, lawn care, tutoring, tech help and more.",
         "findHelp": "Find help",
         "becomeWelper": "Become a Welper",
+        "badgeHint": "Look for the background check badge",
+        "paymentHint": "Pay after the job is done",
         "searchKeywordPlaceholder": "What do you need a hand with?",
         "searchPostalPlaceholder": "Your postal code",
         "searchSubmit": "Search",
@@ -169,9 +171,9 @@
       },
       "howItWorks": {
         "eyebrow": "How it works",
-        "titleLine1": "Three steps.",
-        "titleLine2": "No friction.",
-        "subtitle": "Whether you're booking a service or providing one, getting started takes minutes.",
+        "titleLine1": "From search",
+        "titleLine2": "to payment.",
+        "subtitle": "See how to book a service or offer your skills.",
         "tabCustomer": "I need help",
         "tabWelper": "I want to Welp",
         "customerSteps": [
@@ -214,6 +216,8 @@
         "titleLine1": "Welpers",
         "titleLine2": "near you.",
         "subtitle": "Real people, background-check badges, honest reviews — book in minutes.",
+        "area": "Search area · {postal}",
+        "noReviews": "No reviews yet",
         "postalLabel": "Your postal code",
         "postalPlaceholder": "e.g. H2X 1Y4",
         "postalSubmit": "Update",
@@ -224,7 +228,7 @@
         "reviewCount": "({count})",
         "ratingAria": "Rated {rating} out of 5 from {count} reviews",
         "verified": "Background-checked",
-        "seeAll": "See all Welpers near you",
+        "seeAll": "See all Welpers",
         "emptyForPostal": "No Welpers there yet — try another postal code, or browse everyone on the platform.",
         "browseAll": "Browse all Welpers",
         "marketplaceTitle": "Can’t find the right Welper?",
@@ -426,7 +430,7 @@
         "eyebrow": "— How it works",
         "title": "How Welpco",
         "titleItalic": "works.",
-        "sub": "Two flows — booking and providing. Both take three steps."
+        "sub": "Choose a Welper, request a time and pay after the work is done. Offering a service? Set your own rates and hours."
       },
       "welper": {
         "eyebrow": "— Become a Welper",

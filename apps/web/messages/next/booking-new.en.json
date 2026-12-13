@@ -36,7 +36,7 @@
     "cancelFee": "Cancel within 24 hours of the start time and you may be charged one hour of service as a cancellation fee."
   },
   "ready": {
-    "title": "Ready to book",
+    "title": "Address and payment",
     "loading": "Checking your address and card…",
     "loadError": "We couldn't check this.",
     "retryAddressAria": "Try loading your address again",
@@ -91,6 +91,7 @@
     "questions": "answers to the required questions"
   },
   "bar": {
+    "summary": "View summary",
     "review": "Review",
     "noEstimate": "Add a date and time"
   },

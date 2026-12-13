@@ -667,3 +667,8 @@
     transform: none;
   }
 }
+
+@media (max-width: 640px) {
+  .heroInner { padding: 32px 18px 68px; }
+  .heroSubtitle { font-size: 16px; }
+}

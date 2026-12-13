@@ -52,8 +52,11 @@ function prefersReducedMotion(): boolean {
   );
 }
 
-function formatRate(rate: number): string {
-  return Number.isInteger(rate) ? String(rate) : rate.toFixed(2);
+function formatRate(rate: number, locale: string): string {
+  return new Intl.NumberFormat(locale, {
+    minimumFractionDigits: Number.isInteger(rate) ? 0 : 2,
+    maximumFractionDigits: 2,
+  }).format(rate);
 }
 
 export function WelpersNearYou() {
@@ -81,8 +84,6 @@ export function WelpersNearYou() {
   const items: SearchResultItem[] = useMemo(() => data?.items ?? [], [data?.items]);
 
   // --- Rail scrolling (desktop arrows) ---
-  // Initial position: scrolled to the end so the "See all" card sits on the
-  // right, flush with the page container. Visitors browse welpers by scrolling left.
   const railRef = useRef<HTMLDivElement>(null);
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(false);
@@ -94,16 +95,16 @@ export function WelpersNearYou() {
     setCanNext(el.scrollLeft < el.scrollWidth - el.clientWidth - 4);
   }, []);
 
-  const scrollRailToEnd = useCallback(() => {
+  const scrollRailToStart = useCallback(() => {
     const el = railRef.current;
     if (!el) return;
-    el.scrollLeft = el.scrollWidth - el.clientWidth;
+    el.scrollLeft = 0;
     updateArrows();
   }, [updateArrows]);
 
   useLayoutEffect(() => {
-    scrollRailToEnd();
-  }, [scrollRailToEnd, items.length, postalCode]);
+    scrollRailToStart();
+  }, [scrollRailToStart, items.length, postalCode]);
 
   useEffect(() => {
     const el = railRef.current;
@@ -158,30 +159,37 @@ export function WelpersNearYou() {
               <span className="display-italic">{t("titleLine2")}</span>
             </>
           }
-          subtitle={t("subtitle")}
+          subtitle={t("area", { postal: postalCode })}
           cta={
-            <form className={styles.postalForm} onSubmit={handlePostalSubmit}>
-              <label className={styles.postalLabel} htmlFor="near-you-postal">
-                {t("postalLabel")}
-              </label>
-              <div className={styles.postalRow}>
-                <input
-                  id="near-you-postal"
-                  className={styles.postalInput}
-                  type="text"
-                  value={postalInput}
-                  onChange={(e) => setPostalInput(e.target.value)}
-                  placeholder={t("postalPlaceholder")}
-                  autoComplete="postal-code"
-                  inputMode="text"
-                  enterKeyHint="search"
-                  maxLength={10}
-                />
-                <button type="submit" className="btn btn-ghost">
-                  {t("postalSubmit")}
-                </button>
-              </div>
-            </form>
+            <div className={styles.tools}>
+              <form className={styles.postalForm} onSubmit={handlePostalSubmit}>
+                <label className={styles.postalLabel} htmlFor="near-you-postal">
+                  {t("postalLabel")}
+                </label>
+                <div className={styles.postalRow}>
+                  <input
+                    id="near-you-postal"
+                    className={styles.postalInput}
+                    type="text"
+                    value={postalInput}
+                    onChange={(e) => setPostalInput(e.target.value)}
+                    placeholder={t("postalPlaceholder")}
+                    autoComplete="postal-code"
+                    inputMode="text"
+                    enterKeyHint="search"
+                    maxLength={10}
+                  />
+                  <button type="submit" className="btn btn-ghost">
+                    {t("postalSubmit")}
+                  </button>
+                </div>
+              </form>
+              {showRail && (
+                <Link href={searchHref} className={styles.seeAll} onClick={() => syncPublicRouteLocale(locale)}>
+                  {t("seeAll")} <ArrowRight aria-hidden size={18} />
+                </Link>
+              )}
+            </div>
           }
         />
 
@@ -215,22 +223,6 @@ export function WelpersNearYou() {
               {items.map((item) => (
                 <WelperRailCard key={item.welperId} item={item} locale={locale} />
               ))}
-              <Link
-                href={searchHref}
-                className={`${styles.card} ${styles.endCard}`}
-                onClick={() => syncPublicRouteLocale(locale)}
-              >
-                <span
-                  style={{
-                    fontFamily: "var(--font-display)",
-                    fontSize: 24,
-                    lineHeight: 1.15,
-                  }}
-                >
-                  {t("seeAll")}
-                </span>
-                <ArrowRight aria-hidden width={22} height={22} strokeWidth={1.75} />
-              </Link>
             </div>
 
             <button
@@ -354,10 +346,10 @@ function WelperRailCard({
         <p className={styles.bioPreview}>{item.bioSnippet.trim()}</p>
       ) : null}
 
-      {/* Honest empty: the rating line is simply omitted below 1 review. */}
       {hasRating ? (
         <div
           style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 13 }}
+          role="group"
           aria-label={t("ratingAria", {
             rating: (item.rating as number).toLocaleString(locale, {
               minimumFractionDigits: 1,
@@ -384,7 +376,7 @@ function WelperRailCard({
             {t("reviewCount", { count: item.reviewCount as number })}
           </span>
         </div>
-      ) : null}
+      ) : <span className={styles.bioPreview}>{t("noReviews")}</span>}
 
       <div
         style={{
@@ -392,6 +384,7 @@ function WelperRailCard({
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
+          flexWrap: "wrap",
           gap: 8,
         }}
       >
@@ -403,7 +396,7 @@ function WelperRailCard({
             letterSpacing: "0.02em",
           }}
         >
-          {t("fromRate", { rate: formatRate(item.hourlyRate) })}
+          {t("fromRate", { rate: formatRate(item.hourlyRate, locale) })}
         </span>
         {item.verified === true ? (
           <span
@@ -411,7 +404,7 @@ function WelperRailCard({
             title={t("verified")}
             aria-label={t("verified")}
           >
-            <ShieldCheck aria-hidden width={18} height={18} strokeWidth={2.25} />
+            <ShieldCheck aria-hidden width={16} height={16} strokeWidth={2.25} />{t("verified")}
           </span>
         ) : null}
       </div>

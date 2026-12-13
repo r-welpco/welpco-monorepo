@@ -36,7 +36,7 @@
     "cancelFee": "Si vous annulez dans les 24 heures précédant le début, une heure de service peut vous être facturée comme frais d'annulation."
   },
   "ready": {
-    "title": "Prêt à réserver",
+    "title": "Adresse et paiement",
     "loading": "Vérification de votre adresse et de votre carte…",
     "loadError": "Impossible de vérifier cette information.",
     "retryAddressAria": "Réessayer de charger votre adresse",
@@ -91,6 +91,7 @@
     "questions": "les réponses aux questions obligatoires"
   },
   "bar": {
+    "summary": "Voir le résumé",
     "review": "Vérifier",
     "noEstimate": "Ajoutez date et heure"
   },

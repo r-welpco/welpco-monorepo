@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
+import { PastDate } from "@/components/next/ui/past-date";
 import { ChevronRight, FileText, Plus, Search, X } from "lucide-react";
 import { CustomerPreviewDialog } from "@/components/next/ui/customer-preview-dialog";
 import { useAuthStore } from "@/stores/authStore";
@@ -174,6 +175,7 @@ export function MarketplaceScreen() {
                 </Link>
               </h2>
               <Badge tone="gray">{category}</Badge>
+              {isWelper || group === "open" ? <PastDate value={job.scheduledDate} /> : null}
             </div>
             {budget ? (
               <span className="nx-marketplace-budget">

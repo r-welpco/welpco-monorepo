@@ -311,7 +311,7 @@
     background: var(--nx-tint);
   }
 
-  .nx-root {
+  .nx-root[data-role] {
     padding-bottom: calc(64px + env(safe-area-inset-bottom));
   }
 }
