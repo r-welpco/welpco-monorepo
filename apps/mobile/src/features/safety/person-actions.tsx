@@ -6,6 +6,7 @@ import {
 } from "@welpco/api-client/services/user-safety-service";
 import {
   Button,
+  Card,
   Checkbox,
   ChoiceCard,
   ChoiceGroup,
@@ -128,7 +129,9 @@ export function PersonActionsButton({
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           {reporting ? (
             <>
-              <Text color="muted">{t("reportLead", { name })}</Text>
+              <Card tone="accent">
+                <Text color="onAccent">{t("reportLead", { name })}</Text>
+              </Card>
               <ChoiceGroup accessibilityLabel={t("reasonLabel")}>
                 {USER_REPORT_REASONS.map((value) => (
                   <ChoiceCard

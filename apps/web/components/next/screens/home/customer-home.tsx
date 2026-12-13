@@ -369,7 +369,7 @@ function ComingUp({
       right={<TextLink href="/dashboard/bookings">{viewAllLabel}</TextLink>}
     >
       {state.loading ? (
-        <Card as="div" className="nx-home-card" aria-label={tCommon("loading")}>
+        <Card as="div" className="nx-home-card" aria-busy="true" aria-label={tCommon("loading")}>
           <Skeleton width={56} height={56} style={{ borderRadius: 12, flexShrink: 0 }} />
           <span className="nx-home-card-text">
             <Skeleton width="55%" height={20} />
@@ -498,7 +498,7 @@ function YourWelpers({
       <ul className="nx-home-plain-list nx-home-people">
         {people.map((person) => (
           <li key={person.id} className="nx-home-person">
-            <Avatar src={person.photoUrl} name={person.name} size={40} />
+            <Avatar src={person.photoUrl} name={person.name} size={48} />
             <span className="nx-col nx-home-person-who">
               <span className="nx-strong nx-home-wrap">{person.name}</span>
               {person.detail ? <span className="nx-small">{person.detail}</span> : null}

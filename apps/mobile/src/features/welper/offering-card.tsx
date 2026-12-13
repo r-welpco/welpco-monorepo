@@ -34,11 +34,11 @@ export function OfferingCard({ offering, onBook }: OfferingCardProps) {
             </Text>
           ) : null}
         </View>
-        <Text size="4" weight="semibold" color="primary" style={styles.tabular}>
+        <Text size="5" weight="semibold" color="primary" style={styles.tabular}>
           {price}
         </Text>
       </View>
-      {offering.serviceDescription?.trim() ? <Text size="2">{offering.serviceDescription.trim()}</Text> : null}
+      {offering.serviceDescription?.trim() ? <Text>{offering.serviceDescription.trim()}</Text> : null}
       <Button
         variant="soft"
         onPress={() => onBook(offering.id)}
@@ -51,7 +51,7 @@ export function OfferingCard({ offering, onBook }: OfferingCardProps) {
 }
 
 const styles = StyleSheet.create({
-  head: { flexDirection: "row", alignItems: "flex-start", gap: SPACE["3"] },
-  flex: { flex: 1, gap: 2 },
+  head: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", gap: SPACE["2"] },
+  flex: { flexGrow: 1, flexBasis: 140, gap: 2 },
   tabular: { fontVariant: ["tabular-nums"] },
 });

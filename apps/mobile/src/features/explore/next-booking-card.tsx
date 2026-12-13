@@ -8,7 +8,7 @@ import {
   publicWelperDisplayName,
   todayLocalIso,
 } from "@welpco/domain";
-import { Badge, Button, Card, Heading, SPACE, Text } from "@welpco/ui-native";
+import { Badge, Button, Card, Heading, Icon, SPACE, Text } from "@welpco/ui-native";
 import { dateLocale, useLocale, useTranslations } from "@/i18n";
 import { formatTimeRange } from "@/features/welper/format";
 import { useCategoryDisplayName } from "./category-display";
@@ -53,13 +53,18 @@ export function NextBookingCard({ booking }: { booking: BookingItem }) {
       accessibilityHint={t("openHint")}
     >
       {({ pressed }) => (
-        <Card tone="brand" style={[styles.card, { opacity: pressed ? 0.92 : 1 }]}>
-          {status ? <Badge tone="onBrand">{status}</Badge> : null}
+        <Card tone="brand" style={{ opacity: pressed ? 0.92 : 1 }}>
+          {status ? (
+            <View style={styles.status}>
+              <Badge tone="onBrand">{status}</Badge>
+              <Icon name="calendar-outline" size={20} color="onBrand" />
+            </View>
+          ) : null}
           <View style={styles.body}>
             <Heading size="5" color="onBrand" numberOfLines={2}>
               {when ?? name}
             </Heading>
-            <Text size="2" color="onBrandMuted" numberOfLines={1}>
+            <Text size="2" color="onBrandMuted">
               {[service, when ? name : null].filter(Boolean).join(" · ")}
             </Text>
           </View>
@@ -86,8 +91,8 @@ export function NextBookingCard({ booking }: { booking: BookingItem }) {
 }
 
 const styles = StyleSheet.create({
-  card: { padding: SPACE["4"] + 2, gap: SPACE["3"] + 2 },
+  status: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: SPACE["2"] },
   body: { gap: SPACE["1"] },
-  actions: { flexDirection: "row", gap: SPACE["2"] + 2 },
-  action: { flex: 1, minHeight: 44 },
+  actions: { flexDirection: "row", flexWrap: "wrap", gap: SPACE["2"] },
+  action: { flexGrow: 1, flexBasis: 116, minHeight: 44 },
 });

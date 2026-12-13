@@ -130,7 +130,7 @@ export default function ReceiptScreen() {
           <Text size="2" color="onBrandMuted">
             {t("total")}
           </Text>
-          <Text size="8" weight="semibold" color="onBrand" style={styles.tabular}>
+          <Text size="7" weight="semibold" color="onBrand" style={styles.tabular}>
             {format.moneyCents(breakdown.totalCents)}
           </Text>
           {paymentNote ? (
@@ -187,7 +187,7 @@ export default function ReceiptScreen() {
             value={format.moneyCents(breakdown.taxCents)}
           />
           <Divider />
-          <Stat layout="inline" emphasis label={t("total")} value={format.moneyCents(breakdown.totalCents)} />
+          <Stat layout="inline" emphasis valueColor="primary" label={t("total")} value={format.moneyCents(breakdown.totalCents)} />
         </View>
       </ListSection>
 
@@ -260,7 +260,7 @@ const styles = StyleSheet.create({
   topBar: { flexDirection: "row", paddingVertical: SPACE["2"] },
   skeleton: { gap: SPACE["4"] },
   hero: { gap: SPACE["3"] },
-  totalCard: { gap: SPACE["1"] },
+  totalCard: { gap: SPACE["2"] },
   tabular: { fontVariant: ["tabular-nums"] },
   note: { flexDirection: "row", alignItems: "flex-start", gap: SPACE["2"], marginTop: SPACE["2"] },
   flex: { flex: 1 },

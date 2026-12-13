@@ -30,7 +30,7 @@ import {
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <View style={styles.group} accessibilityRole="radiogroup" accessibilityLabel={title}>
-      <Text weight="medium" accessibilityRole="header">
+      <Text weight="semibold" accessibilityRole="header">
         {title}
       </Text>
       <View style={styles.wrap}>{children}</View>
@@ -98,7 +98,7 @@ export function FiltersSheet({ visible, value, onApply, onClose }: FiltersSheetP
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.group}>
           <View style={styles.groupHeader}>
-            <Text weight="medium" accessibilityRole="header">
+            <Text weight="semibold" accessibilityRole="header">
               {t("whenTitle")}
             </Text>
             {draft.date ? (
@@ -181,7 +181,7 @@ export function FiltersSheet({ visible, value, onApply, onClose }: FiltersSheetP
         </Group>
 
         <View style={styles.group}>
-          <Text weight="medium" accessibilityRole="header">
+          <Text weight="semibold" accessibilityRole="header">
             {tf("backgroundCheck")}
           </Text>
           <Checkbox
@@ -222,10 +222,10 @@ export function FiltersSheet({ visible, value, onApply, onClose }: FiltersSheetP
 }
 
 const styles = StyleSheet.create({
-  content: { padding: PAGE_GUTTER, gap: SPACE["6"], paddingBottom: SPACE["8"] },
+  content: { padding: PAGE_GUTTER, gap: SPACE["5"], paddingBottom: SPACE["8"] },
   group: { gap: SPACE["3"] },
-  groupHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  times: { flexDirection: "row", gap: SPACE["3"] },
-  time: { flex: 1 },
+  groupHeader: { flexDirection: "row", flexWrap: "wrap", gap: SPACE["2"], alignItems: "center", justifyContent: "space-between" },
+  times: { flexDirection: "row", flexWrap: "wrap", gap: SPACE["3"] },
+  time: { flexGrow: 1, flexBasis: 124 },
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: SPACE["2"] },
 });

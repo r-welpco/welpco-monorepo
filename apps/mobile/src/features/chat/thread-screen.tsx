@@ -192,7 +192,7 @@ export function ThreadScreen() {
     ({ item }: { item: ThreadItem }) => {
       if (item.type === "day") {
         return (
-          <Text size="1" color="muted" weight="medium" style={styles.day} accessibilityRole="header">
+          <Text size="1" color="muted" weight="semibold" style={[styles.day, { backgroundColor: colors.roles.neutral[3] }]} accessibilityRole="header">
             {dayLabel(item.day)}
           </Text>
         );
@@ -433,7 +433,7 @@ function ClosedNotice({ message }: { message?: string }) {
   );
 }
 
-const BUBBLE_RADIUS = 18;
+const BUBBLE_RADIUS = RADIUS.large;
 const JOINED_RADIUS = RADIUS.small;
 
 const styles = StyleSheet.create({
@@ -444,8 +444,11 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: PAGE_GUTTER },
   list: { paddingHorizontal: PAGE_GUTTER, paddingVertical: SPACE[3] },
   older: { paddingVertical: SPACE[3] },
-  day: { alignSelf: "center", marginVertical: SPACE[3] },
-  messageRow: { maxWidth: "82%", marginTop: 2 },
+  day: {
+    alignSelf: "center", marginVertical: SPACE[3], paddingHorizontal: SPACE[3],
+    paddingVertical: SPACE[1], borderRadius: RADIUS.full, textAlign: "center",
+  },
+  messageRow: { maxWidth: "86%", marginTop: 2 },
   groupGap: { marginTop: SPACE[2] },
   rowMine: { alignSelf: "flex-end", alignItems: "flex-end" },
   rowTheirs: { alignSelf: "flex-start", alignItems: "flex-start" },
@@ -457,8 +460,8 @@ const styles = StyleSheet.create({
   theirsJoinedBelow: { borderBottomLeftRadius: JOINED_RADIUS },
   theirsJoinedAbove: { borderTopLeftRadius: JOINED_RADIUS },
   sending: { opacity: 0.7 },
-  metaMine: { marginTop: 2, marginRight: SPACE[1] },
-  metaTheirs: { marginTop: 2, marginLeft: SPACE[1] },
+  metaMine: { fontVariant: ["tabular-nums"], marginTop: SPACE[1], marginRight: SPACE[1] },
+  metaTheirs: { fontVariant: ["tabular-nums"], marginTop: SPACE[1], marginLeft: SPACE[1] },
   composer: {
     borderTopWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: PAGE_GUTTER,

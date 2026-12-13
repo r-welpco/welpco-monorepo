@@ -48,6 +48,7 @@ export function EmptyState({
             { width: disc, height: disc, backgroundColor: tint[3], borderColor: tint[5] },
           ]}
         >
+          <View pointerEvents="none" style={[styles.halo, { borderColor: tint[2] }]} />
           <Icon name={icon} size={compact ? 26 : 32} color={tint[11]} />
         </View>
       ) : null}
@@ -82,6 +83,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: SPACE["4"],
     paddingHorizontal: SPACE["4"],
+  },
+  halo: {
+    position: "absolute",
+    inset: -7,
+    borderRadius: RADIUS.full,
+    borderWidth: 6,
   },
   disc: {
     borderRadius: RADIUS.full,

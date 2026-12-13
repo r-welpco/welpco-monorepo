@@ -157,7 +157,7 @@ function TrustStats({ profile }: { profile: PublicWelperProfile }) {
       {stats.map((stat, i) => (
         <View key={stat.label} style={styles.statCell}>
           {i > 0 ? <Divider vertical /> : null}
-          <Stat label={stat.label} value={stat.value} style={styles.stat} />
+          <Stat valueColor="primary" label={stat.label} value={stat.value} style={styles.stat} />
         </View>
       ))}
     </Card>
@@ -264,7 +264,7 @@ function Profile({ profile, distanceKm }: { profile: PublicWelperProfile; distan
           <View style={styles.heroRow}>
             <Avatar name={name} uri={profile.profilePhotoUrl} size="6" decorative />
             <View style={styles.heroText}>
-              <Heading size="6" color="onAccent">
+              <Heading size="7" color="onAccent">
                 {name}
               </Heading>
               {area ? (
@@ -284,7 +284,7 @@ function Profile({ profile, distanceKm }: { profile: PublicWelperProfile; distan
                   locale={locale}
                   countLabel={t("reviewCount", { count: profile.reviewCount })}
                   accessibilityLabel={ratingLabel}
-                  size={14}
+                  size={16}
                 />
               ) : (
                 <Text size="2" color="muted">
@@ -332,17 +332,17 @@ function Profile({ profile, distanceKm }: { profile: PublicWelperProfile; distan
           )}
         </View>
 
-        <View style={styles.section}>
-          <SectionHeader title={t("hours.title")} />
-          <WeeklyHours availability={profile.weeklyAvailability} />
-        </View>
-
         {(profile.portfolioPhotos ?? []).some((p) => p.url) ? (
           <View style={styles.section}>
             <SectionHeader title={tp("workPhotos")} />
             <PhotoGallery photos={profile.portfolioPhotos} />
           </View>
         ) : null}
+
+        <View style={styles.section}>
+          <SectionHeader title={t("hours.title")} />
+          <WeeklyHours availability={profile.weeklyAvailability} />
+        </View>
 
         <ReviewsSection welperId={profile.welperId} />
         </View>
@@ -445,10 +445,10 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   frame: { paddingHorizontal: 0, paddingVertical: 0, gap: 0 },
   scroll: { paddingBottom: SPACE["8"] },
-  content: { paddingHorizontal: PAGE_GUTTER, paddingTop: SPACE["4"], gap: SPACE["4"] },
+  content: { paddingHorizontal: PAGE_GUTTER, paddingTop: SPACE["4"], gap: SPACE["5"] },
   // Leaves room for the floating back button above the identity row.
   heroBlock: { gap: SPACE["3"] },
-  heroRow: { flexDirection: "row", alignItems: "center", gap: SPACE["4"] },
+  heroRow: { flexDirection: "row", alignItems: "center", gap: SPACE["3"] },
   topBar: {
     position: "absolute",
     top: 0,
@@ -467,7 +467,7 @@ const styles = StyleSheet.create({
   stats: { flexDirection: "row", paddingHorizontal: 0, paddingVertical: SPACE["3"], gap: 0 },
   statCell: { flex: 1, flexDirection: "row" },
   stat: { flex: 1, alignItems: "center", paddingHorizontal: SPACE["2"] },
-  section: { gap: SPACE["2"] },
+  section: { gap: SPACE["3"] },
   bio: { gap: SPACE["1"] },
   readMore: { alignSelf: "flex-start", marginLeft: -SPACE["3"] },
   skeleton: { gap: SPACE["5"], paddingTop: SPACE["2"] },

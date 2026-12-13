@@ -28,7 +28,7 @@ export function TimelineList({ events, label, formatAt }: TimelineListProps) {
               {!last ? <View style={[styles.line, { backgroundColor: colors.roles.neutral[6] }]} /> : null}
             </View>
             <View style={[styles.body, !last ? styles.bodySpaced : null]}>
-              <Text weight="medium" color={event.terminal ? "danger" : "default"}>
+              <Text weight="semibold" color={event.terminal ? "danger" : "default"}>
                 {label(event.key)}
               </Text>
               <Text size="2" color="muted">
@@ -42,14 +42,14 @@ export function TimelineList({ events, label, formatAt }: TimelineListProps) {
   );
 }
 
-const DOT = 10;
+const DOT = 12;
 
 const styles = StyleSheet.create({
   box: { borderRadius: RADIUS.large, borderWidth: 1, padding: SPACE["4"] },
   row: { flexDirection: "row", gap: SPACE["3"] },
-  rail: { width: DOT, alignItems: "center", paddingTop: 7 },
+  rail: { width: DOT, alignItems: "center", paddingTop: 6 },
   dot: { width: DOT, height: DOT, borderRadius: RADIUS.full },
   line: { width: 2, flex: 1, marginTop: SPACE["1"] },
-  body: { flex: 1, gap: 2 },
+  body: { flex: 1, gap: SPACE["1"] },
   bodySpaced: { paddingBottom: SPACE["4"] },
 });

@@ -80,10 +80,10 @@ export const WelperResultCard = memo(function WelperResultCard({ item, onPress }
       {({ pressed }) => (
         <Card style={pressed ? { backgroundColor: colors.roles.neutral[3] } : null}>
           <View style={styles.top}>
-            <Avatar name={name} uri={item.profilePhotoUrl} size="4" decorative />
+            <Avatar name={name} uri={item.profilePhotoUrl} size="5" decorative />
             <View style={styles.identity}>
               <View style={styles.nameRow}>
-                <Text weight="semibold" style={styles.shrink}>
+                <Text size="4" weight="semibold" style={styles.shrink}>
                   {name}
                 </Text>
               </View>
@@ -100,21 +100,7 @@ export const WelperResultCard = memo(function WelperResultCard({ item, onPress }
                 <Text size="2" color="muted">{ratingText}</Text>
               )}
             </View>
-            <View style={styles.price}>
-              <Text size="4" weight="semibold" color="primary" style={styles.tabular}>
-                {formatCad(item.hourlyRate, locale)}
-              </Text>
-              <Text size="1" color="muted">
-                {t("perHourLabel")}
-              </Text>
-            </View>
           </View>
-          {meta ? (
-            <View style={styles.metaItem}>
-              <Icon name="location-outline" size={15} color="muted" />
-              <Text size="2" color="muted" style={styles.shrink}>{meta}</Text>
-            </View>
-          ) : null}
           {tags.length > 0 || days || verified ? (
             <View style={styles.tags}>
               {verified ? (
@@ -132,6 +118,20 @@ export const WelperResultCard = memo(function WelperResultCard({ item, onPress }
               ) : null}
             </View>
           ) : null}
+          <View style={[styles.footer, { borderTopColor: colors.border }]}>
+            {meta ? (
+              <View style={styles.metaItem}>
+                <Icon name="location-outline" size={16} color="muted" />
+                <Text size="2" color="muted" style={styles.shrink}>{meta}</Text>
+              </View>
+            ) : null}
+            <View style={styles.price}>
+              <Text size="5" weight="semibold" color="primary" style={styles.tabular}>
+                {formatCad(item.hourlyRate, locale)}
+              </Text>
+              <Text size="1" color="muted">{t("perHourLabel")}</Text>
+            </View>
+          </View>
         </Card>
       )}
     </Pressable>
@@ -143,15 +143,17 @@ export function WelperResultCardSkeleton() {
   return (
     <Card>
       <View style={styles.top}>
-        <Skeleton width={48} height={48} radius="full" />
+        <Skeleton width={64} height={64} radius="full" />
         <View style={styles.identity}>
           <Skeleton width="60%" height={16} radius="small" />
           <Skeleton width="45%" height={12} radius="small" />
         </View>
-        <Skeleton width={64} height={28} radius="small" />
       </View>
-      <Skeleton width="38%" height={14} radius="small" />
       <Skeleton width="55%" height={22} radius="full" />
+      <View style={styles.top}>
+        <Skeleton width="55%" height={14} radius="small" />
+        <Skeleton width="35%" height={28} radius="small" />
+      </View>
     </Card>
   );
 }
@@ -160,9 +162,13 @@ const styles = StyleSheet.create({
   top: { flexDirection: "row", alignItems: "center", gap: SPACE["3"] },
   identity: { flex: 1, gap: 2 },
   nameRow: { flexDirection: "row", alignItems: "center", gap: SPACE["1"] + 2 },
-  price: { alignItems: "flex-end", gap: 0 },
+  footer: {
+    flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: SPACE["2"],
+    borderTopWidth: 1, paddingTop: SPACE["3"],
+  },
+  price: { marginLeft: "auto", alignItems: "flex-end", maxWidth: "100%" },
   tabular: { fontVariant: ["tabular-nums"] },
   tags: { flexDirection: "row", flexWrap: "wrap", gap: SPACE["1"] + 2 },
-  metaItem: { flexDirection: "row", alignItems: "center", gap: SPACE["1"], maxWidth: "100%" },
+  metaItem: { flexGrow: 1, flexBasis: 120, flexDirection: "row", alignItems: "center", gap: SPACE["1"], maxWidth: "100%" },
   shrink: { flexShrink: 1 },
 });

@@ -48,9 +48,9 @@ function CategoryTile({ category }: { category: DiscoveryCategory }) {
           ]}
         >
           <View style={[styles.disc, { backgroundColor: tint[3] }]}>
-            <Icon name={categoryIcon(category.name)} size={19} color={tint[11]} />
+            <Icon name={categoryIcon(category.name)} size={20} color={tint[11]} />
           </View>
-          <Text size="2" weight="medium" style={styles.cell}>
+          <Text size="2" weight="semibold" style={styles.cell}>
             {label}
           </Text>
         </View>

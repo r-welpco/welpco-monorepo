@@ -248,7 +248,7 @@ function PublicReviewsSection({ welperId }: { welperId: string }) {
       {nextUi ? (
         <div className="nx-col nx-gap-3">
           {items.map((item) => (
-            <article className="nx-card nx-card-pad nx-col nx-gap-2" key={item.id}>
+            <article className="nx-card nx-card-pad nx-col nx-gap-2 nx-public-review" key={item.id}>
               <div className="nx-row nx-between nx-gap-2">
                 <strong>{item.reviewerName}</strong>
                 <span className="nx-small nx-muted">{item.date}</span>
@@ -582,9 +582,9 @@ function PublicWelperProfileContent({ welperId }: { welperId: string }) {
   if (nextUi) {
     return (
       <div className="nx-public-profile">
-        <section className="nx-card nx-card-pad nx-col nx-gap-4">
+        <section className="nx-card nx-card-pad nx-col nx-gap-4 nx-public-intro">
           <div className="nx-row nx-gap-4">
-            <ProfileAvatar src={profile.profilePhotoUrl} name={displayName} size={76} />
+            <ProfileAvatar src={profile.profilePhotoUrl} name={displayName} size={88} />
             <div className="nx-col nx-gap-2 nx-public-name">
               <h1 className="nx-h1">{displayName}</h1>
               <div className="nx-row">
@@ -594,7 +594,7 @@ function PublicWelperProfileContent({ welperId }: { welperId: string }) {
               </div>
             </div>
           </div>
-          <div className="nx-row nx-gap-4">
+          <div className="nx-row nx-gap-4 nx-public-trust">
             <RatingLine averageRating={profile.averageRating} reviewCount={profile.reviewCount} />
             <span className="nx-row nx-gap-1 nx-muted">
               <BriefcaseBusiness size={16} aria-hidden />
@@ -878,7 +878,7 @@ function PublicOffering({
       )}
       <h3 className="nx-h2">{category(offering.categoryName)}</h3>
       {offering.serviceDescription && <p className="nx-public-bio">{offering.serviceDescription}</p>}
-      <div className="nx-row nx-between nx-gap-3">
+      <div className="nx-row nx-between nx-gap-3 nx-public-book">
         <div className="nx-col">
           <span className="nx-public-rate">
             {formatHourlyRate(offering.hourlyRate, locale, labels.filters.priceAmount)}

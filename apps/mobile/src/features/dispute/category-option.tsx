@@ -26,7 +26,7 @@ export function CategoryOption({ category, title, description, selected, onPress
   const { colors } = useTheme();
   const primary = colors.roles.primary;
   const tone = category === "safety" ? colors.roles.danger : primary;
-  const borderColor = selected ? primary[8] : colors.border;
+  const borderColor = selected ? primary[9] : colors.border;
   return (
     <Pressable
       onPress={onPress}
@@ -39,7 +39,7 @@ export function CategoryOption({ category, title, description, selected, onPress
           borderColor,
           outlineColor: borderColor,
           outlineWidth: selected ? 1 : 0,
-          backgroundColor: selected ? primary[2] : pressed ? colors.roles.neutral[2] : colors.surface,
+          backgroundColor: selected ? primary[3] : pressed ? colors.roles.neutral[2] : colors.surface,
         },
       ]}
     >
@@ -47,7 +47,7 @@ export function CategoryOption({ category, title, description, selected, onPress
         <Icon name={CATEGORY_ICONS[category]} size={20} color={tone[11]} />
       </View>
       <View style={styles.body}>
-        <Text weight="medium">{title}</Text>
+        <Text weight="semibold">{title}</Text>
         <Text size="2" color="muted">
           {description}
         </Text>

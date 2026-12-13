@@ -52,7 +52,7 @@ export const BookingRow = memo(function BookingRow({ booking, format, onPress, c
     >
       <Avatar name={name} uri={booking.welperPhotoUrl} size="4" decorative />
       <View style={styles.body}>
-        <Text weight="semibold" numberOfLines={2}>
+        <Text size="4" weight="semibold" numberOfLines={2}>
           {service}
         </Text>
         <Text size="2" color="muted" numberOfLines={1}>
@@ -61,7 +61,7 @@ export const BookingRow = memo(function BookingRow({ booking, format, onPress, c
         {pastDate ? <Badge tone="warning" icon="calendar-outline" size="1">{pastDate}</Badge> : null}
         <View style={styles.when}>
           <Icon name="calendar-outline" size={14} color="muted" />
-          <Text size="2" color="muted" style={styles.flex}>
+          <Text size="2" weight="medium" style={styles.flex}>
             {when}
           </Text>
         </View>
@@ -77,7 +77,7 @@ export const BookingRow = memo(function BookingRow({ booking, format, onPress, c
             ) : null}
           </View>
           {price ? (
-            <Text size="2" weight="semibold" color="primary" style={styles.price}>
+            <Text size="4" weight="semibold" color="primary" style={styles.price}>
               {price}
             </Text>
           ) : null}
@@ -85,11 +85,11 @@ export const BookingRow = memo(function BookingRow({ booking, format, onPress, c
         {onMessage ? (
           <View style={styles.actions}>
             {canMessage ? (
-              <Button size="2" variant="soft" icon="chatbubble-outline" style={styles.flex} onPress={() => onMessage(booking)}>
+              <Button size="2" variant="soft" icon="chatbubble-outline" style={styles.action} onPress={() => onMessage(booking)}>
                 {t("message")}
               </Button>
             ) : null}
-            <Button size="2" variant="outline" color="neutral" style={styles.flex} onPress={() => onPress(booking)}>
+            <Button size="2" variant="outline" color="neutral" style={styles.action} onPress={() => onPress(booking)}>
               {t("details")}
             </Button>
           </View>
@@ -140,7 +140,8 @@ const styles = StyleSheet.create({
     marginTop: SPACE["1"],
   },
   status: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: SPACE["2"] },
-  actions: { flexDirection: "row", gap: SPACE["2"], marginTop: SPACE["3"] },
+  action: { flexGrow: 1, flexBasis: 108, minHeight: 44 },
+  actions: { flexDirection: "row", flexWrap: "wrap", gap: SPACE["2"], marginTop: SPACE["3"] },
   price: { fontVariant: ["tabular-nums"] },
   chevron: { alignSelf: "center" },
 });

@@ -23,7 +23,7 @@ export function EvidencePhotos({
   const count = items.length;
   return (
     <View style={styles.group}>
-      <Text weight="medium" accessibilityRole="header">
+      <Text weight="semibold" accessibilityRole="header">
         {title}
       </Text>
       <Text size="2" color="muted">

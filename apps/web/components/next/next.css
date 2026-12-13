@@ -19,6 +19,8 @@
   --nx-disabled: #8b918a;
   --nx-primary: #00492f;
   --nx-primary-hover: #003a23;
+  --nx-brand-surface: var(--nx-primary);
+  --nx-on-brand: var(--nx-on-primary);
   --nx-on-primary: #ffffff;
   --nx-accent-text: #00492f;
   --nx-tint: #e9f6e9;
@@ -58,6 +60,8 @@
   --nx-disabled: var(--gray-9);
   --nx-primary: var(--grass-9);
   --nx-primary-hover: var(--grass-10);
+  --nx-brand-surface: var(--grass-4);
+  --nx-on-brand: var(--gray-12);
   --nx-on-primary: #08130b;
   --nx-accent-text: var(--grass-11);
   --nx-tint: var(--grass-3);
@@ -1084,6 +1088,8 @@ textarea.nx-input {
 }
 
 .nx-empty-icon {
+  box-shadow: 0 0 0 6px var(--nx-surface-2);
+  margin-bottom: 6px;
   border: 1px solid var(--nx-tint-border);
   width: 56px;
   height: 56px;

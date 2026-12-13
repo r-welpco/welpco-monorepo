@@ -52,7 +52,7 @@
 }
 
 .nx-search-filters {
-  padding: 20px;
+  padding: 16px 20px;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
@@ -136,7 +136,8 @@
 }
 
 .nx-search-price-amount {
-  font-size: 24px;
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
   font-weight: 600;
   color: var(--nx-accent-text);
 }
@@ -249,9 +250,6 @@
     flex-basis: 110px;
   }
 
-  .nx-search-card-body {
-    flex-basis: 180px;
-  }
 }
 
 /* Embedded Radix pieces (availability strip) inherit their text colour. */
@@ -397,7 +395,7 @@
   width: 100%;
   min-width: 0;
   padding: 14px 16px;
-  border-radius: 16px;
+  border-radius: var(--nx-radius-card);
   border: 1px solid var(--nx-border);
   background: var(--nx-surface);
   color: var(--nx-text);
@@ -491,9 +489,9 @@ button.nx-offer-pick:hover {
 .nx-review {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 12px 14px;
-  border-radius: 14px;
+  gap: 8px;
+  padding: 16px;
+  border-radius: var(--nx-radius-control);
   background: var(--nx-surface-2);
   border: 1px solid var(--nx-divider);
 }
@@ -566,13 +564,8 @@ button.nx-offer-pick:hover {
 }
 
 @media (max-width: 520px) {
-  /* Price on the left, both actions on the right, always on one line. */
-  .nx-search-card {
-    align-items: flex-start;
-  }
-
+  /* Price and actions share a row where space allows. */
   .nx-search-card-side {
-    flex-wrap: nowrap;
     gap: 8px;
     padding-top: 12px;
     border-top: 1px solid var(--nx-divider);
@@ -587,13 +580,11 @@ button.nx-offer-pick:hover {
   }
 
   .nx-search-card-side > .nx-row {
-    flex-wrap: nowrap;
     flex-shrink: 0;
   }
 
   .nx-search-card-side .nx-btn {
-    padding-left: 14px;
-    padding-right: 14px;
+    padding-inline: 12px;
   }
 }
 
@@ -603,8 +594,45 @@ button.nx-offer-pick:hover {
   font-weight: 600;
 }
 
-.nx-search-price-amount {
-  font-size: 20px;
+.nx-search-card-avatar .nx-avatar,
+.nx-person-title .nx-avatar {
+  box-shadow: 0 0 0 3px var(--nx-surface), 0 0 0 4px var(--nx-tint-border);
+}
+
+.nx-search-card-body > .nx-muted {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.nx-search-card-name { font-size: 20px; }
+
+@media (hover: hover) {
+  .nx-search-card:hover, .nx-search-card:focus-within { border-color: var(--nx-border-strong); }
+  .nx-search-photo:hover { border-color: var(--nx-accent-text); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nx-search-card, .nx-search-photo { transition: border-color var(--nx-press-duration) ease; }
+}
+
+@media (max-width: 520px) {
+  /* Let availability use the full width under the photo. */
+  .nx-search-card {
+    display: grid;
+    align-items: start;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px 14px;
+    padding: 16px;
+  }
+  .nx-search-card-avatar { grid-row: 1 / span 2; }
+  .nx-search-card-body { display: contents; }
+  .nx-search-card-body > * { grid-column: 2; }
+  .nx-search-card-body > :nth-child(n + 3),
+  .nx-search-card-side { grid-column: 1 / -1; }
+  .nx-search-card .nx-week-days { grid-template-columns: repeat(7, minmax(0, 44px)); gap: 4px; }
+  .nx-search-card-side, .nx-search-card-side > .nx-row { flex-wrap: wrap; }
+  .nx-search-card-side > .nx-row { max-width: 100%; }
+  .nx-search-price-amount { font-size: 20px; }
 }
 
 /* Proof under the rating: jobs done and reply time, then the Welper's own words. */

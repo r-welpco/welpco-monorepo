@@ -107,7 +107,7 @@ export function NearbyWelpers({
               <li key={item.welperId}>
                 <ListRow
                   href={searchHref}
-                  leading={<Avatar src={item.profilePhotoUrl} name={name} size={48} />}
+                  leading={<Avatar src={item.profilePhotoUrl} name={name} size={56} />}
                   title={name}
                   detail={
                     <>

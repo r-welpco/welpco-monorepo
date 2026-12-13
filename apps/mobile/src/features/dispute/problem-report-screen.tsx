@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { StyleSheet, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
-import { Badge, Button, EmptyState, Heading, IconButton, Screen, Skeleton, SPACE, Text } from "@welpco/ui-native";
+import { Badge, Button, Card, EmptyState, Heading, IconButton, Screen, Skeleton, SPACE, Text } from "@welpco/ui-native";
 import { canRespondToDispute } from "@welpco/api-client/services/dispute-service";
 import { useAuth } from "@/auth/auth-context";
 import { useBookingDispute } from "@/data/bookings";
@@ -94,19 +94,19 @@ export function ProblemReportScreen({ bookingId, onAnswer }: { bookingId: string
         </Text>
       </View>
 
-      <View style={styles.block}>
-        <Text weight="medium" accessibilityRole="header">
+      <Card style={styles.block}>
+        <Text weight="semibold" accessibilityRole="header">
           {t("whatHappened")}
         </Text>
         <Text selectable color={report.description?.trim() ? undefined : "muted"}>
           {report.description?.trim() || tAnswer("noDescription")}
         </Text>
         {hasEvidenceFiles(report.evidence) ? <EvidenceFiles evidence={report.evidence} /> : null}
-      </View>
+      </Card>
 
       {response ? (
-        <View style={styles.block}>
-          <Text weight="medium" accessibilityRole="header">
+        <Card style={styles.block}>
+          <Text weight="semibold" accessibilityRole="header">
             {isFiler ? tSection("theirAnswer") : tSection("yourAnswer")}
           </Text>
           <Text selectable>{response.message}</Text>
@@ -114,19 +114,19 @@ export function ProblemReportScreen({ bookingId, onAnswer }: { bookingId: string
             {tSection("answeredOn", { date: at(response.respondedAt) })}
           </Text>
           <EvidenceFiles evidence={response.evidence} />
-        </View>
+        </Card>
       ) : canAnswer ? (
-        <View style={styles.block}>
+        <Card style={styles.block}>
           <Text color="muted">{tSection("giveYourSideHint")}</Text>
           <Button onPress={onAnswer}>{tSection("giveYourSide")}</Button>
-        </View>
+        </Card>
       ) : isFiler && report.status === "open" ? (
-        <View style={styles.block}>
-          <Text weight="medium" accessibilityRole="header">
+        <Card style={styles.block}>
+          <Text weight="semibold" accessibilityRole="header">
             {tSection("theirAnswer")}
           </Text>
           <Text color="muted">{tSection("notAnsweredYet")}</Text>
-        </View>
+        </Card>
       ) : null}
     </Screen>
   );

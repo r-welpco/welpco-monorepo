@@ -113,7 +113,7 @@ function BlockUserDialog({ userId, name, onClose }: { userId: string; name: stri
           {t("failed")}
         </Callout>
       ) : null}
-      <p className="nx-muted">{t("blockBookingNote")}</p>
+      <Callout tone="cream">{t("blockBookingNote")}</Callout>
     </Dialog>
   );
 }

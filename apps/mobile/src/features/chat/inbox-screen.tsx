@@ -99,7 +99,10 @@ export function InboxScreen() {
           accessibilityLabel={[t(unread ? "rowLabelUnread" : "rowLabel", { name, when, preview }), context].filter(Boolean).join(". ")}
           style={({ pressed }) => [
             styles.row,
-            { backgroundColor: pressed ? colors.roles.neutral[3] : colors.surface, borderColor: colors.border },
+            {
+              backgroundColor: pressed ? colors.roles.neutral[3] : unread ? colors.roles.primary[2] : colors.surface,
+              borderColor: unread ? colors.roles.primary[6] : colors.border,
+            },
           ]}
         >
           <Avatar name={name} uri={item.otherPartyPhotoUrl} size="4" decorative />
@@ -108,7 +111,7 @@ export function InboxScreen() {
               <Text weight={unread ? "semibold" : "medium"} numberOfLines={1} style={styles.name}>
                 {name}
               </Text>
-              <Text size="1" color={unread ? "primary" : "muted"} weight={unread ? "medium" : "regular"}>
+              <Text size="1" color={unread ? "primary" : "muted"} weight={unread ? "semibold" : "regular"}>
                 {when}
               </Text>
             </View>

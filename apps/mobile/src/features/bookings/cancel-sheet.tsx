@@ -88,5 +88,5 @@ export function CancelSheet({ booking, welperName, visible, onClose }: CancelShe
 
 const styles = StyleSheet.create({
   content: { padding: PAGE_GUTTER, gap: SPACE["4"] },
-  actions: { gap: SPACE["2"], marginTop: SPACE["2"] },
+  actions: { gap: SPACE["3"], marginTop: SPACE["4"] },
 });

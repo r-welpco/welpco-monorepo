@@ -122,8 +122,13 @@
   text-decoration: underline;
 }
 
-.nx-settings-consequences {
-  color: var(--nx-text-2);
+.nx-dialog-list.nx-settings-consequences {
+  color: var(--nx-cream-text);
+  background: var(--nx-cream);
+  border: 1px solid var(--nx-cream-border);
+  padding: 16px 16px 16px 36px;
+  border-radius: var(--nx-radius-card);
+  line-height: 1.55;
 }
 
 .nx-settings-note {

@@ -3,6 +3,7 @@ import { RefreshControl, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  Card,
   Heading,
   SPACE,
   Screen,
@@ -86,12 +87,12 @@ export function ExploreScreen() {
     >
       <BrowseTopBar onLocationPress={() => setLocationOpen(true)} trailing={<NotificationBell />} />
 
-      <View style={styles.hero}>
+      <Card tone={nextBooking.data ? "accent" : "brand"} style={styles.hero}>
         <View style={styles.titles}>
-          <Text weight="medium" color="muted">
+          <Text size="2" weight="medium" color={nextBooking.data ? "onAccent" : "onBrandMuted"}>
             {greeting}
           </Text>
-          <Heading size="7">{t("headline")}</Heading>
+          <Heading size="7" color={nextBooking.data ? "onAccent" : "onBrand"}>{t("headline")}</Heading>
         </View>
         <SearchFieldButton
           size="4"
@@ -99,7 +100,7 @@ export function ExploreScreen() {
           accessibilityHint={t("searchHint")}
           onPress={() => router.push("/search")}
         />
-      </View>
+      </Card>
 
       {nextBooking.data ? (
         <View style={styles.section}>
@@ -127,8 +128,8 @@ export function ExploreScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { gap: SPACE["5"], paddingTop: SPACE["3"], paddingBottom: SPACE["8"] },
-  hero: { gap: SPACE["4"] },
+  content: { gap: SPACE["4"], paddingTop: SPACE["3"], paddingBottom: SPACE["8"] },
+  hero: { gap: SPACE["3"] },
   titles: { gap: SPACE["1"] },
   section: { gap: SPACE["3"] },
 });

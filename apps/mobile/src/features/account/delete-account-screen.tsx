@@ -6,7 +6,7 @@ import {
   deleteAccount,
   type AccountDeletionBlocker,
 } from "@welpco/api-client/services/user-service";
-import { Button, Callout, confirmAction, Heading, IconButton, Screen, SPACE, Text } from "@welpco/ui-native";
+import { Button, Callout, Card, confirmAction, Heading, IconButton, Screen, SPACE, Text } from "@welpco/ui-native";
 import { useAuth } from "@/auth/auth-context";
 import { useTranslations } from "@/i18n";
 
@@ -75,14 +75,14 @@ export function DeleteAccountScreen() {
       ) : null}
       {failed ? <Callout tone="danger">{t("failed")}</Callout> : null}
 
-      <View style={styles.list}>
+      <Card tone="accent" style={styles.list}>
         {CONSEQUENCES.map((key) => (
           <View key={key} style={styles.row}>
             <Text color="muted">•</Text>
             <Text style={styles.rowText}>{t(`consequence.${key}`)}</Text>
           </View>
         ))}
-      </View>
+      </Card>
       <Text size="2" color="muted">
         {t("supportNote")}
       </Text>
@@ -97,7 +97,7 @@ export function DeleteAccountScreen() {
 const styles = StyleSheet.create({
   topBar: { flexDirection: "row", alignItems: "center" },
   titles: { gap: SPACE[2] },
-  list: { gap: SPACE[2] },
+  list: { gap: SPACE[3] },
   row: { flexDirection: "row", gap: SPACE[2] },
   rowText: { flex: 1 },
 });

@@ -34,6 +34,9 @@
 }
 
 .nx-disputes-body {
+  padding: 16px;
+  background: var(--nx-bg);
+  border-radius: var(--nx-radius-control);
   margin: 0;
   line-height: 1.6;
   white-space: pre-wrap;
@@ -52,7 +55,7 @@
 .nx-disputes-answer-form {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 
 .nx-disputes-answer-form > .nx-field-col {

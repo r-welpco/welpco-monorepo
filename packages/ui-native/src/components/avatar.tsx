@@ -67,7 +67,7 @@ export function Avatar({
   const diameter = AVATAR_SIZE[size];
   const solid = isSolid(name);
   const fill = solid ? colors.brandSurface : colors.roles.primary[4];
-  const ink = solid ? colors.accentSurface : colors.roles.primary[11];
+  const ink = solid ? colors.onBrandSurface : colors.roles.primary[11];
   const showImage = !!uri && failedUri !== uri;
   const badge = Math.max(14, Math.round(diameter * 0.32));
   const label = verified && verifiedLabel ? `${name}, ${verifiedLabel}` : name;

@@ -44,12 +44,12 @@ export function ReviewsSection({ welperId }: { welperId: string }) {
               accessibilityLabel={[stars, when, review.comment, tp("welpcoCustomer")].filter(Boolean).join(". ")}
             >
               <View style={styles.head}>
-                <RatingStars value={review.rating} size={14} accessibilityLabel={stars} />
+                <RatingStars value={review.rating} size={16} accessibilityLabel={stars} />
                 <Text size="1" color="muted">
                   {when}
                 </Text>
               </View>
-              {review.comment ? <Text size="2">{review.comment}</Text> : null}
+              {review.comment ? <Text>{review.comment}</Text> : null}
               <Text size="1" color="muted">
                 {tp("welpcoCustomer")}
               </Text>
@@ -64,5 +64,5 @@ export function ReviewsSection({ welperId }: { welperId: string }) {
 const styles = StyleSheet.create({
   section: { gap: SPACE["3"] },
   review: { padding: SPACE["4"], gap: SPACE["2"] },
-  head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: SPACE["3"] },
+  head: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: SPACE["3"] },
 });

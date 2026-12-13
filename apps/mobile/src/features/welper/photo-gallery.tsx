@@ -133,7 +133,7 @@ export function PhotoGallery({ photos }: { photos: PublicPortfolioPhoto[] | unde
               }
               style={({ pressed }) => [
                 styles.thumb,
-                { width: tile, height: tile, backgroundColor: colors.roles.neutral[3], opacity: pressed ? 0.8 : 1 },
+                { borderColor: colors.border, width: tile, height: tile, backgroundColor: colors.roles.neutral[3], opacity: pressed ? 0.8 : 1 },
               ]}
             >
               <Image source={{ uri: photo.url }} style={StyleSheet.absoluteFill} contentFit="cover" transition={reduced ? 0 : DURATION.fast} recyclingKey={photo.id} />
@@ -150,7 +150,7 @@ export function PhotoGallery({ photos }: { photos: PublicPortfolioPhoto[] | unde
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: GAP },
-  thumb: { borderRadius: RADIUS.medium, overflow: "hidden" },
+  thumb: { borderWidth: 1, borderRadius: RADIUS.medium, overflow: "hidden" },
   viewer: { flex: 1 },
   viewerBar: {
     flexDirection: "row",

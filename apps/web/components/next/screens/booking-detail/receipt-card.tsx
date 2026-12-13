@@ -58,11 +58,13 @@ export function ReceiptCard({
         </>
       ) : null}
       <Divider />
-      <KeyValue
-        big
-        label={welperDetail.amountCharged}
-        value={welperDetail.formatCurrency(receipt.totalCents / 100)}
-      />
+      <div className="nx-booking-receipt-total">
+        <KeyValue
+          big
+          label={welperDetail.amountCharged}
+          value={welperDetail.formatCurrency(receipt.totalCents / 100)}
+        />
+      </div>
       {receipt.notes ? (
         <div className="nx-col nx-gap-1">
           <h3 className="nx-h3">{t("notesFromWelper")}</h3>
