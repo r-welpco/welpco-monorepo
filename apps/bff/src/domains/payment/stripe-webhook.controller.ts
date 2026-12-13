@@ -37,7 +37,7 @@ export class StripeWebhookController {
   @ApiOperation({
     summary: 'Stripe webhook (signature verified)',
     description:
-      'Configure events including checkout.session.completed (background check), payment_method.detached, payment_intent.*, setup_intent.succeeded, charge.refunded, transfer.created, transfer.reversed, and payout.failed.',
+      'Configure events including checkout.session.completed and checkout.session.async_payment_succeeded (background check), payment_method.detached, payment_intent.*, setup_intent.succeeded, charge.refunded, transfer.created, transfer.reversed, and payout.failed.',
   })
   async handleStripe(
     @Req() req: RequestWithRawBody,
@@ -70,7 +70,10 @@ export class StripeWebhookController {
       throw new BadRequestException('Invalid webhook signature');
     }
     try {
-      if (event.type === 'checkout.session.completed') {
+      if (
+        event.type === 'checkout.session.completed' ||
+        event.type === 'checkout.session.async_payment_succeeded'
+      ) {
         const session = event.data.object as Stripe.Checkout.Session;
         if (session.metadata?.purpose === 'background_check') {
           await this.backgroundCheckPaymentService.handleCheckoutSessionCompleted(session);

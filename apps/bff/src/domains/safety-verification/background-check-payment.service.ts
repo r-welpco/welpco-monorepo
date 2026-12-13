@@ -154,7 +154,21 @@ export class BackgroundCheckPaymentService {
       return;
     }
 
+    // A delayed payment method completes the session before the money arrives.
+    // Stripe then sends checkout.session.async_payment_succeeded with the status paid.
+    if (!this.isSettled(session)) {
+      this.logger.log(
+        `Background check checkout ${session.id} completed, payment is still ${session.payment_status}`,
+      );
+      return;
+    }
+
     await this.markOrderPaidFromSession(session, userId, orderId);
+  }
+
+  /** Paid, or nothing to pay (a promotion code covered the whole price). */
+  private isSettled(session: Stripe.Checkout.Session): boolean {
+    return session.payment_status === 'paid' || session.payment_status === 'no_payment_required';
   }
 
   async confirmReturn(
@@ -188,11 +202,11 @@ export class BackgroundCheckPaymentService {
       throw new BadRequestException('Invalid checkout session type');
     }
     // Stripe may redirect before payment_status flips to paid — brief retry for local dev.
-    if (session.payment_status !== 'paid') {
+    if (!this.isSettled(session)) {
       await new Promise((resolve) => setTimeout(resolve, 1200));
       session = await stripe.checkout.sessions.retrieve(sessionId);
     }
-    if (session.payment_status !== 'paid') {
+    if (!this.isSettled(session)) {
       throw new BadRequestException('Payment has not completed yet');
     }
     const orderId = session.metadata?.orderId;

@@ -13,8 +13,12 @@ describe('CertnWebhookController', () => {
 
   const body = { report_status: 'COMPLETE', applicant_id: 'app-1' };
 
-  const sign = (payload: unknown, secret: string) =>
-    createHmac('sha256', secret).update(JSON.stringify(payload)).digest('hex');
+  const rawBody = Buffer.from(JSON.stringify(body));
+  const req = { rawBody } as never;
+  const now = () => Math.floor(Date.now() / 1000);
+  const v1 = (timestamp: number, secret: string, raw: Buffer = rawBody) =>
+    createHmac('sha256', secret).update(`${timestamp}.`).update(raw).digest('hex');
+  const header = (timestamp: number, secret: string) => `t=${timestamp},v1=${v1(timestamp, secret)}`;
 
   beforeEach(async () => {
     backgroundCheckService = { handleCertnWebhook: jest.fn().mockResolvedValue(undefined) };
@@ -41,7 +45,7 @@ describe('CertnWebhookController', () => {
       process.env.NODE_ENV = 'production';
       configGet.mockReturnValue(undefined);
 
-      await expect(controller.handleCertn(body, undefined, undefined)).rejects.toThrow(
+      await expect(controller.handleCertn(body, undefined, req)).rejects.toThrow(
         ServiceUnavailableException,
       );
       expect(backgroundCheckService.handleCertnWebhook).not.toHaveBeenCalled();
@@ -54,7 +58,7 @@ describe('CertnWebhookController', () => {
         .spyOn((controller as any).logger, 'warn')
         .mockImplementation(() => undefined);
 
-      await expect(controller.handleCertn(body, undefined, undefined)).resolves.toEqual({
+      await expect(controller.handleCertn(body, undefined, req)).resolves.toEqual({
         received: true,
       });
       expect(backgroundCheckService.handleCertnWebhook).toHaveBeenCalledWith(body);
@@ -69,32 +73,50 @@ describe('CertnWebhookController', () => {
       configGet.mockReturnValue(secret);
     });
 
-    it('rejects an invalid signature without processing (any environment)', async () => {
-      await expect(
-        controller.handleCertn(body, 'sha256=deadbeef', undefined),
-      ).rejects.toThrow(BadRequestException);
-      expect(backgroundCheckService.handleCertnWebhook).not.toHaveBeenCalled();
-    });
-
-    it('rejects a missing signature header without processing', async () => {
-      await expect(controller.handleCertn(body, undefined, undefined)).rejects.toThrow(
+    const expectRejected = async (signature: string | undefined, request: never = req) => {
+      await expect(controller.handleCertn(body, signature, request)).rejects.toThrow(
         BadRequestException,
       );
       expect(backgroundCheckService.handleCertnWebhook).not.toHaveBeenCalled();
-    });
+    };
 
-    it('accepts a valid signature (x-certn-signature)', async () => {
-      await expect(
-        controller.handleCertn(body, `sha256=${sign(body, secret)}`, undefined),
-      ).resolves.toEqual({ received: true });
+    it('accepts a delivery signed the way Certn signs it', async () => {
+      await expect(controller.handleCertn(body, header(now(), secret), req)).resolves.toEqual({
+        received: true,
+      });
       expect(backgroundCheckService.handleCertnWebhook).toHaveBeenCalledWith(body);
     });
 
-    it('accepts a valid signature via the alternate header (x-webhook-signature)', async () => {
-      await expect(
-        controller.handleCertn(body, undefined, sign(body, secret)),
-      ).resolves.toEqual({ received: true });
-      expect(backgroundCheckService.handleCertnWebhook).toHaveBeenCalledWith(body);
+    it('accepts when any v1 matches (secret being replaced)', async () => {
+      const t = now();
+      const signature = `t=${t},v1=${v1(t, 'old-secret')},v1=${v1(t, secret)},v0=ignored`;
+      await expect(controller.handleCertn(body, signature, req)).resolves.toEqual({ received: true });
+    });
+
+    it('rejects a missing header', async () => {
+      await expectRejected(undefined);
+    });
+
+    it('rejects a signature made with another secret', async () => {
+      await expectRejected(header(now(), 'wrong-secret'));
+    });
+
+    it('rejects when the body was changed after signing', async () => {
+      const tampered = { rawBody: Buffer.from(JSON.stringify({ ...body, report_status: 'CLEAR' })) };
+      await expectRejected(header(now(), secret), tampered as never);
+    });
+
+    it('rejects a delivery older than five minutes', async () => {
+      await expectRejected(header(now() - 301, secret));
+    });
+
+    it('rejects a bare hash without a timestamp', async () => {
+      const bare = createHmac('sha256', secret).update(rawBody).digest('hex');
+      await expectRejected(`sha256=${bare}`);
+    });
+
+    it('rejects when the raw body is not available', async () => {
+      await expectRejected(header(now(), secret), {} as never);
     });
   });
 });
