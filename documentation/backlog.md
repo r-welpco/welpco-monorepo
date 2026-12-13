@@ -105,8 +105,6 @@ crawler rules with `/llms.txt`, and Search Console, Bing and IndexNow.
   `apps/bff/src/domains/user-management/cache/memory-cache.service.ts`.
 - **Refresh tokens are not rotated** (Medium): the old token works until it expires. `refreshToken` in
   `apps/bff/src/domains/user-management/auth/auth.service.ts`; design in mobile phase 5, S-D3.
-- **No trusted-proxy setting** (High behind a load balancer): IP-keyed limits would see one address
-  for everyone. `apps/bff/src/main.ts`.
 - **Some log lines still name a person** (Low, privacy): request logs now carry field names only, but
   about 18 other log calls in the backend write an email, phone number or address directly.
 - **Signed uploads have no size limit at storage** (Medium, cost).

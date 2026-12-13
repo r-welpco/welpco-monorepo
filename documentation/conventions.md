@@ -34,7 +34,7 @@ Pitfalls per app: [`CLAUDE.md`](../CLAUDE.md), [`apps/bff/CLAUDE.md`](../apps/bf
   to `allEntities` in `src/database/database.module.ts`.
 - **Validation is class-validator.** Bodies and queries are DTO classes with `class-validator`
   and Swagger `@ApiProperty` decorators. An unknown property is a 400 (`forbidNonWhitelisted`,
-  `src/main.ts:99`). Zod is not used in the BFF. Public free text (bio, offerings) goes through
+  `src/main.ts:103`). Zod is not used in the BFF. Public free text (bio, offerings) goes through
   `src/common/validators/marketplace-description.validator.ts`.
 - **Auth is opt-in.** Add `@UseGuards(JwtAuthGuard, RolesGuard)` and `@Roles(...)`, or the route
   is public. Read the user with `@CurrentUser()`. Bookable and payment actions also take

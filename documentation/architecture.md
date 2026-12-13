@@ -28,13 +28,13 @@ Pitfalls and commands: [`apps/bff/CLAUDE.md`](../apps/bff/CLAUDE.md).
 
 | Concern | What the code does (`apps/bff/src/main.ts`, `app.module.ts`) |
 |---|---|
-| Time zone | `process.env.TZ = 'UTC'` before anything else (`main.ts:14`) |
+| Time zone | `process.env.TZ = 'UTC'` before anything else (`main.ts:15`) |
 | Config | Global `ConfigModule`; reads `apps/bff/.env.local`, then `.env` (`app.module.ts:31`) |
-| Prefix, body | Every route is under `/api` (`main.ts:93`). JSON limit 1 MB; raw body kept for webhook signatures |
-| Headers, CORS | `helmet` with CSP off; origins from `CORS_ORIGINS`, else `FRONTEND_URL`, else local ports (`main.ts:20`) |
-| Validation | Global `ValidationPipe`: `whitelist`, `forbidNonWhitelisted`, `transform` (`main.ts:96`) |
+| Prefix, body | Every route is under `/api` (`main.ts:97`). JSON limit 1 MB; raw body kept for webhook signatures |
+| Headers, CORS | `helmet` with CSP off; origins from `CORS_ORIGINS`, else `FRONTEND_URL`, else local ports (`main.ts:21`) |
+| Validation | Global `ValidationPipe`: `whitelist`, `forbidNonWhitelisted`, `transform` (`main.ts:100`) |
 | Errors, logging | Global `HttpExceptionFilter` and `LoggingInterceptor` (redacts passwords, tokens, codes) in `src/common` |
-| Swagger, health | `/api/docs` when `NODE_ENV` is not `production` (`main.ts:147`); `GET /api/health` pings the database |
+| Swagger, health | `/api/docs` when `NODE_ENV` is not `production` (`main.ts:151`); `GET /api/health` pings the database |
 
 **Guards are not global.** A route is public unless its controller or handler adds
 `@UseGuards(JwtAuthGuard)`. The guards are listed under Authentication below.
@@ -42,7 +42,9 @@ Pitfalls and commands: [`apps/bff/CLAUDE.md`](../apps/bff/CLAUDE.md).
 **Rate limiting** is a custom guard, not `@nestjs/throttler`: `RateLimitGuard` with
 `@RateLimit({ ttl, limit, keyGenerator })`, on the auth endpoints, the booking payment intent and
 promo validation. Skipped when `NODE_ENV=test` or `DISABLE_RATE_LIMIT=true`; ten times looser in
-development.
+development. Sign-up and register are keyed by `req.ip`, which is the visitor's address only
+because `main.ts` trusts the proxy in front (`apps/bff/src/common/http/trust-proxy.ts`,
+`TRUST_PROXY_HOPS`).
 
 ### Domains (`apps/bff/src/domains/`)
 

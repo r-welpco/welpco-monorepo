@@ -6,6 +6,7 @@ import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { AppModule } from './app.module';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
+import { applyTrustProxy } from './common/http/trust-proxy';
 import helmet from 'helmet';
 import { collectMarketplaceDescriptionPolicyError } from './common/validators/marketplace-description.validator';
 
@@ -50,6 +51,9 @@ async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     rawBody: true,
   });
+
+  // Rate limits and consent records key on req.ip: behind a proxy it must be the visitor's address.
+  const trustedProxyHops = applyTrustProxy(app);
 
   // Security headers (API is called cross-origin from Next apps; avoid blocking fetch)
   app.use(
@@ -163,6 +167,7 @@ async function bootstrap() {
   const port = process.env.PORT ?? 3000;
   await app.listen(port);
   console.log(`BFF service is running on: http://localhost:${port}`);
+  console.log(`Trusted proxy hops: ${trustedProxyHops}`);
   console.log(
     `Swagger documentation available at: http://localhost:${port}/api/docs`,
   );

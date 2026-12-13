@@ -9,7 +9,7 @@ Pointers are `path:line`. Admin endpoints are under `/api/admin`, in
 
 | Part | Build | Run |
 |---|---|---|
-| Backend `apps/bff` | `pnpm --filter @welpco/bff build` gives one bundle, `dist/main.js` | `node dist/main`: an HTTP server on `PORT`, default 3000 (`apps/bff/src/main.ts:163`) |
+| Backend `apps/bff` | `pnpm --filter @welpco/bff build` gives one bundle, `dist/main.js` | `node dist/main`: an HTTP server on `PORT`, default 3000 (`apps/bff/src/main.ts:167`) |
 | Web `apps/web`, admin `apps/admin` | `next build` | Next.js hosting |
 | Mobile `apps/mobile` | EAS profiles `development`, `staging`, `production` (`apps/mobile/eas.json`) | App stores, internal distribution |
 | Database | Postgres. The hosted Neon database is staging and production | |
@@ -27,12 +27,12 @@ Pointers are `path:line`. Admin endpoints are under `/api/admin`, in
 
 - **Node.** Node 26 and pnpm 12 are pinned through Volta and `package.json`. The backend needs Node
   22.12 or newer in any case: the bundle loads ESM-only packages with `require()`.
-- **Time zone.** The process forces UTC (`apps/bff/src/main.ts:14`); payout dates use America/Toronto.
+- **Time zone.** The process forces UTC (`apps/bff/src/main.ts:15`); payout dates use America/Toronto.
 - **Database TLS** is on when `NODE_ENV=production`, `DB_SSL=true` or `PGSSLMODE=require`
   (`apps/bff/src/database/db-cli-options.ts:39`).
-- **Routes.** Everything is under `/api` (`apps/bff/src/main.ts:93`). Health check: `GET /api/health`,
+- **Routes.** Everything is under `/api` (`apps/bff/src/main.ts:97`). Health check: `GET /api/health`,
   which also pings the database (`apps/bff/src/health/health.controller.ts:19`). Swagger is served
-  only when `NODE_ENV` is not `production` (`apps/bff/src/main.ts:147`).
+  only when `NODE_ENV` is not `production` (`apps/bff/src/main.ts:151`).
 - **Email.** Set `RESEND_API_KEY` in hosted environments; SMTP is the local fallback
   (`apps/bff/.env.example:26`).
 - **One long-lived process is assumed.** Login lockouts, rate limits, password reset tokens, revoked

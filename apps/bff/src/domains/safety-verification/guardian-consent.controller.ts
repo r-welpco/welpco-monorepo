@@ -24,13 +24,8 @@ export class GuardianConsentController {
   constructor(private readonly guardianConsentService: GuardianConsentService) {}
 
   private requestIp(req: Request): string | undefined {
-    return (
-      (req.headers['x-forwarded-for'] as string | undefined)
-        ?.split(',')[0]
-        ?.trim() ??
-      req.socket.remoteAddress ??
-      undefined
-    );
+    // req.ip follows the trusted-proxy setting (common/http/trust-proxy.ts).
+    return req.ip ?? undefined;
   }
 
   @Get('status')

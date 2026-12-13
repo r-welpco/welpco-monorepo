@@ -95,6 +95,7 @@ the backend, variables set in the shell win over the file.
 | `CERTN_API_ENABLED`, `CERTN_API_KEY`, `CERTN_API_BASE_URL`, `CERTN_IDENTITY_CHECK_MODE`, `CERTN_WEBHOOK_SECRET`, `BACKGROUND_CHECK_APPLICANT_URL`, `BACKGROUND_CHECK_APPLICANT_URL_FR` | Background checks | Optional |
 | `PUSH_NOTIFICATIONS_ENABLED`, `EXPO_ACCESS_TOKEN` | Push through Expo. Unset means on, except under Jest | Optional |
 | `DISABLE_RATE_LIMIT` | `true` turns the auth rate limit off (set by `scripts/test-local.sh`) | Optional |
+| `TRUST_PROXY_HOPS` | Proxies trusted to report the visitor's address (`req.ip`). Unset means 1 on Vercel, 0 elsewhere | Optional |
 | `VERCEL_TOKEN`, `VERCEL_WEB_PROJECT_ID`, `VERCEL_TEAM_ID`, `VERCEL_TEAM_SLUG` | Admin web analytics report | Optional |
 
 ### Web (`apps/web/.env.local`)
