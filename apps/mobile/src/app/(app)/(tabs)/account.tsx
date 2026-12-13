@@ -163,6 +163,10 @@ export default function AccountScreen() {
         />
       </ListSection>
 
+      <ListSection>
+        <ListItem icon="trash-outline" title={t("deleteAccount")} onPress={() => router.push("/account/delete" as Href)} />
+      </ListSection>
+
       <Button variant="soft" color="danger" onPress={handleSignOut}>
         {t("signOut")}
       </Button>

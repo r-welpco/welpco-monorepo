@@ -1190,6 +1190,14 @@
         "couldNotStartSetup": "Impossible de démarrer l'ajout de carte"
       }
     },
+    "settingsForms": {
+      "deleteBlockers": {
+        "active_bookings": "Vous avez une réservation en attente, acceptée ou en cours, ou une réservation récurrente. Terminez-la ou annulez-la d'abord.",
+        "payment_in_progress": "Le paiement d'un travail terminé est encore en cours. Réessayez une fois le paiement effectué.",
+        "pending_payout": "Vous avez des gains qui ne sont pas encore versés. Réessayez après votre prochain versement.",
+        "open_dispute": "Un litige est encore ouvert. Réessayez une fois qu'il est réglé."
+      }
+    },
     "home": {
       "greeting": "Bon retour, {name}.",
       "loading": "Chargement du tableau de bord…",

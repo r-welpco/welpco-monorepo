@@ -40,5 +40,25 @@
   "switchToWelperSubtitle": "Retour à vos mandats, demandes et paiements",
   "switchFailed": "Impossible de changer de mode. Veuillez réessayer.",
   "customerRole": "Client",
-  "bookingCount": "{count, plural, one {# réservation} other {# réservations}}"
+  "bookingCount": "{count, plural, one {# réservation} other {# réservations}}",
+  "deleteAccount": "Supprimer le compte",
+  "delete": {
+    "back": "Retour",
+    "title": "Supprimer le compte",
+    "intro": "Nous désactivons votre compte et vous déconnectons maintenant. Après 30 jours, vos données personnelles sont effacées définitivement.",
+    "consequence": {
+      "signedOut": "Vous êtes déconnecté et votre profil est masqué dans la recherche.",
+      "open": "La suppression est impossible tant qu'une réservation, un paiement, un versement ou un litige est en cours.",
+      "kept": "Les conversations et les avis restent du côté de l'autre personne.",
+      "erased": "Après 30 jours, votre nom, vos coordonnées, votre adresse, vos photos et vos cartes enregistrées sont effacés. Les dossiers de réservations et de paiements passés sont conservés sans ces données."
+    },
+    "supportNote": "Vous avez changé d'avis ? Le soutien peut rétablir votre compte pendant les 30 jours.",
+    "submit": "Supprimer mon compte",
+    "confirmTitle": "Supprimer votre compte ?",
+    "confirmMessage": "Vous serez déconnecté maintenant. Vos données personnelles sont effacées après 30 jours.",
+    "confirm": "Supprimer le compte",
+    "cancel": "Garder mon compte",
+    "blockedTitle": "Vous ne pouvez pas encore supprimer votre compte",
+    "failed": "Impossible de supprimer votre compte. Veuillez réessayer."
+  }
 }

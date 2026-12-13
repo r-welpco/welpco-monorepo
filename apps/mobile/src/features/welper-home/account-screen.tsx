@@ -253,6 +253,14 @@ export function WelperAccountScreen() {
         />
       </ListSection>
 
+      <ListSection>
+        <ListItem
+          icon="trash-outline"
+          title={tAccount("deleteAccount")}
+          onPress={() => router.push("/account/delete" as Href)}
+        />
+      </ListSection>
+
       <Button variant="soft" color="danger" onPress={handleSignOut}>
         {tAccount("signOut")}
       </Button>

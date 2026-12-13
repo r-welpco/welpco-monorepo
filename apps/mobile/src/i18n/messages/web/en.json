@@ -1190,6 +1190,14 @@
         "couldNotStartSetup": "Could not start card setup"
       }
     },
+    "settingsForms": {
+      "deleteBlockers": {
+        "active_bookings": "You have a booking that is pending, accepted or in progress, or a recurring booking. Finish or cancel it first.",
+        "payment_in_progress": "A completed job is still being paid. Try again once the payment is done.",
+        "pending_payout": "You have earnings that are not paid out yet. Try again after your next payout.",
+        "open_dispute": "A dispute is still open. Try again once it is resolved."
+      }
+    },
     "home": {
       "greeting": "Welcome back, {name}.",
       "loading": "Loading your dashboard…",

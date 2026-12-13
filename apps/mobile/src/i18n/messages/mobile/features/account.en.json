@@ -40,5 +40,25 @@
   "switchToWelperSubtitle": "Back to your jobs, requests and payouts",
   "switchFailed": "We couldn't switch modes. Please try again.",
   "customerRole": "Customer",
-  "bookingCount": "{count, plural, one {# booking} other {# bookings}}"
+  "bookingCount": "{count, plural, one {# booking} other {# bookings}}",
+  "deleteAccount": "Delete account",
+  "delete": {
+    "back": "Back",
+    "title": "Delete account",
+    "intro": "We'll deactivate your account and sign you out now. After 30 days your personal data is erased for good.",
+    "consequence": {
+      "signedOut": "You're signed out and your profile is hidden from search.",
+      "open": "You can't delete while a booking, payment, payout or dispute is still open.",
+      "kept": "Conversations and reviews stay with the other person.",
+      "erased": "After 30 days your name, contact details, address, photos and saved cards are erased. Records of past bookings and payments are kept without them."
+    },
+    "supportNote": "Changed your mind? Support can restore your account during the 30 days.",
+    "submit": "Delete my account",
+    "confirmTitle": "Delete your account?",
+    "confirmMessage": "You'll be signed out now. Your personal data is erased after 30 days.",
+    "confirm": "Delete account",
+    "cancel": "Keep my account",
+    "blockedTitle": "You can't delete your account yet",
+    "failed": "We couldn't delete your account. Please try again."
+  }
 }

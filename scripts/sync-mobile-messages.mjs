@@ -50,6 +50,7 @@ export const SHARED_NAMESPACES = [
   "dashboard.disputes",
   "dashboard.profile.customer.form",
   "dashboard.settings",
+  "dashboard.settingsForms.deleteBlockers",
   // Phase 3: welper core (docs/mobile-phase-3-plan.md).
   "dashboard.home",
   "dashboard.setup",
