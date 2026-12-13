@@ -77,7 +77,7 @@ add first, remove in a later release.
 
 ## 5. Scheduled jobs
 
-All four are in-process `@nestjs/schedule` jobs (`apps/bff/src/app.module.ts:39`). Paths are under
+All five are in-process `@nestjs/schedule` jobs (`apps/bff/src/app.module.ts:39`). Paths are under
 `apps/bff/src/domains/`.
 
 | Schedule | Job | If it does not run |
@@ -86,6 +86,7 @@ All four are in-process `@nestjs/schedule` jobs (`apps/bff/src/app.module.ts:39`
 | Hourly at minute 20 | Recurring series (`booking/booking-series.scheduler.ts:13`) | No new visits, no rate updates, no confirmation reminders; series do not end |
 | Every 5 minutes | Booking reminders (`booking/booking-reminder.service.ts:86`) | No reminder one hour before start |
 | Every 15 minutes | Push receipt clean-up (`notification/push/push-notification.service.ts:113`) | Dead device tokens are kept |
+| Hourly at minute 50 | Account erasure (`user-management/users/account-deletion.scheduler.ts:13`) | Deleted accounts keep their personal data past the 30 days; the next run catches up |
 
 - **The jobs run only while a backend process is alive.** Nothing in the repository triggers them
   from outside: no HTTP endpoint and no scheduler configuration. On hosting that stops or freezes

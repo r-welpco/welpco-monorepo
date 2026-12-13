@@ -21,9 +21,28 @@ continues the file named just before it. The code is the source of truth.
 
 - **Session revocation.** Every token carries `authVersion`. A status change, a password reset and an
   account deletion increase it, which ends all sessions (`user-management/users/users.service.ts:41`,
-  `:61`, `apps/bff/src/common/auth/strategies/jwt.strategy.ts:82`).
-- **Deletion is deactivation.** `DELETE /api/users/me` sets the status to `Deactivated` and revokes
-  sessions. No data is erased or anonymised (`user-management/users/users.service.ts:57`).
+  `user-management/users/account-deletion.service.ts`, `apps/bff/src/common/auth/strategies/jwt.strategy.ts:82`).
+- **Account deletion takes two steps** (`user-management/users/account-deletion.service.ts`, the one
+  place that decides what is kept and what is erased).
+  - *Refused (409 `ACCOUNT_DELETION_BLOCKED`, with `blockers`)* while the person, as customer or
+    welper, has a booking that is pending, accepted or in progress or a running series
+    (`active_bookings`), a completed booking not yet paid (`payment_in_progress`), earnings not yet
+    transferred (`pending_payout`) or a disputed booking or open dispute (`open_dispute`).
+  - *At once:* status `Deactivated`, sessions revoked, push devices removed, open job posts cancelled,
+    pending job applications withdrawn. The status reason is `user_requested` with no admin id, which
+    is how the erase job recognises a self-service deletion.
+  - *After 30 days* (`DELETION_GRACE_DAYS`): the hourly job erases the personal data. The email becomes
+    `deleted-<id>@deleted.welpco.invalid` so the address can sign up again, the password is made
+    unusable, both profiles lose name, phone, address, birth date, bio, handle, photo and location,
+    portfolio photos and the files under `profiles/<id>/` and `portfolio/<id>/` are deleted, offerings
+    are switched off, availability, favourites, notifications, their preferences and verification
+    codes are deleted, saved cards are detached in Stripe, guardian contact details are cleared. The
+    status reason becomes `data_erased`.
+  - *Kept* on the now-anonymous account ("Deleted user"): bookings with their address, payments,
+    refunds, receipts, the payout ledger, disputes and their evidence, reviews, messages, support
+    tickets, promo redemptions, referrals, the Stripe customer and connected account ids.
+  - *Restore:* during the 30 days an admin sets the account back to `Active`, which clears the reason,
+    so the job skips it. After erasure there is nothing to restore.
 - **Dual role.** A welper account can act as a customer for one request by sending the header
   `X-Welpco-Role: customer`. The reverse is impossible: a customer account can never act as a
   welper, and any other value is ignored (`apps/bff/src/common/auth/effective-role.util.ts:14`).
