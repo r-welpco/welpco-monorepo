@@ -9,6 +9,7 @@ import {
   buildPayoutBatch,
   refreshPaymentRecovery,
   refreshPendingPayoutFees,
+  resumePayoutBatch,
   retryPayoutTax,
 } from "@/lib/services/admin-payouts-service";
 import { formatAdminMoneyCents } from "@/lib/admin-format";
@@ -273,6 +274,85 @@ export function PayoutApproveAction({
           </Flex>
         </Flex>
       )}
+    </Flex>
+  );
+}
+
+type TransferOutcome = { welperId: string; transferId?: string; error?: string; adopted?: boolean; note?: string };
+
+/**
+ * Shown on a batch left in `executing`. The backend allows a resume only once
+ * the transfer run has recorded no progress for a while (`resumable`).
+ */
+export function PayoutResumeAction({ batchId, resumable }: { batchId: string; resumable: boolean }) {
+  const router = useRouter();
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+
+  async function onResume() {
+    setError(null);
+    setSuccess(null);
+    setLoading(true);
+    try {
+      const batch = await resumePayoutBatch(batchId);
+      const transfers = (batch.executionSummary as { transfers?: TransferOutcome[] } | null)?.transfers ?? [];
+      const succeeded = transfers.filter((t) => t.transferId && !t.error).length;
+      const failed = transfers.filter((t) => t.error).length;
+      const adopted = transfers.filter((t) => t.adopted).length;
+      const toCheck = transfers.filter((t) => t.note).length;
+      setSuccess(
+        `Batch ${batch.status}: ${succeeded} welper(s) paid, ${failed} failed.` +
+          (adopted > 0 ? ` ${adopted} transfer(s) were already in Stripe and were recorded, not sent again.` : "") +
+          (toCheck > 0 ? ` ${toCheck} of them should be checked in Stripe Dashboard.` : ""),
+      );
+      setConfirmOpen(false);
+      router.refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Resume failed");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <Flex direction="column" gap="2" style={{ maxWidth: 480 }}>
+      {error ? <AdminErrorCallout message={error} /> : null}
+      {success ? <AdminSuccessCallout message={success} /> : null}
+      {!resumable && !success ? (
+        <Text size="2" color="gray" role="status">
+          Transfers are running. If this batch stays in executing, reload the page: a Resume button appears 10 minutes
+          after the last recorded progress.
+        </Text>
+      ) : null}
+      {resumable && !confirmOpen ? (
+        <>
+          <Text size="2" color="gray">
+            The transfer run stopped before it finished. Resuming pays only the welpers who have no transfer yet.
+          </Text>
+          <Button type="button" disabled={loading} onClick={() => setConfirmOpen(true)}>
+            Resume transfers
+          </Button>
+        </>
+      ) : null}
+      {resumable && confirmOpen ? (
+        <Flex direction="column" gap="2" className="admin-card">
+          <Text weight="medium">Resume Stripe transfers</Text>
+          <Text size="2" color="gray">
+            Stripe is checked first for transfers this batch already made. Those are recorded, not sent again. Welpers
+            who are already paid are not touched.
+          </Text>
+          <Flex gap="2">
+            <Button type="button" disabled={loading} onClick={() => void onResume()}>
+              {loading ? "Resuming..." : "Confirm resume"}
+            </Button>
+            <Button type="button" variant="soft" disabled={loading} onClick={() => setConfirmOpen(false)}>
+              Cancel
+            </Button>
+          </Flex>
+        </Flex>
+      ) : null}
     </Flex>
   );
 }

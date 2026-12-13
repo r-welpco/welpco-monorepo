@@ -54,6 +54,8 @@ export interface PayoutBatchSummary {
   approvedBy: string | null;
   approvedAt: string | null;
   executedAt: string | null;
+  /** The batch is executing and its transfer run has stalled, so it can be resumed. */
+  resumable?: boolean;
 }
 
 export interface PayoutBatchReview extends PayoutBatchSummary {
@@ -150,6 +152,11 @@ export async function buildPayoutBatch(payoutDate?: string): Promise<PayoutBatch
 
 export async function approvePayoutBatch(id: string): Promise<PayoutBatchReview> {
   return apiClient.post<PayoutBatchReview>(`/api/admin/payouts/batches/${encodeURIComponent(id)}/approve`);
+}
+
+/** Continue a batch whose transfer run was interrupted and left it in `executing`. */
+export async function resumePayoutBatch(id: string): Promise<PayoutBatchReview> {
+  return apiClient.post<PayoutBatchReview>(`/api/admin/payouts/batches/${encodeURIComponent(id)}/resume`);
 }
 
 export async function changePayoutBatchDate(id: string, payoutDate: string): Promise<PayoutBatchReview> {

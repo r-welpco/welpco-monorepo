@@ -17,7 +17,7 @@ import { AdminErrorCallout, AdminWarningCallout } from "@/components/admin-callo
 import { AdminPageHeader } from "@/components/admin-page-header";
 import { formatAdminMoneyCents, formatAdminStatusLabel, shortId } from "@/lib/admin-format";
 import { getPayoutBatch } from "@/lib/services/admin-payouts-service";
-import { PayoutApproveAction } from "../payout-batch-actions";
+import { PayoutApproveAction, PayoutResumeAction } from "../payout-batch-actions";
 import { PayoutChangeDateAction } from "../payout-date-controls";
 import { payoutDateOptions } from "@/lib/payout-dates";
 import { PayoutLineDetailsButton, PayoutWelperDetailsButton } from "../payout-computation-details-modal";
@@ -64,6 +64,9 @@ export default async function PayoutBatchPage({ params }: { params: Promise<{ ba
             <>
               <Text weight="bold">Verify this batch in Stripe Dashboard before any retry.</Text> Transfers with an ID
               must not be submitted again. Only rows with no transfer ID are eligible for a future batch.
+              {batch.status === "executing"
+                ? " A batch left in executing by an interrupted run can be resumed here; rows already paid are skipped."
+                : null}
             </>
           }
         />
@@ -95,16 +98,20 @@ export default async function PayoutBatchPage({ params }: { params: Promise<{ ba
             ) : null}
           </Flex>
           <Flex direction="column" gap="2" align="end">
-            <PayoutApproveAction
-              key={`${batch.payoutDate}-${batch.status}`}
-              batchId={batch.id}
-              payoutDate={batch.payoutDate}
-              initialToday={dates.today}
-              status={batch.status}
-              totalWelperNetCents={batch.totalWelperNetCents}
-              welperCount={batch.welperCount}
-              blockedWelpers={blockedWelpers}
-            />
+            {batch.status === "executing" ? (
+              <PayoutResumeAction batchId={batch.id} resumable={batch.resumable === true} />
+            ) : (
+              <PayoutApproveAction
+                key={`${batch.payoutDate}-${batch.status}`}
+                batchId={batch.id}
+                payoutDate={batch.payoutDate}
+                initialToday={dates.today}
+                status={batch.status}
+                totalWelperNetCents={batch.totalWelperNetCents}
+                welperCount={batch.welperCount}
+                blockedWelpers={blockedWelpers}
+              />
+            )}
             <PayoutBatchExportClient batchId={batch.id} />
           </Flex>
         </Flex>

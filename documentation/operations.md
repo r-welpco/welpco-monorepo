@@ -110,19 +110,31 @@ Screen: `apps/admin/app/(dashboard)/payouts/`. Payouts are never automatic. A li
 | 3. Build | `POST payouts/batches/build` (`:632`) | The date must be a Monday, the upcoming one or earlier. Status `review`. Building again replaces only a batch still in `review` |
 | 4. Change date | `PATCH payouts/batches/:id/date` (`:647`) | Only for a batch in `review` |
 | 5. Approve | `POST payouts/batches/:id/approve` (`:685`) | Refused before the payout date or if any welper is not Connect-ready. Sends one transfer per welper at once; the batch ends `completed`, `partial` or `failed` |
-| 6. Export | `GET payouts/batches/:id/export` (`:703`) | CSV for bookkeeping |
+| 6. Export | `GET payouts/batches/:id/export` (`:723`) | CSV for bookkeeping |
+| If interrupted | `POST payouts/batches/:id/resume` (`:703`) | Only for a batch left in `executing` with no progress for 10 minutes. See below |
 
 **A transfer failed** (batch `partial` or `failed`; the welper sees "delayed"):
 
 1. Read the error in the backend log and in Stripe, then fix the cause, for example a Connect
    account that is not ready or a platform balance that is too low.
 2. Build the next batch. Failed lines without a transfer id go back to `pending` and are included
-   (`apps/bff/src/domains/payment/payout-batch.service.ts:265`). The idempotency key prevents a
+   (`apps/bff/src/domains/payment/payout-batch.service.ts:280`). The idempotency key prevents a
    double transfer for the same set of lines.
 
-**A batch stays `executing`.** The process stopped during execution. There is no automatic recovery.
-Compare the batch with the transfers in Stripe that carry `transfer_group` = batch id, then ask a
-developer to correct the rows. Do not approve another batch for the same lines.
+**A batch stays `executing`.** The transfer run was interrupted (crash, deploy or request time
+limit). Nothing resumes it automatically.
+
+1. Open the batch in the admin app. Ten minutes after the last recorded progress it shows
+   **Resume transfers**; before that the button is hidden and the endpoint refuses.
+2. Resume. Welpers already paid are skipped. Stripe is checked for transfers carrying
+   `transfer_group` = batch id: one that exists is recorded, not sent again. If Stripe cannot be
+   reached, nothing changes and you can retry.
+3. The batch ends `completed`, `partial` or `failed`. For `partial` or `failed`, follow the steps
+   above. If the result says some transfers should be checked, compare their amounts in Stripe.
+
+The endpoint is `POST /api/admin/payouts/batches/:id/resume`
+(`apps/bff/src/domains/payment/payout-batch.service.ts:666`). Do not approve another batch for the
+same lines while one is `executing`.
 
 **A bank payout failed** (`payout.failed`). The app only logs it. Follow up in Stripe with the welper.
 

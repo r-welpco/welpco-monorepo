@@ -82,6 +82,8 @@ export type PayoutBatchSummaryDto = {
   approvedBy: string | null;
   approvedAt: string | null;
   executedAt: string | null;
+  /** True when the batch is `executing` and its transfer run has stalled, so an admin may resume it. */
+  resumable: boolean;
 };
 
 export type PayoutBatchReviewDto = PayoutBatchSummaryDto & {
@@ -104,7 +106,20 @@ type TransferResult = {
   amountCents: number;
   transferId?: string;
   error?: string;
+  /** The transfer already existed in Stripe when a resumed run reached this welper. */
+  adopted?: boolean;
+  /** Set when an adopted transfer needs a manual look in Stripe. */
+  note?: 'amount_mismatch' | 'reversed';
 };
+
+/** A run with no recorded progress for this long is treated as interrupted. */
+export const PAYOUT_BATCH_RESUME_AFTER_MINUTES = 10;
+
+function isExecutionStalled(batch: Pick<PayoutBatch, 'status' | 'updatedAt'>, now = Date.now()): boolean {
+  if (batch.status !== PayoutBatchStatus.EXECUTING) return false;
+  const lastProgressMs = batch.updatedAt ? new Date(batch.updatedAt).getTime() : 0;
+  return now - lastProgressMs >= PAYOUT_BATCH_RESUME_AFTER_MINUTES * 60 * 1000;
+}
 
 @Injectable()
 export class PayoutBatchService {
@@ -424,6 +439,7 @@ export class PayoutBatchService {
       approvedBy: batch.approvedBy,
       approvedAt: batch.approvedAt?.toISOString() ?? null,
       executedAt: batch.executedAt?.toISOString() ?? null,
+      resumable: isExecutionStalled(batch),
     };
   }
 
@@ -634,69 +650,318 @@ export class PayoutBatchService {
       return lines;
     });
 
+    const transferResults = await this.executeTransfers(batch, lockedLines, [], new Map());
+    await this.finishExecution(batch, transferResults);
+
+    return this.getBatchReview(batchId);
+  }
+
+  /**
+   * Continue a batch whose transfer run was interrupted (crash, deploy or
+   * request time limit) and left it in `executing`. Only lines that are still
+   * scheduled and have no transfer are handled. Stripe is asked first for the
+   * transfers already made for this batch, so a transfer that went through but
+   * was never recorded here is adopted instead of being sent a second time.
+   */
+  async resumeExecution(batchId: string, adminUserId: string): Promise<PayoutBatchReviewDto> {
+    if (!this.stripe) {
+      throw new BadRequestException('Stripe is not configured');
+    }
+
+    const current = await this.batchRepo.findOne({ where: { id: batchId } });
+    if (!current) throw new NotFoundException('Payout batch not found');
+    this.assertResumable(current);
+
+    // Read-only, and done before the run is claimed: if Stripe cannot be
+    // reached nothing has changed and the admin can simply try again.
+    const existingTransfers = await this.findStripeTransfersForBatch(batchId);
+
+    const { batch, lines } = await this.dataSource.transaction(async (manager) => {
+      const batchRepo = manager.getRepository(PayoutBatch);
+      const locked = await batchRepo.findOne({
+        where: { id: batchId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!locked) throw new NotFoundException('Payout batch not found');
+      this.assertResumable(locked);
+
+      // Claim the run. Fresh progress on the batch makes a second resume, or a
+      // double click, fail the stalled check above.
+      const previousResumes = Array.isArray(locked.executionSummary?.resumes)
+        ? (locked.executionSummary.resumes as unknown[])
+        : [];
+      locked.executionSummary = {
+        ...(locked.executionSummary ?? {}),
+        resumes: [...previousResumes, { at: new Date().toISOString(), by: adminUserId }],
+      };
+      locked.updatedAt = new Date();
+      await batchRepo.update(locked.id, {
+        executionSummary: locked.executionSummary as object,
+        updatedAt: locked.updatedAt,
+      });
+
+      const remaining = await manager.getRepository(WelperPayoutLedger).find({
+        where: {
+          payoutBatchId: batchId,
+          status: WelperPayoutLedgerStatus.SCHEDULED,
+          stripeTransferId: IsNull(),
+        },
+      });
+      return { batch: locked, lines: remaining };
+    });
+
+    this.logger.warn(
+      `Resuming payout batch ${batchId} by admin ${adminUserId}: ${lines.length} line(s) left, ` +
+        `${existingTransfers.size} transfer(s) already in Stripe`,
+    );
+
+    const transferResults = await this.executeTransfers(
+      batch,
+      lines,
+      this.recordedTransferResults(batch),
+      existingTransfers,
+    );
+    await this.finishExecution(batch, transferResults);
+
+    return this.getBatchReview(batchId);
+  }
+
+  private assertResumable(batch: PayoutBatch): void {
+    if (batch.status !== PayoutBatchStatus.EXECUTING) {
+      throw new BadRequestException(`Batch is ${batch.status}; only a batch left in executing can be resumed`);
+    }
+    if (!isExecutionStalled(batch)) {
+      throw new BadRequestException(
+        `Transfers for this batch are still running, or stopped less than ${PAYOUT_BATCH_RESUME_AFTER_MINUTES} minutes ago. Try again in a few minutes.`,
+      );
+    }
+  }
+
+  private recordedTransferResults(batch: PayoutBatch): TransferResult[] {
+    const recorded = batch.executionSummary?.transfers;
+    if (!Array.isArray(recorded)) return [];
+    return recorded.filter(
+      (r): r is TransferResult => !!r && typeof r === 'object' && typeof (r as TransferResult).welperId === 'string',
+    );
+  }
+
+  /** Transfers Stripe already holds for this batch, by welper. Throws if Stripe cannot be asked. */
+  private async findStripeTransfersForBatch(batchId: string): Promise<Map<string, Stripe.Transfer>> {
+    const byWelper = new Map<string, Stripe.Transfer>();
+    try {
+      for await (const transfer of this.stripe!.transfers.list({ transfer_group: batchId, limit: 100 })) {
+        const welperId = transfer.metadata?.welperId;
+        if (!welperId) continue;
+        const known = byWelper.get(welperId);
+        // One transfer per welper is expected. If there are several, prefer one that still stands.
+        if (!known || (known.reversed && !transfer.reversed)) {
+          byWelper.set(welperId, transfer);
+        }
+      }
+    } catch (err) {
+      this.logger.error(`Could not list Stripe transfers for batch ${batchId}: ${(err as Error).message}`);
+      throw new BadRequestException(
+        'Could not check Stripe for transfers already made for this batch. Nothing was transferred. Try again.',
+      );
+    }
+    return byWelper;
+  }
+
+  /**
+   * Pay each welper once, recording progress on the batch after every welper.
+   * `priorResults` are the outcomes an earlier, interrupted run recorded.
+   */
+  private async executeTransfers(
+    batch: PayoutBatch,
+    lines: WelperPayoutLedger[],
+    priorResults: TransferResult[],
+    existingTransfers: Map<string, Stripe.Transfer>,
+  ): Promise<TransferResult[]> {
     const linesByWelper = new Map<string, WelperPayoutLedger[]>();
-    for (const line of lockedLines) {
+    for (const line of lines) {
       const group = linesByWelper.get(line.welperId) ?? [];
       group.push(line);
       linesByWelper.set(line.welperId, group);
     }
 
-    const transferResults: TransferResult[] = [];
+    const results = new Map<string, TransferResult>(priorResults.map((r) => [r.welperId, r]));
 
-    for (const [welperId, lines] of linesByWelper) {
-      const welperNetCents = lines.reduce((s, l) => s + l.welperNetCents, 0);
-      if (welperNetCents <= 0) continue;
+    for (const [welperId, welperLines] of linesByWelper) {
+      const result = await this.payWelper(batch, welperId, welperLines, existingTransfers.get(welperId));
+      if (!result) continue;
+      results.set(welperId, result);
+      await this.recordExecutionProgress(batch, [...results.values()]);
+    }
 
-      if (lines.some((l) => l.stripeTransferId)) {
-        transferResults.push({
-          welperId,
-          amountCents: welperNetCents,
-          transferId: lines.find((l) => l.stripeTransferId)?.stripeTransferId ?? undefined,
-        });
-        continue;
-      }
+    return [...results.values()];
+  }
 
-      const profile = await this.welperProfileRepo.findOne({
-        where: { welperId },
-      });
-      const accountId = profile?.stripeConnectAccountId;
-      if (!accountId) {
-        transferResults.push({
-          welperId,
-          amountCents: welperNetCents,
-          error: 'missing_connect_account',
-        });
-        await this.markWelperLinesFailed(batchId, welperId);
-        continue;
-      }
+  private async payWelper(
+    batch: PayoutBatch,
+    welperId: string,
+    lines: WelperPayoutLedger[],
+    existingTransfer: Stripe.Transfer | undefined,
+  ): Promise<TransferResult | null> {
+    const welperNetCents = lines.reduce((s, l) => s + l.welperNetCents, 0);
+    if (welperNetCents <= 0) return null;
 
+    if (lines.some((l) => l.stripeTransferId)) {
+      return {
+        welperId,
+        amountCents: welperNetCents,
+        transferId: lines.find((l) => l.stripeTransferId)?.stripeTransferId ?? undefined,
+      };
+    }
+
+    if (existingTransfer) {
       try {
-        const transfer = await this.transferWelperLinesAtomically(batch, welperId, lines, accountId);
-        transferResults.push({
-          welperId,
-          amountCents: transfer.amountCents,
-          transferId: transfer.transferId,
-        });
-        await this.notifyWelperPayoutSent(welperId);
+        return await this.adoptExistingTransfer(batch, welperId, lines, existingTransfer);
       } catch (err) {
-        this.logger.error(`Transfer failed welper=${welperId} batch=${batchId}: ${(err as Error).message}`);
-        transferResults.push({
+        // The money has left: never mark these lines failed, or the next batch would pay them again.
+        this.logger.error(
+          `Could not record existing transfer ${existingTransfer.id} welper=${welperId} batch=${batch.id}: ${(err as Error).message}`,
+        );
+        return {
           welperId,
           amountCents: welperNetCents,
-          error: (err as Error).message,
-        });
-        await this.markWelperLinesFailed(batchId, welperId);
-        continue;
+          transferId: existingTransfer.id,
+          error: `Transfer ${existingTransfer.id} exists in Stripe but could not be recorded: ${(err as Error).message}`,
+        };
       }
     }
 
+    const profile = await this.welperProfileRepo.findOne({
+      where: { welperId },
+    });
+    const accountId = profile?.stripeConnectAccountId;
+    if (!accountId) {
+      await this.markWelperLinesFailed(batch.id, welperId);
+      return { welperId, amountCents: welperNetCents, error: 'missing_connect_account' };
+    }
+
+    try {
+      const transfer = await this.transferWelperLinesAtomically(batch, welperId, lines, accountId);
+      await this.notifyWelperPayoutSent(welperId);
+      return { welperId, amountCents: transfer.amountCents, transferId: transfer.transferId };
+    } catch (err) {
+      this.logger.error(`Transfer failed welper=${welperId} batch=${batch.id}: ${(err as Error).message}`);
+      await this.markWelperLinesFailed(batch.id, welperId);
+      return { welperId, amountCents: welperNetCents, error: (err as Error).message };
+    }
+  }
+
+  /**
+   * Record a transfer Stripe already made on the welper's open lines. No
+   * booking check here: the money has been sent, so the lines must say so.
+   */
+  private async adoptExistingTransfer(
+    batch: PayoutBatch,
+    welperId: string,
+    expectedLines: WelperPayoutLedger[],
+    transfer: Stripe.Transfer,
+  ): Promise<TransferResult> {
+    const lineIds = expectedLines.map((line) => line.id).sort();
+    const amountCents = await this.dataSource.transaction(async (manager) => {
+      const ledgerRepo = manager.getRepository(WelperPayoutLedger);
+      const lines = await ledgerRepo
+        .createQueryBuilder('ledger')
+        .setLock('pessimistic_write')
+        .where('ledger.id IN (:...lineIds)', { lineIds })
+        .orderBy('ledger.id', 'ASC')
+        .getMany();
+      const open = lines.filter(
+        (line) =>
+          line.payoutBatchId === batch.id &&
+          line.welperId === welperId &&
+          line.status === WelperPayoutLedgerStatus.SCHEDULED &&
+          !line.stripeTransferId,
+      );
+      const transferredAt = new Date();
+      for (const line of open) {
+        line.status = WelperPayoutLedgerStatus.TRANSFERRED;
+        line.stripeTransferId = transfer.id;
+        line.transferredAt = transferredAt;
+        await ledgerRepo.save(line);
+      }
+      return open.reduce((sum, line) => sum + line.welperNetCents, 0);
+    });
+
+    const result: TransferResult = { welperId, amountCents, transferId: transfer.id, adopted: true };
+    if (transfer.reversed) {
+      result.note = 'reversed';
+    } else if (transfer.amount !== amountCents) {
+      result.note = 'amount_mismatch';
+    }
+    if (result.note) {
+      this.logger.warn(
+        `Adopted transfer ${transfer.id} needs review (${result.note}): Stripe amount ${transfer.amount}, lines ${amountCents}, welper=${welperId} batch=${batch.id}`,
+      );
+    }
+
+    try {
+      await this.stripeOperationsService.syncTransfer(transfer);
+    } catch (err) {
+      this.logger.warn(`Could not sync adopted transfer ${transfer.id}: ${(err as Error).message}`);
+    }
+    if (!transfer.reversed) {
+      await this.notifyWelperPayoutSent(welperId);
+    }
+    return result;
+  }
+
+  /** Keeps the run's outcomes on the batch; the fresh timestamp also shows the run is alive. */
+  private async recordExecutionProgress(batch: PayoutBatch, results: TransferResult[]): Promise<void> {
+    batch.executionSummary = { ...(batch.executionSummary ?? {}), transfers: results };
+    try {
+      await this.batchRepo.update(batch.id, {
+        executionSummary: batch.executionSummary as object,
+        updatedAt: new Date(),
+      });
+    } catch (err) {
+      this.logger.warn(`Could not record progress for batch ${batch.id}: ${(err as Error).message}`);
+    }
+  }
+
+  /**
+   * Close the run. The final status looks at every line of the batch, not only
+   * the welpers this run handled, so a resumed batch counts what an earlier run
+   * (or the Stripe webhook) already paid.
+   */
+  private async finishExecution(batch: PayoutBatch, runResults: TransferResult[]): Promise<void> {
+    const results = new Map<string, TransferResult>(runResults.map((r) => [r.welperId, r]));
+
+    const batchLines = (await this.ledgerRepo.find({ where: { payoutBatchId: batch.id } })) ?? [];
+    const linesByWelper = new Map<string, WelperPayoutLedger[]>();
+    for (const line of batchLines) {
+      const counts =
+        !!line.stripeTransferId ||
+        line.status === WelperPayoutLedgerStatus.SCHEDULED ||
+        line.status === WelperPayoutLedgerStatus.FAILED ||
+        line.status === WelperPayoutLedgerStatus.TRANSFERRED;
+      if (!counts) continue;
+      const group = linesByWelper.get(line.welperId) ?? [];
+      group.push(line);
+      linesByWelper.set(line.welperId, group);
+    }
+    for (const [welperId, welperLines] of linesByWelper) {
+      const known = results.get(welperId);
+      const amountCents = welperLines.reduce((sum, line) => sum + line.welperNetCents, 0);
+      const transferId = welperLines.find((line) => line.stripeTransferId)?.stripeTransferId ?? undefined;
+      const allPaid = welperLines.every((line) => !!line.stripeTransferId);
+      if (allPaid) {
+        // The lines are the record: they win over an older failure note.
+        if (!known || known.error) results.set(welperId, { welperId, amountCents, transferId });
+      } else if (!known) {
+        results.set(welperId, { welperId, amountCents, error: 'not_transferred' });
+      }
+    }
+
+    const transferResults = [...results.values()];
     const failures = transferResults.filter((r) => r.error);
     const successes = transferResults.filter((r) => r.transferId && !r.error);
     batch.executedAt = new Date();
-    batch.executionSummary = { transfers: transferResults };
-    if (transferResults.length === 0) {
-      batch.status = PayoutBatchStatus.COMPLETED;
-    } else if (failures.length === 0) {
+    batch.executionSummary = { ...(batch.executionSummary ?? {}), transfers: transferResults };
+    if (failures.length === 0) {
       batch.status = PayoutBatchStatus.COMPLETED;
     } else if (successes.length === 0) {
       batch.status = PayoutBatchStatus.FAILED;
@@ -704,8 +969,6 @@ export class PayoutBatchService {
       batch.status = PayoutBatchStatus.PARTIAL;
     }
     await this.batchRepo.save(batch);
-
-    return this.getBatchReview(batchId);
   }
 
   /**

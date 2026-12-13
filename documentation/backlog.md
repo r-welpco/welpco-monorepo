@@ -135,8 +135,6 @@ Found while documenting the rules in [money](domains/money.md); paths under `app
   `booking/booking.service.ts:1777`, `payment/welper-payout-ledger.service.ts:259`.
 - **`payout.failed` is only logged** (Medium): no notification, no admin flag.
   `payment/stripe-webhook.controller.ts:89`.
-- **A payout batch that crashes mid-run stays `executing`** (High, money): no recovery path.
-  `payment/payout-batch.service.ts`.
 - **The payment job runs five steps in one `try`** (Medium): an early error skips the rest until the
   next run. `payment/payment-capture.scheduler.ts:16`.
 - **The capture-delay setting does nothing** (Low): capture happens at receipt submission; the admin

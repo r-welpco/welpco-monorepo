@@ -700,6 +700,26 @@ export class AdminController {
     return batch;
   }
 
+  @Post('payouts/batches/:id/resume')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Resume a payout batch left in executing by an interrupted transfer run',
+    description:
+      'Allowed only when the batch is executing and has recorded no progress for 10 minutes. Pays the lines that are still scheduled; a transfer Stripe already made for the batch is recorded, not sent again.',
+  })
+  @ApiParam({ name: 'id', description: 'Payout batch ID' })
+  async resumePayoutBatch(@CurrentUser() actor: CurrentUserData, @Param('id') id: string) {
+    const batch = await this.payoutBatchService.resumeExecution(id, actor.userId);
+    await this.adminAuditService.record(actor.userId, 'admin.payout_batch.resume', {
+      batchId: batch.id,
+      payoutDate: batch.payoutDate,
+      status: batch.status,
+      totalWelperNetCents: batch.totalWelperNetCents,
+      welperCount: batch.welperCount,
+    });
+    return batch;
+  }
+
   @Get('payouts/batches/:id/export')
   @ApiOperation({ summary: 'Export payout batch as CSV for finance' })
   @ApiParam({ name: 'id', description: 'Payout batch ID' })
