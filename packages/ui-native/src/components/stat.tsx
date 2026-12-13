@@ -41,7 +41,7 @@ export function Stat({
           size={emphasis ? "4" : "2"}
           weight={emphasis ? "semibold" : "medium"}
           color={valueColor}
-          style={styles.tabular}
+          style={[styles.tabular, styles.inlineValue]}
         >
           {value}
         </Text>
@@ -75,5 +75,6 @@ const styles = StyleSheet.create({
     gap: SPACE["4"],
   },
   inlineLabel: { flex: 1 },
+  inlineValue: { maxWidth: "60%", textAlign: "right" },
   tabular: { fontVariant: ["tabular-nums"] },
 });

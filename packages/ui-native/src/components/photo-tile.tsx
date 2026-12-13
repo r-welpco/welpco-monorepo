@@ -1,9 +1,9 @@
 import { ActivityIndicator, Animated, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { Image } from "expo-image";
 import { useTheme } from "../theme/theme-provider";
-import { RADIUS, SPACE } from "../theme/tokens";
+import { DURATION, RADIUS, SPACE } from "../theme/tokens";
 import { Icon, IconButton } from "./icon";
-import { usePressScale } from "./internal";
+import { usePressScale, useReducedMotion } from "./internal";
 import { Text } from "./text";
 
 export type PhotoTileStatus = "idle" | "uploading" | "error";
@@ -45,6 +45,7 @@ export function PhotoTile({
   style,
 }: PhotoTileProps) {
   const { colors } = useTheme();
+  const reduced = useReducedMotion();
   const press = usePressScale(0.96);
   const uploading = status === "uploading";
   const failed = status === "error";
@@ -69,7 +70,7 @@ export function PhotoTile({
             press.style,
           ]}
         >
-          <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} recyclingKey={uri} />
+          <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" transition={reduced ? 0 : DURATION.fast} recyclingKey={uri} />
 
           {uploading ? (
             <View style={[StyleSheet.absoluteFill, styles.overlay, { backgroundColor: "rgba(0, 0, 0, 0.42)" }]}>
@@ -171,7 +172,7 @@ export function PhotoAddTile({ label, onPress, disabled = false, size = 96, styl
 
 const styles = StyleSheet.create({
   tile: {
-    borderRadius: RADIUS.large,
+    borderRadius: RADIUS.medium,
     overflow: "hidden",
     borderWidth: StyleSheet.hairlineWidth,
   },

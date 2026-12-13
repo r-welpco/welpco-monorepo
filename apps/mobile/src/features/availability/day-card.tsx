@@ -41,7 +41,7 @@ export const DayCard = memo(function DayCard({ day, name, draft, errors, intlLoc
         accessibilityHint={t("dayToggle")}
       >
         <View style={styles.flex}>
-          <Text weight="medium" accessibilityRole="header">
+          <Text weight="semibold" color={open ? "primary" : "default"} accessibilityRole="header">
             {name}
           </Text>
           {!open ? (
@@ -64,7 +64,7 @@ export const DayCard = memo(function DayCard({ day, name, draft, errors, intlLoc
         return (
           <View key={slot.key} style={styles.slot}>
             <View style={styles.slotRow}>
-              <View style={styles.flex}>
+              <View style={styles.time}>
                 <TimeField
                   label={t("start")}
                   value={slot.start}
@@ -75,7 +75,7 @@ export const DayCard = memo(function DayCard({ day, name, draft, errors, intlLoc
                   minuteInterval={15}
                 />
               </View>
-              <View style={styles.flex}>
+              <View style={styles.time}>
                 <TimeField
                   label={t("end")}
                   value={slot.end}
@@ -125,7 +125,8 @@ const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: SPACE["3"], minHeight: 44 },
   flex: { flex: 1 },
   slot: { gap: SPACE["2"] },
-  slotRow: { flexDirection: "row", alignItems: "flex-end", gap: SPACE["2"] },
+  time: { flexGrow: 1, flexBasis: 108 },
+  slotRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "flex-end", gap: SPACE["2"] },
   remove: { marginBottom: 2 },
   error: { flexDirection: "row", alignItems: "center", gap: SPACE["1"] },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: SPACE["2"], marginHorizontal: -SPACE["2"] },

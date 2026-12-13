@@ -2,7 +2,7 @@ import { Children, createContext, Fragment, isValidElement, use, type ReactNode 
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import type { SemanticRole } from "../theme/colors";
 import { useTheme } from "../theme/theme-provider";
-import { MIN_TOUCH_TARGET, RADIUS, SPACE } from "../theme/tokens";
+import { MIN_TOUCH_TARGET, CARD_SHADOW, RADIUS, SPACE } from "../theme/tokens";
 import { Divider } from "./divider";
 import { Icon, type IconName } from "./icon";
 import { Text } from "./text";
@@ -207,7 +207,7 @@ const styles = StyleSheet.create({
   tile: {
     width: LIST_ICON_TILE,
     height: LIST_ICON_TILE,
-    borderRadius: 12,
+    borderRadius: RADIUS.medium,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -228,5 +228,5 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     overflow: "hidden",
   },
-  raised: { boxShadow: "0 1px 2px rgba(0, 0, 0, 0.06)" },
+  raised: { boxShadow: CARD_SHADOW },
 });

@@ -2,7 +2,8 @@ import { useState } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { Image } from "expo-image";
 import { useTheme } from "../theme/theme-provider";
-import { FONT_FAMILY, RADIUS } from "../theme/tokens";
+import { useReducedMotion } from "./internal";
+import { DURATION, FONT_FAMILY, RADIUS } from "../theme/tokens";
 import { Icon } from "./icon";
 import { Text } from "./text";
 
@@ -59,6 +60,7 @@ export function Avatar({
   style,
 }: AvatarProps) {
   const { colors, scheme } = useTheme();
+  const reduced = useReducedMotion();
   // Remember which URL failed, so a new `uri` gets a fresh attempt.
   const [failedUri, setFailedUri] = useState<string | null>(null);
 
@@ -90,7 +92,7 @@ export function Avatar({
             source={{ uri }}
             style={StyleSheet.absoluteFill}
             contentFit="cover"
-            transition={150}
+            transition={reduced ? 0 : DURATION.fast}
             recyclingKey={uri}
             onError={() => setFailedUri(uri ?? null)}
           />

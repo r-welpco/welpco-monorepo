@@ -57,7 +57,7 @@ export function TextField({
           {...rest}
           accessibilityLabel={rest.accessibilityLabel ?? (required ? `${label}, required` : label)}
           accessibilityHint={error ?? helper ?? rest.accessibilityHint}
-          placeholderTextColor={colors.roles.neutral[10]}
+          placeholderTextColor={colors.textMuted}
           onFocus={(e) => {
             setFocused(true);
             onFocus?.(e);

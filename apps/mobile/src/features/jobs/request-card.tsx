@@ -1,7 +1,7 @@
 import { memo, useMemo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import type { BookingItem } from "@welpco/api-client/services/booking-service";
-import { Avatar, Badge, Button, Icon, RADIUS, Skeleton, SPACE, Text, useTheme, type IconName } from "@welpco/ui-native";
+import { Avatar, Badge, Button, Icon, CARD_SHADOW, RADIUS, Skeleton, SPACE, Text, useTheme, type IconName } from "@welpco/ui-native";
 import { useBookingQuestions } from "@/data/bookings";
 import { buildAnswerRows, createQuestionCopy } from "@/features/bookings/answers";
 import { showPastDate } from "@/features/bookings/schedule";
@@ -129,8 +129,8 @@ export const RequestCard = memo(function RequestCard({
         ) : null}
 
         {total ? (
-          <View style={styles.total}>
-            <Text size="2" color="muted" style={styles.flex}>
+          <View style={[styles.total, { backgroundColor: colors.roles.primary[3] }]}>
+            <Text size="2" weight="medium" style={styles.flex}>
               {earns ? t("earnCaption") : t("totalCaption")}
             </Text>
             <Text size="5" weight="semibold" color="primary" style={styles.amount}>
@@ -182,16 +182,16 @@ export function RequestCardSkeleton() {
         <Skeleton height={56} radius="medium" />
       </View>
       <View style={[styles.actions, { borderTopColor: colors.border }]}>
-        <Skeleton height={44} radius="medium" style={styles.flex} />
-        <Skeleton height={44} radius="medium" style={styles.flex} />
+        <Skeleton height={48} radius="medium" style={styles.flex} />
+        <Skeleton height={48} radius="medium" style={styles.flex} />
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: 20, borderWidth: 1, overflow: "hidden" },
-  raised: { boxShadow: "0 1px 2px rgba(0, 0, 0, 0.06)" },
+  card: { borderRadius: RADIUS.large, borderWidth: 1, overflow: "hidden" },
+  raised: { boxShadow: CARD_SHADOW },
   body: { padding: SPACE["4"], gap: SPACE["3"] },
   who: { flexDirection: "row", alignItems: "center", gap: SPACE["3"] },
   flex: { flex: 1 },
@@ -199,8 +199,8 @@ const styles = StyleSheet.create({
   line: { flexDirection: "row", alignItems: "flex-start", gap: SPACE["2"] },
   lineIcon: { marginTop: 2 },
   answers: { borderRadius: RADIUS.medium, padding: SPACE["3"], gap: SPACE["1"] },
-  total: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: SPACE["2"] },
-  amount: { fontVariant: ["tabular-nums"] },
+  total: { borderRadius: RADIUS.medium, padding: SPACE["3"], flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: SPACE["2"] },
+  amount: { maxWidth: "60%", textAlign: "right", fontVariant: ["tabular-nums"] },
   actions: {
     flexDirection: "row",
     gap: SPACE["3"],

@@ -180,7 +180,7 @@
 .nx-home-datebox {
   width: 56px;
   height: 56px;
-  border-radius: 12px;
+  border-radius: var(--nx-radius-control);
   background: var(--nx-cream);
   color: var(--nx-cream-text);
   display: flex;
@@ -222,7 +222,7 @@
   align-items: center;
   gap: 20px 32px;
   padding: 28px;
-  border-radius: 20px;
+  border-radius: var(--nx-radius-card);
   border: 1px solid var(--nx-border);
   background: var(--nx-surface);
   color: var(--nx-text);
@@ -400,7 +400,9 @@
 }
 
 .nx-home-row .nx-home-card-text {
-  gap: 2px;
+  gap: 6px;
+  align-items: flex-start;
+  overflow-wrap: anywhere;
 }
 
 .nx-root a.nx-home-row-link {
@@ -410,6 +412,29 @@
 
 .nx-root a.nx-home-row-link:hover {
   text-decoration: underline;
+}
+
+@media (max-width: 640px) {
+  .nx-home-row {
+    padding: 16px;
+    gap: 12px;
+  }
+
+  .nx-home-row .nx-home-total {
+    flex: 1 1 100%;
+    flex-direction: row-reverse;
+    flex-wrap: wrap-reverse;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 4px 12px;
+    background: var(--nx-tint);
+    border-radius: var(--nx-radius-control);
+    padding: 10px 12px;
+  }
+
+  .nx-home-row .nx-home-total .nx-small {
+    color: var(--nx-tint-text);
+  }
 }
 
 .nx-home-total {
@@ -742,7 +767,7 @@
 .nx-home-hero-photo {
   display: none;
   position: relative;
-  border-radius: 18px;
+  border-radius: var(--nx-radius-card);
   overflow: hidden;
   min-height: 220px;
 }
@@ -771,7 +796,7 @@
 @media (max-width: 640px) {
   .nx-home-hero {
     padding: 20px 16px;
-    border-radius: 20px;
+    border-radius: var(--nx-radius-card);
   }
 
   .nx-home-hero-title {
@@ -844,7 +869,7 @@
     display: none;
   }
 
-  .nx-home-narrow-only .nx-home-payout {
+  .nx-root .nx-home-narrow-only a.nx-home-payout {
     flex-direction: row;
     flex-wrap: wrap;
     align-items: baseline;
@@ -852,7 +877,17 @@
     padding: 14px 16px;
   }
 
+  .nx-home-narrow-only .nx-home-payout-label {
+    font-weight: 600;
+    margin-right: auto;
+  }
+
+  .nx-home-narrow-only .nx-home-payout-note {
+    flex-basis: 100%;
+    font-size: 14px;
+  }
+
   .nx-home-narrow-only .nx-home-payout-amount {
-    font-size: 22px;
+    font-size: 24px;
   }
 }

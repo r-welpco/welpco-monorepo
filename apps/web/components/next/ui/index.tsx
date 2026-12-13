@@ -404,7 +404,7 @@ export function EmptyState({
         </span>
       ) : null}
       <h2 className="nx-h2">{title}</h2>
-      {children ? <p className="nx-muted" style={{ margin: 0, maxWidth: 440 }}>{children}</p> : null}
+      {children ? <p className="nx-muted" style={{ margin: 0 }}>{children}</p> : null}
       {action}
     </div>
   );

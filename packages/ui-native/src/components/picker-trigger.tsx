@@ -57,11 +57,11 @@ export function PickerTrigger({
     >
       <View style={styles.value}>
         {/* Placeholder uses the same step as TextInput placeholders. */}
-        <Text numberOfLines={2} style={display ? undefined : { color: colors.roles.neutral[10] }}>
+        <Text numberOfLines={2} style={display ? undefined : { color: colors.textMuted }}>
           {display ?? placeholder}
         </Text>
       </View>
-      <Icon name={icon} size={18} color={colors.roles.neutral[open ? 11 : 9]} />
+      <Icon name={icon} size={18} color={open ? colors.roles.primary[11] : colors.textMuted} />
     </Pressable>
   );
 }

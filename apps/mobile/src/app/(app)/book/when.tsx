@@ -116,7 +116,7 @@ export default function WhenStep() {
     >
       {draft.slotError ? <Banner tone="danger" title={t("slotErrorTitle")} message={draft.slotError} /> : null}
 
-      <View style={styles.fields}>
+      <Card style={styles.fields}>
         <DateField
           label={tn("dateLabel")}
           required
@@ -163,13 +163,13 @@ export default function WhenStep() {
 
         {durationMinutes !== null ? (
           <View style={styles.duration} accessible accessibilityLiveRegion="polite">
-            <Icon name="hourglass-outline" size={16} color="muted" />
-            <Text size="2" color="muted">
+            <Icon name="hourglass-outline" size={18} color="primary" />
+            <Text size="2" weight="semibold" color="primary" style={styles.durationText}>
               {t("duration", { duration: formatDuration(durationMinutes) })}
             </Text>
           </View>
         ) : null}
-      </View>
+      </Card>
 
       <RepeatSection showErrors={showErrors} />
 
@@ -224,7 +224,8 @@ export default function WhenStep() {
 const styles = StyleSheet.create({
   fields: { gap: FORM_SPACING.fieldGap + SPACE["1"] },
   times: { flexDirection: "row", flexWrap: "wrap", gap: SPACE["3"] },
-  time: { flexGrow: 1, flexBasis: 140 },
+  time: { flexGrow: 1, flexBasis: 120 },
+  durationText: { flexShrink: 1 },
   duration: { flexDirection: "row", alignItems: "center", gap: SPACE["2"] },
   hours: { gap: SPACE["3"] },
 });

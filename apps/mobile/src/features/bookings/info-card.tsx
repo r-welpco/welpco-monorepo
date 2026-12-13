@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 import { StyleSheet, View } from "react-native";
-import { Divider, RADIUS, SPACE, Text, useTheme } from "@welpco/ui-native";
+import { Divider, CARD_SHADOW, RADIUS, SPACE, Text, useTheme } from "@welpco/ui-native";
 
 export interface InfoRow {
   key: string;
@@ -52,6 +52,6 @@ const styles = StyleSheet.create({
   section: { gap: SPACE["2"] },
   header: { paddingHorizontal: SPACE["4"] },
   box: { borderRadius: RADIUS.large, borderWidth: 1, overflow: "hidden" },
-  raised: { boxShadow: "0 1px 2px rgba(0, 0, 0, 0.06)" },
+  raised: { boxShadow: CARD_SHADOW },
   row: { paddingHorizontal: SPACE["4"], paddingVertical: SPACE["3"], gap: 2 },
 });

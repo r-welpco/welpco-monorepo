@@ -112,13 +112,13 @@ export function WelperHome({
           {requestsFirst ? (
             <PendingRequests state={bookings} viewAllLabel={quickActions.viewJobs} lead />
           ) : null}
-          {/* Hides itself once payout and the background check are done. */}
-          <WelperSetup />
           {ready && scheduleRest.length > 0 ? <TodaySchedule jobs={scheduleRest} /> : null}
           {requestsFirst ? null : <PendingRequests state={bookings} viewAllLabel={quickActions.viewJobs} />}
           {ready && upcomingRest.length > 0 ? (
             <UpcomingJobs jobs={upcomingRest} viewAllLabel={quickActions.viewJobs} />
           ) : null}
+          {/* Hides itself once payout and the background check are done. */}
+          <WelperSetup />
           <HomeNotifications />
         </>
       }

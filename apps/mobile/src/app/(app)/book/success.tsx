@@ -59,18 +59,18 @@ export default function BookingSuccess() {
     >
       <Card tone="brand" style={styles.art}>
         <View style={[styles.disc, { backgroundColor: colors.accentSurface }]}>
-          <Icon name="checkmark" size={44} color={colors.onAccentSurface} />
+          <Icon name="checkmark" size={32} color={colors.onAccentSurface} />
+        </View>
+        <View style={styles.hero} accessible accessibilityRole="header" accessibilityLabel={`${t("title")}. ${t("message", { name: welperName })}`}>
+          <Heading size="7" color="onBrand">{t("title")}</Heading>
+          <Text color="onBrandMuted">{t("message", { name: welperName })}</Text>
+          {service && when ? (
+            <Text size="2" color="onBrand" weight="semibold">
+              {t("summary", { service, date: when.date, time: when.time })}
+            </Text>
+          ) : null}
         </View>
       </Card>
-      <View style={styles.hero} accessible accessibilityRole="header" accessibilityLabel={`${t("title")}. ${t("message", { name: welperName })}`}>
-        <Heading size="7">{t("title")}</Heading>
-        <Text color="muted">{t("message", { name: welperName })}</Text>
-        {service && when ? (
-          <Text size="2" weight="semibold">
-            {t("summary", { service, date: when.date, time: when.time })}
-          </Text>
-        ) : null}
-      </View>
 
       <PushPrompt variant="customer" name={welperName} />
 
@@ -85,8 +85,8 @@ export default function BookingSuccess() {
 }
 
 const styles = StyleSheet.create({
-  art: { height: 190, alignItems: "center", justifyContent: "center", borderRadius: 28 },
-  disc: { width: 92, height: 92, borderRadius: 46, alignItems: "center", justifyContent: "center" },
+  art: { padding: SPACE["5"], gap: SPACE["3"] },
+  disc: { width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center" },
   hero: { gap: SPACE["2"] },
   next: { gap: SPACE["4"] },
 });

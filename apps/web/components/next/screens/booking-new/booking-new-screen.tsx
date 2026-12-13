@@ -27,6 +27,7 @@ import {
   StepDot,
   Textarea,
 } from "@/components/next/ui";
+import { formatClockRange, formatDay, parseDay } from "@/components/next/lib/clock";
 import { Select } from "@/components/next/ui/select";
 import { EmailVerificationDialog } from "@/components/next/ui/email-verification-dialog";
 import { QuestionField } from "@/components/next/ui/question-field";
@@ -676,6 +677,13 @@ export function BookingNewScreen({
       : durationOutOfBounds === "long"
         ? bookingLabels.maxDuration
         : null;
+  const serviceType = showServiceTypeField
+    ? questionCategoryOptions.find((option) => option.id === selectedQuestionCategoryId)?.name
+    : null;
+  const day = parseDay(scheduledDate);
+  const selectedTime = !timeError && day && startTime && endTime
+    ? [formatDay(day, locale, { short: true }), formatClockRange(startTime, endTime, locale)].join(" · ")
+    : null;
   const timeDescribedBy = timeError ? "booking-time-error" : "booking-time-hint";
 
   const showQuestionsBody =
@@ -1044,6 +1052,20 @@ export function BookingNewScreen({
           <span className="nx-bn-welper-name">{displayName}</span>
         </div>
       </div>
+      {selectedOffering || selectedTime ? (
+        <div className="nx-bn-recap">
+          {selectedOffering ? (
+            <div className="nx-bn-service">
+              <strong>
+                {formatOfferingCategoryLabel(selectedOffering, categoryDisplayName)}
+                {serviceType ? ` · ${serviceType}` : null}
+              </strong>
+              <span>{rate(selectedOffering.hourlyRate)}</span>
+            </div>
+          ) : null}
+          {selectedTime ? <span>{selectedTime}</span> : null}
+        </div>
+      ) : null}
       <Divider />
 
       {/* The one number that matters; everything else sits behind a disclosure. */}

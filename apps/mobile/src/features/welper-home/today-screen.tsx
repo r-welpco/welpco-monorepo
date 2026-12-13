@@ -157,15 +157,17 @@ function NextPayoutCard() {
       accessibilityHint={t("hint")}
     >
       {({ pressed }) => (
-        <Card tone="accent" size="3" style={[styles.payout, pressed ? styles.pressed : null]}>
+        <Card tone="tint" size="3" style={[styles.payout, pressed ? styles.pressed : null]}>
           <View style={styles.flex}>
-            <Text size="2" color="onAccent">
-              {t("title")}
-            </Text>
-            <Heading size="6" color="onAccent" style={styles.tabular}>
-              {amount}
-            </Heading>
-            <Text size="2" color="onAccent">
+            <View style={styles.payoutLine}>
+              <Text size="2" weight="semibold" color="primary">
+                {t("title")}
+              </Text>
+              <Heading size="6" color="primary" style={styles.tabular}>
+                {amount}
+              </Heading>
+            </View>
+            <Text size="2">
               {when}
             </Text>
           </View>
@@ -313,15 +315,13 @@ export function TodayScreen() {
         </View>
       ) : null}
 
+      <NextPayoutCard />
+
       {requests.length > 0 ? (
         <RequestPreview requests={requests} count={requests.length} />
       ) : jobs.data && jobs.data.pendingCount > 0 ? (
         <RequestsCard count={jobs.data.pendingCount} />
       ) : null}
-
-      {!goLive ? <WelperSetupCard part="goLive" onReturn={refetchChecklist} /> : null}
-
-      <PushPrompt variant="welper" />
 
       {jobs.isPending ? (
         <View style={styles.section} accessibilityLabel={t("loading")} accessibilityState={{ busy: true }}>
@@ -361,9 +361,11 @@ export function TodayScreen() {
         />
       ) : null}
 
-      {goLive ? <WelperSetupCard part="recommended" onReturn={refetchChecklist} /> : null}
+      {!goLive ? <WelperSetupCard part="goLive" onReturn={refetchChecklist} /> : null}
 
-      <NextPayoutCard />
+      <PushPrompt variant="welper" />
+
+      {goLive ? <WelperSetupCard part="recommended" onReturn={refetchChecklist} /> : null}
 
       <View style={styles.section}>
         <SectionHeader title={statsTitle} />
@@ -393,13 +395,14 @@ export function TodayScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { gap: SPACE["5"], paddingTop: SPACE["3"] },
+  content: { gap: SPACE["4"], paddingTop: SPACE["3"] },
   titles: { gap: SPACE["1"] },
   section: { gap: SPACE["3"] },
   flex: { flex: 1, gap: 2 },
   requestRow: { flexDirection: "row", alignItems: "center", gap: SPACE["3"], minHeight: MIN_TOUCH_TARGET },
   requestIcon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   visible: { flexDirection: "row", marginTop: SPACE["1"] },
+  payoutLine: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", gap: SPACE["2"] },
   payout: { flexDirection: "row", alignItems: "center", gap: SPACE["3"] },
   pressed: { opacity: 0.9 },
   tabular: { fontVariant: ["tabular-nums"] },

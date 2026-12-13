@@ -1,6 +1,6 @@
 import { StyleSheet, View } from "react-native";
 import type { BookingItem } from "@welpco/api-client/services/booking-service";
-import { Avatar, Divider, RADIUS, RatingStars, Skeleton, SPACE, Stat, Text, useTheme } from "@welpco/ui-native";
+import { Avatar, Divider, CARD_SHADOW, RADIUS, RatingStars, Skeleton, SPACE, Stat, Text, useTheme } from "@welpco/ui-native";
 import { useCustomerSummary } from "@/data/jobs";
 import { useTranslations } from "@/i18n";
 import type { JobFormat } from "./use-job-format";
@@ -81,7 +81,7 @@ const styles = StyleSheet.create({
   section: { gap: SPACE["2"] },
   header: { paddingHorizontal: SPACE["4"] },
   box: { borderRadius: RADIUS.large, borderWidth: 1, overflow: "hidden" },
-  raised: { boxShadow: "0 1px 2px rgba(0, 0, 0, 0.06)" },
+  raised: { boxShadow: CARD_SHADOW },
   who: { flexDirection: "row", alignItems: "center", gap: SPACE["3"], padding: SPACE["4"] },
   flex: { flex: 1 },
   ratingRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: SPACE["2"], marginTop: 2 },

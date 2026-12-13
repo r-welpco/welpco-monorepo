@@ -1,6 +1,6 @@
 import { StyleSheet, View } from "react-native";
 import { formatCad } from "@welpco/domain";
-import { Card, Divider, Heading, SPACE, Stat, Text } from "@welpco/ui-native";
+import { Card, Heading, RADIUS, SPACE, Stat, Text, useTheme } from "@welpco/ui-native";
 import { useLocale, useTranslations } from "@/i18n";
 import { useFormatDuration } from "../copy";
 import type { PriceSummary } from "../pricing";
@@ -11,6 +11,8 @@ export function PriceSummaryCard({ price }: { price: PriceSummary }) {
   const tf = useTranslations("mobile.booking.flow");
   const tn = useTranslations("dashboard.bookingNew");
   const tp = useTranslations("dashboard.promo");
+  const { colors } = useTheme();
+  const totalStyle = [styles.total, { backgroundColor: colors.roles.primary[3] }];
   const locale = useLocale();
   const formatDuration = useFormatDuration();
   const money = (amount: number) => formatCad(amount, locale);
@@ -24,6 +26,7 @@ export function PriceSummaryCard({ price }: { price: PriceSummary }) {
           layout="inline"
           label={t("estimatedTotal", { duration: formatDuration(price.durationMinutes) })}
           value={money(price.estimatedSubtotal)}
+          style={price.discount === null ? totalStyle : undefined}
           emphasis={price.discount === null}
           valueColor={price.discount === null ? "primary" : "default"}
         />
@@ -31,12 +34,18 @@ export function PriceSummaryCard({ price }: { price: PriceSummary }) {
       {price.discount !== null && price.discountedSubtotal !== null ? (
         <>
           <Stat layout="inline" label={tp("discount")} value={`−${money(price.discount)}`} valueColor="success" />
-          <Stat layout="inline" label={tp("discountedSubtotal")} value={money(price.discountedSubtotal)} emphasis valueColor="primary" />
+          <Stat
+            layout="inline"
+            label={tp("discountedSubtotal")}
+            value={money(price.discountedSubtotal)}
+            style={totalStyle}
+            emphasis
+            valueColor="primary"
+          />
         </>
       ) : null}
-      <Divider />
-      <Stat layout="inline" label={t("holdLabel")} value={money(price.holdAmount)} />
-      <View style={styles.notes}>
+      <View style={[styles.notes, { backgroundColor: colors.accentSurface }]}>
+        <Stat layout="inline" label={t("holdLabel")} value={money(price.holdAmount)} />
         <Text size="1" color="muted">
           {tn("summaryTaxNote")}
         </Text>
@@ -50,5 +59,6 @@ export function PriceSummaryCard({ price }: { price: PriceSummary }) {
 
 const styles = StyleSheet.create({
   card: { gap: SPACE["3"] },
-  notes: { gap: SPACE["1"] },
+  total: { padding: SPACE["3"], borderRadius: RADIUS.medium },
+  notes: { padding: SPACE["3"], gap: SPACE["2"], borderRadius: RADIUS.medium },
 });

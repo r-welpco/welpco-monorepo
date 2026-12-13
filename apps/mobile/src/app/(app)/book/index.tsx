@@ -160,7 +160,7 @@ export default function ServiceStep() {
         <View style={styles.fields}>
           {offeringOptions.length <= MAX_OFFERING_CARDS ? (
             <View style={styles.choices}>
-              <Text size="2" weight="medium">
+              <Text size="2" weight="semibold">
                 {t("offeringLabel")}
               </Text>
               <ChoiceGroup
@@ -204,11 +204,11 @@ export default function ServiceStep() {
             />
           ) : offering && (offering.subcategories?.length ?? 0) === 1 ? (
             <View accessible accessibilityLabel={`${t("serviceTypeLabel")}, ${typeOptions[0]?.label ?? ""}`}>
-              <Text size="2" weight="medium" style={styles.label}>
+              <Text size="2" weight="semibold" style={styles.label}>
                 {t("serviceTypeLabel")}
               </Text>
-              <Card>
-                <Text>{typeOptions[0]?.label}</Text>
+              <Card tone="tint">
+                <Text weight="medium">{typeOptions[0]?.label}</Text>
               </Card>
             </View>
           ) : null}

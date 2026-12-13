@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
   disc: {
     width: 34,
     height: 34,
-    borderRadius: 14,
+    borderRadius: RADIUS.medium,
     alignItems: "center",
     justifyContent: "center",
   },

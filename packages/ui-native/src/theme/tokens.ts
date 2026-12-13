@@ -29,26 +29,28 @@ export const FORM_SPACING = {
 
 /** Page gutter on phones. */
 export const PAGE_GUTTER = 20;
+export const CARD_PADDING = 20;
+export const CARD_SHADOW = "0 1px 2px rgba(0, 0, 0, 0.06)";
 
 /** Corner radii. */
 export const RADIUS = {
   none: 0,
   small: 6,
-  medium: 14,
-  large: 18,
+  medium: 12,
+  large: 16,
   xlarge: 24,
   full: 9999,
 } as const;
 
 /** Size → font size + line height. */
 export const TEXT_SIZE = {
-  "1": { fontSize: 12, lineHeight: 18 },
+  "1": { fontSize: 13, lineHeight: 18 },
   "2": { fontSize: 14, lineHeight: 21 },
   "3": { fontSize: 16, lineHeight: 24 },
   "4": { fontSize: 18, lineHeight: 24 },
   "5": { fontSize: 20, lineHeight: 26 },
   "6": { fontSize: 24, lineHeight: 29 },
-  "7": { fontSize: 32, lineHeight: 35 },
+  "7": { fontSize: 28, lineHeight: 34 },
   "8": { fontSize: 48, lineHeight: 50 },
   "9": { fontSize: 60, lineHeight: 60 },
 } as const;

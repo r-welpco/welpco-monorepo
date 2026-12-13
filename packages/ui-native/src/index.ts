@@ -6,6 +6,7 @@ export { useReducedMotion } from "./components/internal";
 export { ThemeProvider, useTheme, type Theme } from "./theme/theme-provider";
 export type { ColorScheme, Scale, SemanticRole, Step, ThemeColors } from "./theme/colors";
 export {
+  CARD_SHADOW,
   DURATION,
   FONT_FAMILY,
   FORM_SPACING,

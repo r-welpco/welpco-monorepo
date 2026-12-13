@@ -104,7 +104,7 @@ export function ChoiceCard({ title, description, icon, examples, value, selected
         ) : null}
       </View>
       {value ? (
-        <Text weight="semibold" color="primary">
+        <Text weight="semibold" size="2" color="primary" style={styles.value}>
           {value}
         </Text>
       ) : null}
@@ -113,6 +113,7 @@ export function ChoiceCard({ title, description, icon, examples, value, selected
 }
 
 const styles = StyleSheet.create({
+  value: { maxWidth: "45%", textAlign: "right", fontVariant: ["tabular-nums"] },
   group: { gap: SPACE["3"] },
   error: { marginTop: FORM_SPACING.helperGap },
   card: {

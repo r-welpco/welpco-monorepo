@@ -19,7 +19,7 @@ export interface ButtonProps extends Omit<PressableProps, "children" | "style"> 
   children: string;
   variant?: ButtonVariant;
   color?: SemanticRole;
-  /** "3" (52pt, default) for primary actions; "2" (40pt + hit slop) for secondary ones. */
+  /** "3" (48pt, default) for primary actions; "2" (40pt + hit slop) for secondary ones. */
   size?: "2" | "3";
   /** Disables the button and swaps the label for a spinner, keeping its size. */
   loading?: boolean;
@@ -30,7 +30,7 @@ export interface ButtonProps extends Omit<PressableProps, "children" | "style"> 
   style?: StyleProp<ViewStyle>;
 }
 
-const HEIGHT = { "2": 40, "3": 52 } as const;
+const HEIGHT = { "2": 40, "3": 48 } as const;
 
 export function Button({
   children,
@@ -110,7 +110,7 @@ export function Button({
       ) : (
         <>
           {icon ? <Icon name={icon} size={size === "3" ? 20 : 18} color={fg} /> : null}
-          <Text size={size === "3" ? "3" : "2"} weight={variant === "solid" ? "semibold" : "medium"} align="center" style={{ color: fg, flexShrink: 1 }}>
+          <Text size={size === "3" ? "3" : "2"} weight="semibold" align="center" style={{ color: fg, flexShrink: 1 }}>
             {children}
           </Text>
         </>
@@ -124,6 +124,7 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.medium,
     borderWidth: 1,
     paddingHorizontal: SPACE["4"],
+    paddingVertical: SPACE["1"],
     flexDirection: "row",
     gap: SPACE["2"],
     alignItems: "center",

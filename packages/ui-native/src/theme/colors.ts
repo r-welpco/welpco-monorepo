@@ -35,7 +35,7 @@ function toScale(radix: Record<string, string>): Scale {
  * Welpco brand colours, taken from the logo files: the forest green of the
  * mark and the cream of its light variant.
  */
-export const BRAND = { forest: "#004b2d", forestDeep: "#003a23", cream: "#fbf0e3" } as const;
+export const BRAND = { forest: "#00492f", forestDeep: "#003a23", cream: "#faf1e5" } as const;
 
 /**
  * Light-mode primary: grass tints for steps 1–8 (fills, borders), then the
@@ -44,11 +44,11 @@ export const BRAND = { forest: "#004b2d", forestDeep: "#003a23", cream: "#fbf0e3
  */
 const BRAND_LIGHT: Record<string, string> = {
   brand1: grass.grass1,
-  brand2: grass.grass2,
-  brand3: grass.grass3,
+  brand2: "#f1f8f1",
+  brand3: "#e9f6e9",
   brand4: grass.grass4,
   brand5: grass.grass5,
-  brand6: grass.grass6,
+  brand6: "#c9e8ca",
   brand7: grass.grass7,
   brand8: grass.grass8,
   brand9: BRAND.forest,
@@ -113,8 +113,8 @@ export function buildColors(scheme: ColorScheme): ThemeColors {
   const neutral = roles.neutral;
   const light = scheme === "light";
   return {
-    // A warm off-white ground so white cards and the cream accent both read.
-    background: light ? "#fbf8f2" : neutral[1],
+    // Match V2 page and card surfaces while keeping the dark Radix scale.
+    background: light ? "#f8faf8" : neutral[1],
     surface: light ? "#ffffff" : neutral[2],
     accentSurface: light ? BRAND.cream : neutral[3],
     onAccentSurface: light ? BRAND.forest : neutral[12],
@@ -123,7 +123,7 @@ export function buildColors(scheme: ColorScheme): ThemeColors {
     onBrandSurfaceMuted: light ? "#c9e8ca" : roles.primary[11],
     text: neutral[12],
     textMuted: neutral[11],
-    border: light ? "#e2dfd6" : neutral[6],
+    border: light ? "#dfe2de" : neutral[6],
     borderStrong: neutral[7],
     roles,
     contrast: light ? CONTRAST : { ...CONTRAST, primary: neutral[1] },

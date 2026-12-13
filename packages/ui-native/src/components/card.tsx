@@ -1,9 +1,9 @@
 import { StyleSheet, View, type ViewProps } from "react-native";
 import { useTheme } from "../theme/theme-provider";
-import { RADIUS, SPACE } from "../theme/tokens";
+import { CARD_PADDING, CARD_SHADOW, RADIUS, SPACE } from "../theme/tokens";
 
 export interface CardProps extends ViewProps {
-  /** "3" (16pt padding) for list rows — the default; "4" (24pt) for hero/summary cards. */
+  /** "3" (16pt padding) for list rows — the default; "4" (20pt) for hero/summary cards. */
   size?: "3" | "4";
   /**
    * - surface (default): white card with a hairline border.
@@ -31,7 +31,7 @@ export function Card({ size = "3", tone = "surface", style, children, ...rest }:
       style={[
         styles.card,
         {
-          padding: size === "4" ? SPACE["5"] : SPACE["4"],
+          padding: size === "4" ? CARD_PADDING : SPACE["4"],
           backgroundColor: palette.bg,
           borderColor: palette.border,
         },
@@ -52,7 +52,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     gap: SPACE["3"],
   },
-  brand: { borderRadius: 20, overflow: "hidden" },
+  brand: { overflow: "hidden" },
   // The decorative ring from the brand artwork, bleeding off the top corner.
   ring: {
     position: "absolute",
@@ -65,6 +65,6 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255, 255, 255, 0.14)",
   },
   raised: {
-    boxShadow: "0 1px 2px rgba(0, 0, 0, 0.06)",
+    boxShadow: CARD_SHADOW,
   },
 });

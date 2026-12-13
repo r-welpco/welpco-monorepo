@@ -40,10 +40,10 @@ New web work goes into the redesigned dashboard ("v2", `apps/web/components/next
 
 - Source: `packages/ui-native/src/theme`. Build screens from `@welpco/ui-native`; no hex in screens.
 - Roles `primary`, `neutral`, `info`, `success`, `warning`, `danger`, each a 12-step Radix scale.
-- Light primary is forest `#004b2d` (pressed `#003a23`), background `#fbf8f2`, cream `#fbf0e3`.
-- `SPACE` 4, 8, 12, 16, 24, 32, 40, 48, 64; `PAGE_GUTTER` 20; `RADIUS` 6, 14, 18, 24, 9999.
-- `TEXT_SIZE` 12, 14, 16 (body), 18, 20, 24, 32, 48, 60 in Geist; `DURATION` 120, 200, 320 ms.
-- `MIN_TOUCH_TARGET` 44; buttons are 52 or 40 high, fields 48 or 40.
+- Light primary is forest `#00492f` (pressed `#003a23`), background `#f8faf8`, cream `#faf1e5`.
+- `SPACE` 4, 8, 12, 16, 24, 32, 40, 48, 64; `PAGE_GUTTER` 20; `RADIUS` 6, 12, 16, 24, 9999.
+- `TEXT_SIZE` 13, 14, 16 (body), 18, 20, 24, 28, 48, 60 in Geist; `DURATION` 120, 200, 320 ms.
+- `MIN_TOUCH_TARGET` 44; buttons are 48 or 40 high, fields 48 or 40.
 
 ## Colour
 

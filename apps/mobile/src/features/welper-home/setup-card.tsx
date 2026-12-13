@@ -149,7 +149,7 @@ export function WelperSetupCard({ part, onReturn }: { part: "goLive" | "recommen
             <Text size="2" color="muted">
               {t("subtitle")}
             </Text>
-            <Text size="2" weight="medium">
+            <Text size="2" weight="semibold" color="primary">
               {progress}
             </Text>
             <ProgressBar
@@ -183,7 +183,7 @@ export function WelperSetupCard({ part, onReturn }: { part: "goLive" | "recommen
 
 const styles = StyleSheet.create({
   section: { gap: SPACE["3"] },
-  summary: { padding: SPACE["4"], gap: SPACE["2"] },
+  summary: { padding: SPACE["4"], gap: SPACE["3"] },
   error: { flexDirection: "row", alignItems: "center", gap: SPACE["3"] },
   flex: { flex: 1 },
 });

@@ -1,7 +1,8 @@
 /* Setup path on the home screen (v2). Colours only through --nx-* tokens. */
 
 .nx-setup {
-  border-radius: 20px;
+  border-radius: var(--nx-radius-card);
+  box-shadow: var(--nx-shadow);
   border: 1px solid var(--nx-border);
   background: var(--nx-surface);
   overflow: hidden;
@@ -115,7 +116,7 @@
   justify-content: center;
   width: 52px;
   height: 52px;
-  border-radius: 16px;
+  border-radius: var(--nx-radius-card);
   background: var(--nx-tint);
   color: var(--nx-accent-text);
   flex-shrink: 0;
@@ -311,12 +312,12 @@
 .nx-setup-boost-top .nx-setup-icon {
   width: 44px;
   height: 44px;
-  border-radius: 14px;
+  border-radius: var(--nx-radius-control);
 }
 
 .nx-setup-boost-top .nx-setup-pill {
   margin-top: 0;
-  border-radius: 14px;
+  border-radius: var(--nx-radius-control);
   text-align: right;
 }
 

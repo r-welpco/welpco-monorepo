@@ -12,7 +12,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Image } from "expo-image";
 import type { PublicPortfolioPhoto } from "@welpco/api-client";
-import { IconButton, PAGE_GUTTER, RADIUS, SPACE, Text, useTheme } from "@welpco/ui-native";
+import { DURATION, IconButton, PAGE_GUTTER, RADIUS, SPACE, Text, useReducedMotion, useTheme } from "@welpco/ui-native";
 import { useTranslations } from "@/i18n";
 
 type Photo = PublicPortfolioPhoto & { url: string };
@@ -34,6 +34,7 @@ function PhotoViewer({ photos, index, onClose }: ViewerProps) {
   const tp = useTranslations("publicWelperProfile");
   const tc = useTranslations("mobile.shell.common");
   const { colors } = useTheme();
+  const reduced = useReducedMotion();
   const { width } = useWindowDimensions();
   // Mounted per opening (keyed by the tapped photo), so state starts fresh.
   const [current, setCurrent] = useState(index);
@@ -61,7 +62,7 @@ function PhotoViewer({ photos, index, onClose }: ViewerProps) {
   const fade = dragY.interpolate({ inputRange: [0, DISMISS_DISTANCE * 2], outputRange: [1, 0.3], extrapolate: "clamp" });
 
   return (
-    <Modal visible animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+    <Modal visible animationType={reduced ? "none" : "fade"} onRequestClose={onClose} statusBarTranslucent>
       <SafeAreaView style={[styles.viewer, { backgroundColor: colors.background }]}>
         <View style={styles.viewerBar}>
           <Text weight="medium" accessibilityLiveRegion="polite" style={styles.flex}>
@@ -88,7 +89,7 @@ function PhotoViewer({ photos, index, onClose }: ViewerProps) {
                   source={{ uri: item.url }}
                   style={styles.flex}
                   contentFit="contain"
-                  transition={150}
+                  transition={reduced ? 0 : DURATION.fast}
                   accessibilityLabel={item.caption || tp("workPhotoAlt", { index: i + 1 })}
                 />
               </View>
@@ -109,6 +110,7 @@ function PhotoViewer({ photos, index, onClose }: ViewerProps) {
 export function PhotoGallery({ photos }: { photos: PublicPortfolioPhoto[] | undefined }) {
   const tp = useTranslations("publicWelperProfile");
   const { colors } = useTheme();
+  const reduced = useReducedMotion();
   const [width, setWidth] = useState(0);
   const [open, setOpen] = useState<number | null>(null);
   const displayable = useMemo(
@@ -134,7 +136,7 @@ export function PhotoGallery({ photos }: { photos: PublicPortfolioPhoto[] | unde
                 { width: tile, height: tile, backgroundColor: colors.roles.neutral[3], opacity: pressed ? 0.8 : 1 },
               ]}
             >
-              <Image source={{ uri: photo.url }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} recyclingKey={photo.id} />
+              <Image source={{ uri: photo.url }} style={StyleSheet.absoluteFill} contentFit="cover" transition={reduced ? 0 : DURATION.fast} recyclingKey={photo.id} />
             </Pressable>
           ))
         : null}

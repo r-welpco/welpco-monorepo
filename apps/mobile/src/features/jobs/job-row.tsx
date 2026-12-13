@@ -1,7 +1,7 @@
 import { memo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import type { BookingItem } from "@welpco/api-client/services/booking-service";
-import { Avatar, Badge, Icon, Skeleton, SPACE, Text, useTheme } from "@welpco/ui-native";
+import { Avatar, Badge, Icon, CARD_SHADOW, RADIUS, Skeleton, SPACE, Text, useTheme } from "@welpco/ui-native";
 import { showPastDate } from "@/features/bookings/schedule";
 import { useTranslations } from "@/i18n";
 import type { JobFormat } from "./use-job-format";
@@ -104,10 +104,10 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     gap: SPACE["3"],
     padding: SPACE["4"],
-    borderRadius: 20,
+    borderRadius: RADIUS.large,
     borderWidth: 1,
   },
-  raised: { boxShadow: "0 1px 2px rgba(0, 0, 0, 0.06)" },
+  raised: { boxShadow: CARD_SHADOW },
   body: { flex: 1, gap: SPACE["1"] },
   when: { flexDirection: "row", alignItems: "center", gap: SPACE["1"] },
   flex: { flex: 1 },

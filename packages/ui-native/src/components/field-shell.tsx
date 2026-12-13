@@ -20,7 +20,7 @@ export interface FieldShellProps {
 export function FieldShell({ label, required, helper, error, aside, children }: FieldShellProps) {
   return (
     <View>
-      <Text size="2" weight="medium" style={styles.label}>
+      <Text size="2" weight="semibold" style={styles.label}>
         {label}
         {required ? (
           <Text

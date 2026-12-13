@@ -16,6 +16,7 @@ import {
   EmptyState,
   Heading,
   IconButton,
+  CARD_SHADOW,
   RADIUS,
   Screen,
   Skeleton,
@@ -430,6 +431,6 @@ const styles = StyleSheet.create({
   times: { flexDirection: "row", gap: SPACE["3"] },
   flex: { flex: 1 },
   box: { borderRadius: RADIUS.large, borderWidth: 1, padding: SPACE["4"], gap: SPACE["3"] },
-  raised: { boxShadow: "0 1px 2px rgba(0, 0, 0, 0.06)" },
+  raised: { boxShadow: CARD_SHADOW },
   totalRow: { flexDirection: "row", alignItems: "center", gap: SPACE["2"] },
 });

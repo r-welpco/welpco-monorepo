@@ -81,15 +81,15 @@ const styles = StyleSheet.create({
   container: {
     alignItems: "center",
     gap: SPACE["4"],
-    paddingHorizontal: SPACE["5"],
+    paddingHorizontal: SPACE["4"],
   },
   disc: {
     borderRadius: RADIUS.full,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
   },
   copy: { gap: SPACE["2"], maxWidth: 340, alignItems: "center" },
   actions: { alignItems: "center", gap: SPACE["1"], marginTop: SPACE["2"] },
-  action: { minWidth: 200 },
+  action: { maxWidth: "100%" },
 });

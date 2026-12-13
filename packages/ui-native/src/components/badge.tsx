@@ -20,7 +20,7 @@ export interface BadgeProps {
    */
   tone?: BadgeTone;
   icon?: IconName;
-  /** "1" = compact (12pt text) for dense rows; "2" (default) = 14pt. */
+  /** "1" = compact (13pt text) for dense rows; "2" (default) = 14pt. */
   size?: "1" | "2";
   style?: StyleProp<ViewStyle>;
 }
@@ -57,7 +57,7 @@ export function Badge({ children, tone = "neutral", icon, size = "2", style }: B
       ]}
     >
       {icon ? <Icon name={icon} size={compact ? 12 : 14} color={special ? fg : scale[11]} /> : null}
-      <Text size={size} weight="medium" style={{ color: fg, flexShrink: 1 }}>
+      <Text size={size} weight="semibold" style={{ color: fg, flexShrink: 1 }}>
         {children}
       </Text>
     </View>

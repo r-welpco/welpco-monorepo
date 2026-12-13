@@ -4,8 +4,8 @@
   display: flex;
   gap: 8px;
   overflow-x: auto;
-  padding: 2px 2px 6px;
-  margin: 0 -2px;
+  padding: 5px 5px 6px;
+  margin: 0 -5px;
   scrollbar-width: thin;
 }
 
@@ -14,7 +14,7 @@
   width: 64px;
   min-height: 76px;
   padding: 8px 4px;
-  border-radius: 14px;
+  border-radius: var(--nx-radius-control);
   border: 1px solid var(--nx-border-strong);
   background: var(--nx-surface);
   color: var(--nx-text);
@@ -28,7 +28,7 @@
   line-height: 1.15;
 }
 
-.nx-when-day:hover:not(:disabled) {
+.nx-when-day:hover:not(:disabled, [aria-pressed="true"]) {
   background: var(--nx-gray-pill);
 }
 
@@ -89,7 +89,7 @@
 }
 
 .nx-chip.nx-when-chip {
-  min-height: 40px;
+  min-height: 44px;
   padding: 6px 14px;
   font-variant-numeric: tabular-nums;
 }
@@ -97,7 +97,7 @@
 @media (max-width: 640px) {
   .nx-when-days {
     margin: 0 -16px;
-    padding: 2px 16px 6px;
+    padding: 5px 16px 6px;
     scrollbar-width: none;
   }
 
@@ -105,13 +105,12 @@
     flex-wrap: nowrap;
     overflow-x: auto;
     margin: 0 -16px;
-    padding: 0 16px 2px;
+    padding: 5px 16px;
     scrollbar-width: none;
   }
 
   .nx-chip.nx-when-chip {
     flex-shrink: 0;
-    min-height: 44px;
   }
 }
 
@@ -121,7 +120,7 @@
   font-size: 15px;
   font-weight: 600;
   color: var(--nx-accent-text);
-  min-height: 32px;
+  min-height: 44px;
   display: flex;
   align-items: center;
   list-style: none;
