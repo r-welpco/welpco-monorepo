@@ -11,6 +11,8 @@ import {
   type FormEvent,
 } from "react";
 import { useTranslations } from "next-intl";
+import { useQueryClient } from "@tanstack/react-query";
+import { isUserBlockedError } from "@welpco/api-client/services/user-safety-service";
 import { format } from "date-fns";
 import type { Locale } from "date-fns";
 import { MessageSquare } from "lucide-react";
@@ -26,8 +28,9 @@ import {
 } from "@/components/next/ui";
 import { bookingStatusTone } from "@/components/next/lib/booking-status";
 import { useNextChatMessages, useNextSendMessage } from "@/components/next/lib/chat";
+import { UserSafetyMenu } from "@/components/next/safety/user-safety-menu";
 import { canMessageBookingParticipant } from "@/lib/booking/dispute-report-window";
-import { useMarkBookingChatRead } from "@/lib/hooks/use-booking-chat";
+import { useBookingChatThread, useMarkBookingChatRead } from "@/lib/hooks/use-booking-chat";
 import { useBookingById } from "@/lib/hooks/use-bookings";
 import type { ChatInboxItem, ChatMessage } from "@/lib/services/communication-service";
 import {
@@ -284,10 +287,14 @@ export function MessagesThread({
 }) {
   const t = useTranslations("next.messages");
   const tCommon = useTranslations("next.shell.common");
+  const tSafety = useTranslations("next.safety");
   const [chatError, setChatError] = useState<string | null>(null);
   const [local, setLocal] = useState<LocalMessage[]>([]);
   const { data: booking } = useBookingById(bookingId);
   const thread = useNextChatMessages(bookingId);
+  // Only read for the block flags; opening the conversation fills this cache.
+  const { data: threadInfo } = useBookingChatThread(bookingId);
+  const queryClient = useQueryClient();
   const { mutateAsync: sendAsync } = useNextSendMessage(bookingId);
   const { mutate: markRead } = useMarkBookingChatRead(bookingId);
 
@@ -362,7 +369,9 @@ export function MessagesThread({
     [iAmWelper, t],
   );
 
-  const messagingOpen = booking ? canMessageBookingParticipant(booking) : false;
+  const blocked = threadInfo?.blocked === true;
+  const messagingOpen = booking ? canMessageBookingParticipant(booking) && !blocked : false;
+  const otherUserId = booking ? (iAmWelper ? booking.customerId : booking.welperId) : undefined;
   const status = booking?.status ?? inboxItem?.status;
   // A conversation opened by link may not be in the inbox; the booking then
   // gives the name, and failing that a plain word. Never an internal id.
@@ -401,9 +410,13 @@ export function MessagesThread({
           !(err instanceof TypeError) &&
           (err as { statusCode?: number }).statusCode !== 0;
         setChatError(fromServer && err.message ? err.message : sendFailedLabel);
+        // The other person blocked while this was open: show the closed note.
+        if (isUserBlockedError(err)) {
+          void queryClient.invalidateQueries({ queryKey: ["booking-chat", bookingId] });
+        }
       }
     },
-    [sendAsync, sendFailedLabel],
+    [sendAsync, sendFailedLabel, queryClient, bookingId],
   );
 
   const handleSend = (content: string) => {
@@ -432,19 +445,28 @@ export function MessagesThread({
             ) : null}
           </div>
         </div>
-        <LinkBtn href={`/dashboard/bookings/${bookingId}`} variant="secondary" size="sm">
-          {labels.viewBooking}
-        </LinkBtn>
+        <div className="nx-row nx-gap-2">
+          <LinkBtn href={`/dashboard/bookings/${bookingId}`} variant="secondary" size="sm">
+            {labels.viewBooking}
+          </LinkBtn>
+          {otherUserId ? <UserSafetyMenu userId={otherUserId} name={heading} bookingId={bookingId} /> : null}
+        </div>
       </div>
 
       {chatError || (!messagingOpen && booking) ? (
         <div className="nx-messages-notices">
-          {chatError ? (
+          {chatError && !blocked ? (
             <Callout tone="red" role="alert">
               {chatError}
             </Callout>
           ) : null}
-          {!messagingOpen && booking ? (
+          {blocked ? (
+            <Callout tone="amber">
+              {threadInfo?.blockedByMe
+                ? tSafety("blockedByMe", { name: heading })
+                : tSafety("conversationClosed")}
+            </Callout>
+          ) : !messagingOpen && booking ? (
             <Callout tone="amber">{labels.messagingClosed}</Callout>
           ) : null}
         </div>

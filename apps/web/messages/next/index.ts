@@ -37,6 +37,8 @@ import earningsEn from "./earnings.en.json";
 import earningsFr from "./earnings.fr.json";
 import authEn from "./auth.en.json";
 import authFr from "./auth.fr.json";
+import safetyEn from "./safety.en.json";
+import safetyFr from "./safety.fr.json";
 
 export const nextMessages = {
   en: {
@@ -54,6 +56,7 @@ export const nextMessages = {
     guides: guidesEn,
     disputes: disputesEn,
     share: shareEn,
+    safety: safetyEn,
     setup: setupEn,
     earnings: earningsEn,
     auth: authEn,
@@ -73,6 +76,7 @@ export const nextMessages = {
     guides: guidesFr,
     disputes: disputesFr,
     share: shareFr,
+    safety: safetyFr,
     setup: setupFr,
     earnings: earningsFr,
     auth: authFr,

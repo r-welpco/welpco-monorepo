@@ -14,6 +14,7 @@ import type {
 } from "@welpco/ui/platform";
 
 import { Avatar, Badge, Btn, Callout, Skeleton } from "@/components/next/ui";
+import { UserSafetyMenu } from "@/components/next/safety/user-safety-menu";
 import { Dialog } from "@/components/next/ui/dialog";
 import { Stars } from "@/components/next/ui/stars";
 import { WeekStrip } from "@/components/next/ui/week";
@@ -133,6 +134,7 @@ export function WelperPreviewDialog({
       }
       footer={
         <>
+          {welperId && profile && !loading ? <UserSafetyMenu userId={welperId} name={name} /> : null}
           <Btn variant="secondary" onClick={() => onOpenChange(false)}>
             {labels.close}
           </Btn>

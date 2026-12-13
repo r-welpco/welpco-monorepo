@@ -8,6 +8,7 @@ import { Page, PageHeader, Skeleton, TabPanel, Tabs } from "@/components/next/ui
 import { useDashboardSettingsLabels } from "@/lib/i18n/use-dashboard-labels";
 import { useAuthStore } from "@/stores/authStore";
 import { DeleteAccountPanel, EmailPanel, PasswordPanel } from "./account-panels";
+import { BlockedPeoplePanel } from "./blocked-people-panel";
 import { DesignSwitch } from "./design-switch";
 import { NotificationPreferences } from "./notification-preferences";
 import { PaymentPanel } from "./payment-panel";
@@ -90,6 +91,7 @@ function SettingsContent() {
         <TabPanel idPrefix={TAB_ID_PREFIX} value="account">
           <EmailPanel email={user.email ?? ""} />
           <PasswordPanel />
+          <BlockedPeoplePanel />
           <DeleteAccountPanel />
         </TabPanel>
       ) : null}

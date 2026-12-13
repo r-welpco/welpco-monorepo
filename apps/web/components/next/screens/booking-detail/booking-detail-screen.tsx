@@ -60,6 +60,7 @@ import { formatOfferingCategoryLabel } from "@/lib/utils/category-utils";
 import { useAuthStore } from "@/stores/authStore";
 import { CustomerPreviewDialog } from "@/components/next/ui/customer-preview-dialog";
 import { Menu, MenuItem, MenuSeparator } from "@/components/next/ui/menu";
+import { UserSafetyMenu } from "@/components/next/safety/user-safety-menu";
 import { EmailVerificationDialog } from "@/components/next/ui/email-verification-dialog";
 import { isLateCancellation } from "@/components/next/lib/booking-schedule";
 import { bookingStatusTone, useBookingStatusText } from "@/components/next/lib/booking-status";
@@ -1138,7 +1139,11 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
         }
         side={
           isWelper ? (
-            <Section title={welperDetail.customer} gap={14}>
+            <Section
+              title={welperDetail.customer}
+              gap={14}
+              right={<UserSafetyMenu userId={booking.customerId} name={customerName} bookingId={booking.id} />}
+            >
               <button
                 type="button"
                 className="nx-booking-detail-person"
@@ -1161,7 +1166,11 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
               </button>
             </Section>
           ) : (
-            <Section title={welperDetail.welper} gap={14}>
+            <Section
+              title={welperDetail.welper}
+              gap={14}
+              right={<UserSafetyMenu userId={booking.welperId} name={welperName} bookingId={booking.id} />}
+            >
               <div className="nx-booking-detail-person">
                 <Avatar src={welperProfile?.profilePhotoUrl} name={welperDisplayName} size={44} />
                 <span className="nx-booking-detail-person-name">{welperName}</span>
