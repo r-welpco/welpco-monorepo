@@ -14,5 +14,21 @@
     "partialRefund": "Welpco a examiné ce signalement et a accordé un remboursement partiel au client.",
     "partialRefundAmount": "Welpco a examiné ce signalement et vous a accordé un remboursement partiel de {amount}.",
     "closedOn": "Fermé le {date}."
+  },
+  "answer": {
+    "yourSideTitle": "Votre version",
+    "yourSideHint": "Expliquez ce qui s’est passé de votre point de vue. Notre équipe lit les deux versions avant de décider. Vous pouvez envoyer une seule réponse et elle ne peut pas être modifiée ensuite.",
+    "messageLabel": "Votre réponse",
+    "messagePlaceholder": "Décrivez ce qui s’est passé, avec les heures et les détails si possible.",
+    "tooShort": "Écrivez au moins {min} caractères.",
+    "send": "Envoyer la réponse",
+    "sending": "Envoi…",
+    "sendFailed": "Nous n’avons pas pu envoyer votre réponse. Réessayez dans un instant.",
+    "closed": "Il n’est plus possible de répondre à ce signalement.",
+    "yourAnswerTitle": "Votre réponse",
+    "theirAnswerTitle": "Sa réponse",
+    "answeredOn": "Réponse envoyée le {date}.",
+    "notAnsweredYet": "L’autre personne n’a pas encore répondu.",
+    "attachmentsHint": "Joignez des photos, des captures d’écran ou des PDF à l’appui de votre réponse. Jusqu’à {maxFiles} fichiers, {maxSizeMb} Mo chacun."
   }
 }

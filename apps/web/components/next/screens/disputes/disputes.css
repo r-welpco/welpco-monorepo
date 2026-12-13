@@ -43,3 +43,20 @@
 .nx-disputes-start {
   align-self: flex-start;
 }
+
+.nx-disputes-note {
+  margin: 0;
+  color: var(--nx-muted);
+}
+
+.nx-disputes-answer-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.nx-disputes-answer-form > .nx-field-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}

@@ -23,7 +23,7 @@ export interface ReportValues {
   evidence: Array<{ type: "file"; key: string }>;
 }
 
-interface EvidenceRow {
+export interface EvidenceRow {
   id: string;
   name: string;
   size: number;
@@ -39,7 +39,7 @@ function fileSize(bytes: number): string {
 }
 
 /** Optional attachments: each file uploads as soon as it is picked. */
-function EvidencePicker({
+export function EvidencePicker({
   rows,
   setRows,
   upload,

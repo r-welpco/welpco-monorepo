@@ -9,6 +9,8 @@ import {
   getSupportTickets,
   createSupportTicket,
   withdrawDispute,
+  respondToDispute,
+  type RespondToDisputeParams,
   type CreateDisputeParams,
   type CreateDisputeResolutionParams,
   type DisputesListParams,
@@ -133,6 +135,18 @@ export function useCreateSupportTicket() {
       createSupportTicket(params),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["supportTickets"] });
+    },
+  });
+}
+
+/** The other person on the booking sends their side of a report (once). */
+export function useRespondToDispute(disputeId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (params: RespondToDisputeParams) => respondToDispute(disputeId, params),
+    onSuccess: (updatedDispute) => {
+      queryClient.setQueryData<DisputeItem>(["dispute", disputeId], updatedDispute);
+      queryClient.invalidateQueries({ queryKey: ["bookingDispute", updatedDispute.bookingId] });
     },
   });
 }

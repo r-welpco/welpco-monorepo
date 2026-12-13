@@ -22,6 +22,7 @@ import { useDateFnsLocale } from "@/lib/i18n/date-fns-locale";
 import { useDisputeCategoryLabel } from "@/lib/i18n/dispute-labels";
 import { useDisputeLabels } from "@/lib/i18n/use-dashboard-labels";
 import { useUser } from "@/stores/authStore";
+import { DisputeAnswer } from "./dispute-answer";
 import { DisputeStatusPill, disputeGroup } from "./dispute-status";
 import "./disputes.css";
 
@@ -124,6 +125,7 @@ export function DisputeDetailScreen({ disputeId }: { disputeId: string }) {
                     </p>
                   </Section>
                 ) : null}
+                <DisputeAnswer dispute={dispute} userId={user?.id} onClosed={() => void refetch()} />
               </>
             }
             side={
