@@ -131,24 +131,27 @@ When the card needs 3-D Secure the status is `requires_action`; the customer com
 **Statuses.** Payment rows (`payment/entities/booking-payment.entity.ts:5`): `pending`,
 `requires_action`, `authorized`, `captured`, `canceled`, `failed` (from Stripe: `:1038`). The
 booking's `paymentAuthorizationStatus`: `scheduled`, `authorized`, `requires_action`, `failed`,
-`canceled`. The phase sent to clients adds `none`, `pending` and `captured` (`:1993`).
+`canceled`. The phase sent to clients adds `none`, `pending` and `captured` (`:1991`).
 
 **Webhooks** (`POST /api/webhooks/stripe`, `payment/stripe-webhook.controller.ts:35`):
 
 | Event | Effect |
 |---|---|
-| `setup_intent.succeeded` | Saves the card and sets the default (`:1939`) |
-| `payment_method.detached` | Promotes another default card (`:1910`) |
-| `payment_intent.succeeded`, `.amount_capturable_updated`, `.canceled` | Mirrors the status and tries settlement; an automatic Stripe expiry schedules a new attempt (`:1944`, `:1107`) |
-| `payment_intent.payment_failed` | Row becomes `failed`; customer notified (`:1951`) |
-| `charge.refunded`, `refund.created`, `refund.updated`, `refund.failed` | Syncs refunds, the ledger share and any dispute refund workflow (`:1967`, `:1973`) |
+| `setup_intent.succeeded` | Saves the card and sets the default (`:1946`) |
+| `payment_method.detached` | Promotes another default card (`:1917`) |
+| `payment_intent.succeeded`, `.amount_capturable_updated`, `.canceled` | Mirrors the status and tries settlement; an automatic Stripe expiry schedules a new attempt (`:1951`, `:1107`) |
+| `payment_intent.payment_failed` | Row becomes `failed`; customer notified (`:1958`) |
+| `charge.refunded`, `refund.created`, `refund.updated`, `refund.failed` | Syncs refunds, the ledger share and any dispute refund workflow (`:1974`, `:1980`) |
 | `transfer.created`, `transfer.reversed` | Syncs the payout transfer and recovery tasks (`payment/stripe-webhook.controller.ts:81`, `:85`) |
 | `checkout.session.completed`, `metadata.purpose = background_check` | Marks the background check as paid (`payment/stripe-webhook.controller.ts:73`) |
 | `payout.failed` | Log line only (`payment/stripe-webhook.controller.ts:89`) |
 
-**Idempotency.** Each event id is inserted into `processed_webhook_events` before handling;
-duplicates are skipped and the claim is removed on failure so Stripe's retry runs (`:1894`, `:1985`).
-Stripe calls carry fixed keys: `booking-<id>-authorize-v2-<attempt>` (`:41`),
+**Idempotency.** Each event id is inserted into `processed_webhook_events` in a transaction that
+stays open while the handler runs and commits only when it finishes (`:1889`, `:1898`). A handler
+error or a process that dies rolls the claim back, so Stripe's retry runs. A second delivery of the
+same event waits for the first, then skips it; after 5 seconds of waiting it fails and Stripe retries
+later. Handlers must therefore tolerate running twice.
+Stripe calls carry fixed keys: `booking-<id>-authorize-v2-<attempt>` (`:40`),
 `receipt-<receiptId>-capture-<pi>` (`:1552`), `receipt-<receiptId>-confirm-<pi>` (`:1592`),
 `payout-welper-<welperId>-<hash of line ids>` (`payment/payout-idempotency.util.ts:4`).
 

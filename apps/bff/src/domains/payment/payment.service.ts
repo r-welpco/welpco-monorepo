@@ -17,7 +17,6 @@ import {
   BookingPaymentKind,
   BookingPaymentRecordStatus,
 } from './entities/booking-payment.entity';
-import { ProcessedWebhookEvent } from './entities/processed-webhook-event.entity';
 import { NotificationService } from '../notification/notification.service';
 import { NotificationCategory } from '../notification/entities';
 import { getBookingNotificationCopy } from '@welpco/email';
@@ -47,6 +46,9 @@ const BOOKING_PI_RECEIPT_DELTA_KEY = (bookingId: string, receiptId: string) =>
 const BOOKING_PI_RECEIPT_DELTA_SCA_KEY = (bookingId: string, receiptId: string) =>
   `booking-${bookingId}-receipt-delta-sca-${receiptId}`;
 
+/** How long a webhook delivery waits behind another delivery of the same event. */
+const WEBHOOK_CLAIM_LOCK_TIMEOUT = '5s';
+
 @Injectable()
 export class PaymentService {
   private readonly logger = new Logger(PaymentService.name);
@@ -61,8 +63,6 @@ export class PaymentService {
     private readonly dataSource: DataSource,
     @InjectRepository(BookingPayment)
     private readonly bookingPaymentRepo: Repository<BookingPayment>,
-    @InjectRepository(ProcessedWebhookEvent)
-    private readonly webhookEventRepo: Repository<ProcessedWebhookEvent>,
     @InjectRepository(UserAccount)
     private readonly userRepo: Repository<UserAccount>,
     @InjectRepository(BookingRequest)
@@ -1888,105 +1888,103 @@ export class PaymentService {
 
   async processWebhookEvent(event: Stripe.Event): Promise<void> {
     // Idempotency: Stripe may retry and/or deliver the same event concurrently.
-    // We "claim" the event by inserting its ID first. If processing fails, we
-    // delete the claim so a retry can run again.
-    try {
-      await this.webhookEventRepo.insert({
-        eventId: event.id,
-        eventType: event.type,
-      });
-    } catch (e: unknown) {
-      const msg = (e as { message?: string })?.message ?? '';
-      // Postgres duplicate key, or any unique constraint violation on event_id.
-      if (msg.includes('duplicate key') || msg.includes('already exists') || msg.includes('unique')) {
+    // The event id row is the claim. It is inserted in a transaction that stays
+    // open while the handler runs and commits only once the handler is done:
+    //  - a handler error, or a process that dies mid-way, rolls the claim back,
+    //    so Stripe's retry processes the event again;
+    //  - a second delivery of the same event waits on the row, then skips the
+    //    event (the first committed) or handles it (the first rolled back).
+    // The handler works on its own connections, not inside this transaction.
+    await this.dataSource.transaction(async (manager) => {
+      // A delivery stuck behind another one fails fast; Stripe retries it later.
+      await manager.query(`SET LOCAL lock_timeout = '${WEBHOOK_CLAIM_LOCK_TIMEOUT}'`);
+      const claimed: unknown = await manager.query(
+        `INSERT INTO processed_webhook_events (event_id, event_type) VALUES ($1, $2)
+         ON CONFLICT (event_id) DO NOTHING
+         RETURNING event_id`,
+        [event.id, event.type],
+      );
+      if (!Array.isArray(claimed) || claimed.length === 0) {
         this.logger.log(`Skipping already-processed webhook event ${event.id} (${event.type})`);
         return;
       }
-      throw e;
-    }
+      await this.handleWebhookEvent(event);
+    });
+  }
 
-    try {
-      switch (event.type) {
-        case 'payment_method.detached': {
-          const pm = event.data.object as Stripe.PaymentMethod;
-          if (!pm.id) break;
+  private async handleWebhookEvent(event: Stripe.Event): Promise<void> {
+    switch (event.type) {
+      case 'payment_method.detached': {
+        const pm = event.data.object as Stripe.PaymentMethod;
+        if (!pm.id) break;
 
-          const previousCustomer = (
-            event.data.previous_attributes as Partial<Stripe.PaymentMethod> | undefined
-          )?.customer;
-          const customerId =
-            typeof pm.customer === 'string'
-              ? pm.customer
-              : pm.customer?.id ??
-                (typeof previousCustomer === 'string'
-                  ? previousCustomer
-                  : previousCustomer?.id);
-          let user = customerId
-            ? await this.userRepo.findOne({ where: { stripeCustomerId: customerId } })
-            : null;
-          if (!user) {
-            user = await this.userRepo.findOne({
-              where: { stripeDefaultPaymentMethodId: pm.id },
-            });
-          }
-          if (!user) break;
-
-          if (user.stripeDefaultPaymentMethodId === pm.id) {
-            await this.promoteDefaultPaymentMethodAfterDetach(user, pm.id);
-          }
-          break;
-        }
-        case 'setup_intent.succeeded': {
-          const si = event.data.object as Stripe.SetupIntent;
-          if (si.id) await this.applySetupIntentSuccess(si.id);
-          break;
-        }
-        case 'payment_intent.succeeded':
-        case 'payment_intent.amount_capturable_updated':
-        case 'payment_intent.canceled': {
-          const pi = event.data.object as Stripe.PaymentIntent;
-          await this.syncPaymentIntentFromWebhook(pi);
-          break;
-        }
-        case 'payment_intent.payment_failed': {
-          const pi = event.data.object as Stripe.PaymentIntent;
-          await this.syncPaymentIntentFromWebhook(pi);
-          const row = await this.bookingPaymentRepo.findOne({
-            where: { stripePaymentIntentId: pi.id },
+        const previousCustomer = (
+          event.data.previous_attributes as Partial<Stripe.PaymentMethod> | undefined
+        )?.customer;
+        const customerId =
+          typeof pm.customer === 'string'
+            ? pm.customer
+            : pm.customer?.id ??
+              (typeof previousCustomer === 'string'
+                ? previousCustomer
+                : previousCustomer?.id);
+        let user = customerId
+          ? await this.userRepo.findOne({ where: { stripeCustomerId: customerId } })
+          : null;
+        if (!user) {
+          user = await this.userRepo.findOne({
+            where: { stripeDefaultPaymentMethodId: pm.id },
           });
-          if (row) {
-            row.status = BookingPaymentRecordStatus.FAILED;
-            await this.bookingPaymentRepo.save(row);
-            // NOTIFICATIONS-001: surface the failure to the customer so they
-            // can fix the card before the welper accepts (auth phase) or the
-            // capture is retried.
-            await this.emitPaymentFailed(row, pi.last_payment_error?.message ?? null);
-          }
-          break;
         }
-        case 'charge.refunded': {
-          const charge = event.data.object as Stripe.Charge;
-          await this.syncBookingPaymentFromStripeCharge(charge);
-          await this.stripeOperationsService.syncChargeRefunds(charge);
-          break;
+        if (!user) break;
+
+        if (user.stripeDefaultPaymentMethodId === pm.id) {
+          await this.promoteDefaultPaymentMethodAfterDetach(user, pm.id);
         }
-        case 'refund.created':
-        case 'refund.updated':
-        case 'refund.failed': {
-          await this.stripeOperationsService.syncRefund(event.data.object as Stripe.Refund);
-          break;
-        }
-        default:
-          break;
+        break;
       }
-    } catch (err) {
-      // Allow Stripe retries if our handler fails.
-      try {
-        await this.webhookEventRepo.delete({ eventId: event.id });
-      } catch (cleanupErr) {
-        this.logger.warn(`Failed to release webhook claim for ${event.id}: ${(cleanupErr as Error).message}`);
+      case 'setup_intent.succeeded': {
+        const si = event.data.object as Stripe.SetupIntent;
+        if (si.id) await this.applySetupIntentSuccess(si.id);
+        break;
       }
-      throw err;
+      case 'payment_intent.succeeded':
+      case 'payment_intent.amount_capturable_updated':
+      case 'payment_intent.canceled': {
+        const pi = event.data.object as Stripe.PaymentIntent;
+        await this.syncPaymentIntentFromWebhook(pi);
+        break;
+      }
+      case 'payment_intent.payment_failed': {
+        const pi = event.data.object as Stripe.PaymentIntent;
+        await this.syncPaymentIntentFromWebhook(pi);
+        const row = await this.bookingPaymentRepo.findOne({
+          where: { stripePaymentIntentId: pi.id },
+        });
+        if (row) {
+          row.status = BookingPaymentRecordStatus.FAILED;
+          await this.bookingPaymentRepo.save(row);
+          // NOTIFICATIONS-001: surface the failure to the customer so they
+          // can fix the card before the welper accepts (auth phase) or the
+          // capture is retried.
+          await this.emitPaymentFailed(row, pi.last_payment_error?.message ?? null);
+        }
+        break;
+      }
+      case 'charge.refunded': {
+        const charge = event.data.object as Stripe.Charge;
+        await this.syncBookingPaymentFromStripeCharge(charge);
+        await this.stripeOperationsService.syncChargeRefunds(charge);
+        break;
+      }
+      case 'refund.created':
+      case 'refund.updated':
+      case 'refund.failed': {
+        await this.stripeOperationsService.syncRefund(event.data.object as Stripe.Refund);
+        break;
+      }
+      default:
+        break;
     }
   }
 

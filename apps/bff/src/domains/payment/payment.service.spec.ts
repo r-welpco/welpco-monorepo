@@ -5,7 +5,6 @@ import { DataSource } from 'typeorm';
 import { ConfigService } from '@nestjs/config';
 import { PaymentService } from './payment.service';
 import { BookingPayment, BookingPaymentKind, BookingPaymentRecordStatus } from './entities/booking-payment.entity';
-import { ProcessedWebhookEvent } from './entities/processed-webhook-event.entity';
 import { BookingRequest, BookingRequestStatus } from '../booking/entities/booking-request.entity';
 import { BookingServiceReceipt } from '../booking/entities/booking-service-receipt.entity';
 import { UserAccount } from '../user-management/entities/user-account.entity';
@@ -42,11 +41,6 @@ describe('PaymentService', () => {
   const mockUserRepo = {
     findOne: jest.fn(),
     save: jest.fn(),
-  };
-
-  const mockWebhookEventRepo = {
-    insert: jest.fn(),
-    delete: jest.fn(),
   };
 
   const mockDataSource = {
@@ -158,10 +152,6 @@ describe('PaymentService', () => {
           provide: getRepositoryToken(BookingPayment),
           useValue: mockBookingPaymentRepo,
         },
-        {
-          provide: getRepositoryToken(ProcessedWebhookEvent),
-          useValue: mockWebhookEventRepo,
-        },
         { provide: getRepositoryToken(UserAccount), useValue: mockUserRepo },
         {
           provide: getRepositoryToken(BookingRequest),
@@ -183,6 +173,74 @@ describe('PaymentService', () => {
     }).compile();
 
     service = module.get(PaymentService);
+  });
+
+  /**
+   * The webhook claim transaction: `claimed` says whether this delivery got the
+   * event id row. Returns what happened to the transaction.
+   */
+  function mockWebhookClaim(claimed = true) {
+    const outcome = { committed: false, rolledBack: false, queries: [] as string[] };
+    mockDataSource.transaction.mockImplementation(async (fn: (m: unknown) => Promise<unknown>) => {
+      const manager = {
+        query: jest.fn(async (sql: string) => {
+          outcome.queries.push(sql);
+          return sql.includes('INSERT INTO processed_webhook_events') && claimed ? [{ event_id: 'evt' }] : [];
+        }),
+      };
+      try {
+        const result = await fn(manager);
+        outcome.committed = true;
+        return result;
+      } catch (err) {
+        outcome.rolledBack = true;
+        throw err;
+      }
+    });
+    return outcome;
+  }
+
+  describe('webhook event claim', () => {
+    const paymentIntentEvent = {
+      id: 'evt_pi_1',
+      type: 'payment_intent.succeeded',
+      data: { object: { id: 'pi_1', object: 'payment_intent', status: 'succeeded' } },
+    } as unknown as Stripe.Event;
+
+    it('keeps the claim only when the handler finishes', async () => {
+      const claim = mockWebhookClaim();
+      const sync = jest.spyOn(service, 'syncPaymentIntentFromWebhook').mockImplementation(async () => {
+        // The claim is still uncommitted while the handler runs.
+        expect(claim.committed).toBe(false);
+      });
+
+      await service.processWebhookEvent(paymentIntentEvent);
+
+      expect(sync).toHaveBeenCalledTimes(1);
+      expect(claim.committed).toBe(true);
+      expect(claim.queries[0]).toMatch(/SET LOCAL lock_timeout/);
+      expect(claim.queries[1]).toMatch(/ON CONFLICT \(event_id\) DO NOTHING/);
+    });
+
+    it('drops the claim when the handler fails, so the retry runs again', async () => {
+      const claim = mockWebhookClaim();
+      jest.spyOn(service, 'syncPaymentIntentFromWebhook').mockRejectedValue(new Error('database unavailable'));
+
+      await expect(service.processWebhookEvent(paymentIntentEvent)).rejects.toThrow('database unavailable');
+
+      expect(claim.rolledBack).toBe(true);
+      expect(claim.committed).toBe(false);
+    });
+
+    it('skips an event another delivery already finished', async () => {
+      const claim = mockWebhookClaim(false);
+      const sync = jest.spyOn(service, 'syncPaymentIntentFromWebhook').mockResolvedValue(undefined);
+
+      await service.processWebhookEvent(paymentIntentEvent);
+
+      expect(sync).not.toHaveBeenCalled();
+      expect(claim.committed).toBe(true);
+    });
   });
 
   describe('deferred authorization', () => {
@@ -1009,6 +1067,7 @@ describe('PaymentService', () => {
     });
 
     it('promotes a remaining card for a detached webhook without a customer id', async () => {
+      mockWebhookClaim();
       const user = {
         id: 'user-1',
         stripeCustomerId: 'cus_owner',

@@ -105,8 +105,6 @@ crawler rules with `/llms.txt`, and Search Console, Bing and IndexNow.
 - **Reset tokens, lockouts, rate limits and revoked refresh tokens live in one process** (High before
   a second instance): lost on restart, never swept, unbounded.
   `apps/bff/src/domains/user-management/cache/memory-cache.service.ts`.
-- **Stripe webhook claim has no "processing" state** (High, money): a crash after the event id is
-  saved turns the retry into a no-op. `apps/bff/src/domains/payment/entities/processed-webhook-event.entity.ts`.
 - **Refresh tokens are not rotated** (Medium): the old token works until it expires. `refreshToken` in
   `apps/bff/src/domains/user-management/auth/auth.service.ts`; design in mobile phase 5, S-D3.
 - **No trusted-proxy setting** (High behind a load balancer): IP-keyed limits would see one address
@@ -135,6 +133,10 @@ Found while documenting the rules in [money](domains/money.md); paths under `app
   `booking/booking.service.ts:1777`, `payment/welper-payout-ledger.service.ts:259`.
 - **`payout.failed` is only logged** (Medium): no notification, no admin flag.
   `payment/stripe-webhook.controller.ts:89`.
+- **A refund event interrupted mid-handler can skip the payout adjustment** (Low, money): the refunded
+  total is saved before the welper's payout line is reduced, so a retry sees no difference left to
+  apply, and the reconcile script reads the same saved total. `syncBookingPaymentFromStripeCharge`
+  in `payment/payment.service.ts`.
 - **The payment job runs five steps in one `try`** (Medium): an early error skips the rest until the
   next run. `payment/payment-capture.scheduler.ts:16`.
 - **The capture-delay setting does nothing** (Low): capture happens at receipt submission; the admin

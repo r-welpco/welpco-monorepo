@@ -66,7 +66,7 @@ add first, remove in a later release.
   `payment_intent.amount_capturable_updated`, `payment_intent.canceled`,
   `payment_intent.payment_failed`, `charge.refunded`, `refund.created`, `refund.updated`,
   `refund.failed`, `transfer.created`, `transfer.reversed`, `checkout.session.completed`,
-  `payout.failed` (`apps/bff/src/domains/payment/payment.service.ts:1910`,
+  `payout.failed` (`apps/bff/src/domains/payment/payment.service.ts:1917`,
   `stripe-webhook.controller.ts:73`). Any other event is accepted and ignored.
 - **Retries.** A handler error returns 500, so Stripe sends the event again
   (`stripe-webhook.controller.ts:97`). An event id is processed once.
