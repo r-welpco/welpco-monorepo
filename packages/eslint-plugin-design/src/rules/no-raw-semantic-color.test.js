@@ -18,7 +18,7 @@ ruleTester.run("no-raw-semantic-color", rule, {
   invalid: [
     {
       code: 'const x = <Button color="red">Delete</Button>;',
-      errors: [{ messageId: "raw", data: { value: "red", component: "Button", ref: "ui-ux-bible.md §5.2" } }],
+      errors: [{ messageId: "raw", data: { value: "red", component: "Button", ref: "documentation/design.md (Colour)" } }],
     },
     {
       code: 'const x = <Callout color="amber">Watch out</Callout>;',

@@ -13,7 +13,7 @@ const DARK: Theme = { scheme: "dark", colors: buildColors("dark") };
 const ThemeContext = createContext<Theme>(LIGHT);
 
 /**
- * Follows the device appearance (bible §5.4: every surface works in both).
+ * Follows the device appearance (every surface works in both).
  * Pass `scheme` to force one, e.g. in tests.
  */
 export function ThemeProvider({

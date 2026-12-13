@@ -24,7 +24,7 @@ export interface AvatarProps {
   /** Photo URL. Missing or failing images fall back to initials. */
   uri?: string | null;
   size?: AvatarSize;
-  /** Green check overlay for identity-verified welpers (bible §20.1). */
+  /** Green check overlay for identity-verified welpers. */
   verified?: boolean;
   /** Spoken suffix when verified, e.g. "verified". */
   verifiedLabel?: string;

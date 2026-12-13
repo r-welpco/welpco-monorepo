@@ -18,7 +18,7 @@ import { NotificationCategory } from '../notification/entities';
 /**
  * Day 12 audit: review service contract.
  *
- * Bible §22.6 trust contract: a welper's denormalized rating MUST be built
+ * Trust contract: a welper's denormalized rating MUST be built
  * only from CUSTOMER → WELPER reviews. `WelperProfileAggregatesService`
  * (Wave 1) handles the public read path; `ReviewService.create/update` is
  * the write path. The audit found `refreshWelperAggregateForReviewee` was
@@ -141,7 +141,7 @@ describe('ReviewService', () => {
       await service.create(BOOKING_ID, CUSTOMER_ID, 'Customer', { rating: 5 });
 
       // The query must filter by both reviewee_id AND reviewer_type — the
-      // customer-only filter is the §22.6 trust contract.
+      // customer-only filter is the trust contract.
       const wheres = captured.conditions
         .map((c) => c.where)
         .join(' | ');

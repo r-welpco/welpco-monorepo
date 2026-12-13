@@ -18,7 +18,7 @@ export interface ProgressBarProps {
   style?: StyleProp<ViewStyle>;
 }
 
-/** Determinate progress. The fill slides with a transform, never width (bible §10.3). */
+/** Determinate progress. The fill slides with a transform, never width. */
 export function ProgressBar({
   value,
   color = "primary",

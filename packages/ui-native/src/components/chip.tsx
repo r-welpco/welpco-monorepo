@@ -25,7 +25,7 @@ const HEIGHT = 40;
 
 /**
  * Pill for filters and quick choices. Selected chips gain a checkmark as well
- * as color (bible §5.5) and tick with a selection haptic.
+ * as color and tick with a selection haptic.
  */
 export function Chip({
   label,
@@ -100,7 +100,7 @@ export interface ChipRowProps {
   style?: StyleProp<ViewStyle>;
 }
 
-/** Horizontally scrolling row of chips (bible §9.6). */
+/** Horizontally scrolling row of chips. */
 export function ChipRow({ children, bleed = true, accessibilityLabel, style }: ChipRowProps) {
   return (
     <ScrollView

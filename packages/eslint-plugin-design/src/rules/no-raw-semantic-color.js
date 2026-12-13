@@ -3,15 +3,15 @@
 /**
  * no-raw-semantic-color
  *
- * Radix accepts raw color names like `color="red"`, but the bible (§5.2)
- * requires semantic tokens via `SEMANTIC_COLOR.*` so the app can retheme
+ * Radix accepts raw color names like `color="red"`, but the design rules
+ * require semantic tokens via `SEMANTIC_COLOR.*` so the app can retheme
  * globally. Flag raw red/green/blue/amber on the components whose colour
  * surfaces communicate state.
  *
  * Allow-list: the required-field marker `<Text as="span" color="red">*</Text>`
  * is a convention that stays red regardless of semantics.
  *
- * <Badge> is intentionally *not* flagged — see §20.4 (status badges have
+ * <Badge> is intentionally *not* flagged (status badges have
  * their own semantic system via the status→color map).
  */
 
@@ -24,7 +24,7 @@ const TARGET_COMPONENTS = new Set([
 ]);
 
 const RAW_SEMANTIC_COLORS = new Set(["red", "green", "blue", "amber"]);
-const BIBLE_REF = "ui-ux-bible.md §5.2";
+const DESIGN_REF = "documentation/design.md (Colour)";
 
 function getJsxName(node) {
   if (!node || !node.name) return null;
@@ -60,7 +60,7 @@ function attrStringValue(attr) {
 }
 
 function isRequiredFieldMarker(jsxElement) {
-  // <Text as="span" color="red">*</Text> — allowed per §5.2 allow-list.
+  // <Text as="span" color="red">*</Text> — the required-field marker is allowed.
   const opening = jsxElement.openingElement;
   const name = getJsxName(opening);
   if (name !== "Text") return false;
@@ -90,7 +90,7 @@ module.exports = {
     type: "problem",
     docs: {
       description:
-        "Disallow raw semantic colors on Button/Callout/Text/IconButton — use SEMANTIC_COLOR.* (bible §5.2).",
+        "Disallow raw semantic colors on Button/Callout/Text/IconButton — use SEMANTIC_COLOR.*.",
     },
     schema: [],
     messages: {
@@ -124,7 +124,7 @@ module.exports = {
         context.report({
           node: colorAttr,
           messageId: "raw",
-          data: { value, component: compName, ref: BIBLE_REF },
+          data: { value, component: compName, ref: DESIGN_REF },
         });
       },
     };

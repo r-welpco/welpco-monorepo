@@ -4,19 +4,19 @@
  * no-native-label-in-platform
  *
  * Platform components must use the Radix-themed `<Text as="label">` so
- * label typography stays on-scale (bible §16.1). Lowercase `<label>`
+ * label typography stays on-scale. Lowercase `<label>`
  * JSX leaks host-default type sizes. Scope: files under `src/platform/`.
  */
 
 const path = require("path");
-const BIBLE_REF = "ui-ux-bible.md §16.1";
+const DESIGN_REF = "documentation/design.md (Forms)";
 
 module.exports = {
   meta: {
     type: "problem",
     docs: {
       description:
-        "Disallow native <label> JSX in packages/*/src/platform/* — use <Text as=\"label\"> (bible §16.1).",
+        "Disallow native <label> JSX in packages/*/src/platform/* — use <Text as=\"label\">.",
     },
     schema: [],
     messages: {
@@ -38,7 +38,7 @@ module.exports = {
         context.report({
           node,
           messageId: "native",
-          data: { ref: BIBLE_REF },
+          data: { ref: DESIGN_REF },
         });
       },
     };

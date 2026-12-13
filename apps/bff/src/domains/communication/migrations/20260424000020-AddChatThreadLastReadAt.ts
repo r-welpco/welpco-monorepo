@@ -6,7 +6,7 @@ import { MigrationInterface, QueryRunner, TableColumn } from 'typeorm';
  * - `last_read_at_customer` — when the customer last opened the thread.
  * - `last_read_at_welper`   — when the welper last opened the thread.
  *
- * Both default to NULL (never read) — bible §22.6: "lastReadAt defaulting to
+ * Both default to NULL (never read): "lastReadAt defaulting to
  * NULL (never read) matters." Auto-backfilling to thread creation time would
  * have hidden every existing unread message; existing customers/welpers will
  * see correct unread state on their next visit.

@@ -3,7 +3,7 @@
 /**
  * no-disallowed-inline-style
  *
- * JSX `style={{ ... }}` attributes follow two tiers per ui-ux-bible.md §15.5:
+ * JSX `style={{ ... }}` attributes follow two tiers:
  *
  *  1. PRIMARY allow-list — layout sizing / box dimensions. Any value accepted.
  *  2. ESCAPE-HATCH allow-list — a small set of positioning, z-index, color,
@@ -93,7 +93,7 @@ const ESCAPE_HATCH_KEYS = new Set([
   "justifySelf",
 ]);
 
-const BIBLE_REF = "ui-ux-bible.md §15.5";
+const DESIGN_REF = "documentation/design.md (Inline styles)";
 
 // Accept Radix CSS vars and a small set of keyword/positional literals that
 // don't bypass tokens. Hard-coded hex codes and named colors are never OK.
@@ -214,7 +214,7 @@ module.exports = {
     type: "problem",
     docs: {
       description:
-        "Disallow inline style properties outside the Welpco bible §15.5 two-tier allow-list.",
+        "Disallow inline style properties outside the two-tier allow-list.",
     },
     schema: [],
     messages: {
@@ -257,7 +257,7 @@ module.exports = {
             context.report({
               node: prop,
               messageId: "escapeHatchLiteral",
-              data: { name: keyName, value: String(value), ref: BIBLE_REF },
+              data: { name: keyName, value: String(value), ref: DESIGN_REF },
             });
             continue;
           }
@@ -266,7 +266,7 @@ module.exports = {
           context.report({
             node: prop,
             messageId: "disallowed",
-            data: { name: keyName, ref: BIBLE_REF },
+            data: { name: keyName, ref: DESIGN_REF },
           });
         }
       },

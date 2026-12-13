@@ -104,7 +104,7 @@ export class WelperProfile extends BaseEntity {
 
   /**
    * Trust signal: KYC-verified flag. Defaults to false; only ops/product can flip
-   * via the (separate) KYC workflow. Bible §22.6 forbids fake trust signals,
+   * via the (separate) KYC workflow. Fake trust signals are not allowed,
    * so existing welpers stay unverified until explicitly cleared.
    */
   @Column({ name: 'verified', type: 'boolean', default: false })

@@ -174,7 +174,7 @@ export default function DashboardPageClient({ user: serverUser }: DashboardPageC
   // GET /api/profiles/me hydrates averageRating / reviewCount /
   // responseTimeMinutes; render them as extra stat tiles. Rating shows only
   // with ≥ 1 review; `undefined` (older cached payload) shows nothing —
-  // unknown ≠ zero (bible §22.6).
+  // unknown ≠ zero.
   const welperTrustStats = useMemo<DashboardStatItem[]>(() => {
     if (userRole !== "welper" || !welperProfile) return [];
     const items: DashboardStatItem[] = [];

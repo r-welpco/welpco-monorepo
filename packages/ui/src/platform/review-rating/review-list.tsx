@@ -17,7 +17,7 @@ export interface ReviewListProps {
 
 /**
  * List of reviews. Loading state mirrors the post-load card layout (avatar
- * + name+date + body skeleton). Empty state follows bible §17.3 — icon
+ * + name+date + body skeleton). Empty state: icon
  * medallion + heading + description.
  */
 export function ReviewList({

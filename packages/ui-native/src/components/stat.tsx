@@ -7,7 +7,7 @@ export interface StatProps {
   /** Already formatted, e.g. "$1,234.00" or "4.92". */
   value: string;
   /**
-   * - stacked (default): small muted label above a large value (bible §19.3).
+   * - stacked (default): small muted label above a large value.
    * - inline: label left, value right — receipt and summary lines.
    */
   layout?: "stacked" | "inline";

@@ -8,7 +8,7 @@ import { UserAccount } from '../../domains/user-management/entities/user-account
 /**
  * Day 15 — Phase 1 of the signup ↔ onboarding merge.
  *
- * Specs the guard contract (per `SIGNUP_MERGE_PLAN.md` Phase 1):
+ * Specs the guard contract:
  *  - 403 with `EMAIL_VERIFICATION_REQUIRED` when not verified.
  *  - true when verified.
  *  - 403 (not 401) when no principal is present — a misconfigured route is

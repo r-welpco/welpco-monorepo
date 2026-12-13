@@ -30,7 +30,7 @@ ruleTester.run("require-token-size", rule, {
             value: "5",
             component: "Button",
             allowed: "1, 2, 3, 4",
-            ref: "ui-ux-bible.md §4 and §15",
+            ref: "documentation/design.md (Enforcement)",
           },
         },
       ],

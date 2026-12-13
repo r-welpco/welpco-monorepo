@@ -63,7 +63,7 @@ export interface SkeletonProps {
 }
 
 /**
- * Placeholder block that matches the final layout (bible §17.4). Hidden from
+ * Placeholder block that matches the final layout. Hidden from
  * screen readers; wrap a loading region in `accessibilityState={{ busy: true }}`
  * with a label such as "Loading bookings".
  */
@@ -119,7 +119,7 @@ export function SkeletonText({ lines = 3, size = "3", lastLineWidth = "60%", sty
   );
 }
 
-/** Ready-made skeleton for a `ListItem` with an avatar or icon (3 of these per list, §17.4). */
+/** Ready-made skeleton for a `ListItem` with an avatar or icon (3 of these per list). */
 export function SkeletonListItem({ style }: { style?: StyleProp<ViewStyle> }) {
   return (
     <View style={[styles.row, style]}>

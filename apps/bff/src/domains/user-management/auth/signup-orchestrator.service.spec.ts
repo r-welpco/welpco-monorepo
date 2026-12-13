@@ -41,8 +41,7 @@ import { EmailNotificationService } from '../../notification/email-notification.
 /**
  * Day 15 — Phase 1 of the signup ↔ onboarding merge.
  *
- * Unit specs for `SignupOrchestratorService`. Focus areas (per
- * `SIGNUP_MERGE_PLAN.md` Phase 1 acceptance):
+ * Unit specs for `SignupOrchestratorService`. Focus areas:
  *   - Role-required step contracts (customer vs welper).
  *   - Idempotent begin (re-submit returns existing state, not a new account).
  *   - Finish-too-early returns 422 with the correct missing-step list.

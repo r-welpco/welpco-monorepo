@@ -48,7 +48,7 @@ const ALL_EDGES: readonly Edge[] = ["top", "right", "bottom", "left"];
 const NO_BOTTOM: readonly Edge[] = ["top", "right", "left"];
 
 /**
- * Page frame: safe areas, theme background, 16pt gutters (bible §8.2), and
+ * Page frame: safe areas, theme background, 16pt gutters, and
  * keyboard avoidance so focused fields (and the footer) stay visible.
  */
 export function Screen({

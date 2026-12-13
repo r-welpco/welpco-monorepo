@@ -56,7 +56,7 @@ export interface WelperProfileCardProps {
 
 /**
  * Customer-facing welper summary used in search results and the discovery
- * hero card. Canonical card pattern (bible §6.1): avatar + identity on the
+ * hero card. Canonical card pattern: avatar + identity on the
  * left, price + rating on the right, specialties beneath, actions right-
  * aligned at the bottom.
  */
@@ -81,7 +81,7 @@ export function WelperProfileCard({
   labels: labelsProp,
 }: WelperProfileCardProps) {
   const l = labelsProp;
-  // Bible §22.6: zero reviews ≠ zero stars. Only render the star line when
+  // Zero reviews ≠ zero stars. Only render the star line when
   // the welper has at least one real review backing the number.
   const hasRating =
     typeof rating === "number" &&

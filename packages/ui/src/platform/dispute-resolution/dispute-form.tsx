@@ -23,7 +23,7 @@ import {
  *  - subject min 5 / max 255
  *  - description optional / max 5000
  *  Mirroring those caps on the FE so a paste of 5001 chars surfaces inline
- *  instead of a generic 400 from the server (bible §22.6: tell users what's
+ *  instead of a generic 400 from the server (tell users what's
  *  going to happen before submit).
  */
 export const DISPUTE_SUBJECT_MAX_LENGTH = 255;
@@ -35,7 +35,7 @@ export const DISPUTE_DESCRIPTION_MAX_LENGTH = 5000;
  * `@welpco/types`. The form submits the BFF enum value; labels here are
  * display-only.
  *
- * Bible §22 voice — warm-direct, no jargon, severity-of-impact ordering. The
+ * Voice: warm-direct, no jargon, severity-of-impact ordering. The
  * `safety` row deliberately reads short because it's reinforced by the
  * inline copy block when selected.
  */

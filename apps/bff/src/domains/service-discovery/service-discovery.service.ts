@@ -576,8 +576,8 @@ export class ServiceDiscoveryService {
       };
     });
 
-    // Wave 1 trust signals: computed on demand (no denormalized cache yet —
-    // see follow-up in AUDIT-LOG.md if read perf becomes a concern).
+    // Wave 1 trust signals: computed on demand (no denormalized cache yet;
+    // add one if read performance becomes a concern).
     const aggregates = await this.aggregatesService.getAggregates(welperId);
     const serviceAreaInfo = buildServiceAreaInfo(profile);
     const verified = await this.backgroundCheckService.hasPassedBackgroundCheck(welperId);

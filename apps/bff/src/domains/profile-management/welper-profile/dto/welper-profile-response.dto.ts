@@ -64,7 +64,7 @@ export class WelperProfileResponseDto {
   @ApiProperty({
     description:
       'Median accept-latency in minutes over the welper\'s last 90 days of accepted bookings. ' +
-      'Null when fewer than 5 accepted bookings — bible §22.6 forbids inflated SLA signals.',
+      'Null when fewer than 5 accepted bookings, to avoid inflated SLA signals.',
     nullable: true,
     example: 23,
   })

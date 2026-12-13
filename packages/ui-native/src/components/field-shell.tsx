@@ -5,11 +5,11 @@ import { FORM_SPACING } from "../theme/tokens";
 import { Text } from "./text";
 
 export interface FieldShellProps {
-  /** Medium-weight label above the control (bible §16.0). */
+  /** Medium-weight label above the control. */
   label: string;
   required?: boolean;
   helper?: string;
-  /** Specific, actionable message (bible §16.2). Replaces the helper. */
+  /** Specific, actionable message. Replaces the helper. */
   error?: string | null;
   /** Right-aligned note on the helper row, e.g. a character counter. */
   aside?: string;
@@ -71,7 +71,7 @@ export function useFieldBorder(focused: boolean, error?: string | null) {
     : focused
       ? colors.roles.primary[8]
       : colors.borderStrong;
-  // Focus/error ring: 2px total, the only place 2px is allowed (bible §12.2).
+  // Focus/error ring: 2px total, the only place 2px is allowed.
   return {
     borderColor: color,
     outlineColor: color,

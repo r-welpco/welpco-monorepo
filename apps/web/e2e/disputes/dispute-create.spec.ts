@@ -14,7 +14,7 @@ import {
  *   3. Fill subject + pick a category (we exercise `safety` because that is
  *      the trust-critical path that DISPUTES-002 unblocked — pre-Day-16 the
  *      FE had no way to file a safety report at all).
- *   4. Verify the safety copy block renders (911 reminder per Bible §22.6).
+ *   4. Verify the safety copy block renders (911 reminder).
  *   5. Attach one PDF via the EvidenceUpload picker — the upload handler
  *      returns a stubbed S3 key (the upload URL itself is mocked since we
  *      can't talk to real S3 in CI).

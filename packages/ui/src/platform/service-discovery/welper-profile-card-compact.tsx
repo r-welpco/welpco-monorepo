@@ -29,7 +29,7 @@ export interface WelperProfileCardCompactProps {
   hourlyRate: number;
   /** Average rating (1-5). Pass `undefined` or `0` together with `reviews <= 0` to show "No reviews yet". */
   rating?: number;
-  /** Total number of completed reviews. Required to gate the rating-vs-no-reviews choice honestly per bible §22.6. */
+  /** Total number of completed reviews. Required to gate the rating-vs-no-reviews choice honestly */
   reviews?: number;
   imageUrl?: string;
   /** Background-check verified — true only when BFF explicitly sets it. */
@@ -67,7 +67,7 @@ export function WelperProfileCardCompact({
   labels: labelsProp,
 }: WelperProfileCardCompactProps) {
   const l = labelsProp;
-  // Bible §22.6: a welper with zero reviews is NOT a 0-star welper.
+  // A welper with zero reviews is NOT a 0-star welper.
   // Render the rating only when at least one review exists; otherwise show
   // a neutral "No reviews yet" line so the card doesn't lie about a fresh
   // welper's quality.

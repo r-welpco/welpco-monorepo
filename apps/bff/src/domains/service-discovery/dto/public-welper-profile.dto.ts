@@ -78,7 +78,7 @@ export class PublicWelperProfileDto {
   @ApiProperty({
     description:
       'Background-check trust signal. True only when background_check_status is Passed. ' +
-      'Bible §22.6 forbids defaulting to true.',
+      'Never defaults to true.',
   })
   verified!: boolean;
 
@@ -91,7 +91,7 @@ export class PublicWelperProfileDto {
   @ApiProperty({
     description:
       'Average review rating (2-decimal precision). Null when the welper has zero reviews — ' +
-      'bible §22.6 forbids fake social proof.',
+      'never fake social proof.',
     nullable: true,
     example: 4.92,
   })
@@ -109,7 +109,7 @@ export class PublicWelperProfileDto {
   @ApiProperty({
     description:
       'Median accept-latency in integer minutes over accepted bookings in the last 90 days. ' +
-      'Null when fewer than 5 accepted bookings — bible §22.6 forbids inflated SLA signals.',
+      'Null when fewer than 5 accepted bookings, to avoid inflated SLA signals.',
     nullable: true,
     example: 23,
   })

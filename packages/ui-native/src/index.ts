@@ -1,6 +1,6 @@
 /**
  * @welpco/ui-native — React Native kit for apps/mobile.
- * Rules: packages/ui/ui-ux-bible.md (§26 covers native specifics).
+ * Rules: documentation/design.md ("Native tokens" covers native specifics).
  */
 export { ThemeProvider, useTheme, type Theme } from "./theme/theme-provider";
 export type { ColorScheme, Scale, SemanticRole, Step, ThemeColors } from "./theme/colors";

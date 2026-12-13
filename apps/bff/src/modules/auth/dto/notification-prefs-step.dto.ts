@@ -20,7 +20,7 @@ import { NotificationCategory } from '../../../domains/notification/entities/not
  * user submitting an empty array is fine — the orchestrator just keeps the
  * defaults.
  *
- * Both fields default to `true` per existing entity, matching bible §22.6
+ * Both fields default to `true` per existing entity, matching the
  * "opt-out, not opt-in" for transactional notifications.
  */
 export class NotificationPreferenceItemDto {

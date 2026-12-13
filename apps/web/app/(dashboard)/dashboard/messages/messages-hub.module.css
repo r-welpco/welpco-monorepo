@@ -1,5 +1,5 @@
 /* Messages hub layout — split pane with sidebar (conversation list) + thread.
-   Uses CSS module per bible §15.5 escape-hatch (custom layout that has no
+   Uses a CSS module as the escape hatch (custom layout that has no
    Radix prop equivalent: dynamic flex sizing, scroll regions, sticky composer). */
 
 .shell {

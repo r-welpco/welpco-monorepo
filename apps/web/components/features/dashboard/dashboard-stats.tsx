@@ -85,7 +85,7 @@ export function DashboardStats({
 
   // Stat tiles render bare on the page (no wrapping section card) so they
   // compete less for attention than the actionable surfaces above them.
-  // Section heading is plain page-level h2 per bible §6/§19.3.
+  // Section heading is plain page-level h2
   return (
     <Box aria-busy={loading || undefined} aria-live="polite">
       <Box mb="3">

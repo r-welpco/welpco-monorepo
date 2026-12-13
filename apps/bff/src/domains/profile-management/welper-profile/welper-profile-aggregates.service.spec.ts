@@ -45,7 +45,7 @@ describe('WelperProfileAggregatesService', () => {
   });
 
   describe('rating aggregation (averageRating + reviewCount)', () => {
-    it('returns null + 0 when there are no reviews (bible §22.6: no fake social proof)', async () => {
+    it('returns null + 0 when there are no reviews (no fake social proof)', async () => {
       reviewQb.getRawOne.mockResolvedValueOnce({ avgRating: null, count: '0' });
       bookingQb.getRawMany.mockResolvedValueOnce([]);
 
@@ -95,7 +95,7 @@ describe('WelperProfileAggregatesService', () => {
       acceptedAt: new Date(Date.now() - acceptedAtMinutesAgo * 60_000),
     });
 
-    it('returns null when fewer than 5 accepted bookings (bible §22.6: no inflated SLA)', async () => {
+    it('returns null when fewer than 5 accepted bookings (no inflated SLA)', async () => {
       reviewQb.getRawOne.mockResolvedValueOnce({ avgRating: null, count: '0' });
       bookingQb.getRawMany.mockResolvedValueOnce([
         mkRow(60, 30),

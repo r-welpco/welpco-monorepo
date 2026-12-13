@@ -15,8 +15,7 @@ import { SelectedRole } from '../src/domains/user-management/entities/user-accou
 /**
  * Day 15 — Phase 1 of the signup ↔ onboarding merge.
  *
- * E2E coverage for the unified signup-wizard endpoints (per
- * `SIGNUP_MERGE_PLAN.md` Phase 1 acceptance):
+ * E2E coverage for the unified signup-wizard endpoints:
  *  - happy path customer (begin → select-role → identity → notification-prefs
  *    → optional-profile → finish)
  *  - happy path welper (begin → 8 wizard step calls → finish)

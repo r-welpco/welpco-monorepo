@@ -125,8 +125,8 @@ function statusLabel(file: EvidenceFile, labels: EvidenceUploadLabels): string {
 /**
  * Evidence file picker for disputes. Click the action button to open the
  * native file picker; selected files render as a list with size + remove
- * affordance. Errors surface in a semantic Callout. Bible §17.5 / §20.5
- * — disputes are trust-critical, errors and limits must be unambiguous.
+ * affordance. Errors surface in a semantic Callout.
+ * Disputes are trust-critical, errors and limits must be unambiguous.
  *
  * DISPUTES-001 (Day 16): when `uploadFile` is supplied, the component drives
  * the full upload lifecycle (per-file progress/error surfaces) and emits the

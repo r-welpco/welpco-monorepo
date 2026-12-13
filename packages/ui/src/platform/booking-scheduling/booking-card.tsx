@@ -27,7 +27,7 @@ export interface BookingCardProps {
 
 /**
  * Booking summary card used in lists and detail overviews. Canonical card
- * pattern (bible §6.1): title + status in the header row, inline metadata
+ * pattern: title + status in the header row, inline metadata
  * (customer · welper), icon-led detail rows, right-aligned actions.
  */
 export function BookingCard({

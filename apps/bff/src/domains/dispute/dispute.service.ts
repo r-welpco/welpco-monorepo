@@ -58,7 +58,7 @@ const EVIDENCE_ALLOWED_EXTENSIONS = new Set(['jpg', 'jpeg', 'png', 'webp', 'heic
  * one of these statuses. Once admin starts work (`escalated`) or finalises
  * (`resolved` / `closed`), the participant loses the unilateral exit.
  *
- * Bible §22.6: this is a safety contract — the filer cannot retroactively
+ * This is a safety contract — the filer cannot retroactively
  * delete an investigation that staff have already touched.
  */
 const WITHDRAWABLE_STATUSES: string[] = ['open', 'in_review'];
@@ -851,8 +851,8 @@ export class DisputeService {
           stripeRefundStatus: stripeRefund.status,
         });
 
-        // NOTIFICATIONS-001: resolution lands on BOTH parties. Bible §22 voice
-        // — concrete, action-oriented. If a refund is in flight, surface that
+        // NOTIFICATIONS-001: resolution lands on BOTH parties. Voice:
+        // concrete, action-oriented. If a refund is in flight, surface that
         // fact so the customer doesn't refresh the page wondering.
         await this.emitDisputeResolvedNotifications(
           [booking.customerId, booking.welperId],
@@ -953,7 +953,7 @@ export class DisputeService {
    * flips to `withdrawn`, and the booking is sent back to a normal
    * post-service state (COMPLETED) so the welper can still receive payment.
    *
-   * Authorization contract (bible §22.6):
+   * Authorization contract:
    *  - Only the filer (`dispute.filerId`) may withdraw. Not the other party.
    *    Not admins (admins use `createResolution` instead).
    *  - Only when the dispute is in `WITHDRAWABLE_STATUSES`. Once admin has

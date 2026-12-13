@@ -4,12 +4,12 @@
  * require-token-size
  *
  * Catches the classic `size="4"` on a TextField bug — Radix accepts sizes
- * wider than the bible allows, but the bible scopes each component to a
- * specific subset (§4, §15). Validate string-literal `size` values against
+ * wider than the design rules allow; each component is scoped to a
+ * specific subset. Validate string-literal `size` values against
  * each component's allowed scale.
  */
 
-const BIBLE_REF = "ui-ux-bible.md §4 and §15";
+const DESIGN_REF = "documentation/design.md (Enforcement)";
 
 const SCALES = {
   Button: new Set(["1", "2", "3", "4"]),
@@ -43,7 +43,7 @@ module.exports = {
     type: "problem",
     docs: {
       description:
-        "Validate JSX `size` attribute against the bible's per-component scale (§4, §15).",
+        "Validate JSX `size` attribute against the per-component scale.",
     },
     schema: [],
     messages: {
@@ -84,7 +84,7 @@ module.exports = {
               value,
               component: name,
               allowed: [...allowed].join(", "),
-              ref: BIBLE_REF,
+              ref: DESIGN_REF,
             },
           });
         }

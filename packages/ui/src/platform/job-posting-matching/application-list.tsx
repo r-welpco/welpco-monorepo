@@ -29,7 +29,7 @@ export interface ApplicationListProps {
 
 /**
  * List of job applications. Loading state mirrors the post-load card layout.
- * Empty + error states follow bible §17.3 / §17.5 — icon medallion + heading
+ * Empty + error states: icon medallion + heading
  * + description + clear retry path on error.
  */
 export function ApplicationList({

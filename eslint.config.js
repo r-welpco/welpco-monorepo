@@ -3,10 +3,9 @@
 /**
  * Root flat-config for the Welpco monorepo.
  *
- * Enforces the UI/UX bible (packages/ui/ui-ux-bible.md) via the custom
- * @welpco/eslint-plugin-design plugin. All rules ship as "warn" for now
- * (see ROADMAP Workstream B) — promote to "error" once the residual
- * violations in welper-header.tsx / customer-header.tsx land.
+ * Enforces the design rules (documentation/design.md) via the custom
+ * @welpco/eslint-plugin-design plugin. All rules are "warn"; the baseline
+ * in scripts/design-lint-baseline.json stops the count from growing.
  */
 
 const tsParser = require("@typescript-eslint/parser");
@@ -15,7 +14,7 @@ const designPlugin = require("@welpco/eslint-plugin-design");
 // Lightweight shim so inline `eslint-disable-next-line <rule>` directives
 // that reference plugins we don't load at the root (Next, React, TS) don't
 // produce "Definition for rule X was not found" errors. Each rule is a
-// no-op; we rely solely on the design-plugin preset for bible enforcement.
+// no-op; we rely solely on the design-plugin preset for design-rule enforcement.
 const noopRule = { meta: { type: "problem", schema: [] }, create: () => ({}) };
 const noopPlugin = (ruleNames) => ({
   rules: Object.fromEntries(ruleNames.map((n) => [n, noopRule])),
@@ -82,7 +81,7 @@ module.exports = [
       import: noopPlugin(["no-extraneous-dependencies", "no-unresolved"]),
     },
   },
-  // Apply the design bible preset only to TS/TSX so we don't lint the
+  // Apply the design preset only to TS/TSX so we don't lint the
   // plugin's own plain-JS files or generic tooling scripts.
   {
     ...designPlugin.configs.recommended,

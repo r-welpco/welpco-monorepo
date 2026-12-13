@@ -51,7 +51,7 @@ export function MessageThread({
   const isEmpty = !loading && messages.length === 0;
   const isLoading = loading && messages.length === 0;
 
-  // Scroll-to-bottom-on-new-message. Bible §22.6 honesty: a chat thread that
+  // Scroll-to-bottom-on-new-message. Honesty: a chat thread that
   // doesn't scroll to the freshest message is lying about which message is
   // newest. We use the message-id of the last bubble as the dependency so
   // pagination (load older above) doesn't accidentally yank the user down.

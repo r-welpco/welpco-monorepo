@@ -46,12 +46,12 @@ import { useApiErrorMessage } from "@/lib/i18n/use-api-error-message";
 /**
  * SHARE-001 (web half): welper-facing portfolio manager.
  *
- * - Grid of own photos with honest moderation chips (§17.5): pending (amber),
+ * - Grid of own photos with honest moderation chips: pending (amber),
  *   live (primary), not approved (danger, `rejectionReason` surfaced verbatim).
  * - Upload pipeline with mandatory client-side EXIF/GPS strip (canvas
  *   re-encode in `portfolio-service.ts`).
  * - Inline caption edit (200 chars), up/down reorder (no dnd dependency),
- *   delete behind an AlertDialog (§17.6), 24-photo cap messaging.
+ *   delete behind an AlertDialog, 24-photo cap messaging.
  * - Optional "Show under" offering association at upload time (the BFF only
  *   accepts `offeringId` on create — it is not editable afterwards).
  */

@@ -14,8 +14,7 @@ import { displayHost, envAppOrigin } from "./app-origin";
  * `public/logos/Welpco_Logotype_*.svg` — satori can't load <style> classes,
  * so paths carry explicit fills), photo disc left (initials disc fallback),
  * name, category chips, rating line only when reviewCount ≥ 1, and a
- * "Background-checked" pill only when `verified === true` — never fabricated
- * (bible §22.6).
+ * "Background-checked" pill only when `verified === true` — never fabricated.
  *
  * Any failure (no profile, photo fetch error, render input problem) degrades
  * to a static branded fallback card — this route must never 500 a link
@@ -334,7 +333,7 @@ function welperCard(
               flexWrap: "wrap",
             }}
           >
-            {/* Rating only when real (≥1 review) — bible §22.6. */}
+            {/* Rating only when real (≥1 review) */}
             {hasRating && (
               <div
                 style={{ display: "flex", alignItems: "center", gap: "10px" }}

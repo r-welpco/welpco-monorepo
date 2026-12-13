@@ -143,7 +143,7 @@ export default function NewBookingPageClient({
   // B1 fix — surface the payment-method requirement at the top of the wizard
   // instead of only at submit. Same query key as the readiness gate /
   // payment settings, so react-query dedupes the fetch. `undefined` means
-  // "still checking" (unknown ≠ missing — bible §17.4): no warning, no
+  // "still checking" (unknown ≠ missing): no warning, no
   // disabled submit until we actually know there is no card.
   const isCustomer = user?.role === "customer";
   const { data: paymentMethods } = usePaymentMethods(isCustomer);
@@ -971,7 +971,7 @@ export default function NewBookingPageClient({
                     </Box>
                   </Flex>
 
-                  {/* Invalid / out-of-bounds time warning. Bible §17.5:
+                  {/* Invalid / out-of-bounds time warning:
                       what / why / what-to-do per case. */}
                   {startTime && endTime && durationMinutes === null && (
                     <Text

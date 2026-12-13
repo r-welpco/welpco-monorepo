@@ -8,11 +8,11 @@ import { FieldShell, useFieldBorder } from "./field-shell";
 export type TextFieldRef = ComponentRef<typeof TextInput>;
 
 export interface TextFieldProps extends TextInputProps {
-  /** Medium-weight label above the control (bible §16.0). */
+  /** Medium-weight label above the control. */
   label: string;
   required?: boolean;
   helper?: string;
-  /** Specific, actionable message (bible §16.2). Replaces the helper. */
+  /** Specific, actionable message. Replaces the helper. */
   error?: string | null;
   /** One size per form: "2" (40pt) or "3" (48pt, default on mobile). */
   size?: "2" | "3";

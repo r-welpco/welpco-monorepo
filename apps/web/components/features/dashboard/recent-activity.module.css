@@ -1,5 +1,5 @@
 /*
- * Recent activity — bible §15.5 escape hatch:
+ * Recent activity — CSS-module escape hatch:
  *   - the row is a full-width clickable area; styling-an-anchor as a row needs
  *     a few CSS rules (no underline, inherit colour, hover/focus background)
  *     that no Radix prop expresses.

@@ -45,7 +45,7 @@ import { SIGNUP_STEP_CARD_STYLE, signupStepNavButtonStyle, type SignupStateLite 
  *   - date of birth (18+ for customers and welpers; under-18 welpers see a coming-soon modal)
  *   - ToS + Privacy Policy acceptance (both required)
  *
- * Mobile-first single-task layout. Required-field markers per bible §16.3.
+ * Mobile-first single-task layout. Required-field markers shown.
  * Phone uses a country-code Select + a national-format TextField; the form
  * concatenates them into an E.164 string at submit time. We avoid the heavy
  * `react-phone-number-input` dep — `libphonenumber-js` alone covers parsing

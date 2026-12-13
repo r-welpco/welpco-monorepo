@@ -20,11 +20,11 @@ export interface ReviewCardProps {
 }
 
 /**
- * Review list item. Canonical card pattern (bible §6.1): identity + verified
+ * Review list item. Canonical card pattern: identity + verified
  * badge on the left, date aligned to the right, rating under the name,
  * comment as the body.
  *
- * `verified` uses the standard trust badge (bible §20.1) — never restyle it.
+ * `verified` uses the standard trust badge — never restyle it.
  */
 export function ReviewCard({
   reviewerName,

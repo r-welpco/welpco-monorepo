@@ -15,7 +15,7 @@ import { Text } from "./text";
 export type ButtonVariant = "solid" | "soft" | "outline" | "ghost";
 
 export interface ButtonProps extends Omit<PressableProps, "children" | "style"> {
-  /** Verb describing the action, sentence case, no trailing period (bible §16.6, §6.5). */
+  /** Verb describing the action, sentence case, no trailing period. */
   children: string;
   variant?: ButtonVariant;
   color?: SemanticRole;

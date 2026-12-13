@@ -55,7 +55,7 @@ interface ActionTile {
 }
 
 /**
- * Per WEB-APP-PLAN.md Tier 4 + bible §15: top actions only. The avatar menu
+ * Top actions only. The avatar menu
  * already canonicalises Profile + Settings; surfacing them again here is noise.
  *
  * Customer top-3: Find a Welper · View bookings · Open messages.

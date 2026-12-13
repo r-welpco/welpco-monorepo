@@ -1,7 +1,7 @@
 /*
  * Booking detail page CSS module.
  *
- * Houses the small set of styles the design bible §15.5 escape-hatch can't
+ * Houses the small set of styles the inline-style allow-list can't
  * cover inline:
  *  - `WebkitOverflowScrolling: touch` (iOS momentum scroll on the timeline).
  *  - The horizontal timeline rail layout (fixed-width step columns + pixel

@@ -16,9 +16,9 @@ export interface SheetProps {
 }
 
 /**
- * Modal sheet (elevation level 3, bible §11). Native page sheet on iOS
+ * Modal sheet (elevation level 3). Native page sheet on iOS
  * (swipe down to dismiss); full-screen modal on Android (back button closes).
- * One sheet at a time — never stack them (§11.1).
+ * One sheet at a time — never stack them.
  */
 export function Sheet({ visible, onClose, title, closeLabel, children }: SheetProps) {
   const { colors } = useTheme();

@@ -26,7 +26,7 @@ ruleTester.run("no-native-label-in-platform", rule, {
     {
       filename: PLATFORM_FILE,
       code: 'const x = <label htmlFor="a">Name</label>;',
-      errors: [{ messageId: "native", data: { ref: "ui-ux-bible.md §16.1" } }],
+      errors: [{ messageId: "native", data: { ref: "documentation/design.md (Forms)" } }],
     },
     {
       filename: PLATFORM_NESTED,

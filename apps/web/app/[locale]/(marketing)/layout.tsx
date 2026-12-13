@@ -22,7 +22,7 @@ import { Footer } from "@/components/features/marketing/shared/footer";
  *   - Default theme is Evergreen (white page + evergreen text + spring-green
  *     accent). The Plum / Wine / Dark variants live in tokens.css as
  *     `[data-theme="…"]` selectors for completeness but are not exposed via
- *     any runtime switcher (per WEB-APP-PLAN.md §7.5).
+ *     any runtime switcher.
  *
  * Fonts:
  *   - Fraunces, Inter Tight, JetBrains Mono via `next/font/google` (see `tokens.css`

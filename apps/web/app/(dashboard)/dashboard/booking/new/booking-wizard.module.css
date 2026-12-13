@@ -1,7 +1,7 @@
 /*
  * Sticky mobile footer: blurred translucent panel that sits below the form
  * on small screens. The backdrop-filter rule is the reason this lives in a
- * CSS module — the design bible §15.5 forbids `backdropFilter` inline, and
+ * CSS module — the design lint forbids `backdropFilter` inline, and
  * Radix props don't cover it.
  */
 .mobileFooter {

@@ -26,7 +26,7 @@ export interface SearchEmptyStateProps {
 }
 
 /**
- * Empty state shown when a search returns zero results. Bible §17.3 pattern:
+ * Empty state shown when a search returns zero results. Pattern:
  * icon in a subtle colored medallion, short non-apologetic headline,
  * actionable description, one primary + one secondary CTA.
  */

@@ -50,8 +50,8 @@ export interface ChoiceCardProps {
 
 /**
  * Selectable tile. Selected state uses the 2px active border reserved for
- * selectable tiles (bible §12.2) plus a filled radio dot, so color isn't the
- * only signal (§5.5).
+ * selectable tiles plus a filled radio dot, so color isn't the
+ * only signal.
  */
 export function ChoiceCard({ title, description, icon, examples, value, selected, onPress, disabled }: ChoiceCardProps) {
   const { colors } = useTheme();

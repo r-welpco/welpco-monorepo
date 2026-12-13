@@ -10,7 +10,7 @@ export class ChatThread extends BaseEntity {
   /**
    * Wave 2 (BFF): when the customer last marked the thread read. NULL means
    * "never read" — every message in the thread is unread for the customer.
-   * Bible §22.6: never default this to thread-creation; that would silently
+   * Never default this to thread-creation; that would silently
    * mark every existing message as read on a fresh column.
    */
   @Column({ name: 'last_read_at_customer', type: 'timestamptz', nullable: true })

@@ -3,9 +3,9 @@
 /**
  * @welpco/eslint-plugin-design
  *
- * Custom ESLint rules that enforce the Welpco UI/UX bible
- * (packages/ui/ui-ux-bible.md). Each rule cites the bible section it
- * enforces in the message so violations point straight at the spec.
+ * Custom ESLint rules that enforce the Welpco design rules
+ * (documentation/design.md). Each rule names the section it enforces in
+ * the message so violations point straight at the rule.
  */
 
 const noDisallowedInlineStyle = require("./rules/no-disallowed-inline-style");

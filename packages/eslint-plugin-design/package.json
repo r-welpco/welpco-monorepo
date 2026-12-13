@@ -2,7 +2,7 @@
   "name": "@welpco/eslint-plugin-design",
   "version": "0.1.0",
   "private": true,
-  "description": "ESLint plugin enforcing the Welpco UI/UX bible.",
+  "description": "ESLint plugin enforcing the Welpco design rules.",
   "main": "./src/index.js",
   "type": "commonjs",
   "scripts": {

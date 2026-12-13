@@ -10,7 +10,7 @@ export interface EmptyStateProps {
   icon?: IconName;
   /** Tint of the icon disc (default primary). */
   color?: SemanticRole;
-  /** Short and not apologetic: "No bookings yet" (bible §17.3, §22.5). */
+  /** Short and not apologetic: "No bookings yet". */
   title: string;
   /** One sentence: what will appear here, or what to do next. */
   message?: string;
@@ -23,7 +23,7 @@ export interface EmptyStateProps {
   style?: StyleProp<ViewStyle>;
 }
 
-/** Icon, headline, one sentence and an optional next step (bible §17.3). */
+/** Icon, headline, one sentence and an optional next step. */
 export function EmptyState({
   icon,
   color = "primary",

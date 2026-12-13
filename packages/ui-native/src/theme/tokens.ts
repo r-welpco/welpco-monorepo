@@ -1,9 +1,9 @@
 /**
- * Native token values for the scales in packages/ui/ui-ux-bible.md.
+ * Native token values for the scales in documentation/design.md.
  * Names match the web tokens so the same vocabulary works on both platforms.
  */
 
-/** §7.1 — 4pt grid. */
+/** 4pt grid. */
 export const SPACE = {
   "1": 4,
   "2": 8,
@@ -17,7 +17,7 @@ export const SPACE = {
 } as const;
 export type SpaceToken = keyof typeof SPACE;
 
-/** §7.2 — form rhythm. */
+/** Form rhythm. */
 export const FORM_SPACING = {
   labelGap: SPACE["1"],
   fieldGap: SPACE["3"],
@@ -27,10 +27,10 @@ export const FORM_SPACING = {
   titleGap: SPACE["2"],
 } as const;
 
-/** §8.2 — page gutter on phones. */
+/** Page gutter on phones. */
 export const PAGE_GUTTER = 20;
 
-/** §12.1 */
+/** Corner radii. */
 export const RADIUS = {
   none: 0,
   small: 6,
@@ -40,7 +40,7 @@ export const RADIUS = {
   full: 9999,
 } as const;
 
-/** §6.2 — size → font size + line height. */
+/** Size → font size + line height. */
 export const TEXT_SIZE = {
   "1": { fontSize: 12, lineHeight: 18 },
   "2": { fontSize: 14, lineHeight: 21 },
@@ -55,7 +55,7 @@ export const TEXT_SIZE = {
 export type TextSize = keyof typeof TEXT_SIZE;
 
 /**
- * §6.3 — weights. Custom fonts need one family per weight on native
+ * Weights. Custom fonts need one family per weight on native
  * (Android ignores fontWeight for custom families), so weights map to the
  * Geist faces the app loads with `useWelpcoFonts()`.
  */
@@ -68,10 +68,10 @@ export const FONT_FAMILY = {
 } as const;
 export type TextWeight = keyof typeof FONT_FAMILY;
 
-/** §9.5 — minimum hit area. */
+/** Minimum hit area. */
 export const MIN_TOUCH_TARGET = 44;
 
-/** §10.1 — durations (ms). */
+/** Durations (ms). */
 export const DURATION = {
   fast: 120,
   standard: 200,

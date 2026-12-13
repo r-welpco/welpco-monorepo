@@ -59,7 +59,7 @@ export class ReviewService {
       where: { welperId: revieweeId },
     });
     if (!welperProfile) return;
-    // Bible §22.6 trust contract: a welper's public score is built only from
+    // Trust contract: a welper's public score is built only from
     // CUSTOMER → WELPER reviews. Welper-on-customer reviews must not skew the
     // welper's denormalized rating. Mirrors `WelperProfileAggregatesService`
     // which is the on-demand source of truth.

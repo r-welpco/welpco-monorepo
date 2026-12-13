@@ -72,7 +72,7 @@ const KEYWORD_DESCRIPTION = "Search by service, skill, or name. Browse categorie
 /**
  * Discovery entry point. Hero card on search/landing pages.
  *
- * Canonical card pattern (bible §25.6): card-as-surface with a heading,
+ * Canonical card pattern: card-as-surface with a heading,
  * single dominant search affordance, and supporting category/suggestion
  * pills. No absolute-positioned icons — uses `TextField.Slot` instead.
  */

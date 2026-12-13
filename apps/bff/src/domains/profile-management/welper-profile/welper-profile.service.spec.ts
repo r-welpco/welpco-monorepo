@@ -295,7 +295,7 @@ describe('WelperProfileService', () => {
 });
 
 describe('buildServiceAreaInfo', () => {
-  it('returns null when no country code is set (bible §22.6: no fabricated location)', () => {
+  it('returns null when no country code is set (no fabricated location)', () => {
     expect(
       buildServiceAreaInfo({
         serviceAreaCity: 'Toronto',

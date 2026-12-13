@@ -41,7 +41,7 @@ ruleTester.run("no-js-responsive-hook", rule, {
   invalid: [
     {
       code: "function useIsMobile() { return false; }",
-      errors: [{ messageId: "hook", data: { name: "useIsMobile", ref: "ui-ux-bible.md §9.4" } }],
+      errors: [{ messageId: "hook", data: { name: "useIsMobile", ref: "documentation/design.md (Tokens)" } }],
     },
     {
       code: "const useIsTablet = () => false;",
@@ -65,7 +65,7 @@ ruleTester.run("no-js-responsive-hook", rule, {
       errors: [
         {
           messageId: "matchMedia",
-          data: { name: "MyComponent", ref: "ui-ux-bible.md §9.4" },
+          data: { name: "MyComponent", ref: "documentation/design.md (Tokens)" },
         },
       ],
     },

@@ -197,7 +197,7 @@ describe('BFF Service Discovery (e2e)', () => {
     });
 
     it('should return zero-state trust signals when welper has no data', () => {
-      // Bible §22.6 contract: verified=false, averageRating=null, reviewCount=0,
+      // Honesty contract: verified=false, averageRating=null, reviewCount=0,
       // responseTimeMinutes=null when nothing is known.
       const profile = {
         id: 'prof-1',

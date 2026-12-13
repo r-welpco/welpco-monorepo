@@ -25,7 +25,7 @@ import {
 /**
  * SHARE-004 — downloadable share cards in three aspect ratios, reusing the
  * SHARE-003 OG design language (grass brand frame, cream card, honest
- * rating/badge rules — bible §22.6).
+ * rating/badge rules).
  *
  * Refinement pass (2026-07-11):
  * - Scannable QR code on every downloadable format (server-side

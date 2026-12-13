@@ -5,7 +5,7 @@
  * instead of passing bare strings so that consumers get IDE autocomplete
  * and type-checking for sizes, variants, colors, and spacing.
  *
- * Canonical spec lives in `../ui-ux-bible.md`.
+ * Rules live in `documentation/design.md`.
  */
 
 // ---------------------------------------------------------------------------
@@ -97,7 +97,7 @@ export type AccentColor = (typeof ACCENT_COLORS)[number];
 /**
  * Semantic color mapping — use these for consistent meaning across the app.
  *
- * `primary` was `green` (the brand color per bible §3.3). Day 6 — 2026-04-25:
+ * `primary` was `green` (the brand color). Day 6 — 2026-04-25:
  * the marketing site's "warm community" rework switched the marketing accent
  * from `green` to `grass` (a sage-leaning warmer green that reads less minty
  * / less corporate-tech). Both grass-9 and green-9 sit in the same brand

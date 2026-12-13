@@ -5,7 +5,7 @@ import { CreateReviewDto } from './create-review.dto';
 /**
  * Day 12 audit: review creation DTO contract.
  *
- * Bible §22.6 trust contract: the rating signal must be 1–5 integer-only
+ * Trust contract: the rating signal must be 1–5 integer-only
  * with no zero / no decimal escape hatch. The comment field must be capped so
  * an attacker hitting the API directly can't store a 100K-char block.
  *

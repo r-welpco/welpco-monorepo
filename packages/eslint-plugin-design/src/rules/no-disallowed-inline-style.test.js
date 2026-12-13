@@ -57,7 +57,7 @@ ruleTester.run("no-disallowed-inline-style", rule, {
     // Properties outside both tiers.
     {
       code: "const x = <div style={{ padding: 8 }} />;",
-      errors: [{ messageId: "escapeHatchLiteral", data: { name: "padding", value: "8", ref: "ui-ux-bible.md §15.5" } }],
+      errors: [{ messageId: "escapeHatchLiteral", data: { name: "padding", value: "8", ref: "documentation/design.md (Inline styles)" } }],
     },
     {
       code: "const x = <div style={{ fontWeight: 600 }} />;",
@@ -65,7 +65,7 @@ ruleTester.run("no-disallowed-inline-style", rule, {
     },
     {
       code: "const x = <div style={{ width: '100%', gap: 4 }} />;",
-      errors: [{ messageId: "disallowed", data: { name: "gap", ref: "ui-ux-bible.md §15.5" } }],
+      errors: [{ messageId: "disallowed", data: { name: "gap", ref: "documentation/design.md (Inline styles)" } }],
     },
     {
       code: "const x = <div style={{ margin: 4 }} />;",
@@ -79,7 +79,7 @@ ruleTester.run("no-disallowed-inline-style", rule, {
     // Escape-hatch with a hard-coded literal — fires the literal-only message.
     {
       code: "const x = <div style={{ backgroundColor: '#ffffff' }} />;",
-      errors: [{ messageId: "escapeHatchLiteral", data: { name: "backgroundColor", value: "#ffffff", ref: "ui-ux-bible.md §15.5" } }],
+      errors: [{ messageId: "escapeHatchLiteral", data: { name: "backgroundColor", value: "#ffffff", ref: "documentation/design.md (Inline styles)" } }],
     },
     {
       code: "const x = <div style={{ backgroundColor: 'red' }} />;",

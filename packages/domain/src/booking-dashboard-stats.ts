@@ -85,7 +85,7 @@ export function computeWelperStatsFromBookings(
 
   // Rating tile intentionally omitted: BFF doesn't surface a welper-aggregate
   // rating yet, and a placeholder em-dash reads as "we have nothing for you"
-  // (bible §22.6 — no fake/empty social proof). Reintroduce when BFF exposes it.
+  // (no fake/empty social proof). Reintroduce when BFF exposes it.
   return [
     { title: labels.activeJobs, value: active },
     { title: labels.totalEarnings, value: earningsLabel },

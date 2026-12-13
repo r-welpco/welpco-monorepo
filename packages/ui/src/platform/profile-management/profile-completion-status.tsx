@@ -40,7 +40,7 @@ export function ProfileCompletionStatus({
   const optionalDone = optional.filter((s) => s.completed).length;
   // The "Required" meter is the source of truth for "is this profile usable yet".
   // Optional fields get their own quieter line so finishing them feels rewarded
-  // without ever rolling back the headline number — bible §22.6: don't count
+  // without ever rolling back the headline number: don't count
   // an unfilled optional step against the user.
   const requiredPercent = required.length === 0 ? 100 : Math.round((requiredDone / required.length) * 100);
   const optionalPercent = optional.length === 0 ? 0 : Math.round((optionalDone / optional.length) * 100);

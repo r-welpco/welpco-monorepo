@@ -175,7 +175,7 @@ export interface WelperProfile {
   /**
    * Wave 1 trust aggregates hydrated by GET /api/profiles/me (welper role).
    * Optional: absent on older cached payloads — treat undefined as "unknown",
-   * not zero (bible §22.6).
+   * not zero.
    */
   averageRating?: number | null;
   reviewCount?: number;
@@ -403,18 +403,18 @@ export interface PublicWelperProfile {
   serviceArea: unknown;
   /** Wave 1 structured service-area shape; null when the welper hasn't supplied location data. */
   serviceAreaInfo: PublicServiceAreaInfo | null;
-  /** Wave 1 trust signal: KYC-verified flag. Bible §22.6: never default to true. */
+  /** Wave 1 trust signal: KYC-verified flag. Never default to true. */
   verified: boolean;
   /** Minor welper (14–17). True only when date of birth indicates under 18. */
   isMinor: boolean;
-  /** 2-decimal precision; null when reviewCount === 0 (bible §22.6: no fake social proof). */
+  /** 2-decimal precision; null when reviewCount === 0 (no fake social proof). */
   averageRating: number | null;
   reviewCount: number;
   /** Number of bookings completed by this Welper. */
   completedBookingsCount: number;
   /**
    * Median accept-latency in integer minutes over accepted bookings in the last 90 days.
-   * Null when fewer than 5 accepted bookings (bible §22.6: no inflated SLA signals).
+   * Null when fewer than 5 accepted bookings (no inflated SLA signals).
    */
   responseTimeMinutes: number | null;
   serviceOfferings: PublicServiceOffering[];

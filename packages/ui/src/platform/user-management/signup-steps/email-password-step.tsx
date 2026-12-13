@@ -30,9 +30,9 @@ import { SIGNUP_STEP_CARD_STYLE } from "./types";
  * `POST /auth/signup/begin`. The wizard auto-signs the user in on success
  * and routes them to `/register/step/select-role`.
  *
- * Mobile-first single-task layout per bible §2.4. Required-field markers per
- * §16.3 (`*` + `aria-required` + danger-coloured asterisk). Submit verb is
- * "Continue" — bible §22 prefers a directional verb to "Submit".
+ * Mobile-first single-task layout. Required-field markers:
+ * `*` + `aria-required` + danger-coloured asterisk. Submit verb is
+ * "Continue" — a directional verb reads better than "Submit".
  *
  * Password strength is communicated visually (Progress bar) plus a short
  * helper line — never as a hard gate beyond the 8-char minimum the BFF

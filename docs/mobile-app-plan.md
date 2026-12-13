@@ -70,7 +70,7 @@ packages/
   api-client/             # new: extracted from apps/web/lib/api + lib/services
   types/                  # existing: grows with types moved from apps/web/types
   i18n/                   # new (optional): messages moved from apps/web/messages
-  ui-native/              # new: native component kit following ui-ux-bible.md
+  ui-native/              # new: native component kit following documentation/design.md
 ```
 
 ### `@welpco/api-client` (key enabler)
@@ -107,9 +107,8 @@ unchanged.
 - Implements the primitives screens need: Button, IconButton, TextField,
   TextArea, Select (as a bottom sheet), Card, Badge, Avatar, Callout, Dialog
   (as a modal or sheet), OTP field, and Skeleton.
-- Follows `packages/ui/ui-ux-bible.md` and `PLATFORM-UX.md`. Mobile-specific
-  rules (touch targets of at least 44pt, sheets instead of dropdowns, safe areas)
-  get added to `PLATFORM-UX.md`.
+- Follows `documentation/design.md`. Mobile-specific rules (touch targets of at least 44pt,
+  sheets instead of dropdowns, safe areas) go in its "Native tokens" section.
 - Gets a native Storybook later if needed. Expo's dev client is enough at first.
 
 ## Authentication on mobile

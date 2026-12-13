@@ -22,13 +22,13 @@ import { useClaimHandle } from "@/lib/hooks/use-share-hub";
 import { ClaimHandleError } from "@/lib/services/share-service";
 
 /**
- * SHARE-004 — set-once vanity-handle claim (§16.1 field rules).
+ * SHARE-004 — set-once vanity-handle claim.
  *
  * The permanence warning sits in the helper text BEFORE any action, and an
  * AlertDialog confirms the exact handle a second time — the BFF has no
  * rename path (409 HANDLE_ALREADY_SET), so a mistaken claim is forever.
  *
- * Validation: on blur + on submit (§16.2), mirroring the BFF regex
+ * Validation: on blur + on submit, mirroring the BFF regex
  * `^[a-z0-9][a-z0-9-]{2,29}$`; 409 HANDLE_TAKEN / HANDLE_RESERVED map to
  * specific inline errors.
  */

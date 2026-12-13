@@ -15,7 +15,7 @@ export interface CardProps extends ViewProps {
   tone?: "surface" | "brand" | "accent" | "tint";
 }
 
-/** Elevation level 1 (bible §11): surface + 1px border, very subtle shadow in light mode. */
+/** Elevation level 1: surface + 1px border, very subtle shadow in light mode. */
 export function Card({ size = "3", tone = "surface", style, children, ...rest }: CardProps) {
   const { colors, scheme } = useTheme();
   const primary = colors.roles.primary;

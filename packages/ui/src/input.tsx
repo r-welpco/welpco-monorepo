@@ -16,7 +16,7 @@ export interface InputProps
 /**
  * `Input` is a **labeled-field composite** — `label + TextField + error/helper
  * text` with automatic `htmlFor`/`id`/`aria-describedby`/`aria-invalid`
- * wiring. It is the reference implementation of bible §16.1: label
+ * wiring. It is the reference implementation of the form rules: label
  * `size="2" weight="medium"` with `FORM_SPACING.labelGap` below, error/helper
  * `size="1"` with `FORM_SPACING.helperGap` above.
  *

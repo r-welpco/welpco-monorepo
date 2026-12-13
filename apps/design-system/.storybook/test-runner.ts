@@ -5,7 +5,7 @@ import { injectAxe, checkA11y } from "axe-playwright";
 /**
  * Runs axe-core against every story via the Storybook test-runner.
  *
- * WCAG 2.1 AA is the merge gate (ui-ux-bible.md §21.1). A story can opt out of
+ * WCAG 2.1 AA is the merge gate. A story can opt out of
  * a specific rule by setting:
  *
  *   parameters: {

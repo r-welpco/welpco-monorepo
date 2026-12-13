@@ -21,7 +21,7 @@ export interface BannerProps {
   title: string;
   message?: string;
   tone?: BannerTone;
-  /** Defaults to a glyph per tone, so color is never the only signal (§5.5). */
+  /** Defaults to a glyph per tone, so color is never the only signal. */
   icon?: IconName;
   /** Text action under the message, e.g. "Add payment method". */
   actionLabel?: string;

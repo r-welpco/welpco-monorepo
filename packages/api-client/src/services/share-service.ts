@@ -24,7 +24,7 @@ export interface ProfileViewStats {
   totalsBySrc: { src: string; count: number }[];
 }
 
-/** Handle claim failures the form turns into specific inline errors (§16.2). */
+/** Handle claim failures the form turns into specific inline errors. */
 export type ClaimHandleErrorCode =
   | "INVALID_HANDLE"
   | "HANDLE_RESERVED"

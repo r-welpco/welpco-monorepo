@@ -62,7 +62,7 @@ const statusLabels: Record<InvoiceDisplayProps["status"], string> = {
 const formatMoney = (n: number): string => `$${n.toFixed(2)}`;
 
 /**
- * Invoice document. Bible §20.3 (price transparency) — every charge
+ * Invoice document. Price transparency: every charge
  * component (subtotal, discount, tax, total) shown on its own line; the
  * grand total is visually emphasized as the primary number on the page.
  */

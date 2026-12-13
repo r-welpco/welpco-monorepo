@@ -69,7 +69,7 @@ export function buildServiceAreaInfo(profile: {
   const city = (profile.serviceAreaCity ?? '').trim();
   const province = (profile.provinceCode ?? '').trim();
   const country = (profile.countryCode ?? '').trim();
-  // Bible §22.6: don't fabricate location strings. Require at minimum a country
+  // Don't fabricate location strings. Require at minimum a country
   // code so the hero never claims "—, —" or similar nonsense.
   if (!country) return null;
   const postalCodes = Array.isArray(profile.serviceAreaPostalCodes)

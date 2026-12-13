@@ -215,9 +215,9 @@ type ConfirmKind = "accept" | "decline" | "check-in" | "cancel" | "modify";
  * - Non-images get a file row with a download icon + filename.
  * - When `signedUrl === null` (presigner degraded), the tile/row is shown but
  *   disabled with a tooltip explaining the file isn't downloadable right now.
- *   We never hide the metadata — bible §22.6: be honest about what's there.
+ *   We never hide the metadata: be honest about what's there.
  *
- * Click → new tab. No lightbox, no inline preview (bible §15.5: don't over-build
+ * Click → new tab. No lightbox, no inline preview (don't over-build
  * low-frequency surfaces).
  */
 function ReceiptEvidenceSection({
@@ -1069,7 +1069,7 @@ export default function BookingDetailClient({
             </Badge>
           </Box>
           {/* B3 fix — "what happens next" for the customer's pending booking.
-              Honest and specific (bible §22.2/§22.6): who we're waiting on,
+              Honest and specific: who we're waiting on,
               how they'll hear back, and that no hold exists yet. */}
           {isCustomer && booking.status === "pending" && (
             <Text as="p" size="2" color="gray">
@@ -1557,7 +1557,7 @@ export default function BookingDetailClient({
                   flexBasis="220px"
                   flexGrow="1"
                 >
-                  {/* Medallion (bible §15.5 recipe): circular bg + token color icon. */}
+                  {/* Medallion: circular bg + token color icon. */}
                   <Flex
                     align="center"
                     justify="center"
@@ -1873,7 +1873,7 @@ export default function BookingDetailClient({
           </Card>
         ) : null}
 
-        {/* Cancellation Reason — Callout (bible §17.5/§25.5). */}
+        {/* Cancellation Reason — Callout. */}
         {booking.cancellationReason && (
           <Callout.Root color={SEMANTIC_COLOR.danger} variant="surface">
             <Callout.Text>

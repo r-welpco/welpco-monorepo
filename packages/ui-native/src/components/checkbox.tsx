@@ -15,7 +15,7 @@ export interface CheckboxProps {
   disabled?: boolean;
 }
 
-/** Companion label sits beside the box, the one inline-label exception (bible §16.9). */
+/** Companion label sits beside the box, the one inline-label exception. */
 export function Checkbox({ checked, onChange, label, accessibilityLabel, error, disabled }: CheckboxProps) {
   const { colors } = useTheme();
   const primary = colors.roles.primary;

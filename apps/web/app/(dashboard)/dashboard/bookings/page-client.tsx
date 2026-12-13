@@ -46,7 +46,7 @@ import { useDateFnsLocale } from "@/lib/i18n/date-fns-locale";
 
 // Tabs cover every BFF-emitted status the user can land in. Without a
 // "Disputed" tab (and the off-paths Declined / No-show), a customer with one
-// of those bookings would have no way to filter to it. Bible §17.3: lists
+// of those bookings would have no way to filter to it. Lists
 // must be honest about what's there.
 type ConfirmKind = "accept" | "decline" | "cancel" | "modify";
 interface PendingConfirm {
@@ -160,7 +160,7 @@ export default function BookingsPageClient() {
   );
 
   // Day 11 audit: replaced `window.confirm` + `window.prompt` (both jarring
-  // on mobile, neither bible-compliant) with the canonical `<ActionConfirmDialog>`
+  // on mobile, neither matching the design rules) with the canonical `<ActionConfirmDialog>`
   // primitive — same component used on the booking detail page (Day 2 Phase 2).
   // The handlers below set `pendingConfirm`; the dialog renders below the list.
   const openConfirm = useCallback((kind: ConfirmKind, bookingId: string) => {

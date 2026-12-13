@@ -18,7 +18,7 @@ export interface WelperTrustAggregates {
   /**
    * Integer minutes from booking-creation → welper-acceptance, averaged over
    * accepted bookings in the last 90 days. Null when fewer than 5 accepted
-   * bookings — bible §22.6 forbids inflated SLA signals.
+   * bookings, to avoid inflated SLA signals.
    */
   responseTimeMinutes: number | null;
 }
@@ -79,8 +79,7 @@ function averageResponseMinutes(
  * On-demand aggregator for the welper trust signals exposed on the public
  * profile endpoint. Computes per-call instead of relying on denormalized
  * counters — Wave 1 prefers correctness over read-perf; if the workload
- * later shows this is hot, we can layer in a cache (see follow-ups in
- * AUDIT-LOG.md).
+ * later shows this is hot, we can layer in a cache.
  */
 @Injectable()
 export class WelperProfileAggregatesService {

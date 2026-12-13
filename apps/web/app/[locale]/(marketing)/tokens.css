@@ -13,7 +13,7 @@
  * Theme variants `[data-theme="plum|wine|dark"]` are kept verbatim so the
  * design's full surface area is preserved as a future-readiness move; the
  * layout currently renders only the default Evergreen theme. No runtime
- * style switcher is shipped (see WEB-APP-PLAN.md §7.5). */
+ * style switcher is shipped. */
 
 .welpco {
   /* Primary palette */

@@ -252,7 +252,7 @@ export class AuthController {
   // Unified signup wizard endpoints. Each step is a separate POST so the
   // wizard can persist incrementally and resume on browser-crash / device
   // switch. State is server-owned: the wizard reads `GET /auth/signup/state`
-  // on every step entry. See `features/SIGNUP_MERGE_PLAN.md`.
+  // on every step entry.
   // ---------------------------------------------------------------------
 
   @Post('signup/begin')

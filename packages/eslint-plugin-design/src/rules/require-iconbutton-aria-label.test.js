@@ -18,7 +18,7 @@ ruleTester.run("require-iconbutton-aria-label", rule, {
   invalid: [
     {
       code: "const x = <IconButton><Icon /></IconButton>;",
-      errors: [{ messageId: "missing", data: { ref: "ui-ux-bible.md §13.3" } }],
+      errors: [{ messageId: "missing", data: { ref: "documentation/design.md (Accessibility)" } }],
     },
     {
       code: 'const x = <IconButton size="2"><Icon /></IconButton>;',

@@ -14,7 +14,7 @@ export type BadgeTone =
 export interface BadgeProps {
   children: string;
   /**
-   * Status families (bible §20.4): warning = attention (pending), info = active
+   * Status families: warning = attention (pending), info = active
    * (in progress), success = positive (accepted), danger = destructive
    * (cancelled), neutral = closed/completed.
    */
@@ -27,7 +27,7 @@ export interface BadgeProps {
 
 /**
  * Passive status label: always soft with high-contrast text (step 12), never
- * solid — solid reads as a call to action (§20.4).
+ * solid — solid reads as a call to action.
  */
 export function Badge({ children, tone = "neutral", icon, size = "2", style }: BadgeProps) {
   const { colors } = useTheme();

@@ -11,7 +11,7 @@ export interface DividerProps {
   style?: StyleProp<ViewStyle>;
 }
 
-/** Hairline separator in the default border color (bible §12.2, §19.2). */
+/** Hairline separator in the default border color. */
 export function Divider({ inset = 0, spacing, vertical = false, style }: DividerProps) {
   const { colors } = useTheme();
   const margin = spacing ? SPACE[spacing] : 0;

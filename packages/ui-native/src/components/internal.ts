@@ -35,7 +35,7 @@ function subscribeReducedMotion(listener: () => void) {
   };
 }
 
-/** Mirrors the OS "Reduce motion" setting (bible §10.3). */
+/** Mirrors the OS "Reduce motion" setting. */
 export function useReducedMotion(): boolean {
   return useSyncExternalStore(subscribeReducedMotion, () => reduceMotion);
 }
@@ -59,7 +59,7 @@ export const haptic = {
 };
 
 /**
- * Subtle press-down scale (transform only, native driver — bible §10.4).
+ * Subtle press-down scale (transform only, native driver).
  * Spread `handlers` on a Pressable and apply `style` to an Animated.View.
  */
 export function usePressScale(to = 0.97) {

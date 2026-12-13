@@ -11,7 +11,7 @@
  * column doc-string, add a label below, and (where relevant) a copy-block for
  * any category-specific UX (today only `safety` has one — see DisputeForm).
  *
- * Bible §22.6 — categories are part of the trust contract: the user has to be
+ * Categories are part of the trust contract: the user has to be
  * able to honestly describe what happened. Don't add cute marketing labels;
  * say what's actually escalating.
  */
@@ -32,7 +32,7 @@ export const DISPUTE_CATEGORIES = [
 ] as const satisfies ReadonlyArray<DisputeCategory>;
 
 /**
- * Human-readable labels per Bible §22 voice (warm, direct, no jargon). The FE
+ * Human-readable labels (warm, direct, no jargon). The FE
  * `<DisputeForm>` Select renders these; the value submitted is still the enum
  * string. Order intentionally puts severity-of-impact first
  * (no-show > quality > overcharge), with safety highlighted via a copy block,

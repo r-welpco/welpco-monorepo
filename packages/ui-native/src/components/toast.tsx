@@ -35,7 +35,7 @@ export interface ToastOptions {
   icon?: IconName;
   /**
    * Auto-dismiss delay in ms. Defaults to 4000, except danger toasts, which
-   * stay until dismissed (bible §17.2). Pass null to keep any toast up.
+   * stay until dismissed. Pass null to keep any toast up.
    */
   duration?: number | null;
 }
@@ -83,7 +83,7 @@ export interface ToastProviderProps {
 
 /**
  * Hosts one toast at a time as a banner under the top safe area. New toasts
- * replace the current one (bible §17.2 "collapse"). Tap or swipe up to dismiss.
+ * replace the current one ("collapse"). Tap or swipe up to dismiss.
  */
 export function ToastProvider({ children, dismissLabel = "Dismiss" }: ToastProviderProps) {
   const [toast, setToast] = useState<ToastItem | null>(null);

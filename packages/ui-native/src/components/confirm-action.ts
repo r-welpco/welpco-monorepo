@@ -1,7 +1,7 @@
 import { Alert } from "react-native";
 
 export interface ConfirmActionOptions {
-  /** A yes/no question: "Cancel this booking?" (bible §17.6). */
+  /** A yes/no question: "Cancel this booking?". */
   title: string;
   /** The consequence, in one or two sentences. */
   message?: string;

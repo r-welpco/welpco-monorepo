@@ -219,7 +219,7 @@ export interface BeginSignupResponseDto {
 
 /**
  * Error body for `POST /auth/signup/finish` when role-required fields are
- * missing. Mirrors the bible §22.6 contract: tell the user exactly what's
+ * missing. Tell the user exactly what's
  * missing so the wizard can route them to the right step.
  */
 export interface IncompleteSignupErrorBody {

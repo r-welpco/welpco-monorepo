@@ -3,13 +3,13 @@
 /**
  * canonical-signin-signout
  *
- * The bible (§22.3) standardises the user-facing verbs as "Sign in" / "Sign
+ * The design rules standardise the user-facing verbs as "Sign in" / "Sign
  * out" (never "Log in", "Login", "Logout"). Flag user-visible strings — JSX
  * text and user-visible string attributes only. Prop names like `onLogin`,
  * variable identifiers, and imports are explicitly allowed.
  */
 
-const BIBLE_REF = "ui-ux-bible.md §22.3";
+const DESIGN_REF = "documentation/design.md (Voice)";
 const BAD_WORD = /\blog\s?(in|out)\b|\blogout\b|\blogin\b/i;
 
 const USER_VISIBLE_ATTRS = new Set([
@@ -24,7 +24,7 @@ function report(context, node, value) {
   context.report({
     node,
     messageId: "canonical",
-    data: { value, ref: BIBLE_REF },
+    data: { value, ref: DESIGN_REF },
   });
 }
 
@@ -33,7 +33,7 @@ module.exports = {
     type: "problem",
     docs: {
       description:
-        'Use "Sign in" / "Sign out" in user-visible copy — never "Log in", "Login", "Logout" (bible §22.3).',
+        'Use "Sign in" / "Sign out" in user-visible copy — never "Log in", "Login", "Logout".',
     },
     schema: [],
     messages: {

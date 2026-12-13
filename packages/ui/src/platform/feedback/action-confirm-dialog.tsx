@@ -45,7 +45,7 @@ export interface ActionConfirmDialogProps {
 }
 
 /**
- * Canonical destructive / commit confirmation dialog (bible §17.6 + §25.4).
+ * Canonical destructive / commit confirmation dialog.
  *
  * Renders a Radix `<AlertDialog>` with a verb-labelled action row, async-aware
  * confirm button (Spinner while pending, disabled when a required reason is

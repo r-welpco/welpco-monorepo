@@ -120,7 +120,7 @@ const FALLBACK_TITLE = "Welper profile | Welpco";
 const FALLBACK_DESCRIPTION = "Find trusted local help on Welpco.";
 
 /**
- * Per-welper metadata. Honest by construction (bible §22.6): the description
+ * Per-welper metadata. Honest by construction: the description
  * is the welper's own bio when they wrote one, otherwise a factual booking
  * line — never fabricated social proof.
  *

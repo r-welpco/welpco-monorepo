@@ -14,11 +14,11 @@ export type IconColor = TextColor | (string & {});
 
 export interface IconProps {
   name: IconName;
-  /** Points. Bible §13.2: 16 inline with labels, 20 in buttons, 24/32 for feature icons. */
+  /** Points. 16 inline with labels, 20 in buttons, 24/32 for feature icons. */
   size?: number;
   color?: IconColor;
   /**
-   * Icons are decorative by default (hidden from screen readers, bible §13.3).
+   * Icons are decorative by default (hidden from screen readers).
    * Pass a label only when the icon carries meaning that no nearby text does.
    */
   accessibilityLabel?: string;
@@ -50,7 +50,7 @@ export type IconButtonVariant = "ghost" | "soft" | "solid" | "overlay" | "surfac
 
 export interface IconButtonProps extends Omit<PressableProps, "children" | "style"> {
   icon: IconName;
-  /** Required: icon-only buttons need a spoken name (bible §13.3, §25.3). */
+  /** Required: icon-only buttons need a spoken name. */
   accessibilityLabel: string;
   /**
    * - ghost (default): no fill until pressed, for toolbars and headers.
@@ -63,7 +63,7 @@ export interface IconButtonProps extends Omit<PressableProps, "children" | "styl
   color?: SemanticRole;
   /**
    * "1" = 28pt circle (on photos/chips), "2" = 36pt, "3" = 44pt (default).
-   * Smaller sizes get hit slop up to 44pt (bible §9.5).
+   * Smaller sizes get hit slop up to 44pt.
    */
   size?: "1" | "2" | "3";
   style?: StyleProp<ViewStyle>;

@@ -30,7 +30,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The horizontal panel used on the Search Welpers page (bible §16.8: every
+/** The horizontal panel used on the Search Welpers page (every
  *  control fills its grid column — Selects must not hug their content). */
 export const Panel: Story = {
   args: { layout: 'panel' },

@@ -13,7 +13,7 @@ export type DisputeStatus =
   | "withdrawn";
 
 /**
- * Status → semantic-token + label. Per bible §20.4, status badges use soft +
+ * Status → semantic-token + label. Status badges use soft +
  * highContrast (never solid). All colors flow through SEMANTIC_COLOR — see
  * Day 2 decision 6 (no raw color="red|green|blue|amber" for meaning).
  *

@@ -480,7 +480,7 @@ function GuideBlockView({ block }: { block: GuideBlock }) {
   }
 
   if (block.type === "callout") {
-    // §17 semantics: a tip is helpful guidance (soft primary), an "important"
+    // Callout semantics: a tip is helpful guidance (soft primary), an "important"
     // note is a consequence the user must not miss (warning/amber).
     const isTip = block.variant === "tip";
     return (

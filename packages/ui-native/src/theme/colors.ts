@@ -14,13 +14,13 @@ import {
 } from "@radix-ui/colors";
 
 /**
- * Same Radix scales the web theme renders (ui-ux-bible §5): step 1 = app
+ * Same Radix scales the web theme renders: step 1 = app
  * background … 9 = solid accent … 12 = highest-contrast text.
  */
 export type Step = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
 export type Scale = Record<Step, string>;
 
-/** Semantic roles (bible §5.1). Product code picks a role, never a hue. */
+/** Semantic roles. Product code picks a role, never a hue. */
 export type SemanticRole = "primary" | "neutral" | "info" | "success" | "warning" | "danger";
 
 export type ColorScheme = "light" | "dark";

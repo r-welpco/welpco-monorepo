@@ -73,7 +73,7 @@ export function MessageBubble({
             color={isOwn ? undefined : "gray"}
             highContrast
             // Preserve newlines + wrap long URLs / words so the bubble can't
-            // overflow horizontally. Bible §22.6 honesty: render exactly what
+            // overflow horizontally. Honesty: render exactly what
             // the sender typed (incl. line breaks) — don't silently collapse.
             style={{
               whiteSpace: "pre-wrap",

@@ -24,7 +24,7 @@ ruleTester.run("canonical-signin-signout", rule, {
   invalid: [
     {
       code: "const x = <Button>Log in</Button>;",
-      errors: [{ messageId: "canonical", data: { value: "Log in", ref: "ui-ux-bible.md §22.3" } }],
+      errors: [{ messageId: "canonical", data: { value: "Log in", ref: "documentation/design.md (Voice)" } }],
     },
     {
       code: "const x = <Button>Login</Button>;",

@@ -21,7 +21,7 @@ export interface RatingStarsDisplayProps extends CommonProps {
    * - compact: one star, number and count — for list rows and cards.
    */
   variant?: "stars" | "compact";
-  /** BCP 47 locale for the number (2 decimals, bible §20.2). Omit to hide it. */
+  /** BCP 47 locale for the number (2 decimals). Omit to hide it. */
   locale?: string;
   /** Already formatted, e.g. "128 reviews". */
   countLabel?: string;

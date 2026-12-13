@@ -17,7 +17,7 @@ import { UserAccount } from '../../domains/user-management/entities/user-account
  * parallel-during, not pre-onboarding.
  *
  * Phase 1 only ships the guard + spec. Phase 3 wires it onto specific
- * endpoints (per `SIGNUP_MERGE_PLAN.md`). The guard is intentionally not
+ * endpoints. The guard is intentionally not
  * applied yet — this avoids breaking endpoints during the staged migration.
  *
  * Returns 403 with a structured body so the web error layer can show a

@@ -165,7 +165,7 @@ function RatingLine({
 /**
  * Reviews on the public welper profile. Wave 1 (BFF) ships the aggregator;
  * Day 12 audit found the rating headline was the *only* surface — the
- * individual reviews were stored but never rendered. Bible §22.6: a rating
+ * individual reviews were stored but never rendered. A rating
  * without the reviews behind it is half a trust signal. Show up to 5 most
  * recent customer reviews; deeper history is paginated by the BFF.
  *
@@ -193,7 +193,7 @@ function PublicReviewsSection({ welperId }: { welperId: string }) {
       </Heading>
       <ReviewList
         reviews={reviews.map((r) => ({
-          // Reviewer identity is intentionally minimal — bible §22.6 + privacy:
+          // Reviewer identity is intentionally minimal (honesty + privacy):
           // we don't expose reviewer profiles publicly. A plain human label beats
           // an id-derived hex handle, which reads as fabricated (adoption report
           // C2). When customer profiles surface a public display name, swap in.
@@ -230,7 +230,7 @@ function PublicReviewsSection({ welperId }: { welperId: string }) {
  * Signed-out conversion strip — a quiet, honest explanation of the booking
  * flow, shown between the hero and the services list. Every claim (the
  * one-hour hold, charge-after-completion, 24h free cancellation) is verified
- * policy — bible §22.6: never promise what the product doesn't do. The
+ * policy: never promise what the product doesn't do. The
  * grass-2 tint matches the /search hero band treatment so the public funnel
  * reads as one surface. Signed-in users already know the flow — hidden.
  */
@@ -336,7 +336,7 @@ function WorkPhotosSection({ photos }: { photos: PublicPortfolioPhoto[] }) {
                 padding: 0,
                 border: 0,
                 // The image fills the button, so the UA button background
-                // never paints — no override needed (design-lint §15.5).
+                // never paints — no override needed (design lint, inline styles).
                 cursor: "pointer",
                 borderRadius: "var(--radius-3)",
                 overflow: "hidden",
@@ -479,7 +479,7 @@ function PublicWelperProfileContent({ welperId }: { welperId: string }) {
 
   return (
     <Flex direction="column" gap="6">
-      {/* Hero — trust-critical above-the-fold block. Bible §20.1–20.3:
+      {/* Hero — trust-critical above-the-fold block:
           identity → rating → verified → CTAs. */}
       <Card size="4" variant="surface">
         <Flex gap="5" direction={{ initial: "column", sm: "row" }} align="start">
@@ -545,7 +545,7 @@ function PublicWelperProfileContent({ welperId }: { welperId: string }) {
 
       {!isAuthenticated && <HowBookingWorksStrip />}
 
-      {/* Services — bible §25.6 nested cards under a sub-heading. */}
+      {/* Services — nested cards under a sub-heading. */}
       <Box id="services">
         <Flex justify="between" align="center" mb="3" gap="3" wrap="wrap">
           <Heading as="h2" size="5" trim="start">
@@ -591,8 +591,8 @@ function PublicWelperProfileContent({ welperId }: { welperId: string }) {
       <WorkPhotosSection photos={profile.portfolioPhotos ?? []} />
 
       {/* Reviews — Day 12 audit fix: the aggregate line in the hero claimed
-          a rating with no way to read the underlying reviews. Bible §22.6
-          honesty: show the substance behind the score. */}
+          a rating with no way to read the underlying reviews.
+          Honesty: show the substance behind the score. */}
       <PublicReviewsSection welperId={profile.welperId} />
     </Flex>
   );

@@ -7,13 +7,13 @@ import { Text } from "./text";
 export type CalloutTone = Extract<SemanticRole, "info" | "success" | "warning" | "danger">;
 
 export interface CalloutProps extends Omit<ViewProps, "children"> {
-  /** Semantic tone (bible §5.1). */
+  /** Semantic tone. */
   tone?: CalloutTone;
   title?: string;
   children: string;
 }
 
-/** Color is never the only signal (bible §5.5): each tone also carries a glyph. */
+/** Color is never the only signal: each tone also carries a glyph. */
 const GLYPH: Record<CalloutTone, string> = {
   info: "i",
   success: "✓",

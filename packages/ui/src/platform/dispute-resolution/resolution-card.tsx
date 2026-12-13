@@ -22,7 +22,7 @@ export interface ResolutionCardProps {
 
 /**
  * Day 2 decision 6: status semantics flow through SEMANTIC_COLOR — never raw
- * `color="red|green|amber|blue"`. Bible §20.4: status badges use soft +
+ * `color="red|green|amber|blue"`. Status badges use soft +
  * highContrast.
  */
 const statusConfig: Record<

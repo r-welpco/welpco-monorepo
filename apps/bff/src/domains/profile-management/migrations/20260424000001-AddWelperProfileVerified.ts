@@ -3,7 +3,7 @@ import { MigrationInterface, QueryRunner, TableColumn } from 'typeorm';
 /**
  * Wave 1 (BFF): Adds `verified` boolean column to welper_profiles.
  *
- * Defaults to false. Existing welpers stay unverified — bible §22.6 forbids
+ * Defaults to false. Existing welpers stay unverified: the trust rules forbid
  * back-filling fake trust signals. Ops / a future KYC workflow flips this
  * field manually after identity checks.
  */

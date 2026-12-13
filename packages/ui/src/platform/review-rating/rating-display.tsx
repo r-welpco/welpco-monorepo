@@ -28,7 +28,7 @@ const EMPTY_VAR = "var(--gray-5)";
 /**
  * Star rating widget. The full rating is announced as a single accessible
  * label ("4.5 out of 5 stars") via `role="img"`; the individual star icons
- * are decorative (`aria-hidden`). Bible §20.2 — rating must always be
+ * are decorative (`aria-hidden`). Rating must always be
  * legible to assistive tech, never just visual.
  */
 export function RatingDisplay({

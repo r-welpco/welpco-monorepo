@@ -466,7 +466,7 @@ describe('ServiceDiscoveryService', () => {
         firstName: 'Jane',
         lastName: null,
         bio: 'Bio',
-        // Wave 1 trust-signal zero-state — bible §22.6 honesty contract.
+        // Wave 1 trust-signal zero-state: honesty contract.
         verified: false,
         isMinor: false,
         averageRating: null,

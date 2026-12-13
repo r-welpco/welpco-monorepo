@@ -3,7 +3,7 @@
 /**
  * no-js-responsive-hook
  *
- * The bible (§9.4) forbids JS-based breakpoint detection — responsive
+ * The design rules forbid JS-based breakpoint detection — responsive
  * layouts must be expressed via Radix responsive props (`display={{ initial,
  * md, lg }}`) so SSR renders identically to the client. Flag the banned
  * hook identifiers and any `window.matchMedia(...)` usage inside a
@@ -17,7 +17,7 @@ const BANNED_IDENTIFIERS = new Set([
   "useBreakpoint",
 ]);
 
-const BIBLE_REF = "ui-ux-bible.md §9.4";
+const DESIGN_REF = "documentation/design.md (Tokens)";
 
 function isComponentOrHookName(name) {
   if (!name || typeof name !== "string") return false;
@@ -30,7 +30,7 @@ module.exports = {
     type: "problem",
     docs: {
       description:
-        "Disallow JS-based responsive hooks and window.matchMedia in render paths (bible §9.4).",
+        "Disallow JS-based responsive hooks and window.matchMedia in render paths.",
     },
     schema: [],
     messages: {
@@ -59,7 +59,7 @@ module.exports = {
       context.report({
         node,
         messageId: "hook",
-        data: { name, ref: BIBLE_REF },
+        data: { name, ref: DESIGN_REF },
       });
     }
 
@@ -151,7 +151,7 @@ module.exports = {
               context.report({
                 node: node.callee,
                 messageId: "matchMedia",
-                data: { name: fnName, ref: BIBLE_REF },
+                data: { name: fnName, ref: DESIGN_REF },
               });
               return;
             }

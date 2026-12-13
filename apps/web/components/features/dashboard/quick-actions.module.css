@@ -1,5 +1,5 @@
 /*
- * Quick-actions tiles — bible §15.5 escape hatch for the small set of styles
+ * Quick-actions tiles — CSS-module escape hatch for the small set of styles
  * that no Radix prop expresses:
  *   - the tile link is a full-area click target with native focus-visible
  *     ring (Radix Card has no asChild, so we wrap rather than embed);
