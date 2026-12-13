@@ -87,8 +87,7 @@ All four are in-process `@nestjs/schedule` jobs (`apps/bff/src/app.module.ts:39`
 
 - **The jobs run only while a backend process is alive.** Nothing in the repository triggers them
   from outside: no HTTP endpoint and no scheduler configuration. On hosting that stops or freezes
-  idle processes they run late or not at all. Production needs one always-on backend process, or an
-  external scheduler, which does not exist yet. Open work is tracked in [backlog.md](backlog.md).
+  idle processes they can run late. The owner's decision (2026-12-12) is to keep them as Nest jobs.
 - The payment job runs its five steps inside one `try`. An error in one step skips the later steps
   until the next run (`payment/payment-capture.scheduler.ts:16`).
 - Running several instances is safe for holds (row locks and a 20-minute lease,

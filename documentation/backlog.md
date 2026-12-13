@@ -145,8 +145,6 @@ Found while documenting the rules in [money](domains/money.md); paths under `app
   next run. `payment/payment-capture.scheduler.ts:16`.
 - **The capture-delay setting does nothing** (Low): capture happens at receipt submission; the admin
   setting and `processDueCaptures` (`payment/payment.service.ts:1669`) are unused.
-- **Scheduled jobs need an always-on process** (High on serverless hosting): nothing triggers them from
-  outside. See [operations](operations.md).
 - **Search price filter uses the welper rate, results show the customer rate** (x 1.25) (Medium).
   `service-discovery/service-discovery.service.ts:380`, `:574`.
 - **Deleting a review as admin does not recompute the welper's stored rating** (Medium).
