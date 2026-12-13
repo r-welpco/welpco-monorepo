@@ -28,6 +28,7 @@ import { useBookingDispute, useRespondToDispute } from "@/data/bookings";
 import { useTranslations } from "@/i18n";
 import { useAccountGuardHandler } from "@/lib/errors";
 import { submitBlocker } from "./dispute-form";
+import { EvidenceFiles } from "./evidence-files";
 import { evidencePayload, MAX_EVIDENCE } from "./evidence-queue";
 import { EvidencePhotos } from "./evidence-photos";
 import { useEvidence } from "./use-evidence";
@@ -158,6 +159,7 @@ export function DisputeAnswerScreen({ bookingId }: { bookingId: string }) {
       <Callout tone="warning" title={`${t("reportLabel")}: ${report.subject}`}>
         {report.description?.trim() || t("noDescription")}
       </Callout>
+      <EvidenceFiles evidence={report.evidence} />
 
       <TextArea
         label={t("messageLabel")}

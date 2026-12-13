@@ -11,10 +11,13 @@ import { disputeStatusTone, isDisputeActive } from "./status";
 export function ProblemReportSection({
   report,
   formatAt,
+  onOpen,
   onAnswer,
 }: {
   report: DisputeItem;
   formatAt: (iso: string) => string;
+  /** Opens the full report: description, files and the answer. */
+  onOpen: () => void;
   /** Opens the answer form; shown only to the person who can still answer. */
   onAnswer: () => void;
 }) {
@@ -30,6 +33,7 @@ export function ProblemReportSection({
       <ListItem
         title={report.subject}
         subtitle={t("reportedOn", { date: formatAt(report.createdAt) })}
+        onPress={onOpen}
         trailing={
           <Badge tone={disputeStatusTone(report.status)} size="1">
             {tStatus(report.status)}
@@ -40,7 +44,8 @@ export function ProblemReportSection({
         <ListItem
           title={isFiler ? t("theirAnswer") : t("yourAnswer")}
           subtitle={`${response.message}\n${t("answeredOn", { date: formatAt(response.respondedAt) })}`}
-          subtitleLines={12}
+          subtitleLines={4}
+          onPress={onOpen}
         />
       ) : canAnswer ? (
         <ListItem

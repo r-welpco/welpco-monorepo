@@ -84,5 +84,15 @@
     "failed": "Nous n’avons pas pu envoyer votre réponse. Réessayez dans un instant.",
     "closed": "Il n’est plus possible de répondre à ce signalement.",
     "discardTitle": "Abandonner cette réponse ?"
+  },
+  "detail": {
+    "title": "Signalement",
+    "reportedOn": "Signalé le {date}",
+    "whatHappened": "Ce qui s’est passé",
+    "filesHeader": "Photos et fichiers",
+    "photoLabel": "Photo {index} sur {count}",
+    "attachment": "Pièce jointe {index}",
+    "unavailable": "{count, plural, one {# fichier ne peut pas être affiché pour le moment.} other {# fichiers ne peuvent pas être affichés pour le moment.}}",
+    "notFound": "Il n’y a aucun signalement pour cette réservation."
   }
 }

@@ -339,6 +339,7 @@ export default function BookingDetailScreen() {
         <ProblemReportSection
           report={report}
           formatAt={at}
+          onOpen={() => router.push({ pathname: "/bookings/[id]/problem", params: { id: booking.id } })}
           onAnswer={() => router.push({ pathname: "/bookings/[id]/answer", params: { id: booking.id } })}
         />
       ) : null}

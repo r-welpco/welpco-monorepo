@@ -245,6 +245,7 @@ export default function JobDetailScreen() {
         <ProblemReportSection
           report={report}
           formatAt={at}
+          onOpen={() => router.push({ pathname: "/jobs/[id]/problem", params: { id: booking.id } })}
           onAnswer={() => router.push({ pathname: "/jobs/[id]/answer", params: { id: booking.id } })}
         />
       ) : null}
