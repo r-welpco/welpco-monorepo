@@ -94,26 +94,15 @@ crawler rules with `/llms.txt`, and Search Console, Bing and IndexNow.
 - **A new database cannot be built from migrations** (High): the replay stops in
   `20260723000001-AddSpanishTutoringAndBasketballLessons.ts:152` ("source subcategory French Tutoring
   has no service_questions"); it expects seeded data. `apps/bff/src/domains/content-management/migrations/`.
-- **Certn webhook signature does not follow Certn's scheme** (High): it reads `x-certn-signature` and
-  hashes re-serialised JSON, not the raw body with a timestamp.
-  `apps/bff/src/domains/safety-verification/certn-webhook.controller.ts:32`.
-- **Background-check webhook marks an order paid without checking `payment_status`** (High, delayed
-  payment methods). `handleCheckoutSessionCompleted` in
-  `apps/bff/src/domains/safety-verification/background-check-payment.service.ts`.
 - **Reset tokens, lockouts, rate limits and revoked refresh tokens live in one process** (High before
   a second instance): lost on restart, never swept, unbounded.
   `apps/bff/src/domains/user-management/cache/memory-cache.service.ts`.
 - **Refresh tokens are not rotated** (Medium): the old token works until it expires. `refreshToken` in
   `apps/bff/src/domains/user-management/auth/auth.service.ts`; design in mobile phase 5, S-D3.
-- **Some log lines still name a person** (Low, privacy): request logs now carry field names only, but
-  about 18 other log calls in the backend write an email, phone number or address directly.
 - **Signed uploads have no size limit at storage** (Medium, cost).
   `apps/bff/src/clients/s3/s3-url-presigner.service.ts`.
 - **CSP allows `unsafe-inline` and `unsafe-eval`; admin sends no security headers** (Medium).
   `apps/web/next.config.ts:143`, `apps/admin/next.config.ts`.
-- **Geocode concurrency cap can be bypassed** (Low). `apps/bff/src/domains/geocode/rate-limiter.service.ts:33`.
-- **Email codes are globally unique with no retry on collision** (Low).
-  `apps/bff/src/domains/user-management/auth/email-verification.service.ts:58`.
 - **Nothing in the repo deploys or provisions**: `infrastructure/lib` holds empty CDK stacks. Current
   process: [operations](operations.md).
 
@@ -129,17 +118,13 @@ Found while documenting the rules in [money](domains/money.md); paths under `app
 - **Cancel after capture, and a refund after transfer outside a dispute, are only logged** (Medium).
   `booking/booking.service.ts:1779`, `payment/welper-payout-ledger.service.ts:324`.
 - **`payout.failed` is only logged** (Medium): no notification, no admin flag.
-  `payment/stripe-webhook.controller.ts:89`.
+  `payment/stripe-webhook.controller.ts:92`.
 - **A refund event interrupted mid-handler can skip the payout adjustment** (Low, money): the refunded
   total is saved before the welper's payout line is reduced, so a retry sees no difference left to
   apply, and the reconcile script reads the same saved total. `syncBookingPaymentFromStripeCharge`
   in `payment/payment.service.ts`.
 - **The capture-delay setting does nothing** (Low): capture happens at receipt submission; the admin
   setting and `processDueCaptures` (`payment/payment.service.ts:1717`) are unused.
-- **Search price filter uses the welper rate, results show the customer rate** (x 1.25) (Medium).
-  `service-discovery/service-discovery.service.ts:380`, `:574`.
-- **Deleting a review as admin does not recompute the welper's stored rating** (Medium).
-  `user-management/admin/admin.service.ts:1150`.
 - **A job whose booking is declined or cancelled becomes `completed`** and cannot reopen (Medium).
   `job-posting/job-status.helper.ts:6`.
 - **Dead enum values**: booking `no_show`; dispute `in_review`, `escalated`, `closed` (as a status).
@@ -151,10 +136,7 @@ Found while documenting the rules in [money](domains/money.md); paths under `app
   runbook in [operations](operations.md).
 - **CI runs no end-to-end tests**: `.github/workflows/ci.yml` runs `pnpm check` only. The backend and
   Playwright suites need a database, and CI cannot build one until the migrations item above is fixed.
-- **Non-UUID welper id returns 500**: `GET /api/search/welpers/:welperId` has no `ParseUUIDPipe`
-  (same for `/reviews` and `/view`). `apps/bff/src/domains/service-discovery/service-discovery.controller.ts:77`.
 - **No `migration:create` script**, and `down()` paths are untested. `apps/bff/package.json`.
-- **Admin assumes a 15-minute access token** instead of reading `exp`. `apps/admin/lib/auth/config.ts:51`.
 - **`next-auth` is a beta** (`5.0.0-beta.32`). `apps/web/package.json`, `apps/admin/package.json`.
 - **Nest CLI webpack builder is deprecated**; Rspack is the successor. `apps/bff/nest-cli.json`.
 - **`packages/ui` has no `sideEffects` field** and about 50 web and admin files import the
@@ -168,11 +150,8 @@ Found while documenting the rules in [money](domains/money.md); paths under `app
   codes) and `packages/types/src/domain/error-codes.enum.ts` (25). The backend shares no types with the clients.
 - **`pnpm check:design-system` cannot run**: `scripts/check-design-system.mjs:8` throws unless Node is 22;
   the repo pins Node 26. Not part of `pnpm check` or the git hooks.
-- **Two admin test files are never run**: `apps/admin/lib/payout-dates.spec.ts` and
-  `promo-expiry.spec.ts` use `node:test`, but the admin app has no `test` script.
-- **Small fixes**: `WEB_PORT=8080` in `.env.example:37` (web runs on 8081); a hard-coded home path in
-  `.zellij/layouts/welpco-dev.kdl`, patched by `sed` in `scripts/dev-zellij.sh`; no LICENSE file;
-  `packages/email` still has a `smoke:mailhog` script (the mail service is Mailpit).
+- **Small fixes**: `.zellij/layouts/welpco-dev.kdl` is git-ignored, so `pnpm dev:zellij`
+  (`scripts/dev-zellij.sh`) only works on a machine that already has that file; no LICENSE file.
 
 ## Known test failures
 

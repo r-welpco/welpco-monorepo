@@ -143,9 +143,9 @@ booking's `paymentAuthorizationStatus`: `scheduled`, `authorized`, `requires_act
 | `payment_intent.succeeded`, `.amount_capturable_updated`, `.canceled` | Mirrors the status and tries settlement; an automatic Stripe expiry schedules a new attempt (`:1987`, `:1107`) |
 | `payment_intent.payment_failed` | Row becomes `failed`; customer notified (`:1994`) |
 | `charge.refunded`, `refund.created`, `refund.updated`, `refund.failed` | Syncs refunds, the ledger share and any dispute refund workflow (`:2010`, `:2016`) |
-| `transfer.created`, `transfer.reversed` | Syncs the payout transfer and recovery tasks (`payment/stripe-webhook.controller.ts:81`, `:85`) |
+| `transfer.created`, `transfer.reversed` | Syncs the payout transfer and recovery tasks (`payment/stripe-webhook.controller.ts:84`, `:88`) |
 | `checkout.session.completed`, `metadata.purpose = background_check` | Marks the background check as paid (`payment/stripe-webhook.controller.ts:73`) |
-| `payout.failed` | Log line only (`payment/stripe-webhook.controller.ts:89`) |
+| `payout.failed` | Log line only (`payment/stripe-webhook.controller.ts:92`) |
 
 **Idempotency.** Each event id is inserted into `processed_webhook_events` in a transaction that
 stays open while the handler runs and commits only when it finishes (`:1925`, `:1934`). A handler

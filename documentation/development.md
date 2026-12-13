@@ -71,8 +71,8 @@ Run a script in one workspace with `pnpm --filter @welpco/<name> <script>`, for 
 ## Environment variables
 
 Each app reads its own `.env.local` (git-ignored), created from the `.env.example` next to it. The
-root `.env.example` is read by nothing; its `WEB_PORT=8080` is wrong, the web app runs on 8081. For
-the backend, variables set in the shell win over the file.
+root `.env.example` is read by nothing. For the backend, variables set in the shell win over the
+file.
 
 ### Backend (`apps/bff/.env.local`)
 
@@ -185,7 +185,8 @@ DB_HOST=localhost DB_PORT=5432 DB_USERNAME=welpco DB_PASSWORD=welpco_dev DB_DATA
 | Mobile unit (jest-expo) | `apps/mobile/src/**/*.test.ts(x)` | `pnpm --filter @welpco/mobile test` |
 | Package unit | `packages/api-client`, `domain`, `validation` (Vitest); `sms`, `eslint-plugin-design` (`node --test`) | `pnpm --filter @welpco/domain test` |
 
-The web and admin apps have no unit tests. `pnpm test` runs every `test` script above through
+The web app has no unit tests; the admin app has a few `node:test` files under `apps/admin/lib`
+(`pnpm --filter @welpco/admin test`). `pnpm test` runs every `test` script above through
 Turborepo; it does not run the end-to-end suites.
 
 - **`pnpm check`** runs `turbo run type-check lint test build`, then the design lint baseline and the

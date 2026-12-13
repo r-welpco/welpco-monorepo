@@ -68,10 +68,10 @@ add first, remove in a later release.
   `payment_intent.amount_capturable_updated`, `payment_intent.canceled`,
   `payment_intent.payment_failed`, `charge.refunded`, `refund.created`, `refund.updated`,
   `refund.failed`, `transfer.created`, `transfer.reversed`, `checkout.session.completed`,
-  `payout.failed` (`apps/bff/src/domains/payment/payment.service.ts:1953`,
+  `checkout.session.async_payment_succeeded`, `payout.failed` (`apps/bff/src/domains/payment/payment.service.ts:1953`,
   `stripe-webhook.controller.ts:73`). Any other event is accepted and ignored.
 - **Retries.** A handler error returns 500, so Stripe sends the event again
-  (`stripe-webhook.controller.ts:97`). An event id is processed once.
+  (`stripe-webhook.controller.ts:100`). An event id is processed once.
 - **Local testing:** `pnpm --filter @welpco/bff stripe:listen` forwards test events to localhost.
 - Refunds and transfer reversals are made by hand in the Stripe Dashboard. The app only records them.
 

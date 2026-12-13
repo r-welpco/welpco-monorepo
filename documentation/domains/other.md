@@ -14,8 +14,8 @@ continues the file named just before it. The code is the source of truth.
 | Role choice | Locked once the identity step is done (code `ROLE_LOCKED`) | `user-management/auth/signup-orchestrator.service.ts:909` |
 | Token lifetime | Access 15 minutes, refresh 7 days, unless `JWT_EXPIRES_IN` / `JWT_REFRESH_EXPIRES_IN` are set | `apps/bff/src/common/auth/jwt-module-options.factory.ts:19`, `:50` |
 | Lockout | 5 failed logins lock the account for 15 minutes | `user-management/auth/account-lockout.service.ts:6` |
-| Email verification link | Valid 24 hours | `user-management/auth/email-verification.service.ts:33` |
-| Email change | Needs the current password. The address changes only once the 6-digit code sent to the new address is confirmed (valid 24 hours, 5 tries per 15 minutes); until then login and the verified status stay as they are. The current address gets a notice. The address is not reserved while it waits | `user-management/auth/email-verification.service.ts:201`, `:248`, `apps/bff/src/modules/users/users.controller.ts:45`, `:67` |
+| Email verification link | Valid 24 hours | `user-management/auth/email-verification.service.ts:27` |
+| Email change | Needs the current password. The address changes only once the 6-digit code sent to the new address is confirmed (valid 24 hours, 5 tries per 15 minutes); until then login and the verified status stay as they are. The current address gets a notice. The address is not reserved while it waits | `user-management/auth/email-verification.service.ts:213`, `:260`, `apps/bff/src/modules/users/users.controller.ts:45`, `:67` |
 | Password reset | 5 requests per hour per email | `user-management/auth/password-reset.service.ts:19` |
 | Password | 8 characters or more with upper case, lower case, digit and special character | `user-management/auth/validators/password.validator.ts:19` |
 
@@ -50,7 +50,7 @@ continues the file named just before it. The code is the source of truth.
 - **Offerings.** Rate from $1 to $1000 per hour, at least one subcategory
   (`profile-management/service-offering/dto/create-service-offering.dto.ts:49`, `:98`). The stored
   rate is the welper's; customers always see it multiplied by 1.25
-  (`service-discovery/service-discovery.service.ts:142`).
+  (`service-discovery/service-discovery.service.ts:145`).
 - **Slot availability** (`profile-management/availability/availability.service.ts:218`): the whole
   requested window must fit inside one weekly row for that weekday. A welper flagged ad-hoc-only with
   no weekly hours accepts any time (`:283`). A blackout exception on the date always wins (`:262`).
@@ -67,7 +67,7 @@ continues the file named just before it. The code is the source of truth.
 ## service-discovery
 
 A welper appears in search only when all of these hold
-(`service-discovery/service-discovery.service.ts:257`,
+(`service-discovery/service-discovery.service.ts:260`,
 `service-discovery/welper-marketplace-eligibility.util.ts:23`):
 
 | Condition | Source |
@@ -77,15 +77,15 @@ A welper appears in search only when all of these hold
 | Account type `Welper`, status `Active`, signup completed, email verified | `user_accounts` |
 
 - The background check is not required. `verifiedOnly=true` keeps welpers whose check is `Passed`
-  (`service-discovery/service-discovery.service.ts:310`).
+  (`service-discovery/service-discovery.service.ts:313`).
 - **Location.** A search point matches when it lies inside the welper's own service radius. The
   `radiusKm` query parameter is ignored. Profiles without coordinates never match a located search
   (`:291`).
 - **Category.** A level-1 category matches its subcategories too (`:186`).
 - **Availability filter.** Same rules as booking: weekly hours covering the window, no blackout, no
   overlapping `pending`, `accepted` or `in_progress` booking (`:324`).
-- **Price filter.** `minPrice` and `maxPrice` compare against the welper's lowest stored rate
-  (`:380`), while results show the customer rate (`:574`).
+- **Price filter.** `minPrice` and `maxPrice` are customer prices: they compare against the welper's
+  lowest stored rate times 1.25 (`:384`), the same rate the results show (`:585`).
 - **Sort.** `price` (lowest rate first), `distance` (needs a search point); the default `relevance`
   is newest profile first (`:388`). `minRating` uses the stored average (`:306`).
 
@@ -130,7 +130,7 @@ Bare `:line` is in `review/review.service.ts`.
 - **Welper score.** Plain average and count of customer-to-welper reviews only; reviews written by
   welpers about customers never count (`:57`). It is recomputed on each new review.
 - **Admin delete** removes the row and does not recompute the stored average
-  (`user-management/admin/admin.service.ts:1150`).
+  (`user-management/admin/admin.service.ts:1151`).
 
 ## communication
 
@@ -171,10 +171,13 @@ Bare `:line` is in `notification/notification.service.ts`.
   (`user-management/entities/verification-status.entity.ts:12`).
 - **Price** (`safety-verification/background-check-pricing.service.ts:30`). From application settings,
   1999 cents by default; a promo price applies when `background_check_promo_enabled` is `true`. It is
-  paid through Stripe Checkout and confirmed by the Stripe webhook.
-- **Certn webhook.** The signature is checked when `CERTN_WEBHOOK_SECRET` is set. Without a secret,
+  paid through Stripe Checkout and confirmed by the Stripe webhook once the session is paid (or a
+  promotion code covered it); a delayed payment is confirmed by `checkout.session.async_payment_succeeded`.
+- **Certn webhook.** When `CERTN_WEBHOOK_SECRET` is set, the `Certn-Signature` header
+  (`t=<seconds>,v1=<hex>`) must hold an HMAC-SHA256 of `<t>.<raw body>` made with that secret and be
+  under five minutes old. Signing is switched on in Certn's partner settings. Without a secret,
   production rejects the call and other environments accept it unsigned
-  (`safety-verification/certn-webhook.controller.ts:35`).
+  (`safety-verification/certn-webhook.controller.ts:43`).
 - An admin can set the status by hand (`user-management/admin/admin.controller.ts:222`).
 - **Guardian consent** exists for welpers under 18: link valid 72 hours, 3 resends per hour; a revoked
   consent makes the profile private again (`safety-verification/guardian-consent.service.ts:27`,
