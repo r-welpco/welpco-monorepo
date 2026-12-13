@@ -100,7 +100,7 @@ export function InboxScreen() {
           style={({ pressed }) => [
             styles.row,
             {
-              backgroundColor: pressed ? colors.roles.neutral[3] : unread ? colors.roles.primary[2] : colors.surface,
+              backgroundColor: pressed ? colors.roles.neutral[3] : unread ? colors.roles.primary[3] : colors.surface,
               borderColor: unread ? colors.roles.primary[6] : colors.border,
             },
           ]}
@@ -111,7 +111,7 @@ export function InboxScreen() {
               <Text weight={unread ? "semibold" : "medium"} numberOfLines={1} style={styles.name}>
                 {name}
               </Text>
-              <Text size="1" color={unread ? "primary" : "muted"} weight={unread ? "semibold" : "regular"}>
+              <Text style={styles.time} size="1" color={unread ? "primary" : "muted"} weight={unread ? "semibold" : "regular"}>
                 {when}
               </Text>
             </View>
@@ -223,9 +223,10 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.large,
     borderWidth: 1,
   },
-  rowText: { flex: 1, gap: SPACE[1] },
+  rowText: { flex: 1, gap: 6 },
   rowTop: { flexDirection: "row", alignItems: "center", gap: SPACE[2] },
   name: { flex: 1 },
+  time: { maxWidth: "48%", fontVariant: ["tabular-nums"], textAlign: "right" },
   preview: { flex: 1 },
   dot: { width: 10, height: 10, borderRadius: 5 },
   separator: { height: SPACE[3] },

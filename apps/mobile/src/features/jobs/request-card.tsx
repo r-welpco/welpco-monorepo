@@ -101,7 +101,7 @@ export const RequestCard = memo(function RequestCard({
           <Icon name="chevron-forward" size={18} color={colors.roles.neutral[8]} />
         </View>
 
-        <View style={styles.lines}>
+        <View style={[styles.lines, { borderTopColor: colors.border }]}>
           {pastDate ? <Badge tone="warning" icon="calendar-outline" size="1">{pastDate}</Badge> : null}
           <Line icon="calendar-outline">{when}</Line>
           {duration ? <Line icon="hourglass-outline">{duration}</Line> : null}
@@ -195,12 +195,12 @@ const styles = StyleSheet.create({
   body: { padding: SPACE["4"], gap: SPACE["3"] },
   who: { flexDirection: "row", alignItems: "center", gap: SPACE["3"] },
   flex: { flex: 1 },
-  lines: { gap: SPACE["1"] },
+  lines: { gap: SPACE["2"], paddingTop: SPACE["3"], borderTopWidth: StyleSheet.hairlineWidth },
   line: { flexDirection: "row", alignItems: "flex-start", gap: SPACE["2"] },
   lineIcon: { marginTop: 2 },
   answers: { borderRadius: RADIUS.medium, padding: SPACE["3"], gap: SPACE["1"] },
-  total: { borderRadius: RADIUS.medium, padding: SPACE["3"], flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: SPACE["2"] },
-  amount: { maxWidth: "60%", textAlign: "right", fontVariant: ["tabular-nums"] },
+  total: { borderRadius: RADIUS.medium, padding: SPACE["3"], flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", gap: SPACE["2"] },
+  amount: { maxWidth: "100%", textAlign: "right", fontVariant: ["tabular-nums"] },
   actions: {
     flexDirection: "row",
     gap: SPACE["3"],

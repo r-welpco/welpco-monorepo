@@ -1,7 +1,8 @@
 /* Profile screen (v2). Colours only through --nx-* tokens. */
 
 .nx-profile-head {
-  padding: 24px;
+  padding: clamp(16px, 3vw, 28px);
+  background-image: linear-gradient(110deg, var(--nx-surface), var(--nx-surface-2));
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -35,7 +36,7 @@
 
 .nx-profile-progress {
   flex: 1 1 200px;
-  height: 6px;
+  height: 8px;
   border-radius: 999px;
   background: var(--nx-border);
   overflow: hidden;
@@ -105,6 +106,7 @@
 }
 
 .nx-profile-nav-item[aria-current="page"] {
+  box-shadow: inset 3px 0 var(--nx-accent-text);
   background: var(--nx-tint);
   color: var(--nx-tint-text);
   font-weight: 600;
@@ -325,7 +327,15 @@
   color: var(--nx-muted);
 }
 
+.nx-week-day[data-open="true"] .nx-week-day-name {
+  color: var(--nx-accent-text);
+  font-weight: 650;
+}
+
 .nx-week-day-body {
+  padding: 12px;
+  border-radius: var(--nx-radius-control);
+  background: var(--nx-surface-2);
   display: flex;
   flex-direction: column;
   gap: 10px;

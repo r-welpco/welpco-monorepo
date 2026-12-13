@@ -192,7 +192,7 @@ export function ThreadScreen() {
     ({ item }: { item: ThreadItem }) => {
       if (item.type === "day") {
         return (
-          <Text size="1" color="muted" weight="semibold" style={[styles.day, { backgroundColor: colors.roles.neutral[3] }]} accessibilityRole="header">
+          <Text size="1" color="muted" weight="semibold" style={[styles.day, { backgroundColor: colors.surface, borderColor: colors.border }]} accessibilityRole="header">
             {dayLabel(item.day)}
           </Text>
         );
@@ -408,7 +408,7 @@ function Composer({
           maxLength={MESSAGE_MAX_LENGTH + 200}
           style={[
             styles.input,
-            { color: colors.text, backgroundColor: colors.surface, borderColor: colors.border },
+            { color: colors.text, backgroundColor: colors.surface, borderColor: colors.roles.neutral[7] },
           ]}
         />
         <IconButton
@@ -445,16 +445,16 @@ const styles = StyleSheet.create({
   list: { paddingHorizontal: PAGE_GUTTER, paddingVertical: SPACE[3] },
   older: { paddingVertical: SPACE[3] },
   day: {
-    alignSelf: "center", marginVertical: SPACE[3], paddingHorizontal: SPACE[3],
+    borderWidth: StyleSheet.hairlineWidth, alignSelf: "center", marginVertical: SPACE[3], paddingHorizontal: SPACE[3],
     paddingVertical: SPACE[1], borderRadius: RADIUS.full, textAlign: "center",
   },
   messageRow: { maxWidth: "86%", marginTop: 2 },
-  groupGap: { marginTop: SPACE[2] },
+  groupGap: { marginTop: SPACE[3] },
   rowMine: { alignSelf: "flex-end", alignItems: "flex-end" },
   rowTheirs: { alignSelf: "flex-start", alignItems: "flex-start" },
-  bubble: { paddingHorizontal: SPACE[3], paddingVertical: SPACE[2], borderRadius: BUBBLE_RADIUS },
-  mine: {},
-  theirs: {},
+  bubble: { paddingHorizontal: SPACE[4], paddingVertical: 10, borderRadius: BUBBLE_RADIUS },
+  mine: { borderBottomRightRadius: RADIUS.small },
+  theirs: { borderBottomLeftRadius: RADIUS.small },
   mineJoinedBelow: { borderBottomRightRadius: JOINED_RADIUS },
   mineJoinedAbove: { borderTopRightRadius: JOINED_RADIUS },
   theirsJoinedBelow: { borderBottomLeftRadius: JOINED_RADIUS },

@@ -105,8 +105,8 @@ function CategoryCard({
         display: "flex",
         flexDirection: "column",
         gap: 16,
-        padding: 24,
-        background: "var(--card)",
+        padding: "clamp(18px, 2vw, 26px)",
+        background: `linear-gradient(140deg, color-mix(in srgb, ${TONE_BG[cat.tone]} 18%, var(--card)), var(--card) 66%)`,
         border: "1px solid var(--line)",
         borderRadius: "var(--radius-lg)",
         color: "var(--fg)",
@@ -124,9 +124,9 @@ function CategoryCard({
       >
         <div
           style={{
-            width: 44,
-            height: 44,
-            borderRadius: 16,
+            width: 52,
+            height: 52,
+            borderRadius: "18px 18px 18px 5px",
             background: TONE_BG[cat.tone],
             display: "flex",
             alignItems: "center",
@@ -170,7 +170,7 @@ function CategoryCard({
       </div>
 
       <div>
-        <h3 id={headingId} style={{ fontSize: 28, margin: 0 }}>
+        <h3 id={headingId} className="category-title">
           {cat.name}
         </h3>
       </div>

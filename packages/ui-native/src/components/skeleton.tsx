@@ -123,7 +123,7 @@ export function SkeletonText({ lines = 3, size = "3", lastLineWidth = "60%", sty
 export function SkeletonListItem({ style }: { style?: StyleProp<ViewStyle> }) {
   return (
     <View style={[styles.row, style]}>
-      <Skeleton width={40} height={40} radius="full" />
+      <Skeleton width={40} height={40} radius="medium" />
       <View style={styles.body}>
         <Skeleton width="55%" height={14} radius="small" />
         <Skeleton width="80%" height={12} radius="small" />

@@ -14,14 +14,14 @@ export function BecomeWelperCTA() {
   const points = t.raw("points") as string[];
 
   return (
-    <section className="section">
+    <section className="section" data-welper-recruitment>
       <div className="container">
         <div
           data-grid="becomewelper-grid"
           style={{
             display: "grid",
             gridTemplateColumns: "1fr 1fr",
-            gap: 56,
+            gap: "clamp(40px, 6vw, 88px)",
             alignItems: "center",
             padding: "24px 0",
           }}
@@ -57,12 +57,17 @@ export function BecomeWelperCTA() {
             <h2>
               {t("titleLine1")}
               <br />
-              <span className="display-italic">{t("titleLine2")}</span>
+              <span className="display-italic welper-accent">
+                {t("titleLine2")}
+                <svg aria-hidden="true" viewBox="0 0 220 14" preserveAspectRatio="none">
+                  <path d="M2 10Q87 -4 218 7Q92 3 5 14Z" fill="var(--spring)" />
+                </svg>
+              </span>
             </h2>
             <p
               data-become-welper-body
               style={{
-                marginTop: 20,
+                marginTop: 26,
                 fontSize: 17,
                 color: "var(--fg-muted)",
                 lineHeight: 1.6,
@@ -90,23 +95,7 @@ export function BecomeWelperCTA() {
                     fontSize: 15,
                   }}
                 >
-                  <span
-                    style={{
-                      width: 22,
-                      height: 22,
-                      borderRadius: "50%",
-                      background: "var(--accent)",
-                      color: "var(--evergreen)",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      fontSize: 12,
-                      flex: "0 0 auto",
-                      marginTop: 1,
-                    }}
-                  >
-                    ✓
-                  </span>
+                  <span className="welper-check" aria-hidden="true">✓</span>
                   <span style={{ minWidth: 0 }}>{s}</span>
                 </li>
               ))}

@@ -108,7 +108,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   raised: { boxShadow: CARD_SHADOW },
-  body: { flex: 1, gap: SPACE["1"] },
+  body: { flex: 1, gap: SPACE["2"] },
   when: { flexDirection: "row", alignItems: "center", gap: SPACE["1"] },
   flex: { flex: 1 },
   footer: {
@@ -119,6 +119,6 @@ const styles = StyleSheet.create({
     gap: SPACE["2"],
     marginTop: SPACE["1"],
   },
-  amount: { fontVariant: ["tabular-nums"] },
+  amount: { letterSpacing: -0.4, fontVariant: ["tabular-nums"] },
   chevron: { alignSelf: "center" },
 });

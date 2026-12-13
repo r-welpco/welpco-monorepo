@@ -432,8 +432,10 @@
 }
 
 .nx-marketplace-budget {
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
   font-size: 18px;
   font-weight: 700;
-  color: var(--nx-text);
+  color: var(--nx-accent-text);
   font-variant-numeric: tabular-nums;
 }

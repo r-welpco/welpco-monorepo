@@ -121,7 +121,7 @@ export function WelperAccountScreen() {
             {displayName}
           </Heading>
           {displayName !== account?.email && account?.email ? (
-            <Text size="2" color="onAccent" numberOfLines={1}>
+            <Text size="2" color="onAccent" numberOfLines={2}>
               {account.email}
             </Text>
           ) : null}
@@ -280,7 +280,7 @@ export function WelperAccountScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: "row", alignItems: "center", gap: SPACE["4"], marginTop: SPACE["2"] },
-  headerText: { flex: 1, gap: SPACE["1"] },
+  header: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: SPACE["4"], marginTop: SPACE["2"] },
+  headerText: { flexGrow: 1, flexBasis: 176, gap: SPACE["2"] },
   meta: { marginTop: SPACE["2"] },
 });

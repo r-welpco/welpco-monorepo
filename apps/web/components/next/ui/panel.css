@@ -349,6 +349,7 @@
 }
 
 .nx-card-row[data-default="true"] {
+  box-shadow: inset 3px 0 var(--nx-accent-text);
   border-color: var(--nx-tint-border);
   background: var(--nx-surface-2);
 }
@@ -371,6 +372,8 @@
 }
 
 .nx-card-row-name {
+  overflow-wrap: anywhere;
+  gap: 4px;
   flex: 1 1 160px;
   min-width: 0;
   display: flex;
@@ -386,6 +389,7 @@
 }
 
 .nx-card-row-actions {
+  flex-wrap: wrap;
   display: flex;
   align-items: center;
   gap: 6px;

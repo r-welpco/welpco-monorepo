@@ -34,14 +34,14 @@ export async function AboutPage() {
             data-grid="about-hero"
             style={{
               display: "grid",
-              gridTemplateColumns: "1fr 1fr",
+              gridTemplateColumns: "minmax(0, 0.9fr) minmax(0, 1.1fr)",
               gap: 56,
               marginTop: 40,
-              alignItems: "flex-start",
+              alignItems: "center",
             }}
           >
             <div>
-              <p style={{ fontSize: 19, lineHeight: 1.6, color: "var(--fg)" }}>{t("hero.lead")}</p>
+              <p className="about-lead">{t("hero.lead")}</p>
               <p
                 style={{
                   fontSize: 17,
@@ -64,7 +64,7 @@ export async function AboutPage() {
         </div>
       </section>
 
-      <section className="section" id="mission" style={{ background: "var(--bg-soft)" }}>
+      <section className="section" id="mission" style={{ background: "var(--cream-soft)" }}>
         <div className="container">
           <div data-grid="about-mission" style={{ display: "grid", gridTemplateColumns: "0.6fr 1.4fr", gap: 64 }}>
             <div className="eyebrow" style={{ paddingTop: 18 }}>

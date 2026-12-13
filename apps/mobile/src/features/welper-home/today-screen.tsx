@@ -74,7 +74,7 @@ function RequestsCard({ count }: { count: number }) {
               <Icon name="file-tray-full-outline" size={20} color={colors.roles.warning[11]} />
             </View>
             <View style={styles.flex}>
-              <Text weight="medium">{title}</Text>
+              <Text weight="semibold">{title}</Text>
               <Text size="2" color="muted">
                 {t("message")}
               </Text>
@@ -163,7 +163,7 @@ function NextPayoutCard() {
               <Text size="2" weight="semibold" color="primary">
                 {t("title")}
               </Text>
-              <Heading size="6" color="primary" style={styles.tabular}>
+              <Heading size="7" color="primary" style={styles.tabular}>
                 {amount}
               </Heading>
             </View>
@@ -400,9 +400,9 @@ const styles = StyleSheet.create({
   section: { gap: SPACE["3"] },
   flex: { flex: 1, gap: 2 },
   requestRow: { flexDirection: "row", alignItems: "center", gap: SPACE["3"], minHeight: MIN_TOUCH_TARGET },
-  requestIcon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  requestIcon: { width: 44, height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center" },
   visible: { flexDirection: "row", marginTop: SPACE["1"] },
-  payoutLine: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", gap: SPACE["2"] },
+  payoutLine: { gap: SPACE["1"], marginBottom: SPACE["1"] },
   payout: { flexDirection: "row", alignItems: "center", gap: SPACE["3"] },
   pressed: { opacity: 0.9 },
   tabular: { fontVariant: ["tabular-nums"] },

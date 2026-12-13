@@ -229,10 +229,10 @@ export default function JobDetailScreen() {
     >
       <Card tone="brand" size="4" style={styles.hero}>
         <Badge tone="onBrand">{format.statusLabel(booking.status)}</Badge>
-        <Heading size="6" color="onBrand" accessibilityRole="header">
+        <Heading size="7" color="onBrand" accessibilityRole="header">
           {service}
         </Heading>
-        <Text color="onBrandMuted">{format.when(booking)}</Text>
+        <Text weight="medium" color="onBrandMuted" style={styles.amount}>{format.when(booking)}</Text>
       </Card>
 
       <RespondNoticeBanner notice={respond.notice} onDismiss={respond.dismissNotice} />
@@ -407,7 +407,7 @@ const styles = StyleSheet.create({
   topBar: { flexDirection: "row", paddingVertical: SPACE["2"] },
   topBarSplit: { justifyContent: "space-between" },
   skeleton: { gap: SPACE["4"] },
-  hero: { gap: SPACE["2"], alignItems: "flex-start" },
+  hero: { gap: SPACE["3"], alignItems: "flex-start" },
   amount: { fontVariant: ["tabular-nums"] },
   section: { gap: SPACE["2"] },
   sectionHeader: { paddingHorizontal: SPACE["4"] },

@@ -75,7 +75,12 @@ button.nx-notifications-row:focus-visible {
   background: transparent;
 }
 
+.nx-notifications-item[data-unread="true"] {
+  background: var(--nx-surface-2);
+}
+
 .nx-notifications-item[data-unread="true"] .nx-notifications-dot {
+  box-shadow: 0 0 0 4px var(--nx-tint-border);
   background: var(--nx-primary);
 }
 
@@ -84,7 +89,7 @@ button.nx-notifications-row:focus-visible {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 5px;
   overflow-wrap: anywhere;
 }
 
@@ -105,6 +110,7 @@ button.nx-notifications-row:focus-visible {
 }
 
 .nx-notifications-time {
+  font-variant-numeric: tabular-nums;
   font-size: 13px;
   color: var(--nx-muted);
 }

@@ -73,7 +73,7 @@ export default function AccountScreen() {
             {displayName}
           </Heading>
           {fullName && account?.email ? (
-            <Text size="2" color="onAccent" numberOfLines={1}>
+            <Text size="2" color="onAccent" numberOfLines={2}>
               {account.email}
             </Text>
           ) : null}
@@ -186,8 +186,8 @@ function capitalize(value: string): string {
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: "row", alignItems: "center", gap: SPACE["4"], marginTop: SPACE["2"] },
-  headerText: { flex: 1, gap: SPACE["1"] },
+  header: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: SPACE["4"], marginTop: SPACE["2"] },
+  headerText: { flexGrow: 1, flexBasis: 176, gap: SPACE["2"] },
   headerMeta: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: SPACE["2"], marginTop: SPACE["1"] },
   meta: { marginTop: SPACE["2"] },
 });

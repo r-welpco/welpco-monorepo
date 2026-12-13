@@ -19,6 +19,7 @@ import {
   SPACE,
   Text,
   useToast,
+  useTheme,
   type IconName,
 } from "@welpco/ui-native";
 import { useAuth } from "@/auth/auth-context";
@@ -116,6 +117,7 @@ function TaskRow({
  * `recommended`: payout and background check, once live.
  */
 export function WelperSetupCard({ part, onReturn }: { part: "goLive" | "recommended"; onReturn: () => void }) {
+  const { colors } = useTheme();
   const t = useTranslations("mobile.welperShell.today.setup");
   const tSetup = useTranslations("dashboard.setup");
   const { groups, query } = useWelperSetup();
@@ -145,7 +147,7 @@ export function WelperSetupCard({ part, onReturn }: { part: "goLive" | "recommen
       <View style={styles.section}>
         <SectionHeader title={t("title")} />
         <ListSection separatorInset={LIST_ICON_INSET}>
-          <View style={styles.summary}>
+          <View style={[styles.summary, { backgroundColor: colors.roles.primary[2] }]}>
             <Text size="2" color="muted">
               {t("subtitle")}
             </Text>

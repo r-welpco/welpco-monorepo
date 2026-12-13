@@ -21,6 +21,8 @@
 }
 
 .nx-bookings-date {
+  box-shadow: inset 0 0 0 1px var(--nx-cream-border);
+  font-variant-numeric: tabular-nums;
   width: 72px;
   height: 72px;
   border-radius: var(--nx-radius-control);

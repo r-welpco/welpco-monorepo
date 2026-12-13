@@ -112,17 +112,17 @@ export function JobCard({ booking, variant, now }: { booking: BookingItem; varia
           ]}
         >
           {countdownText ? (
-            <Text size="2" weight="medium" color="primary" style={styles.countdown}>
-              {countdownText}
-            </Text>
+            <View style={styles.countdown}>
+              <Badge tone="success" icon="time-outline">{countdownText}</Badge>
+            </View>
           ) : null}
           <View style={styles.row}>
             <Avatar name={name} uri={booking.customerPhotoUrl} size="4" decorative />
             <View style={styles.body}>
-              <Text weight="medium" numberOfLines={1} style={fg}>
+              <Text weight="semibold" numberOfLines={2} style={fg}>
                 {name}
               </Text>
-              <Text size="2" color="muted" numberOfLines={1} style={soft}>
+              <Text size="2" color="muted" numberOfLines={2} style={soft}>
                 {service}
               </Text>
             </View>
@@ -136,7 +136,7 @@ export function JobCard({ booking, variant, now }: { booking: BookingItem; varia
             {when ? (
               <View style={styles.line}>
                 <Icon name="calendar-outline" size={16} color={iconMuted} />
-                <Text size="2" style={[styles.flex, fg]}>
+                <Text size="2" weight="semibold" style={[styles.flex, styles.time, fg]}>
                   {when}
                 </Text>
               </View>
@@ -174,7 +174,7 @@ export function JobCardSkeleton() {
   return (
     <Card size="3">
       <View style={styles.row}>
-        <Skeleton width={40} height={40} radius="full" />
+        <Skeleton width={48} height={48} radius="medium" />
         <View style={styles.body}>
           <SkeletonText lines={2} lastLineWidth="50%" />
         </View>
@@ -184,7 +184,8 @@ export function JobCardSkeleton() {
 }
 
 const styles = StyleSheet.create({
-  countdown: { marginBottom: SPACE["3"] },
+  time: { fontVariant: ["tabular-nums"] },
+  countdown: { alignSelf: "flex-start", marginBottom: SPACE["3"] },
   checkIn: { marginTop: SPACE["4"] },
   row: { flexDirection: "row", alignItems: "center", gap: SPACE["3"] },
   body: { flex: 1, gap: 2 },
@@ -192,7 +193,7 @@ const styles = StyleSheet.create({
   details: {
     gap: SPACE["2"],
     marginTop: SPACE["3"],
-    paddingTop: SPACE["3"],
+    paddingTop: SPACE["4"],
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   line: { flexDirection: "row", alignItems: "center", gap: SPACE["2"] },

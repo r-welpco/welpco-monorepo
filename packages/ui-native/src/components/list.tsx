@@ -211,7 +211,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  body: { flex: 1, gap: 2 },
+  body: { flex: 1, gap: SPACE["1"] },
   trailing: {
     flexDirection: "row",
     alignItems: "center",
@@ -219,9 +219,9 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     maxWidth: "50%",
   },
-  value: { flexShrink: 1, textAlign: "right" },
+  value: { fontVariant: ["tabular-nums"], flexShrink: 1, textAlign: "right" },
   section: { gap: SPACE["2"] },
-  header: { paddingHorizontal: SPACE["4"] },
+  header: { paddingHorizontal: SPACE["2"], letterSpacing: -0.25 },
   footer: { paddingHorizontal: SPACE["4"] },
   group: {
     borderRadius: RADIUS.large,

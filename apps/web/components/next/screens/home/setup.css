@@ -104,6 +104,10 @@
 }
 
 .nx-setup-next {
+  padding: 16px;
+  border-radius: var(--nx-radius-control);
+  background: var(--nx-surface-2);
+  border: 1px solid var(--nx-tint-border);
   display: flex;
   flex-wrap: wrap;
   align-items: center;

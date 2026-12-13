@@ -58,8 +58,8 @@ const styles = StyleSheet.create({
   box: {
     flexDirection: "row",
     gap: SPACE["3"],
-    padding: SPACE["3"],
-    borderRadius: RADIUS.medium,
+    padding: SPACE["4"],
+    borderRadius: RADIUS.large,
     borderWidth: 1,
   },
   glyph: {

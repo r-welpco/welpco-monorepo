@@ -4,7 +4,7 @@
 .nx-messages-layout {
   display: flex;
   flex-wrap: wrap;
-  gap: 24px;
+  gap: 16px;
   align-items: flex-start;
   min-width: 0;
 }
@@ -62,6 +62,10 @@
   font-weight: 600;
 }
 
+.nx-root a.nx-messages-row[aria-current="page"] {
+  box-shadow: inset 3px 0 var(--nx-accent-text);
+}
+
 .nx-root a.nx-messages-row:hover,
 .nx-root a.nx-messages-row[aria-current="page"] {
   background: var(--nx-tint);
@@ -105,7 +109,9 @@
 }
 
 .nx-messages-time {
-  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+  max-width: 50%;
+  overflow-wrap: anywhere;
   font-size: 13px;
   color: var(--nx-muted);
 }
@@ -209,6 +215,7 @@
 }
 
 .nx-messages-log {
+  background: var(--nx-bg);
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -232,7 +239,8 @@
   color: var(--nx-muted);
   padding: 4px 12px;
   margin: 8px 0;
-  background: var(--nx-gray-pill);
+  background: var(--nx-surface);
+  border: 1px solid var(--nx-divider);
   border-radius: 999px;
   font-weight: 600;
   text-align: center;
@@ -240,7 +248,7 @@
 
 .nx-messages-bubble {
   margin: 0;
-  max-width: 75%;
+  max-width: min(75%, 54ch);
   padding: 12px 16px;
   font-size: 16px;
   line-height: 1.45;
@@ -248,11 +256,13 @@
   overflow-wrap: anywhere;
   align-self: flex-start;
   border-radius: 18px 18px 18px 4px;
-  background: var(--nx-gray-pill);
+  background: var(--nx-surface);
+  box-shadow: 0 0 0 1px var(--nx-divider), var(--nx-shadow);
   color: var(--nx-text);
 }
 
 .nx-messages-bubble[data-own="true"] {
+  box-shadow: var(--nx-shadow);
   align-self: flex-end;
   border-radius: 18px 18px 4px 18px;
   background: var(--nx-primary);
@@ -292,7 +302,7 @@
   border: 0;
   background: transparent;
   padding: 4px 6px;
-  min-height: 28px;
+  min-height: 44px;
   border-radius: 8px;
   font: inherit;
   font-weight: 700;
@@ -372,12 +382,15 @@
 }
 
 .nx-messages-composer-line .nx-input {
+  border-radius: 22px;
+  padding-inline: 16px;
   flex: 1 1 auto;
   min-width: 0;
   width: auto;
 }
 
 .nx-messages-composer-line .nx-btn {
+  border-radius: 24px;
   flex-shrink: 0;
   min-height: 48px;
 }

@@ -118,6 +118,7 @@ export function NotificationsInboxScreen() {
             const when = inboxTime(item.createdAt, intlLocale);
             return (
               <ListItem
+                style={[styles.item, !item.isRead && { borderLeftColor: colors.roles.primary[9] }]}
                 icon={notificationIcon(item.category)}
                 iconColor={item.isRead ? "neutral" : "primary"}
                 title={item.title}
@@ -168,9 +169,10 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   header: { gap: SPACE["2"] },
   topBar: { flexDirection: "row", justifyContent: "space-between", paddingVertical: SPACE["2"] },
-  titleRow: { flexDirection: "row", alignItems: "center", gap: SPACE["3"] },
+  titleRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: SPACE["3"] },
   body: { paddingHorizontal: 0, paddingVertical: 0 },
   list: { paddingHorizontal: PAGE_GUTTER, paddingTop: SPACE["2"], paddingBottom: SPACE["8"] },
+  item: { borderLeftWidth: 3, borderLeftColor: "transparent", paddingVertical: SPACE["4"] },
   dot: { width: 10, height: 10, borderRadius: 5 },
   more: { alignSelf: "center", marginTop: SPACE["4"] },
 });

@@ -781,6 +781,10 @@ button.nx-list-row {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .nx-root :is(.nx-messages-row, .nx-notifications-row, .nx-profile-nav-item, .nx-messages-quick-chip) {
+    transition: background-color 150ms ease, box-shadow 150ms ease;
+  }
+
   .nx-btn,
   .nx-icon-btn,
   .nx-root a.nx-nav-link,
@@ -961,6 +965,9 @@ button.nx-list-row {
 }
 
 .nx-error {
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+  font-weight: 500;
   font-size: 14px;
   color: var(--nx-danger);
 }
@@ -1102,7 +1109,7 @@ textarea.nx-input {
   align-items: center;
   text-align: center;
   gap: 12px;
-  padding: 40px 24px;
+  padding: clamp(28px, 5vw, 48px) clamp(16px, 3vw, 28px);
 }
 
 .nx-empty > :is(p, h2, h3) {
@@ -1147,7 +1154,7 @@ textarea.nx-input {
 
 .nx-skeleton {
   border-radius: var(--nx-radius-control);
-  background: var(--nx-gray-pill);
+  background: linear-gradient(105deg, var(--nx-gray-pill) 25%, var(--nx-divider), var(--nx-gray-pill) 75%);
   animation: nx-pulse 1.6s ease-in-out infinite;
 }
 

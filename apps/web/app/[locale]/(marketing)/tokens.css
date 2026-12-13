@@ -230,3 +230,66 @@
   }
   .welpco .btn:hover { transform: none; }
 }
+
+/* Editorial accents shared by the home, about and how-it-works pages. */
+.welpco [data-section-header] .eyebrow svg {
+  vertical-align: middle;
+  margin-right: 10px;
+}
+
+.welpco [data-section-header] h2,
+.welpco [data-become-welper-copy] h2 {
+  text-wrap: balance;
+}
+
+.welpco .about-lead {
+  font-size: clamp(20px, 2vw, 27px);
+  letter-spacing: -0.02em;
+  line-height: 1.42;
+  color: var(--fg);
+}
+
+.welpco [data-welper-recruitment] { background: var(--cream-soft); }
+.welpco .welper-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  margin-top: 1px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50% 50% 50% 4px;
+  background: var(--accent);
+  color: var(--evergreen);
+  font-size: 12px;
+}
+.welpco .welper-accent {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+}
+.welpco .welper-accent svg {
+  position: absolute;
+  left: 0;
+  bottom: -0.09em;
+  width: 100%;
+  height: 0.22em;
+  pointer-events: none;
+}
+
+.welpco #categories article { box-shadow: var(--shadow-sm); }
+.welpco #categories article:has([aria-expanded="true"]) { box-shadow: var(--shadow-md); }
+.welpco .category-title {
+  font-size: clamp(23px, 2vw, 28px);
+  margin: 0;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 641px) {
+  .welpco .category-title { min-height: 2lh; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .welpco #categories article { transition: box-shadow 180ms ease; }
+}

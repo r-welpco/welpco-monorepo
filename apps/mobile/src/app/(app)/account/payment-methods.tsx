@@ -169,7 +169,7 @@ export default function PaymentMethodsScreen() {
               <Text size="2" color="onBrandMuted">
                 {t("defaultSummary")}
               </Text>
-              <Text size="6" weight="semibold" color="onBrand">
+              <Text size="6" weight="semibold" color="onBrand" style={styles.number}>
                 {label(primary)}
               </Text>
               {cardExpiry(primary) ? (
@@ -263,14 +263,15 @@ export default function PaymentMethodsScreen() {
 }
 
 const styles = StyleSheet.create({
-  primary: { gap: SPACE["1"] },
+  primary: { gap: SPACE["2"] },
   topBar: { flexDirection: "row", paddingVertical: SPACE["2"] },
   titles: { gap: SPACE["1"] },
   skeletons: { gap: SPACE["3"] },
   list: { gap: SPACE["3"] },
   card: { gap: SPACE["3"] },
   cardRow: { flexDirection: "row", alignItems: "center", gap: SPACE["3"] },
-  cardBody: { flex: 1, gap: 2 },
+  number: { fontVariant: ["tabular-nums"] },
+  cardBody: { flex: 1, gap: SPACE["1"] },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: SPACE["2"] },
   secure: { flexDirection: "row", alignItems: "flex-start", gap: SPACE["2"] },
   secureText: { flex: 1 },

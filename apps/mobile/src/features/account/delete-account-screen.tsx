@@ -6,7 +6,7 @@ import {
   deleteAccount,
   type AccountDeletionBlocker,
 } from "@welpco/api-client/services/user-service";
-import { Button, Callout, Card, confirmAction, Heading, IconButton, Screen, SPACE, Text } from "@welpco/ui-native";
+import { Button, Callout, Card, confirmAction, Heading, IconButton, Screen, SPACE, Text, useTheme } from "@welpco/ui-native";
 import { useAuth } from "@/auth/auth-context";
 import { useTranslations } from "@/i18n";
 
@@ -18,6 +18,7 @@ const CONSEQUENCES = ["signedOut", "open", "kept", "erased"] as const;
  * which; the account is deactivated at once and erased 30 days later.
  */
 export function DeleteAccountScreen() {
+  const { colors } = useTheme();
   const t = useTranslations("mobile.account.delete");
   const tBlockers = useTranslations("dashboard.settingsForms.deleteBlockers");
   const router = useRouter();
@@ -75,10 +76,10 @@ export function DeleteAccountScreen() {
       ) : null}
       {failed ? <Callout tone="danger">{t("failed")}</Callout> : null}
 
-      <Card tone="accent" style={styles.list}>
+      <Card style={[styles.list, { backgroundColor: colors.roles.danger[2], borderColor: colors.roles.danger[6] }]}>
         {CONSEQUENCES.map((key) => (
           <View key={key} style={styles.row}>
-            <Text color="muted">•</Text>
+            <Text color="danger">•</Text>
             <Text style={styles.rowText}>{t(`consequence.${key}`)}</Text>
           </View>
         ))}

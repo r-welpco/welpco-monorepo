@@ -34,6 +34,7 @@ export function MarketingImage({
         width: "100%",
         aspectRatio: ratio,
         borderRadius: radius,
+        boxShadow: "var(--shadow-sm)",
         overflow: "hidden",
         ...style,
       }}

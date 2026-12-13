@@ -9,6 +9,7 @@ import {
   Card,
   EmptyState,
   Heading,
+  Icon,
   IconButton,
   ListItem,
   ListSection,
@@ -114,9 +115,12 @@ export function EarningsScreen() {
                 : `${t("nextPayout")}. ${t("nothingOnTheWay")}`
             }
           >
-            <Text size="2" color="onBrandMuted">
-              {t("nextPayout")}
-            </Text>
+            <View style={styles.label}>
+              <Icon name="wallet-outline" size={20} color={colors.onBrandSurfaceMuted} />
+              <Text size="2" weight="medium" color="onBrandMuted" style={styles.labelText}>
+                {t("nextPayout")}
+              </Text>
+            </View>
             <Text size="8" weight="semibold" color="onBrand" style={styles.tabular}>
               {money(summary.nextPayoutCents)}
             </Text>
@@ -210,10 +214,12 @@ const styles = StyleSheet.create({
   topBar: { flexDirection: "row", paddingVertical: SPACE["2"] },
   titles: { gap: SPACE["2"] },
   skeleton: { gap: SPACE["4"] },
-  hero: { gap: SPACE["1"] },
+  hero: { gap: SPACE["2"] },
+  label: { flexDirection: "row", alignItems: "center", gap: SPACE["2"] },
+  labelText: { flexShrink: 1 },
   tabular: { fontVariant: ["tabular-nums"] },
-  stats: { flexDirection: "row", gap: SPACE["3"] },
-  stat: { flex: 1 },
+  stats: { flexDirection: "row", flexWrap: "wrap", gap: SPACE["3"] },
+  stat: { flexGrow: 1, flexBasis: 138 },
   block: { gap: SPACE["3"] },
   trailing: { alignItems: "flex-end", gap: SPACE["1"] },
 });
