@@ -1769,10 +1769,12 @@ export class BookingService {
     });
     const role = accountType.toLowerCase() === 'welper' ? ('welper' as const) : ('customer' as const);
     this.logger.log(`Booking ${bookingId} cancelled by ${role} ${userId}`);
-    await this.paymentService.onBookingCanceled(saved.booking.id, {
+    const cancelPayment = await this.paymentService.onBookingCanceled(saved.booking.id, {
       chargeLateCancellationFee: saved.chargeLateCancellationFee,
     });
     const savedBooking = saved.booking;
+    const lateFeeCents = cancelPayment?.lateFeeCents ?? 0;
+    if (lateFeeCents > 0) savedBooking.cancellationFeeCents = lateFeeCents;
     const paymentSummary = await this.paymentService.getBookingPaymentSummary(savedBooking.id);
     if (paymentSummary?.phase === 'captured' && !saved.chargeLateCancellationFee) {
       this.logger.warn(
@@ -1783,7 +1785,11 @@ export class BookingService {
     const notifyUserId = userId === savedBooking.customerId ? savedBooking.welperId : savedBooking.customerId;
     const cancelRecipientRole =
       notifyUserId === savedBooking.customerId ? ('customer' as const) : ('welper' as const);
-    const withinFreeWindow = !this.isLateCancellation(savedBooking, timezoneOffsetMinutes);
+    // A customer's cancellation is "late" in the notices only when the fee was
+    // really captured: they tell the customer it is retained and the welper
+    // that a share reaches their payout. A welper's own late cancel stays time-based.
+    const withinFreeWindow =
+      role === 'customer' ? lateFeeCents <= 0 : !this.isLateCancellation(savedBooking, timezoneOffsetMinutes);
     const [customerName, welperName] = await Promise.all([
       this.resolvePersonDisplayName('customer', savedBooking.customerId),
       this.resolvePersonDisplayName('welper', savedBooking.welperId),

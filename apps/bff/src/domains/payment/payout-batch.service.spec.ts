@@ -84,7 +84,14 @@ describe('PayoutBatchService', () => {
     transaction: jest.fn(),
   };
 
-  function mockApproveTransaction(lines = [scheduledLine], payoutDate = '2026-06-08') {
+  function mockApproveTransaction(
+    lines = [scheduledLine],
+    payoutDate = '2026-06-08',
+    bookingRow: { id: string; status: BookingRequestStatus; cancellationFeeCents?: number } = {
+      id: 'b1',
+      status: BookingRequestStatus.PAYMENT_RELEASED,
+    },
+  ) {
     mockDataSource.transaction.mockImplementation(async (fn) =>
       fn({
         getRepository: jest.fn((entity) => {
@@ -113,15 +120,12 @@ describe('PayoutBatchService', () => {
           }
           if (entity === BookingRequest) {
             return {
-              findOne: jest.fn().mockResolvedValue({
-                id: 'b1',
-                status: BookingRequestStatus.PAYMENT_RELEASED,
-              }),
+              findOne: jest.fn().mockResolvedValue(bookingRow),
               createQueryBuilder: jest.fn(() => ({
                 setLock: jest.fn().mockReturnThis(),
                 where: jest.fn().mockReturnThis(),
                 orderBy: jest.fn().mockReturnThis(),
-                getMany: jest.fn().mockResolvedValue([{ id: 'b1', status: BookingRequestStatus.PAYMENT_RELEASED }]),
+                getMany: jest.fn().mockResolvedValue([bookingRow]),
               })),
             };
           }
@@ -403,6 +407,47 @@ describe('PayoutBatchService', () => {
 
       expect(transfersCreate).not.toHaveBeenCalled();
       expect(result.status).toBeDefined();
+      expect(mockLedgerRepo.update).toHaveBeenCalledWith(
+        expect.objectContaining({ welperId: 'w1' }),
+        expect.objectContaining({ status: WelperPayoutLedgerStatus.FAILED }),
+      );
+    });
+  });
+
+  describe('late cancellation fee lines', () => {
+    beforeEach(() => {
+      mockBatchRepo.findOne.mockResolvedValue({
+        id: 'batch-1',
+        status: PayoutBatchStatus.REVIEW,
+        payoutDate: '2026-06-08',
+      });
+      mockLedgerRepo.find.mockResolvedValue([scheduledLine]);
+      mockWelperProfileRepo.findOne.mockResolvedValue({ welperId: 'w1', stripeConnectAccountId: 'acct_real_123' });
+    });
+
+    it('transfers the welper share of a captured late fee on a cancelled booking', async () => {
+      mockApproveTransaction([scheduledLine], '2026-06-08', {
+        id: 'b1',
+        status: BookingRequestStatus.CANCELLED,
+        cancellationFeeCents: 5650,
+      });
+
+      await service.approveAndExecute('batch-1', 'admin-1');
+
+      expect(transfersCreate).toHaveBeenCalledTimes(1);
+      expect(scheduledLine.status).toBe(WelperPayoutLedgerStatus.TRANSFERRED);
+    });
+
+    it('still refuses a cancelled booking that has no captured fee', async () => {
+      mockApproveTransaction([scheduledLine], '2026-06-08', {
+        id: 'b1',
+        status: BookingRequestStatus.CANCELLED,
+        cancellationFeeCents: 0,
+      });
+
+      await service.approveAndExecute('batch-1', 'admin-1');
+
+      expect(transfersCreate).not.toHaveBeenCalled();
       expect(mockLedgerRepo.update).toHaveBeenCalledWith(
         expect.objectContaining({ welperId: 'w1' }),
         expect.objectContaining({ status: WelperPayoutLedgerStatus.FAILED }),

@@ -66,7 +66,7 @@ add first, remove in a later release.
   `payment_intent.amount_capturable_updated`, `payment_intent.canceled`,
   `payment_intent.payment_failed`, `charge.refunded`, `refund.created`, `refund.updated`,
   `refund.failed`, `transfer.created`, `transfer.reversed`, `checkout.session.completed`,
-  `payout.failed` (`apps/bff/src/domains/payment/payment.service.ts:1917`,
+  `payout.failed` (`apps/bff/src/domains/payment/payment.service.ts:1953`,
   `stripe-webhook.controller.ts:73`). Any other event is accepted and ignored.
 - **Retries.** A handler error returns 500, so Stripe sends the event again
   (`stripe-webhook.controller.ts:97`). An event id is processed once.
@@ -101,7 +101,7 @@ All four are in-process `@nestjs/schedule` jobs (`apps/bff/src/app.module.ts:39`
 ## 6. Payout runbook
 
 Screen: `apps/admin/app/(dashboard)/payouts/`. Payouts are never automatic. A line is eligible
-24 hours after `paymentReleasedAt` (`apps/bff/src/domains/payment/payout-eligibility.ts:4`).
+24 hours after `paymentReleasedAt` (`apps/bff/src/domains/payment/payout-eligibility.ts:6`).
 
 | Step | Endpoint | Notes |
 |---|---|---|
@@ -118,7 +118,7 @@ Screen: `apps/admin/app/(dashboard)/payouts/`. Payouts are never automatic. A li
 1. Read the error in the backend log and in Stripe, then fix the cause, for example a Connect
    account that is not ready or a platform balance that is too low.
 2. Build the next batch. Failed lines without a transfer id go back to `pending` and are included
-   (`apps/bff/src/domains/payment/payout-batch.service.ts:280`). The idempotency key prevents a
+   (`apps/bff/src/domains/payment/payout-batch.service.ts:272`). The idempotency key prevents a
    double transfer for the same set of lines.
 
 **A batch stays `executing`.** The transfer run was interrupted (crash, deploy or request time
@@ -133,7 +133,7 @@ limit). Nothing resumes it automatically.
    above. If the result says some transfers should be checked, compare their amounts in Stripe.
 
 The endpoint is `POST /api/admin/payouts/batches/:id/resume`
-(`apps/bff/src/domains/payment/payout-batch.service.ts:666`). Do not approve another batch for the
+(`apps/bff/src/domains/payment/payout-batch.service.ts:655`). Do not approve another batch for the
 same lines while one is `executing`.
 
 **A bank payout failed** (`payout.failed`). The app only logs it. Follow up in Stripe with the welper.

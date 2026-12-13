@@ -1,3 +1,5 @@
+import { BookingRequestStatus } from '../booking/entities/booking-request.entity';
+
 /** Payout scheduling uses America/Toronto (Welpco primary market). */
 export const PAYOUT_TIMEZONE = 'America/Toronto';
 
@@ -101,4 +103,25 @@ export function assertBuildablePayoutDate(iso: string, now: Date = new Date()): 
       `Cannot build a batch for ${iso}; only the upcoming Monday (${upcoming}) or earlier is allowed`,
     );
   }
+}
+
+type PayoutBooking = { status: BookingRequestStatus; cancellationFeeCents?: number | null };
+
+/** The customer cancelled late and the one-hour fee was captured. */
+export function hasCapturedLateCancellationFee(booking: PayoutBooking | null | undefined): boolean {
+  return booking?.status === BookingRequestStatus.CANCELLED && (booking.cancellationFeeCents ?? 0) > 0;
+}
+
+/**
+ * Whether a booking's payout line may be paid: the service was delivered and
+ * is not disputed, or the booking was cancelled late and its fee was captured
+ * (the welper is owed a share of that fee). No other cancelled booking pays.
+ */
+export function isBookingPayable(booking: PayoutBooking | null | undefined): boolean {
+  if (!booking) return false;
+  return (
+    booking.status === BookingRequestStatus.PAYMENT_RELEASED ||
+    booking.status === BookingRequestStatus.COMPLETED ||
+    hasCapturedLateCancellationFee(booking)
+  );
 }

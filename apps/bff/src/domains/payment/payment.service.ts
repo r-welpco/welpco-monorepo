@@ -1339,7 +1339,11 @@ export class PaymentService {
     await this.bookingPaymentRepo.save(row);
   }
 
-  async onBookingCanceled(bookingId: string, options?: { chargeLateCancellationFee?: boolean }): Promise<void> {
+  /** Releases or captures what is held for a cancelled booking. Returns the late fee actually captured (0 if none). */
+  async onBookingCanceled(
+    bookingId: string,
+    options?: { chargeLateCancellationFee?: boolean },
+  ): Promise<{ lateFeeCents: number }> {
     const stripe = this.stripe;
     const booking = await this.bookingRepo.findOne({
       where: { id: bookingId },
@@ -1373,8 +1377,8 @@ export class PaymentService {
         !!row.stripePaymentIntentId;
 
       if (chargeLateFee && !lateFeeCaptured && isAuthorizedHold && stripe && booking) {
-        const feeCents = await this.authorizationHoldAmountCents(booking);
-        const captureCents = Math.min(feeCents, row.amountCents);
+        const feeQuote = await this.authorizationHoldQuote(booking);
+        const captureCents = Math.min(feeQuote.totalCents, row.amountCents);
         if (captureCents > 0) {
           try {
             const current = await stripe.paymentIntents.retrieve(row.stripePaymentIntentId);
@@ -1399,6 +1403,7 @@ export class PaymentService {
             await this.bookingRepo.save(booking);
             lateFeeCaptured = true;
             this.logger.log(`Late cancellation fee captured ${captureCents} cents for booking ${bookingId}`);
+            await this.recordLateFeePayoutLine(booking, feeQuote, captureCents, row.capturedAt);
             continue;
           } catch (e) {
             this.logger.warn(`Late cancellation capture failed for booking ${bookingId}: ${(e as Error).message}`);
@@ -1415,6 +1420,37 @@ export class PaymentService {
       }
       row.status = BookingPaymentRecordStatus.CANCELED;
       await this.bookingPaymentRepo.save(row);
+    }
+    return { lateFeeCents: lateFeeCaptured ? (booking?.cancellationFeeCents ?? 0) : 0 };
+  }
+
+  /**
+   * The welper is told a late cancellation fee reaches their weekly payout, so
+   * a captured fee gets a payout line. A failure here must not undo the
+   * cancellation; it is logged for a manual fix.
+   */
+  private async recordLateFeePayoutLine(
+    booking: BookingRequest,
+    quote: BookingTaxQuote,
+    capturedCents: number,
+    capturedAt: Date,
+  ): Promise<void> {
+    try {
+      // The capture is capped at the hold, so split a smaller amount in the quote's proportions.
+      const subtotalCents =
+        capturedCents >= quote.totalCents || quote.totalCents <= 0
+          ? quote.subtotalCents
+          : Math.round((capturedCents * quote.subtotalCents) / quote.totalCents);
+      await this.welperPayoutLedgerService.upsertLedgerForLateCancellationFee(booking, {
+        subtotalCents,
+        taxCents: capturedCents - subtotalCents,
+        totalCents: capturedCents,
+        capturedAt,
+      });
+    } catch (e) {
+      this.logger.error(
+        `Late cancellation fee for booking ${booking.id} was captured but its payout line was not created: ${(e as Error).message}`,
+      );
     }
   }
 

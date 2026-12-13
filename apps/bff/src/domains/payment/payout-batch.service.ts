@@ -13,6 +13,7 @@ import {
   assertBuildablePayoutDate,
   formatDateInPayoutTz,
   getUpcomingPayoutDate,
+  isBookingPayable,
   isEligibleForPayout,
   isPayoutDateReached,
 } from './payout-eligibility';
@@ -231,17 +232,8 @@ export class PayoutBatchService {
             id: In(bookingIds),
           },
         });
-    const bookingStatusById = new Map(bookings.map((booking) => [booking.id, booking.status]));
-    const eligible: WelperPayoutLedger[] = [];
-    for (const line of candidateLines) {
-      const bookingStatus = bookingStatusById.get(line.bookingId);
-      if (!bookingStatus || bookingStatus === BookingRequestStatus.DISPUTED) continue;
-      if (bookingStatus !== BookingRequestStatus.PAYMENT_RELEASED && bookingStatus !== BookingRequestStatus.COMPLETED) {
-        continue;
-      }
-      eligible.push(line);
-    }
-    return eligible;
+    const bookingById = new Map(bookings.map((booking) => [booking.id, booking]));
+    return candidateLines.filter((line) => isBookingPayable(bookingById.get(line.bookingId)));
   }
 
   /** Only reset failed rows confirmed to have no Stripe transfer id. */
@@ -375,7 +367,7 @@ export class PayoutBatchService {
       const bookings = lines.length ? await bookingRepo.find({
         where: { id: In([...new Set(lines.map((line) => line.bookingId))]) },
       }) : [];
-      const statuses = new Map(bookings.map((booking) => [booking.id, booking.status]));
+      const bookingById = new Map(bookings.map((booking) => [booking.id, booking]));
       const now = new Date();
       const blocked = lines.flatMap((line) => {
         let reason: string | null = null;
@@ -386,10 +378,7 @@ export class PayoutBatchService {
           reason = `payment was released after ${payoutDate}`;
         } else if (!isEligibleForPayout(line.paymentReleasedAt, now)) {
           reason = 'has not completed the 24-hour hold';
-        } else if (
-          statuses.get(line.bookingId) !== BookingRequestStatus.PAYMENT_RELEASED &&
-          statuses.get(line.bookingId) !== BookingRequestStatus.COMPLETED
-        ) {
+        } else if (!isBookingPayable(bookingById.get(line.bookingId))) {
           reason = 'is disputed, missing, or no longer payable';
         }
         return reason ? [`Booking ${line.bookingId}: ${reason}`] : [];
@@ -1002,13 +991,7 @@ export class PayoutBatchService {
       if (bookings.length !== bookingIds.length) {
         throw new BadRequestException('A payout booking is missing');
       }
-      if (
-        bookings.some(
-          (booking) =>
-            booking.status !== BookingRequestStatus.PAYMENT_RELEASED &&
-            booking.status !== BookingRequestStatus.COMPLETED,
-        )
-      ) {
+      if (bookings.some((booking) => !isBookingPayable(booking))) {
         throw new BadRequestException('A payout booking is disputed or no longer payable');
       }
 

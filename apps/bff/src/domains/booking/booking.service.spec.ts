@@ -987,6 +987,69 @@ describe('BookingService', () => {
       });
     });
 
+    describe('late cancellation notices', () => {
+      /** An accepted booking that starts in three hours (UTC). */
+      function startingSoon() {
+        const start = new Date(Date.now() + 3 * 60 * 60 * 1000);
+        const booking = {
+          id: 'late-b1',
+          customerId: 'c1',
+          welperId: 'w1',
+          status: BookingRequestStatus.ACCEPTED,
+          scheduledDate: start.toISOString().slice(0, 10),
+          scheduledStartTime: start.toISOString().slice(11, 16),
+          scheduledEndTime: '23:59',
+          timezoneOffsetMinutes: 0,
+          answers: {},
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        };
+        txQueryBuilder.getOne.mockResolvedValue(booking);
+        txBookingRepo.save.mockImplementation((value) => Promise.resolve({ ...value }));
+        return booking;
+      }
+      const notice = () =>
+        jest.spyOn(service as never, 'notifyBookingEvent' as never).mockResolvedValue(undefined as never) as unknown as jest.Mock;
+
+      afterEach(() => {
+        mockPaymentService.onBookingCanceled.mockResolvedValue(undefined);
+      });
+
+      it('says a fee is retained when the customer cancels late and the fee was captured', async () => {
+        startingSoon();
+        mockPaymentService.onBookingCanceled.mockResolvedValue({ lateFeeCents: 5650 });
+        const notify = notice();
+
+        const result = await service.cancel('late-b1', 'c1', 'customer', 'Change of plans', 0);
+
+        expect(mockPaymentService.onBookingCanceled).toHaveBeenCalledWith('late-b1', {
+          chargeLateCancellationFee: true,
+        });
+        expect(result.cancellationFeeCents).toBe(5650);
+        expect(notify.mock.calls[0]?.[3]).toEqual(expect.objectContaining({ cancelWithinFreeWindow: 'false' }));
+      });
+
+      it('sends the normal notice when the late fee could not be captured', async () => {
+        startingSoon();
+        mockPaymentService.onBookingCanceled.mockResolvedValue({ lateFeeCents: 0 });
+        const notify = notice();
+
+        await service.cancel('late-b1', 'c1', 'customer', 'Change of plans', 0);
+
+        // Nothing was charged, so nobody is told a fee is retained or will be paid out.
+        expect(notify.mock.calls[0]?.[3]).toEqual(expect.objectContaining({ cancelWithinFreeWindow: 'true' }));
+      });
+
+      it('keeps the late wording when the welper cancels at short notice', async () => {
+        startingSoon();
+        const notify = notice();
+
+        await service.cancel('late-b1', 'w1', 'welper', 'Emergency', 0);
+
+        expect(notify.mock.calls[0]?.[3]).toEqual(expect.objectContaining({ cancelWithinFreeWindow: 'false' }));
+      });
+    });
+
     it('should reject welper cancel on a pending request', async () => {
       const booking = {
         id: 'b1',

@@ -158,6 +158,84 @@ describe('WelperPayoutLedgerService', () => {
     });
   });
 
+  describe('late cancellation fee', () => {
+    const cancelled = {
+      id: 'late-cancel',
+      welperId: 'w1',
+      customerId: 'c1',
+      status: BookingRequestStatus.CANCELLED,
+      cancellationFeeCents: 5650,
+    } as BookingRequest;
+    const capturedAt = new Date('2026-12-01T15:00:00Z');
+    const fee = { subtotalCents: 5000, taxCents: 650, totalCents: 5650, capturedAt };
+
+    it('gives the welper one hour at their own rate and keeps the service fee', async () => {
+      mockLedgerRepo.findOne.mockResolvedValue(null);
+      jest.spyOn(service, 'syncStripeFeesForBooking').mockResolvedValue({ totalFeeCents: 194, allSynced: true });
+
+      const line = await service.upsertLedgerForLateCancellationFee(cancelled, fee);
+
+      expect(line).toEqual(
+        expect.objectContaining({
+          bookingId: 'late-cancel',
+          welperId: 'w1',
+          paymentReleasedAt: capturedAt,
+          customerSubtotalCents: 5000,
+          customerTaxCents: 650,
+          customerTotalCents: 5650,
+          welperGrossCents: 4000,
+          welperNetCents: 4000,
+          platformGrossCents: 1000,
+          stripeFeeCents: 194,
+          status: WelperPayoutLedgerStatus.PENDING,
+          exclusionReason: null,
+        }),
+      );
+    });
+
+    it('holds the line back until the Stripe fee is known, then releases it on refresh', async () => {
+      mockLedgerRepo.findOne.mockResolvedValue(null);
+      const sync = jest.spyOn(service, 'syncStripeFeesForBooking');
+      sync.mockResolvedValueOnce({ totalFeeCents: 0, allSynced: false });
+
+      const waiting = await service.upsertLedgerForLateCancellationFee(cancelled, fee);
+      expect(waiting?.status).toBe(WelperPayoutLedgerStatus.EXCLUDED);
+      expect(waiting?.exclusionReason).toBe(STRIPE_FEE_PENDING_REASON);
+      expect(waiting?.stripeFeeCents).toBeNull();
+
+      // The admin "refresh pending fees" action goes through createLedgerForPaymentReleased.
+      mockBookingRepo.findOne.mockResolvedValue(cancelled);
+      mockLedgerRepo.findOne.mockResolvedValue(waiting);
+      sync.mockResolvedValueOnce({ totalFeeCents: 194, allSynced: true });
+
+      const released = await service.createLedgerForPaymentReleased('late-cancel');
+      expect(released?.status).toBe(WelperPayoutLedgerStatus.PENDING);
+      expect(released?.exclusionReason).toBeNull();
+      expect(released?.welperNetCents).toBe(4000);
+      expect(released?.stripeFeeCents).toBe(194);
+      expect(mockReceiptRepo.findOne).not.toHaveBeenCalled();
+    });
+
+    it('creates nothing on a refresh when no fee line was ever recorded', async () => {
+      mockLedgerRepo.findOne.mockResolvedValue(null);
+      expect(await service.upsertLedgerForLateCancellationFee(cancelled)).toBeNull();
+      expect(mockLedgerRepo.save).not.toHaveBeenCalled();
+    });
+
+    it('leaves a line that was already transferred untouched', async () => {
+      const paid = { status: WelperPayoutLedgerStatus.TRANSFERRED, welperNetCents: 4000 };
+      mockLedgerRepo.findOne.mockResolvedValue(paid);
+      expect(await service.upsertLedgerForLateCancellationFee(cancelled, fee)).toBe(paid);
+      expect(mockLedgerRepo.save).not.toHaveBeenCalled();
+    });
+
+    it('gives a cancelled booking without a fee no line', async () => {
+      mockBookingRepo.findOne.mockResolvedValue({ ...cancelled, cancellationFeeCents: 0 });
+      expect(await service.createLedgerForPaymentReleased('late-cancel')).toBeNull();
+      expect(mockLedgerRepo.save).not.toHaveBeenCalled();
+    });
+  });
+
   describe('applyRefundDelta', () => {
     it('recomputes promo refunds cumulatively and reverses full original earnings for a full refund', async () => {
       Object.assign(mockLedgerRepo, { manager: { transaction: async (fn: (manager: unknown) => Promise<unknown>) => fn({ getRepository: (entity: unknown) => entity === WelperPayoutLedger ? mockLedgerRepo : entity === BookingRequest ? mockBookingRepo : mockBookingPaymentRepo }) } });

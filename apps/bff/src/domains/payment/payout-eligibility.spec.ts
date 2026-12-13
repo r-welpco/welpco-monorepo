@@ -2,12 +2,32 @@ import {
   assertBuildablePayoutDate,
   assertValidPayoutDate,
   getUpcomingPayoutDate,
+  isBookingPayable,
   isEligibleForPayout,
   isPayoutDateReached,
   PAYOUT_HOLD_HOURS,
 } from './payout-eligibility';
 
+import { BookingRequestStatus } from '../booking/entities/booking-request.entity';
+
 describe('payout-eligibility', () => {
+  it.each([
+    [BookingRequestStatus.PAYMENT_RELEASED, 0, true],
+    [BookingRequestStatus.COMPLETED, 0, true],
+    // Cancelled late by the customer, fee captured: the welper is owed a share.
+    [BookingRequestStatus.CANCELLED, 5650, true],
+    [BookingRequestStatus.CANCELLED, 0, false],
+    [BookingRequestStatus.DISPUTED, 0, false],
+    [BookingRequestStatus.DISPUTED, 5650, false],
+    [BookingRequestStatus.IN_PROGRESS, 0, false],
+  ])('treats a %s booking with a %i-cent cancellation fee as payable: %s', (status, cancellationFeeCents, payable) => {
+    expect(isBookingPayable({ status, cancellationFeeCents })).toBe(payable);
+  });
+
+  it('does not pay a missing booking', () => {
+    expect(isBookingPayable(undefined)).toBe(false);
+  });
+
   it('permits building and executing missed Monday October 12 on Tuesday October 13', () => {
     const tuesday = new Date('2026-10-13T16:00:00Z');
     expect(getUpcomingPayoutDate(tuesday)).toBe('2026-10-19');

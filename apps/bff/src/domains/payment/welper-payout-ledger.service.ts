@@ -17,6 +17,7 @@ import { createStripeClient } from './stripe-client';
 import { isStripeFeeSynced, syncStripeFeeForPaymentIntent } from './stripe-fee.util';
 import { applyTotalsToBatch, computeTotalsFromLines } from './payout-batch-totals.util';
 import { promoWelperRefundCents } from '../promotions/promo-pricing';
+import { hasCapturedLateCancellationFee } from './payout-eligibility';
 
 export const STRIPE_FEE_PENDING_REASON = 'stripe_fee_pending';
 export const STRIPE_TAX_PENDING_REASON = 'stripe_tax_pending';
@@ -96,6 +97,9 @@ export class WelperPayoutLedgerService {
     const booking = await this.bookingRepo.findOne({
       where: { id: bookingId },
     });
+    if (booking && hasCapturedLateCancellationFee(booking)) {
+      return this.upsertLedgerForLateCancellationFee(booking);
+    }
     if (!booking || booking.status !== BookingRequestStatus.PAYMENT_RELEASED) {
       return null;
     }
@@ -212,6 +216,67 @@ export class WelperPayoutLedgerService {
     }
 
     return ledgerRepo.save(ledgerRepo.create(payload));
+  }
+
+  /**
+   * The welper's share of a captured late cancellation fee. The fee is split
+   * like one normal hour: the welper gets their own rate, the platform keeps
+   * the service fee, and the line then follows the usual hold and Monday batch.
+   * Without `fee` it refreshes an existing line (the Stripe fee may arrive later).
+   */
+  async upsertLedgerForLateCancellationFee(
+    booking: BookingRequest,
+    fee?: { subtotalCents: number; taxCents: number; totalCents: number; capturedAt: Date },
+  ): Promise<WelperPayoutLedger | null> {
+    const existing = await this.ledgerRepo.findOne({ where: { bookingId: booking.id } });
+    if (existing?.status === WelperPayoutLedgerStatus.TRANSFERRED) return existing;
+    const amounts =
+      fee ??
+      (existing
+        ? {
+            subtotalCents: existing.customerSubtotalCents,
+            taxCents: existing.customerTaxCents,
+            totalCents: existing.customerTotalCents,
+            capturedAt: existing.paymentReleasedAt,
+          }
+        : null);
+    if (!amounts) return null;
+
+    const { totalFeeCents, allSynced } = await this.syncStripeFeesForBooking(booking.id);
+    const welperGrossCents = computeWelperGrossCentsFromCustomerSubtotal(amounts.subtotalCents);
+    const welperRefundCents = existing?.welperRefundCents ?? 0;
+    const welperNetCents = Math.max(0, welperGrossCents - welperRefundCents);
+    const keepsStatus =
+      existing?.status === WelperPayoutLedgerStatus.PENDING ||
+      existing?.status === WelperPayoutLedgerStatus.SCHEDULED ||
+      existing?.status === WelperPayoutLedgerStatus.FAILED;
+
+    const payload: Partial<WelperPayoutLedger> = {
+      bookingId: booking.id,
+      welperId: booking.welperId,
+      customerId: booking.customerId,
+      paymentReleasedAt: amounts.capturedAt,
+      customerSubtotalCents: amounts.subtotalCents,
+      originalSubtotalCents: amounts.subtotalCents,
+      discountCents: 0,
+      customerTaxCents: amounts.taxCents,
+      customerTotalCents: amounts.totalCents,
+      welperGrossCents,
+      welperRefundCents,
+      welperNetCents,
+      platformGrossCents: amounts.subtotalCents - welperGrossCents,
+      stripeFeeCents: allSynced ? totalFeeCents : null,
+      status:
+        !allSynced || welperNetCents <= 0
+          ? WelperPayoutLedgerStatus.EXCLUDED
+          : keepsStatus
+            ? existing!.status
+            : WelperPayoutLedgerStatus.PENDING,
+      exclusionReason: !allSynced ? STRIPE_FEE_PENDING_REASON : welperNetCents <= 0 ? 'fully_refunded' : null,
+    };
+    if (payload.status === WelperPayoutLedgerStatus.EXCLUDED) payload.payoutBatchId = null;
+
+    return this.ledgerRepo.save(existing ? Object.assign(existing, payload) : this.ledgerRepo.create(payload));
   }
 
   async excludeForDispute(bookingId: string, manager?: EntityManager): Promise<string | null> {

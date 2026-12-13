@@ -83,6 +83,7 @@ describe('PaymentService', () => {
     upsertLedgerForReleasedBooking: jest.fn().mockResolvedValue(null),
     applyRefundDelta: jest.fn().mockResolvedValue(undefined),
     syncStripeFeesForBooking: jest.fn().mockResolvedValue({ totalFeeCents: 0, allSynced: true }),
+    upsertLedgerForLateCancellationFee: jest.fn().mockResolvedValue(null),
   };
   const mockStripeOperations = {
     ensureTaxTransaction: jest.fn().mockResolvedValue(true),
@@ -452,11 +453,94 @@ describe('PaymentService', () => {
         paymentIntents: { capture, retrieve, cancel: jest.fn() },
       };
 
-      await service.onBookingCanceled(booking.id, { chargeLateCancellationFee: true });
+      const result = await service.onBookingCanceled(booking.id, { chargeLateCancellationFee: true });
 
       expect(capture).toHaveBeenCalledWith('pi_live_hold', { amount_to_capture: 5650 });
       expect(row.captureReason).toBe('late_cancellation');
       expect(booking.cancellationFeeCents).toBe(5650);
+      expect(result).toEqual({ lateFeeCents: 5650 });
+      // The welper is told a share reaches their payout, so the fee gets a payout line.
+      expect(mockWelperPayoutLedger.upsertLedgerForLateCancellationFee).toHaveBeenCalledWith(booking, {
+        subtotalCents: 5000,
+        taxCents: 650,
+        totalCents: 5650,
+        capturedAt: row.capturedAt,
+      });
+    });
+
+    describe('late-cancellation fee payout line', () => {
+      function lateCancel(holdCents: number, holdStatus = 'requires_capture') {
+        const booking = {
+          id: 'booking-late-fee',
+          cancellationSource: 'customer',
+          cancellationFeeCents: 0,
+          hourlyRate: 50,
+        } as BookingRequest;
+        const row = {
+          bookingId: booking.id,
+          stripePaymentIntentId: 'pi_hold',
+          paymentKind: BookingPaymentKind.HOLD,
+          status: BookingPaymentRecordStatus.AUTHORIZED,
+          amountCents: holdCents,
+          capturedAt: null,
+          authorizationExpiresAt: new Date(Date.now() + 60 * 60 * 1000),
+        } as BookingPayment;
+        mockBookingRepo.findOne.mockResolvedValue(booking);
+        mockBookingRepo.save.mockImplementation(async (value) => value);
+        mockBookingPaymentRepo.find.mockResolvedValue([row]);
+        mockBookingPaymentRepo.save.mockImplementation(async (value) => value);
+        const stripe = {
+          paymentIntents: {
+            capture: jest.fn().mockResolvedValue({ status: 'succeeded' }),
+            retrieve: jest.fn().mockResolvedValue({ status: holdStatus }),
+            cancel: jest.fn().mockResolvedValue({}),
+          },
+        };
+        (service as unknown as { stripe: unknown }).stripe = stripe;
+        return { booking, row, stripe };
+      }
+
+      it('splits a fee capped by a smaller hold in the same proportions', async () => {
+        const { booking } = lateCancel(2825);
+
+        await service.onBookingCanceled(booking.id, { chargeLateCancellationFee: true });
+
+        expect(mockWelperPayoutLedger.upsertLedgerForLateCancellationFee).toHaveBeenCalledWith(
+          booking,
+          expect.objectContaining({ subtotalCents: 2500, taxCents: 325, totalCents: 2825 }),
+        );
+      });
+
+      it('creates no line and reports no fee when the capture fails', async () => {
+        const { booking, row, stripe } = lateCancel(5650, 'canceled');
+
+        const result = await service.onBookingCanceled(booking.id, { chargeLateCancellationFee: true });
+
+        expect(result).toEqual({ lateFeeCents: 0 });
+        expect(stripe.paymentIntents.capture).not.toHaveBeenCalled();
+        expect(mockWelperPayoutLedger.upsertLedgerForLateCancellationFee).not.toHaveBeenCalled();
+        expect(row.status).toBe(BookingPaymentRecordStatus.CANCELED);
+        expect(booking.cancellationFeeCents).toBe(0);
+      });
+
+      it('creates no line when no fee is due', async () => {
+        const { booking } = lateCancel(5650);
+
+        const result = await service.onBookingCanceled(booking.id, { chargeLateCancellationFee: false });
+
+        expect(result).toEqual({ lateFeeCents: 0 });
+        expect(mockWelperPayoutLedger.upsertLedgerForLateCancellationFee).not.toHaveBeenCalled();
+      });
+
+      it('keeps the cancellation and the captured fee when the line cannot be written', async () => {
+        const { booking } = lateCancel(5650);
+        mockWelperPayoutLedger.upsertLedgerForLateCancellationFee.mockRejectedValueOnce(new Error('db down'));
+
+        await expect(service.onBookingCanceled(booking.id, { chargeLateCancellationFee: true })).resolves.toEqual({
+          lateFeeCents: 5650,
+        });
+        expect(booking.cancellationFeeCents).toBe(5650);
+      });
     });
 
     it('preserves a separate payment row for every authorization attempt', async () => {
