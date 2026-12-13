@@ -1,0 +1,230 @@
+# Money rules: booking, payment, payout, dispute, promo codes
+
+Rules that move money or decide who is owed what. Amounts are cents in CAD unless a `$` is shown.
+Pointers are `path:line` under `apps/bff/src/domains/`. A bare `:line` continues the file named just
+before it in the same parentheses, else the section's main file. See also [operations.md](../operations.md).
+
+## 1. Booking lifecycle
+
+Statuses: `booking/entities/booking-request.entity.ts:5`. Allowed moves:
+`booking/booking-state-machine.ts:8`. Here a bare `:line` is in `booking/booking.service.ts`.
+
+| From | To | Triggered by |
+|---|---|---|
+| `pending` | `accepted` | Welper (`:1205`). Later visits of a series: the system (`:1873`) |
+| `pending` | `declined` | Welper (`:1302`). A welper cannot cancel a pending request (`:1701`) |
+| `pending` | `cancelled` | Customer (`:1679`), admin (`:1091`) |
+| `accepted` | `in_progress` | Welper check-in (`:1323`) |
+| `accepted` | `cancelled` | Customer, welper, admin, or the payment deadline job (`payment/payment.service.ts:723`) |
+| `in_progress` | `completed` | Welper check-out or service receipt (`:1348`, `:1472`) |
+| `in_progress` | `cancelled` | Admin only; `cancelByAdmin` does not use the state machine (`:1111`) |
+| `completed` | `payment_released` | The system, when the receipt total is captured (`payment/payment-settlement.ts:83`) |
+| `in_progress`, `completed`, `payment_released` | `disputed` | Either participant (`dispute/dispute.service.ts:430`) |
+| `disputed` | `completed` or `cancelled` | Admin resolution or withdrawal by the filer (section 5) |
+
+`declined` and `cancelled` are terminal. `no_show` is in the enum, but no code sets it.
+
+Creating and accepting:
+
+- The customer needs a default saved card (`:719`, code `PAYMENT_METHOD_REQUIRED`) and a home address
+  on the profile (`:721`). Nobody can book their own service (`:707`).
+- The slot must be inside the welper's availability (`:770`) and must not overlap another `pending`,
+  `accepted` or `in_progress` booking of that welper (`:2075`). Accept checks the overlap again.
+- To accept, the welper needs a ready Stripe Connect account (`:1169`, `PAYOUT_ACCOUNT_REQUIRED`).
+  The background check does not block it (`safety-verification/background-check.service.ts:299`).
+- Accept prepares the card authorization first, then changes the status (`:1246`). If the last step
+  fails, the hold is released (`:1276`).
+
+| Time rule | Value | Pointer |
+|---|---|---|
+| Booked duration | 60 to 720 minutes | `booking/dto/create-booking-request.dto.ts:98` |
+| Check-in opens | 60 minutes before the scheduled start; late check-in is allowed | `:81`, `:439` |
+| Receipt check-out | At most 60 minutes in the future and 120 minutes after the scheduled end | `:82`, `:468` |
+| Billed time | 60 to 720 minutes | `:79`, `:468` |
+| Free cancellation | Up to 24 hours before the scheduled start | `:78` |
+| Reminder | 60 minutes before start, in-app and push; skipped if accepted inside that hour | `booking/booking-reminder.service.ts:14`, `:62` |
+| Dispute and chat window | 24 hours after completion (setting `dispute_report_window_minutes`) | `booking/dispute-report-window.ts:4` |
+| Receipt evidence | Photos only, at most 5 files of 10 MB each | `booking/receipt-evidence.ts:6` |
+
+**Recurring series** (bare `:line` is in `booking/booking-series.service.ts`):
+
+- Weekly or every two weeks, 2 to 52 visits (`booking/dto/booking-series.dto.ts:21`, `:32`), not from
+  a job posting (`:88`). Only the first visit, a normal request, may carry a promo code.
+- Series statuses: `pending`, `active`, `declined`, `ended`. It is `active` once the first booking is
+  accepted (`:305`). Either side can stop it; accepted visits less than 24 hours away are kept when
+  the customer stops (`:187`, `:217`). Two lost visits in a row end it (`:313`).
+- An hourly job (`booking/booking-series.scheduler.ts:13`) creates visits up to 28 days ahead, never
+  past `confirmedThrough` (`:324`). They are created already accepted; if the card authorization
+  fails, the visit is cancelled (`booking/booking.service.ts:1863`).
+- The customer confirms every 91 days (`:240`), with a reminder 14 days before the limit (`:402`).
+  Without confirmation the series ends once no visit is open (`:396`).
+- A new welper rate applies only to accepted visits more than 14 days away whose authorization is
+  still `scheduled` (`:362`).
+
+## 2. Pricing
+
+| Element | Rule | Pointer |
+|---|---|---|
+| Welper rate | $1 to $1000 per hour | `profile-management/service-offering/dto/create-service-offering.dto.ts:49` |
+| Customer rate | Welper rate x 1.25, rounded to the cent | `booking/booking-pricing.ts:14`, `:20` |
+| Billed time | Check-in rounded down, check-out rounded up to 15 minutes, at least 1 hour | `booking/booking-pricing.ts:54` |
+| Subtotal | `round(hours x round(customer rate x 100))` | `booking/booking.service.ts:459` |
+| Promo discount | `round(subtotal x percentage / 100)`; discounted subtotal must be 50 cents or more | `promotions/promo-pricing.ts:11` |
+| Tax | Stripe Tax on the discounted subtotal, added on top, service address first | `payment/booking-tax.service.ts:68`, `payment/booking-tax-address.util.ts:53` |
+| Total charged | Discounted subtotal + tax | `booking/booking.service.ts:1536` |
+| Welper share | `round(original subtotal x 0.8)`, before any promo discount | `booking/booking-pricing.ts:109`, `payment/welper-payout-ledger.service.ts:143` |
+| Platform share | Discounted subtotal minus welper share: the platform pays for the promo | `payment/welper-payout-ledger.service.ts:144` |
+| Stripe fee | Stored on the ledger row; not deducted from the welper | `payment/welper-payout-ledger.service.ts:151`, `:175` |
+
+Default tax code `txcd_20030000`, or `STRIPE_BOOKING_TAX_CODE` (`payment/booking-tax.service.ts:14`).
+The `booking_tax_rate_bps` setting is used only when Stripe is not configured (same file, `:158`).
+The estimate at booking time uses the booked duration; the charge uses the receipt.
+
+## 3. Payment
+
+In this section a bare `:line` is in `payment/payment.service.ts`.
+
+**Saved cards.** A SetupIntent with `usage: off_session`, cards only (`:355`). Removing the default
+card promotes another one (`:422`). Customer endpoints: `payment/payment.controller.ts:36`.
+
+**Authorization hold.** A manual-capture PaymentIntent, confirmed off-session, for one hour at the
+customer rate plus tax, without the promo (`:524`, `payment/booking-tax.service.ts:128`).
+
+| Environment variable (read at `:80`) | Default | Meaning |
+|---|---|---|
+| `PAYMENT_AUTHORIZATION_LEAD_HOURS` | 72 | The hold is placed this long before the start; an earlier accept stores status `scheduled` (`:186`) |
+| `PAYMENT_AUTHORIZATION_DEADLINE_HOURS` | 24 | An accepted booking without a valid hold this long before the start is cancelled, no fee (`:723`) |
+| `PAYMENT_AUTHORIZATION_CAPTURE_BUFFER_HOURS` | 6 | The card's capture deadline must reach the scheduled end plus this, or the hold is refused (`:163`) |
+| `PAYMENT_AUTHORIZATION_MAX_AUTOMATIC_ATTEMPTS` | 2 | Automatic attempts after Stripe expires a hold (`:1171`) |
+
+When the card needs 3-D Secure the status is `requires_action`; the customer completes it through
+`POST /api/bookings/:id/payment-intent` until the deadline (`:825`).
+
+**Capture.** The receipt sets the booking to `completed` and captures at once
+(`booking/booking.service.ts:1574`, `:1590`):
+
+- Capture `min(receipt total, hold)` from the hold (`:1485`). A total of 0 or less cancels the hold
+  (`:1467`). The rest is charged with a second off-session PaymentIntent, kind `delta_receipt`
+  (`:1511`); if the card asks for authentication, the customer gets a client secret (`:1606`).
+- With a promo, a remainder of 1 to 49 cents is raised to 50 by capturing less from the hold (`:1491`).
+- If capture fails, the receipt is kept, the customer is notified and a job retries
+  (`booking/booking.service.ts:1610`, `payment/payment.service.ts:1731`).
+- When captured amounts cover the receipt total and no payment row is open or failed, the booking
+  becomes `payment_released`, `paymentReleasedAt` is set once, the ledger row is written and the
+  promo is redeemed (`payment/payment-settlement.ts:59`, `:75`, `:89`, `:93`, `:109`).
+
+**Cancellation** (`booking/booking.service.ts:1716`, `payment/payment.service.ts:1342`):
+
+| Case | Result |
+|---|---|
+| Any cancel of a `pending` booking | Nothing is held yet. No charge |
+| Customer cancels `accepted`, 24 hours or more before start | Hold cancelled. No charge |
+| Customer cancels `accepted`, less than 24 hours before start | Fee = one hour at the customer rate plus tax, capped at the hold, captured with reason `late_cancellation` (`payment/payment.service.ts:1376`) |
+| Customer cancels after the scheduled start | No fee: the rule needs the start to be in the future (`booking/booking.service.ts:1729`) |
+| Welper, admin or the payment deadline job cancels | Hold cancelled. No fee (`payment/payment.service.ts:1351`) |
+| Fee capture fails, or the hold is not authorized | Hold cancelled. No fee (`payment/payment.service.ts:1403`) |
+| Cancel after capture | No automatic refund, only a log line (`booking/booking.service.ts:1754`) |
+| Late fee and the welper | A cancelled booking gets no ledger row (`payment/payment-settlement.ts:34`): the fee stays with the platform |
+
+**Statuses.** Payment rows (`payment/entities/booking-payment.entity.ts:5`): `pending`,
+`requires_action`, `authorized`, `captured`, `canceled`, `failed` (from Stripe: `:1038`). The
+booking's `paymentAuthorizationStatus`: `scheduled`, `authorized`, `requires_action`, `failed`,
+`canceled`. The phase sent to clients adds `none`, `pending` and `captured` (`:1981`).
+
+**Webhooks** (`POST /api/webhooks/stripe`, `payment/stripe-webhook.controller.ts:35`):
+
+| Event | Effect |
+|---|---|
+| `setup_intent.succeeded` | Saves the card and sets the default (`:1927`) |
+| `payment_method.detached` | Promotes another default card (`:1898`) |
+| `payment_intent.succeeded`, `.amount_capturable_updated`, `.canceled` | Mirrors the status and tries settlement; an automatic Stripe expiry schedules a new attempt (`:1932`, `:1107`) |
+| `payment_intent.payment_failed` | Row becomes `failed`; customer notified (`:1939`) |
+| `charge.refunded`, `refund.created`, `refund.updated`, `refund.failed` | Syncs refunds, the ledger share and any dispute refund workflow (`:1955`, `:1961`) |
+| `transfer.created`, `transfer.reversed` | Syncs the payout transfer and recovery tasks (`payment/stripe-webhook.controller.ts:81`, `:85`) |
+| `checkout.session.completed`, `metadata.purpose = background_check` | Marks the background check as paid (`payment/stripe-webhook.controller.ts:73`) |
+| `payout.failed` | Log line only (`payment/stripe-webhook.controller.ts:89`) |
+
+**Idempotency.** Each event id is inserted into `processed_webhook_events` before handling;
+duplicates are skipped and the claim is removed on failure so Stripe's retry runs (`:1882`, `:1973`).
+Stripe calls carry fixed keys: `booking-<id>-authorize-v2-<attempt>` (`:41`),
+`receipt-<receiptId>-capture-<pi>` (`:1548`), `receipt-<receiptId>-confirm-<pi>` (`:1580`),
+`payout-welper-<welperId>-<hash of line ids>` (`payment/payout-idempotency.util.ts:4`).
+
+## 4. Payouts
+
+**Onboarding.** Stripe Connect Express account, country CA, capabilities `card_payments` and
+`transfers` (`payment/stripe-connect.service.ts:157`). Complete when details are submitted and
+charges or payouts are enabled (same file, `:193`). Welper endpoints: `payment/payout.controller.ts:34`.
+
+**Ledger** (`payment/welper-payout-ledger.service.ts:124`). One row per booking, written at
+`payment_released`. Net = welper share minus the welper's part of any refund. Statuses
+(`payment/entities/payout-ledger-status.enum.ts:1`):
+
+| Status | Meaning | Welper sees (`payment/welper-earnings.ts:33`) |
+|---|---|---|
+| `pending` | Waiting for a batch | pending |
+| `scheduled` | Attached to a batch in review | scheduled |
+| `transferred` | Stripe transfer created | paid |
+| `failed` | Transfer failed; picked up by the next batch build | delayed |
+| `excluded` | Not payable now: `stripe_fee_pending`, `stripe_tax_pending`, `dispute_open` or `fully_refunded` | on_hold |
+
+**Eligibility** (`payment/payout-batch.service.ts:175`): status `pending` or `failed`, no transfer
+id, net above 0, Stripe fee known, booking `payment_released` or `completed` and not disputed,
+released on or before the payout date, and 24 hours elapsed since `paymentReleasedAt`
+(`PAYOUT_HOLD_HOURS`, `payment/payout-eligibility.ts:4`, `:53`).
+
+**Batches are manual** (bare `:line` is in `payment/payout-batch.service.ts`). No job builds or pays
+a batch. An admin builds a batch for a Monday (America/Toronto, `payment/payout-eligibility.ts:2`,
+`:71`), reviews it, then approves it, which executes it in the same call (`:259`, `:554`). Approval
+needs status `review`, the payout date reached and every welper Connect-ready (`:561`, `:564`,
+`:570`). One Stripe transfer per welper, `transfer_group` = batch id (`:716`). Batch statuses
+(`payment/entities/payout-ledger-status.enum.ts:9`): `review`, `executing`, then `completed`,
+`partial` or `failed` (`:697`). `approved` is defined but never set. Moving money from the Connect
+balance to the welper's bank follows Stripe's payout schedule, outside the app.
+
+## 5. Disputes
+
+In this section a bare `:line` is in `dispute/dispute.service.ts`.
+
+- **Who and when.** Either participant (`:426`), while the booking is `in_progress`, or within the
+  report window after completion for `completed` and `payment_released` (`:432`,
+  `booking/dispute-report-window.ts:20`, `:46`). One open dispute per booking (`:439`).
+- **Effect.** The booking becomes `disputed` (`:462`) and cannot be cancelled. Its ledger row becomes
+  `excluded` with reason `dispute_open` and leaves any batch in review; a transferred row is not
+  touched (`payment/welper-payout-ledger.service.ts:217`).
+- **Statuses** (`dispute/entities/dispute-status.enum.ts:9`): `open`, `awaiting_refund`,
+  `awaiting_recovery`, `resolved` and `withdrawn` are used. `in_review`, `escalated` and `closed`
+  exist but nothing sets them.
+- **Withdrawal.** The filer only, while `open` (`:968`). The booking returns to `completed` (`:1014`).
+- **Resolution** (admin, `:700`). Types: `refund`, `partial_refund`, `warning`, `no_action`, `closed`
+  (`dispute/dto/create-resolution.dto.ts:5`). Booking outcome: `completed` (default) or `cancelled`.
+- **Refunds are issued by hand in the Stripe Dashboard.** The app never creates a refund. A refund
+  resolution stores a target amount and sets the dispute to `awaiting_refund` (`:759`, `:798`).
+  Refund webhooks confirm it (`payment/stripe-operations.service.ts:403`): at the target, the dispute
+  is `resolved` and the booking outcome applied (`payment/stripe-operations.service.ts:660`); above
+  the target, the workflow becomes an `exception`.
+- **Refund and the welper.** Before transfer, the welper's net drops in proportion to the refund
+  (`booking/booking-pricing.ts:124`, `payment/welper-payout-ledger.service.ts:255`); at net 0 the row
+  is `excluded` as `fully_refunded`. After transfer, a recovery task is opened and the dispute waits
+  in `awaiting_recovery` until transfer reversals made in Stripe cover it
+  (`payment/stripe-operations.service.ts:439`, `:483`).
+- After a non-refund resolution or a withdrawal, a `dispute_open` row returns to `pending`
+  (`payment/welper-payout-ledger.service.ts:240`). `paymentReleasedAt` is not reset.
+
+## 6. Promo codes
+
+User-facing behaviour: [customer-promo-codes.md](../../docs/customer-promo-codes.md). Bare file names
+are in `promotions/`.
+
+- Percentage only, a whole number from 1 to 99 (`promo.dto.ts:38`). Code format `^[A-Z0-9_-]{3,32}$`,
+  upper case (`promo.dto.ts:36`). Usage is `once_per_customer` or `reusable` (`promo.dto.ts:39`).
+- A new code is inactive until an admin activates it (`promotions.service.ts:149`). Every edit makes
+  a new revision (`promotions.service.ts:170`). The client sends the code with the revision it saw; a
+  mismatch fails with `PROMO_CHANGED` (`booking/booking.service.ts:712`).
+- Error codes: `PROMO_INVALID`, `PROMO_INACTIVE`, `PROMO_EXPIRED`, `PROMO_CHANGED`,
+  `PROMO_ALREADY_USED`, `PROMO_RESERVED`, `PROMO_MINIMUM_AMOUNT` (`promotions.service.ts:22`).
+  `POST /api/promotions/validate` changes nothing; 20 calls a minute (`promotions.controller.ts:27`).
+- Redemption states (`promo.entities.ts:24`), one row per booking: `reserved` at booking creation
+  (`booking/booking.service.ts:810`), `redeemed` at settlement (`payment/payment-settlement.ts:109`),
+  `released` when the booking is declined or cancelled (`booking/booking.service.ts:1308`, `:1741`).
+- The discount applies to the receipt subtotal, not to the hold, and never reduces the welper share.

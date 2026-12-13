@@ -1,0 +1,200 @@
+# Business rules: the other domains
+
+Only rules a developer would not guess from the entities. Money rules are in [money.md](money.md).
+Pointers are `path:line` under `apps/bff/src/domains/` unless they start with `apps/`. A bare `:line`
+continues the file named just before it. The code is the source of truth.
+
+## user-management
+
+| Rule | Value | Pointer |
+|---|---|---|
+| Account types | `Customer`, `Welper`, `Guardian`, `Admin`. A `Guardian` account is refused on every request | `user-management/entities/user-account.entity.ts:14`, `apps/bff/src/common/auth/strategies/jwt.strategy.ts:73` |
+| Account statuses | `Pending`, `Active`, `Suspended`, `Deactivated`. Suspended and deactivated accounts get 401 on every request | `user-management/entities/user-account.entity.ts:21`, `apps/bff/src/common/auth/strategies/jwt.strategy.ts:67` |
+| Minimum age | 18 for customers and for welpers (code `MINOR_SIGNUP_UNAVAILABLE`) | `user-management/auth/signup-orchestrator.service.ts:996`, `:999` |
+| Role choice | Locked once the identity step is done (code `ROLE_LOCKED`) | `user-management/auth/signup-orchestrator.service.ts:909` |
+| Token lifetime | Access 15 minutes, refresh 7 days, unless `JWT_EXPIRES_IN` / `JWT_REFRESH_EXPIRES_IN` are set | `apps/bff/src/common/auth/jwt-module-options.factory.ts:19`, `:50` |
+| Lockout | 5 failed logins lock the account for 15 minutes | `user-management/auth/account-lockout.service.ts:6` |
+| Email verification link | Valid 24 hours | `user-management/auth/email-verification.service.ts:22` |
+| Password reset | 5 requests per hour per email | `user-management/auth/password-reset.service.ts:19` |
+| Password | 8 characters or more with upper case, lower case, digit and special character | `user-management/auth/validators/password.validator.ts:19` |
+
+- **Session revocation.** Every token carries `authVersion`. A status change, a password reset and an
+  account deletion increase it, which ends all sessions (`user-management/users/users.service.ts:65`,
+  `:85`, `apps/bff/src/common/auth/strategies/jwt.strategy.ts:82`).
+- **Deletion is deactivation.** `DELETE /api/users/me` sets the status to `Deactivated` and revokes
+  sessions. No data is erased or anonymised (`user-management/users/users.service.ts:81`).
+- **Dual role.** A welper account can act as a customer for one request by sending the header
+  `X-Welpco-Role: customer`. The reverse is impossible: a customer account can never act as a
+  welper, and any other value is ignored (`apps/bff/src/common/auth/effective-role.util.ts:14`).
+  Role guards check this effective role (`apps/bff/src/common/auth/guards/roles.guard.ts:25`).
+- **Signup must be complete** on routes that use `SignupCompletedGuard`, such as bookings
+  (`booking/booking.controller.ts:55`); admins are exempt.
+- **Email must be verified** to act on bookings and series, manage cards, post a job or edit the
+  account (code `EMAIL_VERIFICATION_REQUIRED`, `apps/bff/src/common/guards/email-verified.guard.ts:55`,
+  applied per route, for example `booking/booking.controller.ts:158`). Signup itself does not need it.
+- **Required setup tasks.** Welper: verified email, service area, one offering, availability and the
+  profile step. Background check and payout setup are optional at signup, but a booking cannot be
+  accepted without a payout account (`user-management/auth/signup-orchestrator.service.ts:244`).
+  Customer: verified email and the profile step; a saved card is optional until the first booking.
+- Lockout counters, rate limits and password reset tokens live in an in-process cache
+  (`user-management/cache/memory-cache.service.ts:14`): lost on restart, not shared between instances.
+
+## profile-management
+
+- **Welper profile is `COMPLETE`** when it has first name, last name, phone, bio, photo and service
+  area, and at least one active offering (`user-management/auth/signup-orchestrator.service.ts:1489`).
+- **Visibility is computed, not chosen.** The profile is `PUBLIC` only when all required setup tasks
+  are done and the profile is complete; otherwise it is set back to `PRIVATE`
+  (`user-management/auth/signup-orchestrator.service.ts:1624`).
+- **Offerings.** Rate from $1 to $1000 per hour, at least one subcategory
+  (`profile-management/service-offering/dto/create-service-offering.dto.ts:49`, `:98`). The stored
+  rate is the welper's; customers always see it multiplied by 1.25
+  (`service-discovery/service-discovery.service.ts:142`).
+- **Slot availability** (`profile-management/availability/availability.service.ts:218`): the whole
+  requested window must fit inside one weekly row for that weekday. A welper flagged ad-hoc-only with
+  no weekly hours accepts any time (`:283`). A blackout exception on the date always wins (`:262`).
+- **Service area.** The radius is 25 km when none is set
+  (`profile-management/welper-profile/service-area-radius.util.ts:7`).
+- **Portfolio photos.** At most 24 photos of 10 MB (`profile-management/sharing/dto/portfolio-presign.dto.ts:21`).
+  A photo is `pending` on upload and public only after an admin sets it to `approved`; a `rejected`
+  photo stays visible to its owner (`profile-management/entities/portfolio-photo-status.enum.ts:9`).
+- **Public handle.** `^[a-z0-9][a-z0-9-]{2,29}$`, reserved words refused, and it can be set once only
+  (`profile-management/sharing/handle.constants.ts:9`, `profile-management/sharing/handle.service.ts:58`).
+- **Response time** is shown only with 5 or more bookings in the last 90 days
+  (`profile-management/welper-profile/welper-profile-aggregates.service.ts:28`).
+
+## service-discovery
+
+A welper appears in search only when all of these hold
+(`service-discovery/service-discovery.service.ts:257`,
+`service-discovery/welper-marketplace-eligibility.util.ts:23`):
+
+| Condition | Source |
+|---|---|
+| Profile completion `COMPLETE` and visibility `PUBLIC` | `welper_profiles` |
+| At least one active offering | `service_offerings` |
+| Account type `Welper`, status `Active`, signup completed, email verified | `user_accounts` |
+
+- The background check is not required. `verifiedOnly=true` keeps welpers whose check is `Passed`
+  (`service-discovery/service-discovery.service.ts:310`).
+- **Location.** A search point matches when it lies inside the welper's own service radius. The
+  `radiusKm` query parameter is ignored. Profiles without coordinates never match a located search
+  (`:291`).
+- **Category.** A level-1 category matches its subcategories too (`:186`).
+- **Availability filter.** Same rules as booking: weekly hours covering the window, no blackout, no
+  overlapping `pending`, `accepted` or `in_progress` booking (`:324`).
+- **Price filter.** `minPrice` and `maxPrice` compare against the welper's lowest stored rate
+  (`:380`), while results show the customer rate (`:574`).
+- **Sort.** `price` (lowest rate first), `distance` (needs a search point); the default `relevance`
+  is newest profile first (`:388`). `minRating` uses the stored average (`:306`).
+
+## job-posting
+
+Statuses and limits: `job-posting/entities/job-posting-status.enum.ts:1`. Transitions:
+`job-posting/job-posting-state-machine.ts:4`. Bare `:line` is in `job-posting/job-posting.service.ts`.
+
+| From | To | Trigger |
+|---|---|---|
+| `published` | `applications_open` | First application (`:567`) |
+| `published`, `applications_open` | `cancelled` | Customer; pending applications become `rejected` (`:383`) |
+| `published`, `applications_open` | `expired` | 30 days after creation (`:204`) |
+| `applications_open` | `converted_to_booking` | Customer books one applicant (`:627`) |
+| `converted_to_booking` | `completed` | The linked booking reaches `completed`, `payment_released`, `cancelled`, `declined` or `no_show` (`job-posting/job-status.helper.ts:6`) |
+
+- **No job runs these.** Expiry and completion are applied when a job is next read
+  (`job-posting/job-status.helper.ts:18`). Lists filter on `expires_at` directly (`:431`).
+- **Posting** needs a verified email, a completed profile and a home address (`:811`, `:180`). The
+  subcategory must be level 2 and belong to the chosen category (`:166`).
+- **Applying** (`job-posting/job-eligibility.helper.ts:25`): one application per welper, job open and
+  not expired, fewer than 20 applications, welper profile complete and public, and an active offering
+  in the job's subcategory. Block codes: `ALREADY_APPLIED`, `JOB_EXPIRED`, `JOB_CLOSED`,
+  `APPLICATION_CAP_REACHED`, `NOT_DISCOVERABLE`, `NO_MATCHING_OFFERING`.
+- The application stores the welper's rate at that moment (`:563`). Withdrawing a pending
+  application frees a slot (`:583`).
+- **Conversion.** The booking is created through the normal booking flow with `jobPostingId` and
+  `jobApplicationId` together (`booking/booking.service.ts:715`). The chosen application becomes
+  `accepted`, all other pending ones `rejected` (`:680`). A converted job cannot be cancelled (`:391`),
+  and a job whose booking is declined or cancelled still ends as `completed`; it does not reopen.
+
+## review
+
+Bare `:line` is in `review/review.service.ts`.
+
+- **Who.** Only the two participants of the booking, each reviewing the other (`:45`).
+- **When.** Only while the booking is `completed` or `payment_released` (`:39`). A disputed booking
+  cannot be reviewed until the dispute ends.
+- **One review per reviewer per booking** (`:100`). The author can edit it at any time under the same
+  status rule; there is no edit window and no author delete (`:174`).
+- **Rating.** Whole number from 1 to 5; comment up to 2000 characters (`review/dto/create-review.dto.ts:5`).
+- **Welper score.** Plain average and count of customer-to-welper reviews only; reviews written by
+  welpers about customers never count (`:57`). It is recomputed on each new review.
+- **Admin delete** removes the row and does not recompute the stored average
+  (`user-management/admin/admin.service.ts:1150`).
+
+## communication
+
+- Chat exists only inside a booking, between its customer and welper
+  (`communication/communication.service.ts:95`).
+- **Sending is time-limited** (`communication/communication.service.ts:103`,
+  `booking/dispute-report-window.ts:58`): open while the booking is `pending`, `accepted`,
+  `in_progress` or `disputed`; after completion only during the report window (24 hours by default).
+  Reading history stays possible (`communication/communication.service.ts:187`).
+- A message is at most 4000 characters (`communication/dto/send-message.dto.ts:4`).
+- A burst of messages produces one in-app row and one email per 5 minutes, but a push for every
+  message (`notification/notification.service.ts:315`).
+
+## notification
+
+Categories: `booking`, `payment`, `review`, `message`, `dispute`, `job`, `security`, `system`
+(`notification/entities/notification-category.enum.ts:1`). Channels: `email`, `in_app`, `sms`, `push`.
+Bare `:line` is in `notification/notification.service.ts`.
+
+- **Preferences** are one row per user and category with a switch per channel. A missing row means
+  every channel is on (`:312`, `:523`).
+- **Duplicates.** A second notification for the same user, category, `bookingId` and `kind` within
+  5 minutes is dropped (`:35`, `:449`). The check reads in-app rows, so it has no effect for a user
+  who turned in-app off for that category.
+- **SMS** is sent only when the caller supplies an SMS text and the profile has a valid phone number
+  (`:406`, `notification/sms-notification.service.ts:28`).
+- **Failures never fail the action.** Email, SMS and push errors are logged and swallowed (`:425`).
+  Tokens that Expo reports as `DeviceNotRegistered` are deleted
+  (`notification/push/push-notification.service.ts:103`).
+
+## safety-verification
+
+- **The background check is optional.** It does not gate search or accepting bookings; it only adds
+  the verified badge and the `verifiedOnly` filter
+  (`safety-verification/background-check.service.ts:299`, `:304`).
+- Only adults can take it (`safety-verification/background-check-age.util.ts:14`). Status values:
+  `Not Required`, `Pending`, `In Progress`, `Passed`, `Failed`, `Expired`
+  (`user-management/entities/verification-status.entity.ts:12`).
+- **Price** (`safety-verification/background-check-pricing.service.ts:30`). From application settings,
+  1999 cents by default; a promo price applies when `background_check_promo_enabled` is `true`. It is
+  paid through Stripe Checkout and confirmed by the Stripe webhook.
+- **Certn webhook.** The signature is checked when `CERTN_WEBHOOK_SECRET` is set. Without a secret,
+  production rejects the call and other environments accept it unsigned
+  (`safety-verification/certn-webhook.controller.ts:35`).
+- An admin can set the status by hand (`user-management/admin/admin.controller.ts:222`).
+- **Guardian consent** exists for welpers under 18: link valid 72 hours, 3 resends per hour; a revoked
+  consent makes the profile private again (`safety-verification/guardian-consent.service.ts:27`,
+  `:384`). Signup refuses under-18 users, so no new account reaches this flow.
+
+## content-management
+
+- **Two category levels.** The level is derived from the parent
+  (`content-management/categories/categories.service.ts:63`). A category with subcategories cannot be
+  deleted (`:145`). Jobs must use a level-2 category.
+- **Level-1 categories** (`apps/bff/src/database/seeds/service-category-taxonomy.ts:11`): Care,
+  Pet Care, Learning & Lessons, Exterior Maintenance, Health & Wellness, Events & Hospitality,
+  Home Cleaning, Home Help.
+- Subcategories removed from the taxonomy have their offerings moved to a named replacement (`:122`).
+- Booking questions are attached per service category
+  (`content-management/service-questions/service-questions.service.ts:54`); answers are validated when
+  a booking is created (`booking/booking.service.ts:154`).
+
+## geocode
+
+- Google Geocoding API; the two lookup endpoints are public (`geocode/geocode.controller.ts:21`, `:30`).
+- Results are cached in memory: reverse 24 hours, forward 7 days, 1000 entries
+  (`geocode/google-maps-geocode.service.ts:26`). The limiter allows 10 concurrent calls and 100 ms
+  between calls, per process, not shared between instances (`geocode/rate-limiter.service.ts:24`).

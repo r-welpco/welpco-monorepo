@@ -1,10 +1,12 @@
 # @welpco/web
 
-Customer-facing Next.js app. Runs on **http://localhost:8081**.
+Customer and welper web app (Next.js). Runs on http://localhost:8081.
 
 ```bash
-pnpm dev          # from this directory, or `pnpm dev:web` from the repo root
+pnpm --filter @welpco/web dev      # or `pnpm dev` from the repo root for web + backend
 ```
 
-Full documentation: [documentation/apps/web.md](../../documentation/apps/web.md) — routes, API client, PWA, scripts, testing.
-See also [documentation/getting-started/setup.md](../../documentation/getting-started/setup.md) for env setup, and [e2e/README.md](e2e/README.md) for Playwright tests.
+- Working notes for this app: [CLAUDE.md](CLAUDE.md)
+- Setup, environment variables and tests: [documentation/development.md](../../documentation/development.md)
+- Structure (classic and redesigned dashboards): [documentation/architecture.md](../../documentation/architecture.md)
+- Design rules: [documentation/design.md](../../documentation/design.md)

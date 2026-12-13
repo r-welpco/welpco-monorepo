@@ -1,0 +1,160 @@
+# Operations
+
+Deployment, release order, Stripe setup, scheduled jobs and the payment and payout runbook. Business
+rules are in [domains/money.md](domains/money.md); local setup is in [development.md](development.md).
+Pointers are `path:line`. Admin endpoints are under `/api/admin`, in
+`apps/bff/src/domains/user-management/admin/admin.controller.ts` (cited below as `admin.controller.ts`).
+
+## 1. What is deployed
+
+| Part | Build | Run |
+|---|---|---|
+| Backend `apps/bff` | `pnpm --filter @welpco/bff build` gives one bundle, `dist/main.js` | `node dist/main`: an HTTP server on `PORT`, default 3000 (`apps/bff/src/main.ts:163`) |
+| Web `apps/web`, admin `apps/admin` | `next build` | Next.js hosting |
+| Mobile `apps/mobile` | EAS profiles `development`, `staging`, `production` (`apps/mobile/eas.json`) | App stores, internal distribution |
+| Database | Postgres. The hosted Neon database is staging and production | |
+
+- **The repository holds no deployment configuration.** There is no `vercel.json`, no Dockerfile, no
+  `.github` workflow and no serverless entry point for the backend. Projects, domains and environment
+  variables are set in the hosting dashboards. Code comments name Vercel as the host
+  (`apps/bff/webpack.config.js:17`, `apps/bff/.env.example:122`).
+- **No CI.** The only automatic gates are the Husky hooks: `pre-commit` lints staged files, `pre-push`
+  runs type-check, lint, tests, design lint and the message sync. Run `pnpm check` before a release.
+
+## 2. Runtime
+
+- **Node.** Node 26 and pnpm 12 are pinned through Volta and `package.json`. The backend needs Node
+  22.12 or newer in any case: the bundle loads ESM-only packages with `require()`.
+- **Time zone.** The process forces UTC (`apps/bff/src/main.ts:14`); payout dates use America/Toronto.
+- **Database TLS** is on when `NODE_ENV=production`, `DB_SSL=true` or `PGSSLMODE=require`
+  (`apps/bff/src/database/db-cli-options.ts:39`).
+- **Routes.** Everything is under `/api` (`apps/bff/src/main.ts:93`). Health check: `GET /api/health`,
+  which also pings the database (`apps/bff/src/health/health.controller.ts:19`). Swagger is served
+  only when `NODE_ENV` is not `production` (`apps/bff/src/main.ts:147`).
+- **Email.** Set `RESEND_API_KEY` in hosted environments; SMTP is the local fallback
+  (`apps/bff/.env.example:26`).
+- **One long-lived process is assumed.** Login lockouts, rate limits, password reset tokens, revoked
+  refresh tokens, the geocode cache and all scheduled jobs live in process memory. They are lost on
+  restart and are not shared between instances.
+
+## 3. Release order
+
+1. Run `pnpm check` locally. It never touches a real database.
+2. **Run pending migrations against the target database.** This is a deliberate release step and
+   the owner does it. It is the only command that is ever pointed at the hosted database: no tests,
+   no seeds, no fixtures, no experiments run there. Everything else uses the local docker Postgres.
+   The runner is `pnpm db:migrate`; it reads the `DB_*` variables, and variables set in the shell win
+   over `apps/bff/.env.local` (`apps/bff/src/database/run-migrations.ts:44`).
+3. Deploy the backend. New code expects the new schema, so it goes after the migrations.
+4. Deploy web and admin. They expect the new API, so they go after the backend.
+5. Mobile: build with EAS only when the release needs a new binary.
+
+Between steps 2 and 3 the old backend runs on the new schema. Write migrations so that this works:
+add first, remove in a later release.
+
+## 4. Stripe
+
+- **Webhook endpoint:** `POST https://<backend host>/api/webhooks/stripe`
+  (`apps/bff/src/domains/payment/stripe-webhook.controller.ts:35`).
+- **API version.** The endpoint in the Stripe dashboard must use the version pinned in
+  `apps/bff/src/domains/payment/stripe-client.ts:4`, now `2026-11-18.endive`. Change the SDK, the
+  constant and the dashboard endpoint together.
+- **Secrets.** `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`. If either is missing the endpoint
+  answers 503 (`stripe-webhook.controller.ts:48`). Local keys are test-mode only.
+- **Events to subscribe.** These are the ones the handler acts on:
+  `setup_intent.succeeded`, `payment_method.detached`, `payment_intent.succeeded`,
+  `payment_intent.amount_capturable_updated`, `payment_intent.canceled`,
+  `payment_intent.payment_failed`, `charge.refunded`, `refund.created`, `refund.updated`,
+  `refund.failed`, `transfer.created`, `transfer.reversed`, `checkout.session.completed`,
+  `payout.failed` (`apps/bff/src/domains/payment/payment.service.ts:1898`,
+  `stripe-webhook.controller.ts:73`). Any other event is accepted and ignored.
+- **Retries.** A handler error returns 500, so Stripe sends the event again
+  (`stripe-webhook.controller.ts:97`). An event id is processed once.
+- **Local testing:** `pnpm --filter @welpco/bff stripe:listen` forwards test events to localhost.
+- Refunds and transfer reversals are made by hand in the Stripe Dashboard. The app only records them.
+
+## 5. Scheduled jobs
+
+All four are in-process `@nestjs/schedule` jobs (`apps/bff/src/app.module.ts:39`). Paths are under
+`apps/bff/src/domains/`.
+
+| Schedule | Job | If it does not run |
+|---|---|---|
+| Every 15 minutes | Payments (`payment/payment-capture.scheduler.ts:14`): place holds that are due, cancel accepted bookings with no valid hold 24 hours before start, re-sync stale payment rows, retry receipt captures, retry Stripe Tax records | Bookings accepted more than 72 hours ahead never get a hold and are not cancelled at the deadline. Failed captures stay failed, so no payout. Ledger rows stay excluded as `stripe_tax_pending` |
+| Hourly at minute 20 | Recurring series (`booking/booking-series.scheduler.ts:13`) | No new visits, no rate updates, no confirmation reminders; series do not end |
+| Every 5 minutes | Booking reminders (`booking/booking-reminder.service.ts:86`) | No reminder one hour before start |
+| Every 15 minutes | Push receipt clean-up (`notification/push/push-notification.service.ts:113`) | Dead device tokens are kept |
+
+- **The jobs run only while a backend process is alive.** Nothing in the repository triggers them
+  from outside: no HTTP endpoint and no scheduler configuration. On hosting that stops or freezes
+  idle processes they run late or not at all. Production needs one always-on backend process, or an
+  external scheduler, which does not exist yet. Open work is tracked in [backlog.md](backlog.md).
+- The payment job runs its five steps inside one `try`. An error in one step skips the later steps
+  until the next run (`payment/payment-capture.scheduler.ts:16`).
+- Running several instances is safe for holds (row locks and a 20-minute lease,
+  `payment/payment.service.ts:697`) and reminders (claim on `reminderSentAt`,
+  `booking/booking-reminder.service.ts:122`).
+- Manual tools: `POST bookings/:id/payment/refresh` re-syncs one booking from Stripe
+  (`admin.controller.ts:405`). The script `pnpm --filter @welpco/bff stripe:reconcile-operations` is
+  a dry run unless `--apply` is passed (`apps/bff/src/scripts/reconcile-stripe-operations.ts:16`).
+  Applying it to the hosted database is an owner decision, like a migration.
+
+## 6. Payout runbook
+
+Screen: `apps/admin/app/(dashboard)/payouts/`. Payouts are never automatic. A line is eligible
+24 hours after `paymentReleasedAt` (`apps/bff/src/domains/payment/payout-eligibility.ts:4`).
+
+| Step | Endpoint | Notes |
+|---|---|---|
+| 1. Preview | `GET payouts/upcoming` (`admin.controller.ts:571`) | Shows eligible lines per welper and Connect readiness |
+| 2. Clear pending items | `POST payouts/refresh-pending-fees` (`:663`), `GET payouts/tax-failures` (`:600`), `POST payouts/retry-tax` (`:674`) | Lines with an unknown Stripe fee or a missing tax record are excluded until these succeed |
+| 3. Build | `POST payouts/batches/build` (`:632`) | The date must be a Monday, the upcoming one or earlier. Status `review`. Building again replaces only a batch still in `review` |
+| 4. Change date | `PATCH payouts/batches/:id/date` (`:647`) | Only for a batch in `review` |
+| 5. Approve | `POST payouts/batches/:id/approve` (`:685`) | Refused before the payout date or if any welper is not Connect-ready. Sends one transfer per welper at once; the batch ends `completed`, `partial` or `failed` |
+| 6. Export | `GET payouts/batches/:id/export` (`:703`) | CSV for bookkeeping |
+
+**A transfer failed** (batch `partial` or `failed`; the welper sees "delayed"):
+
+1. Read the error in the backend log and in Stripe, then fix the cause, for example a Connect
+   account that is not ready or a platform balance that is too low.
+2. Build the next batch. Failed lines without a transfer id go back to `pending` and are included
+   (`apps/bff/src/domains/payment/payout-batch.service.ts:265`). The idempotency key prevents a
+   double transfer for the same set of lines.
+
+**A batch stays `executing`.** The process stopped during execution. There is no automatic recovery.
+Compare the batch with the transfers in Stripe that carry `transfer_group` = batch id, then ask a
+developer to correct the rows. Do not approve another batch for the same lines.
+
+**A bank payout failed** (`payout.failed`). The app only logs it. Follow up in Stripe with the welper.
+
+## 7. Payment problems
+
+- **Capture failed after a receipt.** The booking is `completed` but not `payment_released`; the
+  receipt is kept and the customer was notified. The payment job retries every 15 minutes. If the
+  card needs authentication, the customer must finish it in the app. Use the payment refresh
+  endpoint after any change made in Stripe. No payout is possible until `payment_released`.
+- **No valid hold before the service.** `GET bookings?paymentIssue=true` lists accepted bookings with
+  a failed, cancelled or action-required authorization (`admin.controller.ts:470`). The payment job
+  cancels them 24 hours before start, without a fee.
+- **Admin cancel:** `POST bookings/:id/cancel` (`admin.controller.ts:388`). It works for `pending`,
+  `accepted` and `in_progress`, never charges a fee and never refunds money already captured.
+- **Refund outside a dispute.** Made in Stripe; the webhook lowers the welper's ledger share. If the
+  line was already transferred the app only logs it: recover the amount by hand in Stripe.
+
+## 8. Disputes
+
+Screen: `apps/admin/app/(dashboard)/disputes/`. Endpoints: `apps/bff/src/domains/dispute/dispute.controller.ts`.
+
+1. Review the dispute. The booking is `disputed` and its payout line is on hold.
+2. Record the decision: `POST /api/disputes/:id/resolution` (`:184`). `warning`, `no_action` and
+   `closed` resolve at once; the booking becomes `completed`, or `cancelled` if chosen.
+3. For `refund` or `partial_refund`, the dispute becomes `awaiting_refund`. Issue the refund in the
+   Stripe Dashboard for exactly the amount shown, newest charge first. The webhook confirms it and
+   resolves the dispute. A refund above the target marks the workflow as an exception: ask a
+   developer.
+4. If the webhook was missed: `POST /api/disputes/:id/resolution/refund/reconcile` (`:213`).
+5. If the welper was already paid, the dispute becomes `awaiting_recovery`. `GET payouts/recoveries`
+   (`admin.controller.ts:578`) shows the amount to take back. Reverse the transfer in Stripe, then
+   call `POST payouts/recoveries/:transferId/refresh` (`admin.controller.ts:584`).
+
+Admin actions above are written to the audit log: `GET audit-logs` (`admin.controller.ts:560`).

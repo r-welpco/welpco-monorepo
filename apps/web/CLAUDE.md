@@ -13,7 +13,8 @@ Next.js App Router. The Next.js docs for the installed version are in `node_modu
 - `lib/ui-version.ts` decides which one renders. `proxy.ts` rewrites `/dashboard/...` to the internal
   `/next-ui/...` prefix, so the address bar shows `/dashboard/...` for both. `NEXT_PUBLIC_UI_V2` is
   `off`, `opt-in` or `on`; a route missing from `NEXT_UI_ROUTES` always renders classic.
-- ESLint forbids imports between the two. Put new work in v2. Do not break classic.
+- ESLint forbids imports between the two (`eslint.config.mjs`). `components/features`, `lib/hooks` and
+  `lib/services` are shared: v2 may import them, they may not import v2. Put new work in v2. Do not break classic.
 
 ## Other areas
 

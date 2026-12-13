@@ -1,36 +1,61 @@
 # Welpco
 
-Services marketplace platform: customers find, book, and pay **welpers** (service providers) for local services — with payments, payouts, disputes, reviews, messaging, and safety verification built in.
+Services marketplace: customers find, book and pay welpers (local service providers). This
+repository is a pnpm workspace run with Turborepo. It holds the web app, the admin app, the backend
+API, the mobile app and the packages they share.
+
+## Prerequisites
+
+- Node 26 and pnpm 12. Both are pinned through Volta in `package.json`.
+- Docker with the `docker-compose` command, for Postgres, Mailpit and MinIO.
+- Optional: Xcode with an iOS simulator for the mobile app, the Stripe CLI for local webhooks.
 
 ## Quick start
 
 ```bash
+git clone <repository-url> welpco-monorepo && cd welpco-monorepo
 pnpm install
-./scripts/setup-dev.sh   # starts Postgres + MailHog (Docker), creates .env files, runs migrations + seeds
-pnpm dev                 # BFF (:3000) + web (:8081)
+pnpm dev:docker                                 # Postgres, Mailpit, MinIO
+cp apps/bff/.env.example apps/bff/.env.local    # local defaults
+cp apps/web/.env.example apps/web/.env.local
+pnpm db:migrate                                 # local database only
+pnpm seed:users                                 # test accounts, categories, content, demo welpers
+pnpm dev                                        # backend on :3000, web on :8081
 ```
 
-Full setup guide: [documentation/getting-started/setup.md](documentation/getting-started/setup.md)
+`./scripts/setup-dev.sh` runs the same steps in one go. Test accounts are listed in
+[docs/mobile-test-accounts.md](docs/mobile-test-accounts.md). Migrations, seeds and tests run
+against the local docker Postgres only; see [documentation/development.md](documentation/development.md).
 
-## What's in this repo
+## Apps
 
-| | Path | Port |
+| Path | What | Port |
 |---|---|---|
-| Customer web app (Next.js) | `apps/web` | 8081 |
-| Admin app (Next.js) | `apps/admin` | 8082 |
-| Mobile app (Expo, iOS + Android) | `apps/mobile` | Metro 8083 (`pnpm dev:mobile`) |
-| Backend-for-frontend (NestJS, all domains) | `apps/bff` | 3000 · Swagger at `/api/docs` |
-| Storybook (design system) | `apps/design-system` | 6006 |
-| Shared packages (`ui`, `types`, `email`, …) | `packages/` | — |
+| `apps/web` | Customer and welper web app (Next.js) | 8081 |
+| `apps/admin` | Admin app (Next.js) | 8082 |
+| `apps/bff` | Backend API (NestJS, TypeORM, Postgres, Stripe) | 3000, Swagger at `/api/docs` |
+| `apps/mobile` | Mobile app (Expo, React Native) | Metro 8083 |
+| `apps/design-system` | Storybook for `packages/ui` | 6006 |
+
+Shared code lives in `packages/`: `ui`, `ui-native`, `domain`, `validation`, `api-client`, `types`,
+`database`, `email`, `sms`, `eslint-config`, `eslint-plugin-design`.
 
 ## Documentation
 
-**All documentation lives in [`documentation/`](documentation/README.md)** — generated from the implementation and verified against the code. Start there.
+| File | Covers |
+|---|---|
+| [documentation/development.md](documentation/development.md) | Setup, scripts, tests, migrations, seeds, environment variables |
+| [documentation/architecture.md](documentation/architecture.md) | Backend, auth, web (classic and v2), admin, mobile |
+| [documentation/conventions.md](documentation/conventions.md) | Code conventions and guardrails |
+| [documentation/design.md](documentation/design.md) | Design rules and v2 tokens |
+| [documentation/domains/money.md](documentation/domains/money.md) | Booking, payment, payout and dispute rules |
+| [documentation/domains/other.md](documentation/domains/other.md) | Business rules of the remaining domains |
+| [documentation/operations.md](documentation/operations.md) | Deployment and the payout runbook |
+| [documentation/backlog.md](documentation/backlog.md) | Known open work |
+| [docs/mobile-app-plan.md](docs/mobile-app-plan.md) | Mobile roadmap and scope |
 
-- New here? [Getting started](documentation/getting-started/setup.md) → [repository structure](documentation/getting-started/repository-structure.md)
-- Backend: [overview](documentation/architecture/backend-overview.md) · [domain docs](documentation/architecture/domains/README.md)
-- Operating payouts: [payment operations runbook](documentation/operations/payment-operations-runbook.md)
-- AI coding agents: [documentation/agents/](documentation/agents/README.md)
-- Known risks & backlog: [documentation/improvements/](documentation/improvements/README.md)
+## Claude instructions
 
-Design authorities (referenced throughout): `packages/ui/ui-ux-bible.md` and `packages/ui/PLATFORM-UX.md`.
+[CLAUDE.md](CLAUDE.md) covers the whole repository. [apps/bff/CLAUDE.md](apps/bff/CLAUDE.md),
+[apps/web/CLAUDE.md](apps/web/CLAUDE.md) and [apps/mobile/AGENTS.md](apps/mobile/AGENTS.md) (loaded
+through `apps/mobile/CLAUDE.md`) cover one app each. Read the one for the app you change.

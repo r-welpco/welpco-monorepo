@@ -16,9 +16,8 @@ import { UserAccount } from '../../domains/user-management/entities/user-account
  * email. The signup wizard itself does NOT require this — verification is
  * parallel-during, not pre-onboarding.
  *
- * Phase 1 only ships the guard + spec. Phase 3 wires it onto specific
- * endpoints. The guard is intentionally not
- * applied yet — this avoids breaking endpoints during the staged migration.
+ * Applied on booking, series, payment, job and user routes; add it after
+ * JwtAuthGuard on any new endpoint that books or pays.
  *
  * Returns 403 with a structured body so the web error layer can show a
  * focused dialog ("Verify your email to confirm this booking") instead of a
