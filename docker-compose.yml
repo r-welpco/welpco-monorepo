@@ -23,7 +23,7 @@ services:
   # Mailpit - Email testing tool (SMTP sink + web UI). Replaces MailHog
   # (unmaintained since 2020). Same ports; nicer UI + JSON API.
   mailpit:
-    image: axllent/mailpit:latest
+    image: axllent/mailpit:v1.31.5
     container_name: welpco-mailpit
     ports:
       - "1025:1025"  # SMTP server
@@ -44,7 +44,7 @@ services:
   # photos, dispute evidence). Upstream minio/minio and minio/mc were removed
   # from Docker Hub (2026); pgsty/minio is a drop-in community fork (Silo).
   minio:
-    image: pgsty/minio:latest
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
     container_name: welpco-minio
     command: server /data --console-address ":9001"
     environment:
@@ -67,7 +67,7 @@ services:
   # prefixes (profiles/*, portfolio/*), mirroring the production bucket policy
   # so local display URLs resolve. Exits 0 when done.
   minio-init:
-    image: pgsty/mc:latest
+    image: pgsty/mc:RELEASE.2026-09-16T00-00-00Z
     container_name: welpco-minio-init
     depends_on:
       minio:

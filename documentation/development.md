@@ -191,7 +191,8 @@ Turborepo; it does not run the end-to-end suites.
   message sync check. It sets placeholder database variables (`DB_PORT=1`, `DB_DATABASE=none`).
 - **`scripts/test-local.sh`** needs the `welpco-postgres` container. It copies `welpco_dev` to
   `welpco_regress`, exports `DB_*` for the copy, runs the suite and drops the copy on exit.
-  `welpco_dev` is only read. The copy fails while anything is connected to it: stop `pnpm dev` first.
+  `welpco_dev` is only read. The copy is made by `scripts/scratch-db.sh`, which also works while
+  `pnpm dev` is connected to `welpco_dev` (it then dumps and restores instead of a template copy).
 - **`pnpm test:e2e:local [jest args]`** runs the backend end-to-end specs in one process on the copy,
   for example `pnpm test:e2e:local auth.e2e-spec`.
 - **`pnpm test:web:local [playwright args]`** needs ports 3000 and 8081 free. It builds the backend,
@@ -203,6 +204,32 @@ Turborepo; it does not run the end-to-end suites.
   database named in `apps/bff/.env.local`.
 - Backend Jest needs `NODE_OPTIONS=--experimental-vm-modules` (the package scripts set it).
   `*.postgres.spec.ts` specs are skipped unless `PROMO_TEST_DATABASE_URL` is set.
+
+### Manual check on a throwaway database
+
+For a click-through that writes data, run the backend on a copy so `welpco_dev` and its seeded
+accounts stay as they are.
+
+```bash
+pnpm db:scratch create                 # copies welpco_dev to welpco_scratch (works next to pnpm dev)
+pnpm --filter @welpco/bff build
+cd apps/bff && DB_HOST=localhost DB_PORT=5432 DB_DATABASE=welpco_scratch DB_SSL=false TURNSTILE_SECRET_KEY= node dist/main.js
+pnpm dev:web                           # second terminal, from the repo root: web on 8081
+pnpm db:scratch drop                   # when done
+```
+
+- Stop `pnpm dev` first if it holds port 3000. `pnpm db:scratch create <name>` takes another name
+  (`welpco_<something>`); the script refuses `welpco_dev`.
+- An empty `TURNSTILE_SECRET_KEY` turns the human check off for the run.
+- **Mail.** Every email lands in Mailpit: the UI is `http://localhost:8025`, the list is
+  `GET http://localhost:8025/api/v1/messages`, one message is `GET /api/v1/message/<ID>` and
+  `DELETE /api/v1/messages` empties the inbox. Verification and confirmation codes are read there.
+- **Accounts.** The seeded sign-ins are in `apps/bff/src/database/seeds/seed.ts`; the account the
+  Playwright suite uses is in `apps/web/e2e/helpers/test-helpers.ts`.
+- **Classic or v2.** The cookie `welpco_ui` (`classic` or `next`) picks the dashboard for the browser
+  (`apps/web/lib/ui-version.ts`).
+- **Stripe.** `pnpm --filter @welpco/bff stripe:listen` forwards test-mode webhooks; start the backend
+  with `STRIPE_WEBHOOK_SECRET` set to the value `stripe listen --print-secret` gives.
 
 ## Git hooks
 

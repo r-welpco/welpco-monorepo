@@ -13,31 +13,23 @@ MODE="${1:-}"
 shift || true
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-CONTAINER="welpco-postgres"
-SOURCE_DB="welpco_dev"
 TEST_DB="welpco_regress"
 BFF_PID=""
 
 fail() { echo "✗ $*" >&2; exit 1; }
-psql_admin() { docker exec "$CONTAINER" psql -U welpco -d postgres -v ON_ERROR_STOP=1 -q "$@"; }
 port_in_use() { lsof -ti "tcp:$1" -sTCP:LISTEN >/dev/null 2>&1; }
 
 cleanup() {
   if [ -n "$BFF_PID" ]; then kill "$BFF_PID" 2>/dev/null || true; wait "$BFF_PID" 2>/dev/null || true; fi
-  psql_admin -c "DROP DATABASE IF EXISTS $TEST_DB WITH (FORCE);" >/dev/null 2>&1 || true
+  "$ROOT/scripts/scratch-db.sh" drop "$TEST_DB" >/dev/null 2>&1 || true
 }
 
 case "$MODE" in bff-e2e|web-e2e) ;; *) fail "usage: scripts/test-local.sh <bff-e2e|web-e2e> [args...]" ;; esac
 
-docker ps --format '{{.Names}}' | grep -qx "$CONTAINER" || fail "$CONTAINER is not running. Start it with: pnpm dev:docker"
-
 trap cleanup EXIT
 
-echo "→ Copying $SOURCE_DB to $TEST_DB"
-psql_admin -c "DROP DATABASE IF EXISTS $TEST_DB WITH (FORCE);" >/dev/null 2>&1
-# A template copy is exact (extensions included) but needs $SOURCE_DB to have no open connections.
-psql_admin -c "CREATE DATABASE $TEST_DB TEMPLATE $SOURCE_DB;" 2>/dev/null \
-  || fail "Could not copy $SOURCE_DB: something is connected to it. Stop the running backend (pnpm dev) and retry."
+# Works next to a running `pnpm dev`: see scripts/scratch-db.sh.
+"$ROOT/scripts/scratch-db.sh" create "$TEST_DB"
 
 # Explicit values win over apps/bff/.env.local, so nothing here can reach a hosted database.
 export DB_HOST=localhost DB_PORT=5432 DB_DATABASE="$TEST_DB" DB_SSL=false

@@ -37,6 +37,7 @@ pnpm check               # type-check, lint, unit tests, build, design lint, mes
 pnpm test:e2e:local      # backend end-to-end tests on a throwaway database
 pnpm test:web:local      # web Playwright suite on a throwaway database
 pnpm db:migrate          # run migrations (local database only)
+pnpm db:scratch create   # throwaway copy of the dev database (drop it with: pnpm db:scratch drop)
 ```
 
 Run one workspace with `pnpm --filter @welpco/<name> <script>`.
