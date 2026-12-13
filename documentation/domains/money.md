@@ -217,6 +217,10 @@ In this section a bare `:line` is in `dispute/dispute.service.ts`.
   references, checked like the report's. It is stored on the dispute row, cannot be edited, and does
   not change the dispute or booking status. The filer is notified; both participants and admins see
   it. An admin can resolve without waiting for it.
+- **Files.** Both participants and admins can open the files on the report and on the answer.
+  Each read returns links that last 15 minutes, so the web report page and the mobile report
+  screen reload the dispute every 10 minutes while open. Files show as "Attachment 1", not under
+  their original name, which is not stored.
 - **Withdrawal.** The filer only, while `open` (`:1097`). The booking returns to `completed`, or to
   `in_progress` when it has no service receipt, so the welper can still submit it (`:1144`).
 - **Resolution** (admin, `:810`). Types: `refund`, `partial_refund`, `warning`, `no_action`, `closed`

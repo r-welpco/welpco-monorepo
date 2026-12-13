@@ -31,8 +31,6 @@ Medium / Low tag appears only where there is a reason for it. Delete an item whe
 - **Dispute answer has no deadline or reminder** (Low): the other party can answer once while the
   dispute is open, but nothing asks them again and an admin can resolve before they do.
   `apps/bff/src/domains/dispute/dispute.service.ts`.
-- **Dispute detail shows an evidence count, not the files** (Medium): the API already returns signed
-  links, for the report and for the answer. `apps/web/components/next/screens/disputes/dispute-detail-screen.tsx`.
 - **Users cannot report a review** (Medium): admins can delete one, but nothing sends them reports.
   Also missing (Low): welper reply, review photos. `apps/bff/src/domains/review/review.controller.ts`.
 - **No reminder to leave a review** (Low): the completion email carries the link, nothing follows up.
