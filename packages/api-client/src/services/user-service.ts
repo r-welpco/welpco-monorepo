@@ -277,9 +277,23 @@ export async function confirmEmailChange(code: string): Promise<void> {
   await apiClient.post("/api/users/me/email/confirm", { code });
 }
 
-// Settings: Delete (deactivate) account
+// Settings: delete account. Deactivated at once, personal data erased 30 days later.
 export async function deleteAccount(): Promise<void> {
   await apiClient.delete("/api/users/me");
+}
+
+/** Open business that makes the backend refuse an account deletion. */
+export type AccountDeletionBlocker =
+  | "active_bookings"
+  | "payment_in_progress"
+  | "pending_payout"
+  | "open_dispute";
+
+/** What is in the way when `deleteAccount` was refused; null for any other error. */
+export function accountDeletionBlockersOf(error: unknown): AccountDeletionBlocker[] | null {
+  if (!(error instanceof ApiClientError) || error.code !== "ACCOUNT_DELETION_BLOCKED") return null;
+  const blockers = (error.body as { blockers?: unknown } | undefined)?.blockers;
+  return Array.isArray(blockers) ? (blockers as AccountDeletionBlocker[]) : [];
 }
 
 // Type for user account from backend

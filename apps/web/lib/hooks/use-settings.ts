@@ -1,5 +1,12 @@
 import { useMutation } from "@tanstack/react-query";
-import { changePassword, confirmEmailChange, updateEmail, deleteAccount } from "@/lib/services/user-service";
+import {
+  accountDeletionBlockersOf,
+  changePassword,
+  confirmEmailChange,
+  updateEmail,
+  deleteAccount,
+  type AccountDeletionBlocker,
+} from "@/lib/services/user-service";
 
 export function useChangePassword() {
   return useMutation({
@@ -26,4 +33,17 @@ export function useDeleteAccount() {
   return useMutation({
     mutationFn: () => deleteAccount(),
   });
+}
+
+/**
+ * Why an account deletion was refused, in the reader's words: one line per
+ * thing still open. Null when the error is something else.
+ */
+export function deletionBlockerLines(
+  error: unknown,
+  labels: Record<AccountDeletionBlocker, string>,
+): string[] | null {
+  const blockers = accountDeletionBlockersOf(error);
+  if (!blockers) return null;
+  return blockers.flatMap((blocker) => (labels[blocker] ? [labels[blocker]] : []));
 }

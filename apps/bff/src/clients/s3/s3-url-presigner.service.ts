@@ -1,6 +1,12 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import {
+  DeleteObjectsCommand,
+  GetObjectCommand,
+  ListObjectsV2Command,
+  PutObjectCommand,
+  S3Client,
+} from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import {
   resolveS3Bucket,
@@ -148,5 +154,33 @@ export class S3UrlPresignerService implements OnModuleInit {
       );
       return null;
     }
+  }
+
+  /**
+   * Deletes every object under a key prefix and returns how many went. Does
+   * nothing when storage is not configured. Errors are thrown so the caller
+   * can retry later.
+   */
+  async deletePrefix(prefix: string): Promise<number> {
+    if (!this.client || !this.bucket) return 0;
+    if (!prefix.endsWith('/')) {
+      throw new Error(`Refusing to delete by a prefix that is not a folder: "${prefix}"`);
+    }
+    let deleted = 0;
+    let token: string | undefined;
+    do {
+      const page = await this.client.send(
+        new ListObjectsV2Command({ Bucket: this.bucket, Prefix: prefix, ContinuationToken: token }),
+      );
+      const keys = (page.Contents ?? []).flatMap((object) => (object.Key ? [{ Key: object.Key }] : []));
+      if (keys.length > 0) {
+        await this.client.send(
+          new DeleteObjectsCommand({ Bucket: this.bucket, Delete: { Objects: keys, Quiet: true } }),
+        );
+        deleted += keys.length;
+      }
+      token = page.IsTruncated ? page.NextContinuationToken : undefined;
+    } while (token);
+    return deleted;
   }
 }

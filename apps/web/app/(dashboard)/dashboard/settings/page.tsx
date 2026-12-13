@@ -23,6 +23,7 @@ import {
   useConfirmEmailChange,
   useUpdateEmail,
   useDeleteAccount,
+  deletionBlockerLines,
 } from "@/lib/hooks/use-settings";
 import { useQueryClient } from "@tanstack/react-query";
 import { performClientSignOut } from "@/lib/auth/client-sign-out";
@@ -222,6 +223,16 @@ function SettingsPageContent() {
     await deleteAccountMutation.mutateAsync();
     void performClientSignOut({ callbackUrl: "/", queryClient });
   };
+  // A refused deletion says what is still open; anything else shows its own message.
+  const deleteBlockerLines = deletionBlockerLines(
+    deleteAccountMutation.error,
+    settingsFormLabels.deleteBlockers,
+  );
+  const deleteError = deleteAccountMutation.error
+    ? deleteBlockerLines
+      ? [settingsFormLabels.deleteBlockedTitle, ...deleteBlockerLines].join(" ")
+      : (deleteAccountMutation.error as Error).message || settingsLabels.genericError
+    : undefined;
 
   if (!user) {
     return (
@@ -381,16 +392,30 @@ function SettingsPageContent() {
           ) : null}
         </Tabs>
 
-        <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+        <Dialog
+          open={showDeleteDialog}
+          onOpenChange={(next) => {
+            if (!next) deleteAccountMutation.reset();
+            setShowDeleteDialog(next);
+          }}
+        >
           <DialogContentRaw maxWidth="640px">
             <AccountDeletionForm
               labels={accountDeletionLabels}
               loading={isLoading}
+              error={deleteError}
               onSubmit={async () => {
-                await handleDeleteAccount();
+                try {
+                  await handleDeleteAccount();
+                } catch {
+                  return; // The form shows why.
+                }
                 setShowDeleteDialog(false);
               }}
-              onCancel={() => setShowDeleteDialog(false)}
+              onCancel={() => {
+                deleteAccountMutation.reset();
+                setShowDeleteDialog(false);
+              }}
             />
           </DialogContentRaw>
         </Dialog>

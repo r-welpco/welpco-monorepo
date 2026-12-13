@@ -1170,7 +1170,7 @@
       "passwordUpdated": "Mot de passe mis à jour.",
       "genericError": "Une erreur s'est produite. Réessayez.",
       "deleteAccount": "Supprimer le compte",
-      "deleteDescription": "Nous désactiverons votre compte et vous déconnecterons. Les réservations et avis actifs restent liés à ces dossiers. Si quelque chose ne va pas, dites-le-nous avant de partir.",
+      "deleteDescription": "Nous désactiverons votre compte et vous déconnecterons. Après 30 jours, vos données personnelles sont effacées définitivement. Si quelque chose ne va pas, dites-le-nous avant de partir.",
       "deleteButton": "Supprimer mon compte…",
       "paymentTitle": "Modes de paiement",
       "paymentDescription": "Ajoutez une carte par défaut pour compléter votre profil et autoriser le paiement trois jours avant une réservation acceptée.",

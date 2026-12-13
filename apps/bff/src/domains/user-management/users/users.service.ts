@@ -53,20 +53,4 @@ export class UsersService {
 
     return updatedUser;
   }
-
-  async deleteAccount(userId: string): Promise<void> {
-    const user = await this.findById(userId);
-    const oldStatus = user.status;
-    user.status = AccountStatus.DEACTIVATED;
-    user.authVersion = (user.authVersion ?? 0) + 1;
-    await this.userRepository.save(user);
-
-    // Publish event
-    await this.eventPublisher.publishAccountStatusChanged({
-      userId: user.id,
-      oldStatus,
-      newStatus: AccountStatus.DEACTIVATED,
-      timestamp: new Date().toISOString(),
-    });
-  }
 }

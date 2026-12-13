@@ -45,7 +45,7 @@
     "passwordRule": "At least {min} characters. Longer is stronger.",
     "showPasswords": "Show passwords",
     "hidePasswords": "Hide passwords",
-    "deleteLead": "Closes your account and signs you out. Support can restore it if you change your mind.",
+    "deleteLead": "Closes your account and signs you out. Support can restore it for 30 days; after that your personal data is erased.",
     "deleteDialogTitle": "Delete your account?",
     "deleteKeep": "Keep my account"
   },

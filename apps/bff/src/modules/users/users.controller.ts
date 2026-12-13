@@ -83,12 +83,19 @@ export class UsersController {
   }
 
   @Delete('me')
+  @RateLimit({ ttl: 900, limit: 5, keyGenerator: (req) => `account-delete:${req.user?.userId || req.ip}` })
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Deactivate current account' })
-  @ApiResponse({ status: 200, description: 'Account deactivated successfully' })
+  @ApiOperation({
+    summary: 'Delete the current account',
+    description:
+      'Deactivates the account at once and erases its personal data 30 days later. Refused while bookings, payments, payouts or disputes are open.',
+  })
+  @ApiResponse({ status: 200, description: 'Account deactivated; personal data is erased on `eraseAfter`' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async deactivateCurrentUser(@CurrentUser() user: CurrentUserData) {
-    await this.usersService.deactivateAccount(user.userId);
-    return { message: 'Account deactivated successfully' };
+  @ApiResponse({ status: 409, description: 'Open business in the way; `blockers` lists what' })
+  @ApiResponse({ status: 429, description: 'Too many requests' })
+  async deleteCurrentUser(@CurrentUser() user: CurrentUserData) {
+    const eraseAfter = await this.usersService.deleteAccount(user.userId);
+    return { message: 'Account deactivated successfully', eraseAfter: eraseAfter.toISOString() };
   }
 }

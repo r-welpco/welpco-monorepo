@@ -68,6 +68,9 @@ export class HttpExceptionFilter implements ExceptionFilter {
       if (Array.isArray(structured.fields)) {
         errorResponse.fields = structured.fields;
       }
+      if (Array.isArray(structured.blockers)) {
+        errorResponse.blockers = structured.blockers;
+      }
     }
 
     // Don't expose internal errors in production

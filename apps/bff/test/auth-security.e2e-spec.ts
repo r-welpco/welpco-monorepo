@@ -227,7 +227,10 @@ describe('BFF auth/users security (e2e)', () => {
         .set('Authorization', `Bearer ${tokenFor(leaving)}`)
         .expect(200);
 
-      expect(res.body).toEqual({ message: 'Account deactivated successfully' });
+      expect(res.body).toEqual({
+        message: 'Account deactivated successfully',
+        eraseAfter: expect.any(String),
+      });
       const reloaded = await userRepo.findOneByOrFail({ id: leaving.id });
       expect(reloaded.status).toBe(AccountStatus.DEACTIVATED);
     });

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { UsersService as DomainUsersService } from '../../domains/user-management/users/users.service';
+import { AccountDeletionService } from '../../domains/user-management/users/account-deletion.service';
 import { EmailVerificationService } from '../../domains/user-management/auth/email-verification.service';
 import { UpdateUserDto } from '../../domains/user-management/users/dto/update-user.dto';
 import {
@@ -12,6 +13,7 @@ export class UsersService {
   constructor(
     private readonly domainUsersService: DomainUsersService,
     private readonly emailVerificationService: EmailVerificationService,
+    private readonly accountDeletionService: AccountDeletionService,
   ) {}
 
   async findById(userId: string): Promise<UserResponseDto> {
@@ -42,7 +44,8 @@ export class UsersService {
     );
   }
 
-  async deactivateAccount(userId: string): Promise<void> {
-    await this.domainUsersService.deleteAccount(userId);
+  /** Deactivates now; returns the date the personal data is erased. */
+  async deleteAccount(userId: string): Promise<Date> {
+    return this.accountDeletionService.requestDeletion(userId);
   }
 }

@@ -45,7 +45,7 @@
     "passwordRule": "Au moins {min} caractères. Plus il est long, plus il est sûr.",
     "showPasswords": "Afficher les mots de passe",
     "hidePasswords": "Masquer les mots de passe",
-    "deleteLead": "Ferme votre compte et vous déconnecte. Le soutien peut le rétablir si vous changez d’avis.",
+    "deleteLead": "Ferme votre compte et vous déconnecte. Le soutien peut le rétablir pendant 30 jours; ensuite, vos données personnelles sont effacées.",
     "deleteDialogTitle": "Supprimer votre compte ?",
     "deleteKeep": "Garder mon compte"
   },

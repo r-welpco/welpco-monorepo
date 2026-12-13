@@ -14,6 +14,7 @@ import { EmailVerificationRequiredError } from "@/lib/api/client";
 import { performClientSignOut } from "@/lib/auth/client-sign-out";
 import { useBookableAction } from "@/lib/hooks/use-bookable-action";
 import {
+  deletionBlockerLines,
   useChangePassword,
   useConfirmEmailChange,
   useDeleteAccount,
@@ -451,22 +452,28 @@ export function DeleteAccountPanel() {
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState("");
   const [error, setError] = useState<string | null>(null);
+  // Open bookings, payments, payouts or disputes the backend refused on.
+  const [blockers, setBlockers] = useState<string[] | null>(null);
   const confirmed = typed.trim().toLowerCase() === "delete";
 
   function close() {
     setOpen(false);
     setTyped("");
     setError(null);
+    setBlockers(null);
   }
 
   async function confirm() {
     if (!confirmed || remove.isPending) return;
     setError(null);
+    setBlockers(null);
     try {
       await remove.mutateAsync();
       void performClientSignOut({ callbackUrl: "/", queryClient });
     } catch (err) {
-      setError(messageOf(err, settingsLabels.genericError));
+      const lines = deletionBlockerLines(err, formLabels.deleteBlockers);
+      if (lines) setBlockers(lines);
+      else setError(messageOf(err, settingsLabels.genericError));
     }
   }
 
@@ -511,6 +518,15 @@ export function DeleteAccountPanel() {
         {error ? (
           <Callout tone="red" role="alert">
             {error}
+          </Callout>
+        ) : null}
+        {blockers ? (
+          <Callout tone="amber" role="alert" title={formLabels.deleteBlockedTitle}>
+            <ul className="nx-dialog-list">
+              {blockers.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
           </Callout>
         ) : null}
         <Field label={formLabels.deleteConfirmLabel}>

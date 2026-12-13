@@ -1170,7 +1170,7 @@
       "passwordUpdated": "Password updated.",
       "genericError": "Something went wrong. Try again in a moment.",
       "deleteAccount": "Delete account",
-      "deleteDescription": "We'll deactivate your account and sign you out. Active bookings and reviews stay attached to those records. If something's wrong, we'd rather hear it — let us know before you go.",
+      "deleteDescription": "We'll deactivate your account and sign you out. After 30 days your personal data is erased for good. If something's wrong, we'd rather hear it — let us know before you go.",
       "deleteButton": "Delete my account…",
       "paymentTitle": "Payment methods",
       "paymentDescription": "Add a default card to complete your profile and authorize payment three days before an accepted booking.",

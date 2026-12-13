@@ -91,37 +91,6 @@ describe('UsersService', () => {
     });
   });
 
-  describe('deleteAccount', () => {
-    const userId = 'user-id';
-
-    it('should successfully deactivate user account', async () => {
-      const user = {
-        id: userId,
-        email: 'user@example.com',
-        status: AccountStatus.ACTIVE,
-      };
-      const deactivatedUser = { ...user, status: AccountStatus.DEACTIVATED };
-
-      mockUserRepository.findOne.mockResolvedValue(user);
-      mockUserRepository.save.mockResolvedValue(deactivatedUser);
-      mockEventPublisher.publishAccountStatusChanged.mockResolvedValue(undefined);
-
-      await service.deleteAccount(userId);
-
-      expect(mockUserRepository.findOne).toHaveBeenCalledWith({ where: { id: userId } });
-      expect(mockUserRepository.save).toHaveBeenCalledWith(
-        expect.objectContaining({ status: AccountStatus.DEACTIVATED }),
-      );
-      expect(mockEventPublisher.publishAccountStatusChanged).toHaveBeenCalled();
-    });
-
-    it('should throw NotFoundException if user not found', async () => {
-      mockUserRepository.findOne.mockResolvedValue(null);
-
-      await expect(service.deleteAccount(userId)).rejects.toThrow(NotFoundException);
-    });
-  });
-
   describe('updateStatus', () => {
     const userId = 'user-id';
 

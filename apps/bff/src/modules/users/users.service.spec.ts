@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { HttpException } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { UsersService as DomainUsersService } from '../../domains/user-management/users/users.service';
+import { AccountDeletionService } from '../../domains/user-management/users/account-deletion.service';
 import { EmailVerificationService } from '../../domains/user-management/auth/email-verification.service';
 import {
   SENSITIVE_USER_FIELDS,
@@ -11,8 +12,9 @@ import {
 describe('UsersService', () => {
   let service: UsersService;
   let domainUsersService: jest.Mocked<
-    Pick<DomainUsersService, 'findById' | 'deleteAccount'>
+    Pick<DomainUsersService, 'findById'>
   >;
+  const accountDeletionService = { requestDeletion: jest.fn() };
   let emailVerificationService: jest.Mocked<
     Pick<EmailVerificationService, 'requestEmailChange' | 'confirmEmailChange'>
   >;
@@ -20,7 +22,6 @@ describe('UsersService', () => {
   beforeEach(async () => {
     const mockDomainUsersService = {
       findById: jest.fn(),
-      deleteAccount: jest.fn(),
     };
     const mockEmailVerificationService = {
       requestEmailChange: jest.fn(),
@@ -32,6 +33,7 @@ describe('UsersService', () => {
         UsersService,
         { provide: DomainUsersService, useValue: mockDomainUsersService },
         { provide: EmailVerificationService, useValue: mockEmailVerificationService },
+        { provide: AccountDeletionService, useValue: accountDeletionService },
       ],
     }).compile();
 
@@ -120,13 +122,14 @@ describe('UsersService', () => {
     });
   });
 
-  describe('deactivateAccount', () => {
-    it('should delegate to domain UsersService.deleteAccount', async () => {
-      domainUsersService.deleteAccount.mockResolvedValue(undefined);
+  describe('deleteAccount', () => {
+    it('asks for the deletion and returns the erase date', async () => {
+      const eraseAfter = new Date('2027-01-12T00:00:00Z');
+      accountDeletionService.requestDeletion.mockResolvedValue(eraseAfter);
 
-      await service.deactivateAccount('user-1');
+      await expect(service.deleteAccount('user-1')).resolves.toBe(eraseAfter);
 
-      expect(domainUsersService.deleteAccount).toHaveBeenCalledWith('user-1');
+      expect(accountDeletionService.requestDeletion).toHaveBeenCalledWith('user-1');
     });
   });
 });

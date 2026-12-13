@@ -1641,6 +1641,13 @@ export function useDashboardSettingsFormLabels() {
     deleteBulletMessages: t("deleteBulletMessages"),
     deleteBulletReviews: t("deleteBulletReviews"),
     deleteSupportNote: t("deleteSupportNote"),
+    deleteBlockedTitle: t("deleteBlockedTitle"),
+    deleteBlockers: {
+      active_bookings: t("deleteBlockers.active_bookings"),
+      payment_in_progress: t("deleteBlockers.payment_in_progress"),
+      pending_payout: t("deleteBlockers.pending_payout"),
+      open_dispute: t("deleteBlockers.open_dispute"),
+    },
     deleteReasonLabel: t("deleteReasonLabel"),
     deleteReasonPlaceholder: t("deleteReasonPlaceholder"),
     deleteFeedbackLabel: t("deleteFeedbackLabel"),
