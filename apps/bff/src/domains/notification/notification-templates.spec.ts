@@ -60,6 +60,8 @@ describe('localized notification templates', () => {
     expect(getPaymentEmailSubject('payment_refund', 'fr')).toContain('Remboursement');
     expect(getPaymentEmailSubject('payment_failed', 'en')).toContain('Payment issue');
     expect(getDisputeEmailSubject('dispute_filed', 'fr')).toContain('signalement');
+    expect(getDisputeEmailSubject('dispute_answered', 'en')).toBe('Answer to your problem report');
+    expect(getDisputeNotificationCopy('dispute_answered', 'fr', { subject: 'Parti tôt' }).body).toContain('Parti tôt');
   });
 
   it('returns French payment notification copy', () => {

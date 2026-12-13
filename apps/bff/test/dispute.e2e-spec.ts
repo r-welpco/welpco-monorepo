@@ -206,6 +206,55 @@ describe('Dispute flow (e2e)', () => {
     expect(await bookingStatus(bookingId)).toBe('in_progress');
   });
 
+  it('lets the other person answer once while the report is open, and shows the answer to both and to the admin', async () => {
+    const outsider = await seedUser(dataSource, AccountType.CUSTOMER, `e2e-dp-${run}`);
+    const bookingId = await inProgressBooking();
+    const filed = await fileDispute(bookingId, { subject: 'Left early', category: 'quality' }).expect(201);
+    const answer = (user: UserAccount, body: Record<string, unknown>) =>
+      http().post(`/api/disputes/${filed.body.id}/response`).set('Authorization', bearer(user)).send(body);
+    const message = 'I stayed the full two hours; the check-in shows it.';
+
+    // Not the reporter, not a stranger, not an admin.
+    await answer(customer, { message }).expect(403);
+    await answer(outsider, { message }).expect(403);
+    await answer(admin, { message }).expect(403);
+    await answer(welper, { message: 'too short' }).expect(400);
+    // An attachment has to be one the answering person uploaded.
+    await answer(welper, { message, evidence: [{ type: 'file', key: `disputes/${customer.id}/x.png` }] }).expect(400);
+
+    const sent = await answer(welper, {
+      message: `  ${message}  `,
+      evidence: [{ type: 'file', key: `disputes/${welper.id}/${randomUUID()}.png` }],
+    }).expect(200);
+    expect(sent.body.response).toMatchObject({ message, respondedAt: expect.any(String) });
+    expect(sent.body.response.evidence).toHaveLength(1);
+
+    const again = await answer(welper, { message }).expect(409);
+    expect(again.body.code).toBe('DISPUTE_ALREADY_ANSWERED');
+
+    for (const reader of [customer, admin]) {
+      const seen = await http().get(`/api/disputes/${filed.body.id}`).set('Authorization', bearer(reader)).expect(200);
+      expect(seen.body.response.message).toBe(message);
+    }
+    // The report itself is untouched: still open, still the reporter's text.
+    expect(sent.body).toMatchObject({ status: 'open', subject: 'Left early', filerId: customer.id });
+
+    await dataSource.getRepository(UserAccount).delete({ id: outsider.id });
+  });
+
+  it('refuses an answer once the report is closed', async () => {
+    const bookingId = await inProgressBooking();
+    const filed = await fileDispute(bookingId, { subject: 'Changed my mind', category: 'other' }).expect(201);
+    await http().delete(`/api/disputes/${filed.body.id}`).set('Authorization', bearer(customer)).expect(200);
+
+    const late = await http()
+      .post(`/api/disputes/${filed.body.id}/response`)
+      .set('Authorization', bearer(welper))
+      .send({ message: 'Here is what happened on my side.' })
+      .expect(409);
+    expect(late.body.code).toBe('DISPUTE_NOT_OPEN');
+  });
+
   it('keeps a booking that already has a receipt completed after the report is resolved', async () => {
     const bookingId = await completedBookingWithReceipt();
     const dispute = await fileDispute(bookingId, {

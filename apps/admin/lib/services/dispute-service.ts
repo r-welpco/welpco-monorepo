@@ -73,6 +73,12 @@ export interface DisputeItem {
   description?: string;
   status: DisputeStatusApi;
   evidence?: DisputeEvidenceItem[] | null;
+  /** The other party's answer, once sent. */
+  response?: {
+    message: string;
+    evidence?: DisputeEvidenceItem[] | null;
+    respondedAt: string;
+  } | null;
   createdAt: string;
   updatedAt: string;
   /** Admin API: current booking status */

@@ -10,6 +10,7 @@ import {
   HttpCode,
   HttpStatus,
   ParseIntPipe,
+  ParseUUIDPipe,
   DefaultValuePipe,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiParam, ApiQuery } from '@nestjs/swagger';
@@ -23,6 +24,7 @@ import {
   DisputeEvidencePresignResponseDto,
 } from './dto/dispute-evidence-presign.dto';
 import { DisputeResponseDto } from './dto/dispute-response.dto';
+import { RespondToDisputeDto } from './dto/respond-to-dispute.dto';
 import { CreateResolutionDto } from './dto/create-resolution.dto';
 import { CreateResolutionResponseDto } from './dto/create-resolution-response.dto';
 
@@ -151,6 +153,26 @@ export class DisputeController {
   @ApiResponse({ status: 404, description: 'Dispute not found' })
   async getById(@CurrentUser() user: CurrentUserData, @Param('id') id: string): Promise<DisputeResponseDto> {
     return this.disputeService.findById(id, user.userId, user.effectiveRole);
+  }
+
+  @Post('disputes/:id/response')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Answer a dispute (the other party only)',
+    description:
+      'The participant who did not file the dispute gives their side: one message and up to 5 evidence references. Allowed once, while the dispute is open. The filer is notified and both participants and admins can read the answer.',
+  })
+  @ApiParam({ name: 'id', description: 'Dispute ID' })
+  @ApiResponse({ status: 200, description: 'Dispute with the answer', type: DisputeResponseDto })
+  @ApiResponse({ status: 403, description: 'Not the other party on this booking' })
+  @ApiResponse({ status: 404, description: 'Dispute not found' })
+  @ApiResponse({ status: 409, description: 'Already answered (DISPUTE_ALREADY_ANSWERED) or no longer open (DISPUTE_NOT_OPEN)' })
+  async respond(
+    @CurrentUser() user: CurrentUserData,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: RespondToDisputeDto,
+  ): Promise<DisputeResponseDto> {
+    return this.disputeService.respond(id, user.userId, dto);
   }
 
   /**

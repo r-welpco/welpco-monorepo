@@ -1,4 +1,5 @@
 import { Badge, Button, Card, Flex, Grid, Heading, Text } from "@welpco/ui";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AdminDateTime } from "@/components/admin-date-time";
@@ -7,7 +8,12 @@ import { AdminTimeline } from "@/components/admin-timeline";
 import { DetailRow, DetailTable } from "@/components/detail-rows";
 import { formatAdminMoneyCents, formatAdminStatusLabel } from "@/lib/admin-format";
 import { buildDisputeTimeline } from "@/lib/dispute-detail-utils";
-import { getDisputeById, type DisputeItem, type DisputeParticipantSummary } from "@/lib/services/dispute-service";
+import {
+  getDisputeById,
+  type DisputeEvidenceItem,
+  type DisputeItem,
+  type DisputeParticipantSummary,
+} from "@/lib/services/dispute-service";
 import { ResolutionForm } from "./resolution-form";
 import { RefundReconcileAction } from "./refund-retry-action";
 
@@ -140,9 +146,7 @@ export default async function DisputeDetailPage({ params }: { params: Promise<{ 
           <DetailRow label="Filed"><AdminDateTime value={dispute.createdAt} /></DetailRow>
           <DetailRow label="Last updated"><AdminDateTime value={dispute.updatedAt} /></DetailRow>
           <DetailRow label="Description">
-            <Text size="2" style={{ whiteSpace: "pre-wrap" }}>
-              {dispute.description?.trim() || "—"}
-            </Text>
+            <PreText>{dispute.description?.trim() || "—"}</PreText>
           </DetailRow>
         </DetailTable>
       </Card>
@@ -154,35 +158,29 @@ export default async function DisputeDetailPage({ params }: { params: Promise<{ 
 
       {evidence.length > 0 ? (
         <Card size="2" title={`Evidence (${evidence.length})`}>
-          <DetailTable>
-            {evidence.map((item, index) => (
-              <DetailRow key={item.id ?? item.key ?? item.messageId ?? index} label={item.type}>
-                {item.type === "file" && item.key ? (
-                  item.signedUrl ? (
-                    <Link href={item.signedUrl} target="_blank" rel="noopener noreferrer">
-                      <Text size="1" style={{ fontFamily: "ui-monospace, monospace" }}>
-                        {item.key}
-                      </Text>
-                    </Link>
-                  ) : (
-                    <Text size="1" style={{ fontFamily: "ui-monospace, monospace" }}>
-                      {item.key}
-                    </Text>
-                  )
-                ) : item.messageId || item.id ? (
-                  <Text size="1" style={{ fontFamily: "ui-monospace, monospace" }}>
-                    Message {item.messageId ?? item.id}
-                  </Text>
-                ) : (
-                  <Text size="2" color="gray">
-                    —
-                  </Text>
-                )}
-              </DetailRow>
-            ))}
-          </DetailTable>
+          <EvidenceRows items={evidence} />
         </Card>
       ) : null}
+
+      <Card size="2" title="Answer from the other party">
+        {dispute.response ? (
+          <Flex direction="column" gap="3">
+            <DetailTable>
+              <DetailRow label="Answered"><AdminDateTime value={dispute.response.respondedAt} /></DetailRow>
+              <DetailRow label="Message">
+                <PreText>{dispute.response.message}</PreText>
+              </DetailRow>
+            </DetailTable>
+            {dispute.response.evidence?.length ? <EvidenceRows items={dispute.response.evidence} /> : null}
+          </Flex>
+        ) : (
+          <Text size="2" color="gray">
+            {canResolve
+              ? "No answer yet. The other party can answer while the dispute is open."
+              : "The other party did not answer."}
+          </Text>
+        )}
+      </Card>
 
       {dispute.resolution ? (
         <Card size="2" title="Resolution on file">
@@ -316,5 +314,47 @@ export default async function DisputeDetailPage({ params }: { params: Promise<{ 
         <AdminSuccessCallout message="This dispute is already resolved." />
       )}
     </Flex>
+  );
+}
+
+/** Free text from a participant, with its line breaks kept. */
+function PreText({ children }: { children: ReactNode }) {
+  return (
+    <Text size="2" style={{ whiteSpace: "pre-wrap" }}>
+      {children}
+    </Text>
+  );
+}
+
+/** Evidence references: a link when the file can be opened, the raw key or message id otherwise. */
+function EvidenceRows({ items }: { items: DisputeEvidenceItem[] }) {
+  return (
+    <DetailTable>
+      {items.map((item, index) => (
+        <DetailRow key={item.id ?? item.key ?? item.messageId ?? index} label={item.type}>
+          {item.type === "file" && item.key ? (
+            item.signedUrl ? (
+              <Link href={item.signedUrl} target="_blank" rel="noopener noreferrer">
+                <Text size="1" style={{ fontFamily: "ui-monospace, monospace" }}>
+                  {item.key}
+                </Text>
+              </Link>
+            ) : (
+              <Text size="1" style={{ fontFamily: "ui-monospace, monospace" }}>
+                {item.key}
+              </Text>
+            )
+          ) : item.messageId || item.id ? (
+            <Text size="1" style={{ fontFamily: "ui-monospace, monospace" }}>
+              Message {item.messageId ?? item.id}
+            </Text>
+          ) : (
+            <Text size="2" color="gray">
+              —
+            </Text>
+          )}
+        </DetailRow>
+      ))}
+    </DetailTable>
   );
 }

@@ -40,6 +40,15 @@ export interface DisputeItem {
     id?: string;
     signedUrl?: string | null;
   }> | null;
+  /**
+   * The other person's side, once sent. Both participants and admins see it;
+   * attachments carry a `signedUrl` like the report's own.
+   */
+  response?: {
+    message: string;
+    evidence?: DisputeItem["evidence"];
+    respondedAt: string;
+  } | null;
   createdAt: string;
   updatedAt: string;
   /**
@@ -60,6 +69,15 @@ export interface CreateDisputeParams {
   description?: string;
   evidence?: Array<{ type: "file" | "message"; key?: string; id?: string }>;
 }
+
+export interface RespondToDisputeParams {
+  message: string;
+  evidence?: Array<{ type: "file" | "message"; key?: string; id?: string }>;
+}
+
+/** Same limits the backend enforces on an answer. */
+export const DISPUTE_RESPONSE_MIN = 10;
+export const DISPUTE_RESPONSE_MAX = 5000;
 
 export interface DisputesListResponse {
   data: DisputeItem[];
@@ -238,4 +256,36 @@ export async function getSupportTickets(
   const query = searchParams.toString();
   const url = `/api/support-tickets${query ? `?${query}` : ""}`;
   return apiClient.get<SupportTicketsListResponse>(url);
+}
+
+/**
+ * The other person on the booking gives their side of a report. Allowed once,
+ * while the report is open; the reporter cannot answer their own report.
+ * Refused with 409 `DISPUTE_ALREADY_ANSWERED` or `DISPUTE_NOT_OPEN`.
+ */
+export async function respondToDispute(
+  disputeId: string,
+  params: RespondToDisputeParams,
+): Promise<DisputeItem> {
+  const evidence = params.evidence?.length ? params.evidence : undefined;
+  return apiClient.post<DisputeItem>(`/api/disputes/${encodeURIComponent(disputeId)}/response`, {
+    message: params.message.trim(),
+    ...(evidence ? { evidence } : {}),
+  });
+}
+
+/** Whether this person can still answer the report: the other party, open, not yet answered. */
+export function canRespondToDispute(
+  dispute: Pick<DisputeItem, "filerId" | "status" | "response"> | null | undefined,
+  userId: string | null | undefined,
+): boolean {
+  return !!dispute && !!userId && dispute.filerId !== userId && dispute.status === "open" && !dispute.response;
+}
+
+/** True when the backend refused an answer because one was already sent or the report is closed. */
+export function isDisputeAnswerClosedError(error: unknown): boolean {
+  return (
+    error instanceof ApiClientError &&
+    (error.code === "DISPUTE_ALREADY_ANSWERED" || error.code === "DISPUTE_NOT_OPEN")
+  );
 }

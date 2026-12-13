@@ -53,6 +53,16 @@ export class DisputeResponseDto {
     signedUrl?: string | null;
   }> | null;
 
+  @ApiPropertyOptional({
+    description:
+      'The other party\'s answer, once sent. Visible to both participants and to admins. File evidence carries a short-lived `signedUrl`, as on the report.',
+  })
+  response?: {
+    message: string;
+    evidence?: DisputeResponseDto['evidence'];
+    respondedAt: string;
+  } | null;
+
   @ApiProperty()
   createdAt!: string;
 

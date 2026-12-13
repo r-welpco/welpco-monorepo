@@ -274,6 +274,7 @@ async function main() {
 
   for (const type of [
     "dispute_filed",
+    "dispute_answered",
     "dispute_resolved",
     "dispute_withdrawn",
     "refund_decision_recorded",

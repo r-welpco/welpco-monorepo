@@ -21,6 +21,7 @@ import {
   DisputeEvidencePresignResponseDto,
 } from './dto/dispute-evidence-presign.dto';
 import { DisputeResponseDto, DisputeStatusApi } from './dto/dispute-response.dto';
+import { DISPUTE_ALREADY_ANSWERED, DISPUTE_NOT_OPEN, RespondToDisputeDto } from './dto/respond-to-dispute.dto';
 import { CreateResolutionDto } from './dto/create-resolution.dto';
 import { DisputeParticipantSummaryDto } from './dto/dispute-participant-summary.dto';
 import { DisputeResolutionSummaryDto } from './dto/dispute-resolution-summary.dto';
@@ -311,6 +312,13 @@ export class DisputeService {
       createdAt: d.createdAt.toISOString(),
       updatedAt: d.updatedAt.toISOString(),
     };
+    if (d.respondedAt && d.responseText) {
+      dto.response = {
+        message: d.responseText,
+        evidence: await this.signEvidence(d.responseEvidence),
+        respondedAt: d.respondedAt.toISOString(),
+      };
+    }
 
     const booking = opts?.booking;
     if (opts?.includeStaffFlags && booking) {
@@ -670,6 +678,69 @@ export class DisputeService {
       };
     }
     return dto;
+  }
+
+  /**
+   * The other party's side of a dispute. Only the participant who did not file
+   * it, only while it is open, and only once: the admin reads what was sent,
+   * not a later edit.
+   */
+  async respond(disputeId: string, userId: string, dto: RespondToDisputeDto): Promise<DisputeResponseDto> {
+    const dispute = await this.disputeRepo.findOne({ where: { id: disputeId } });
+    if (!dispute) {
+      throw new NotFoundException('Dispute not found');
+    }
+    const booking = await this.bookingRepo.findOne({ where: { id: dispute.bookingId } });
+    if (!booking || (booking.customerId !== userId && booking.welperId !== userId)) {
+      throw new ForbiddenException('You are not authorized to view this dispute');
+    }
+    if (dispute.filerId === userId) {
+      throw new ForbiddenException('Only the other person on the booking can answer this report');
+    }
+    if (dispute.respondedAt) {
+      throw new ConflictException({
+        message: 'This report has already been answered',
+        code: DISPUTE_ALREADY_ANSWERED,
+      });
+    }
+    if (dispute.status !== 'open') {
+      throw new ConflictException({
+        message: 'This report is no longer open for an answer',
+        code: DISPUTE_NOT_OPEN,
+      });
+    }
+    this.assertEvidenceBelongsToFiler(userId, dto.evidence);
+    await this.assertMessageEvidenceBelongsToBooking(dispute.bookingId, dto.evidence);
+
+    // Conditional update: two requests at once, or a resolution landing in
+    // between, leave exactly one answer on an open dispute.
+    const result = await this.disputeRepo
+      .createQueryBuilder()
+      .update(Dispute)
+      .set({
+        responseText: dto.message,
+        responseEvidence: dto.evidence?.length ? dto.evidence : null,
+        respondedAt: new Date(),
+      })
+      .where('id = :id', { id: disputeId })
+      .andWhere('responded_at IS NULL')
+      .andWhere('status = :status', { status: 'open' })
+      .execute();
+    if (!result.affected) {
+      throw new ConflictException({
+        message: 'This report has already been answered',
+        code: DISPUTE_ALREADY_ANSWERED,
+      });
+    }
+
+    await this.emitDisputeNotifications(
+      [dispute.filerId],
+      'dispute_answered',
+      { subject: dispute.subject },
+      { disputeId: dispute.id, bookingId: dispute.bookingId, status: dispute.status },
+    );
+
+    return this.findById(disputeId, userId);
   }
 
   /**

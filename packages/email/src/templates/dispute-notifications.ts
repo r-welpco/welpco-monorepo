@@ -4,6 +4,7 @@ import type { EmailLocale } from "../types";
 
 export type DisputeEmailType =
   | "dispute_filed"
+  | "dispute_answered"
   | "dispute_resolved"
   | "dispute_withdrawn"
   | "refund_decision_recorded";
@@ -41,6 +42,8 @@ export function getDisputeEmailSubject(type: DisputeEmailType, locale: EmailLoca
   switch (type) {
     case "dispute_filed":
       return fr ? "Nouveau signalement de problème" : "New problem report";
+    case "dispute_answered":
+      return fr ? "Réponse à votre signalement" : "Answer to your problem report";
     case "dispute_resolved":
       return fr ? "Signalement résolu" : "Problem report resolved";
     case "dispute_withdrawn":
@@ -67,6 +70,13 @@ export function getDisputeNotificationCopy(
         body: fr
           ? `Un signalement de problème a été déposé concernant ${subject}. Ouvrez-le pour voir les détails et répondre.`
           : `A problem report was filed about ${subject}. Open it to see details and respond.`,
+      };
+    case "dispute_answered":
+      return {
+        title: fr ? "Réponse à votre signalement" : "Answer to your problem report",
+        body: fr
+          ? `L\u2019autre personne a répondu à votre signalement concernant ${subject}. Welpco examine les deux versions.`
+          : `The other person answered your problem report about ${subject}. Welpco is reviewing both sides.`,
       };
     case "dispute_resolved":
       return {
@@ -158,6 +168,19 @@ export function getDisputeEmailHtml(params: {
 <p style="${pStyle}">${fr
         ? "Connectez-vous à votre compte pour consulter les détails et y répondre."
         : "Log into your account to review the details and respond."}</p>
+<p style="margin-top: 20px;"><a href="${disputeUrl}" style="${btnStyle}">${openDispute}</a></p>
+<p style="${mutedStyle}">${thanks(locale)}</p>`;
+      break;
+    case "dispute_answered":
+      content = `
+<h1 style="${h1Style}">${fr ? "Réponse à votre signalement" : "Answer to your problem report"}</h1>
+<p style="${pStyle}">${greeting(v.firstName, locale)}</p>
+<p style="${pStyle}">${fr
+        ? `L\u2019autre personne a répondu à votre signalement concernant ${subjectLabel}.`
+        : `The other person answered your problem report about ${subjectLabel}.`}</p>
+<p style="${pStyle}">${fr
+        ? "Welpco examine les deux versions. Aucune action n\u2019est requise de votre part pour le moment."
+        : "Welpco is reviewing both sides. No action is needed from you right now."}</p>
 <p style="margin-top: 20px;"><a href="${disputeUrl}" style="${btnStyle}">${openDispute}</a></p>
 <p style="${mutedStyle}">${thanks(locale)}</p>`;
       break;

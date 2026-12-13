@@ -38,4 +38,14 @@ export class Dispute extends BaseEntity {
 
   @Column({ type: 'jsonb', nullable: true })
   evidence!: EvidenceItem[] | null;
+
+  /** The other party's answer: one message, sent once while the dispute is open. */
+  @Column({ name: 'response_text', type: 'text', nullable: true })
+  responseText!: string | null;
+
+  @Column({ name: 'response_evidence', type: 'jsonb', nullable: true })
+  responseEvidence!: EvidenceItem[] | null;
+
+  @Column({ name: 'responded_at', type: 'timestamptz', nullable: true })
+  respondedAt!: Date | null;
 }
