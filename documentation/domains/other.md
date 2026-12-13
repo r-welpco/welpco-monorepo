@@ -43,6 +43,8 @@ continues the file named just before it. The code is the source of truth.
     tickets, promo redemptions, referrals, the Stripe customer and connected account ids.
   - *Restore:* during the 30 days an admin sets the account back to `Active`, which clears the reason,
     so the job skips it. After erasure there is nothing to restore.
+  - *Screens:* web settings (classic and v2) and the mobile account screen
+    (`apps/mobile/src/features/account/delete-account-screen.tsx`). All three show the refusal reasons.
 - **Dual role.** A welper account can act as a customer for one request by sending the header
   `X-Welpco-Role: customer`. The reverse is impossible: a customer account can never act as a
   welper, and any other value is ignored (`apps/bff/src/common/auth/effective-role.util.ts:14`).

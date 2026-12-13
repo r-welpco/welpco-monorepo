@@ -8,8 +8,6 @@ Medium / Low tag appears only where there is a reason for it. Delete an item whe
 - **Account deletion: what is kept needs a legal check** (owner decision): the list of kept records and
   the 30 days are in `apps/bff/src/domains/user-management/users/account-deletion.service.ts`. Reviews,
   messages and support tickets written by the person keep their text.
-- **No delete-account screen in the mobile app** (High, App Store rule): the endpoint and
-  `accountDeletionBlockersOf` in `packages/api-client` are ready; the screen is missing.
 - **No data export** (Medium, Quebec Law 25): no endpoint, no settings entry.
   `apps/bff/src/modules/users/users.controller.ts`.
 - **No second factor, social sign-in or magic link** (Low). `apps/web/lib/auth/providers.ts`.
@@ -71,7 +69,7 @@ Portfolio, handle, share cards, view counts and the share screen exist. Still mi
 
 ## Mobile
 
-Everything in [mobile phase 5](../docs/mobile-phase-5-plan.md) is open: the delete-account screen, a
+Everything in [mobile phase 5](../docs/mobile-phase-5-plan.md) is open: a
 minimum-version check, refresh-token rotation, over-the-air updates (`expo-updates` is not installed),
 crash reporting switched on, an Android pass, Maestro smoke tests, CI and the store paperwork.
 Later scope (marketplace, offerings, earnings) is in the [mobile plan](../docs/mobile-app-plan.md).
