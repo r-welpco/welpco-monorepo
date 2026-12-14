@@ -8,6 +8,7 @@
     "start": "next start -p 8081",
     "lint": "eslint .",
     "type-check": "tsc --noEmit",
+    "test": "node --import tsx --test \"lib/**/*.spec.ts\"",
     "clean": "rm -rf .next .turbo",
     "i18n:audit-service-questions": "node scripts/audit-service-question-copy.mjs",
     "i18n:build-service-questions": "node scripts/build-service-question-copy-fr.mjs",
@@ -65,6 +66,7 @@
     "esbuild": "^0.27.3",
     "eslint": "catalog:",
     "eslint-config-next": "16.5.1",
+    "tsx": "^4.20.6",
     "typescript": "catalog:"
   },
   "volta": {
