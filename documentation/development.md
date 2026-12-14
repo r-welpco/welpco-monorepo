@@ -154,9 +154,11 @@ DB_HOST=localhost DB_PORT=5432 DB_USERNAME=welpco DB_PASSWORD=welpco_dev DB_DATA
 - `pnpm db:migrate` runs `src/database/run-migrations.ts`. It finds every `migrations/*-*.ts` file
   under `apps/bff/src` by glob, skips the classes already recorded in the `migrations` table and
   runs the rest in timestamp order, each in its own transaction.
-- To add one, create the file by hand; there is no generator script. Use the current time as
-  `YYYYMMDDHHMMSS` and end the class name with the same digits: `20261212000001-AddBookingSeries.ts`
-  exports `AddBookingSeries20261212000001`. Write `up` and `down`, update the entity, then migrate.
+- To add one, run `pnpm db:migration:create <domain> <Name>`, for example
+  `pnpm db:migration:create dispute AddDisputeDeadline`. It writes an empty file named with the
+  current time as `YYYYMMDDHHMMSS` and a class ending with the same digits
+  (`20261212000001-AddBookingSeries.ts` exports `AddBookingSeries20261212000001`). Write `up` and
+  `down`, update the entity, then migrate.
 - To start over, `./scripts/reset-db.sh` empties `welpco_dev`; then migrate and seed. Ignore the
   script's closing message: the backend never creates tables on start.
 

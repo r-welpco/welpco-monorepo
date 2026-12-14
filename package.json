@@ -15,6 +15,7 @@
     "dev:logs": "docker-compose logs -f",
     "setup": "./scripts/setup-dev.sh",
     "db:migrate": "pnpm --filter @welpco/bff migration:run",
+    "db:migration:create": "node scripts/create-migration.mjs",
     "db:scratch": "./scripts/scratch-db.sh",
     "seed:users": "pnpm --filter @welpco/bff seed",
     "seed:e2e-fixtures": "pnpm --filter @welpco/bff seed:e2e-fixtures",

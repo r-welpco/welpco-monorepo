@@ -34,8 +34,9 @@ always pass the `DB_*` variables explicitly when a command writes data (see the 
   the condition. Build the filter conditionally, and use `IsNull()` to match SQL `NULL`.
 - **`select` and `relations` take objects,** not string arrays: `relations: { user: true }`.
 - **No deep imports from `typeorm/...`.** They break the `ts-node` scripts (migrations, seeds).
-- **Migrations, never `synchronize`.** Add a class in `src/domains/<domain>/migrations/` named
-  `<14-digit timestamp>-<Name>.ts`; the runner finds it by path and runs in timestamp order.
+- **Migrations, never `synchronize`.** Create one from the repo root with
+  `pnpm db:migration:create <domain> <Name>`: it writes `src/domains/<domain>/migrations/<14-digit timestamp>-<Name>.ts`;
+  the runner finds it by path and runs in timestamp order.
   Run with `pnpm db:migrate` against the local database only.
 - **Real-database unit specs** (`*.postgres.spec.ts`) are skipped unless `PROMO_TEST_DATABASE_URL` is set.
 - **Webpack builder is deprecated** in the Nest CLI (Rspack is the successor). The notice on every build is expected.
