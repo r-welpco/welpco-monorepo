@@ -1,4 +1,12 @@
 {
+  "change": {
+    "intro": "Bookings can’t be edited directly.",
+    "messageCustomer": "Message the customer on Welpco to agree on a new time or details.",
+    "messageWelper": "Message your Welper on Welpco to agree on a new time or details.",
+    "customerRebooks": "Cancel this booking and ask the customer to book again.",
+    "rebook": "Cancel this booking and create a new one.",
+    "fee": "The usual cancellation fee still applies if you cancel within 24 hours of the start time."
+  },
   "detailsTitle": "Details",
   "service": "Service",
   "when": "When",

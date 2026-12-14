@@ -94,16 +94,13 @@ export function EarningsScreen() {
             ? t("expectedOn", { date: day(summary.nextPayoutDate, true) })
             : t("nothingOnTheWay")}
         </span>
-      </section>
-
-      <div className="nx-earnings-stats">
-        <Stat label={t("paidOut")} value={money(summary.paidCents)} />
-        {/* The same amount as the next payout above would only repeat it. */}
-        {summary.upcomingCents !== summary.nextPayoutCents ? (
-          <Stat label={t("onTheWay")} value={money(summary.upcomingCents)} />
+        {state ? (
+          <span className="nx-earnings-readiness">
+            {t("how.account")} · {t(`account.${state}.label`)}
+            {state === "inReview" ? <span>{t("account.inReview.message")}</span> : null}
+          </span>
         ) : null}
-        <Stat label={t("earnedTotal")} value={money(summary.paidCents + summary.upcomingCents)} />
-      </div>
+      </section>
 
       {state === "notConnected" || state === "actionNeeded" ? (
         <Callout
@@ -117,6 +114,15 @@ export function EarningsScreen() {
           {state === "notConnected" ? t("notConnected") : t("account.actionNeeded.message")}
         </Callout>
       ) : null}
+      <div className="nx-earnings-stats">
+        <Stat label={t("paidOut")} value={money(summary.paidCents)} />
+        {/* The same amount as the next payout above would only repeat it. */}
+        {summary.upcomingCents !== summary.nextPayoutCents ? (
+          <Stat label={t("onTheWay")} value={money(summary.upcomingCents)} />
+        ) : null}
+        <Stat label={t("earnedTotal")} value={money(summary.paidCents + summary.upcomingCents)} />
+      </div>
+
       {summary.onHoldCents > 0 ? (
         <Callout tone="cream">{t("onHoldNote", { amount: money(summary.onHoldCents) })}</Callout>
       ) : null}

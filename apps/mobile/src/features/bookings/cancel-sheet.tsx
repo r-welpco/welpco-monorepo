@@ -4,6 +4,7 @@ import * as Haptics from "expo-haptics";
 import type { BookingItem } from "@welpco/api-client/services/booking-service";
 import { Button, Callout, confirmAction, PAGE_GUTTER, Sheet, SPACE, TextArea, useToast } from "@welpco/ui-native";
 import { useCancelBooking } from "@/data/bookings";
+import { useBookingFormat } from "@/features/bookings/use-booking-format";
 import { useTranslations } from "@/i18n";
 import { useAccountGuardHandler, useErrorMessage } from "@/lib/errors";
 import { isLateCancellation } from "./schedule";
@@ -23,6 +24,8 @@ export interface CancelSheetProps {
  */
 export function CancelSheet({ booking, welperName, visible, onClose }: CancelSheetProps) {
   const t = useTranslations("mobile.bookings.cancel");
+  const format = useBookingFormat();
+  const summary = [format.serviceName(booking), format.date(booking), format.timeRange(booking)].filter(Boolean).join(" · ");
   const toast = useToast();
   const errorMessage = useErrorMessage();
   const handleGuard = useAccountGuardHandler();
@@ -35,7 +38,7 @@ export function CancelSheet({ booking, welperName, visible, onClose }: CancelShe
   async function handleConfirm() {
     const ok = await confirmAction({
       title: t("confirmTitle"),
-      message: late ? t("confirmMessageLate", { name: welperName }) : t("confirmMessage", { name: welperName }),
+      message: [summary, late ? t("confirmMessageLate", { name: welperName }) : t("confirmMessage", { name: welperName })].join("\n\n"),
       confirmLabel: t("confirm"),
       cancelLabel: t("keep"),
       destructive: true,

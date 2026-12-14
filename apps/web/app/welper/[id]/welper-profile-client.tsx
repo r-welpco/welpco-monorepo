@@ -510,6 +510,7 @@ function PublicWelperProfileContent({ welperId }: { welperId: string }) {
   const t = useTranslations("publicWelperProfile");
   const locale = useLocale() as Locale;
   const nextUi = useNextDiscovery();
+  const ui = useTranslations("next.search");
   const categoryDisplayName = useCategoryDisplayName();
   const router = useRouter();
   const isAuthenticated = useIsAuthenticated();
@@ -607,7 +608,7 @@ function PublicWelperProfileContent({ welperId }: { welperId: string }) {
           {profile.bio && <p className="nx-public-bio">{profile.bio}</p>}
           {hasOfferings && (
             <div>
-              <LinkBtn href={bookHref}>{bookLabel}</LinkBtn>
+              <LinkBtn variant="secondary" href={bookHref}>{bookLabel}</LinkBtn>
             </div>
           )}
         </section>
@@ -615,9 +616,9 @@ function PublicWelperProfileContent({ welperId }: { welperId: string }) {
           <div className="nx-row nx-between nx-gap-2">
             <h2 className="nx-h2">{t("services")}</h2>
             {!isAuthenticated && hasOfferings && (
-              <LinkBtn variant="secondary" href={`${loginPath}?next=${encodeURIComponent(profileHref)}`}>
-                {t("signInToBook")}
-              </LinkBtn>
+              <Link className="nx-link nx-public-return" href={`${loginPath}?next=${encodeURIComponent(profileHref)}`}>
+                {ui("signInAndReturn")}
+              </Link>
             )}
           </div>
           {profile.serviceOfferings.map((offering) => (

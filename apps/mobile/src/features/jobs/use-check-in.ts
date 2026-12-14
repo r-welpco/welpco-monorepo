@@ -11,7 +11,7 @@ import { classifyCheckInError } from "./errors";
  * haptics and toasts. `onTooEarly` runs when the BFF says the window isn't
  * open yet, so the screen can reload the job.
  */
-export function useCheckIn(bookingId: string, options: { onCheckedIn?: () => void; onTooEarly?: () => void } = {}) {
+export function useCheckIn(bookingId: string, options: { summary?: string; onCheckedIn?: () => void; onTooEarly?: () => void } = {}) {
   const t = useTranslations("mobile.jobs.detail");
   const tWeb = useTranslations("dashboard.bookingsDetail");
   const toast = useToast();
@@ -19,12 +19,12 @@ export function useCheckIn(bookingId: string, options: { onCheckedIn?: () => voi
   const handleGuard = useAccountGuardHandler();
   const mutation = useCheckInJob(bookingId);
   const { mutateAsync } = mutation;
-  const { onCheckedIn, onTooEarly } = options;
+  const { summary, onCheckedIn, onTooEarly } = options;
 
   const checkIn = useCallback(async () => {
     const ok = await confirmAction({
       title: tWeb("confirmCheckInTitle"),
-      message: tWeb("confirmCheckInDescription"),
+      message: [summary, tWeb("confirmCheckInDescription")].filter(Boolean).join("\n\n"),
       confirmLabel: tWeb("confirmCheckInConfirm"),
       cancelLabel: tWeb("confirmCheckInCancel"),
     });
@@ -47,7 +47,7 @@ export function useCheckIn(bookingId: string, options: { onCheckedIn?: () => voi
         toast.show({ message: errorMessage(error, tWeb("checkInFailed")), tone: "danger" });
       }
     }
-  }, [errorMessage, handleGuard, mutateAsync, onCheckedIn, onTooEarly, t, tWeb, toast]);
+  }, [errorMessage, handleGuard, mutateAsync, onCheckedIn, onTooEarly, summary, t, tWeb, toast]);
 
   return { checkIn, checkingIn: mutation.isPending };
 }

@@ -720,8 +720,15 @@ function NextPublicSearch() {
     : !hasSearchCenter || search.isError
       ? t("pageTitle")
       : search.postalCode
-        ? ui("resultsNearPostal", { count: total, postal: search.postalCode })
+        ? ui("resultsNearPostal", { count: total, postal: search.postalCode.replaceAll(" ", "\u00a0") })
         : ui("resultsNearYou", { count: total });
+
+  // The initial focus can happen before the result cards give the page room to scroll.
+  useEffect(() => {
+    if (showResultCards && heading.current === document.activeElement) {
+      heading.current?.scrollIntoView({ block: "start", behavior: "instant" });
+    }
+  }, [showResultCards]);
 
   function focusResults() {
     heading.current?.focus({ preventScroll: true });

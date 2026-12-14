@@ -1068,7 +1068,7 @@ export function BookingNewScreen({
       ) : null}
       <Divider />
 
-      {/* The one number that matters; everything else sits behind a disclosure. */}
+      {/* Keep the estimate distinct from the temporary card check below. */}
       <div className="nx-bn-total">
         <h2 id="booking-summary-heading" className="nx-bn-total-label">
           {t("estimate.title")}
@@ -1143,13 +1143,6 @@ export function BookingNewScreen({
                 </>
               ) : null}
               {hasEstimate ? <p className="nx-bn-note">{t("details.finalNote")}</p> : null}
-              <KeyValue
-                label={t("details.cardCheck")}
-                value={
-                  oneHourHoldSubtotal !== null ? formatCurrency(oneHourHoldSubtotal, locale) : "—"
-                }
-              />
-              <p className="nx-bn-note">{t("details.cardCheckNote")}</p>
             </div>
           </div>
         ) : null}
@@ -1183,6 +1176,15 @@ export function BookingNewScreen({
 
       {readiness.section}
 
+      {selectedOffering && oneHourHoldSubtotal !== null ? (
+        <div className="nx-bn-hold">
+          <KeyValue label={t("details.cardCheck")} value={formatCurrency(oneHourHoldSubtotal, locale)} />
+          <p className="nx-bn-note">{t("paymentNote")}</p>
+        </div>
+      ) : (
+        <p className="nx-bn-note">{t("paymentNote")}</p>
+      )}
+
       {summaryReason ? (
         <p id="booking-ready-reason" role="status" className="nx-bn-ready-reason">
           {summaryReason}
@@ -1197,8 +1199,6 @@ export function BookingNewScreen({
       >
         {submitLabel}
       </Btn>
-
-      <p className="nx-bn-note">{t("paymentNote")}</p>
 
       <div className="nx-bn-disclosure">
         <DisclosureButton

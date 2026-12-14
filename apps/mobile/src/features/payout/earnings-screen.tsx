@@ -52,7 +52,8 @@ export function EarningsScreen() {
       long ? { weekday: "long", month: "long", day: "numeric" } : { month: "short", day: "numeric" },
     ).format(date);
   };
-  const connected = payout.data ? payoutState(payout.data) === "connected" : true;
+  const account = useTranslations("mobile.payout");
+  const state = payout.data ? payoutState(payout.data) : null;
 
   async function onRefresh() {
     setRefreshing(true);
@@ -131,6 +132,19 @@ export function EarningsScreen() {
             </Text>
           </Card>
 
+          {state && state !== "connected" ? (
+            <View style={styles.block}>
+              <Callout tone={state === "inReview" ? "info" : "warning"} title={account(`state.${state}.label`)}>
+                {state === "notConnected" ? t("notConnected") : account(`state.${state}.title`)}
+              </Callout>
+              <Button variant="soft" onPress={() => router.push("/account/payout" as Href)}>
+                {state === "notConnected" ? t("setUpPayouts") : account("title")}
+              </Button>
+            </View>
+          ) : null}
+          {state === "connected" ? (
+            <Badge tone="success">{account("state.connected.title")}</Badge>
+          ) : null}
           <View style={styles.stats}>
             <Card style={styles.stat}>
               <Stat label={t("paidOut")} value={money(summary.paidCents)} />
@@ -140,14 +154,6 @@ export function EarningsScreen() {
             </Card>
           </View>
 
-          {!connected ? (
-            <View style={styles.block}>
-              <Callout tone="warning">{t("notConnected")}</Callout>
-              <Button variant="soft" onPress={() => router.push("/account/payout" as Href)}>
-                {t("setUpPayouts")}
-              </Button>
-            </View>
-          ) : null}
           {summary.onHoldCents > 0 ? (
             <Callout tone="info">{t("onHoldNote", { amount: money(summary.onHoldCents) })}</Callout>
           ) : null}

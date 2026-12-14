@@ -515,8 +515,8 @@
     transition: transform 0.2s ease, opacity 0.2s ease;
   }
 
-  .nx-bn-cols :is(button, input, textarea, summary) {
-    scroll-margin-block: 88px calc(156px + env(safe-area-inset-bottom));
+  .nx-bn-cols :is(button, input, textarea, select, summary, a, [tabindex]) {
+    scroll-margin-block: 124px calc(196px + env(safe-area-inset-bottom));
   }
 
   .nx-bn-bar .nx-btn { min-height: 44px; max-width: 52%; }
@@ -594,4 +594,29 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+
+.nx-bn-hold {
+  border-block: 1px solid var(--nx-divider);
+  padding-block: 12px;
+  display: grid;
+  gap: 6px;
+}
+
+@media (max-width: 640px) {
+  .nx-bn-summary.nx-card-pad { padding: 14px; gap: 6px; }
+  .nx-bn-summary .nx-bn-total { padding: 12px; }
+  .nx-bn-summary .nx-bn-hold { padding-block: 8px; gap: 4px; }
+  .nx-bn-toggles {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0 16px;
+  }
+  .nx-bn-toggles .nx-bn-disclosure:has([aria-expanded="true"]) { flex-basis: 100%; }
+}
+
+.nx-bn-hold .nx-kv > :last-child {
+  flex-shrink: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }

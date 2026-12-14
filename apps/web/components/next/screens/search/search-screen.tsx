@@ -717,7 +717,7 @@ export function SearchScreen() {
   const rangeStart = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const rangeEnd = Math.min(page * pageSize, total);
   const countHeading = postalCode?.trim()
-    ? t("resultsNearPostal", { count: total, postal: postalCode.trim().toUpperCase() })
+    ? t("resultsNearPostal", { count: total, postal: postalCode.trim().toUpperCase().replaceAll(" ", "\u00a0") })
     : t("resultsNearYou", { count: total });
   const heading = !active
     ? searchLabels.pageTitle

@@ -5,6 +5,8 @@ import { confirmAction, useToast } from "@welpco/ui-native";
 import { useAcceptJob, useDeclineJob } from "@/data/jobs";
 import { useTranslations } from "@/i18n";
 import { useAccountGuardHandler, useErrorMessage } from "@/lib/errors";
+import { showPastDate } from "@/features/bookings/schedule";
+import { jobSummary, useJobFormat, useRequestAmount } from "./use-job-format";
 import { classifyAcceptError } from "./errors";
 
 /** An inline notice the screen shows after an accept that didn't go through. */
@@ -21,6 +23,9 @@ export interface RespondNotice {
 export function useRespondToRequest(options: { onAccepted?: (booking: BookingItem) => void; onDeclined?: () => void } = {}) {
   const t = useTranslations("mobile.jobs.respond");
   const tWeb = useTranslations("dashboard.bookings");
+  const format = useJobFormat();
+  const requestAmount = useRequestAmount(format);
+  const common = useTranslations("mobile.shell.common");
   const toast = useToast();
   const errorMessage = useErrorMessage();
   const handleGuard = useAccountGuardHandler();
@@ -31,9 +36,15 @@ export function useRespondToRequest(options: { onAccepted?: (booking: BookingIte
 
   const accept = useCallback(
     async (booking: BookingItem) => {
+      const amount = requestAmount(booking);
+      const context = [
+        jobSummary(booking, format),
+        showPastDate(booking) ? common("pastDate") : null,
+        amount ? [amount.label, amount.value].join(" · ") : null,
+      ].filter(Boolean).join("\n");
       const ok = await confirmAction({
         title: tWeb("confirm.acceptTitle"),
-        message: t("acceptMessage"),
+        message: [context, t("acceptMessage")].join("\n\n"),
         confirmLabel: tWeb("confirm.acceptConfirm"),
         cancelLabel: tWeb("confirm.acceptCancel"),
       });
@@ -57,7 +68,7 @@ export function useRespondToRequest(options: { onAccepted?: (booking: BookingIte
         }
       }
     },
-    [acceptJob, errorMessage, handleGuard, onAccepted, t, toast, tWeb],
+    [acceptJob, common, format, requestAmount, errorMessage, handleGuard, onAccepted, t, toast, tWeb],
   );
 
   /** Declines with an optional reason; resolves true when it went through. */

@@ -63,3 +63,15 @@ ol.nx-setup-guide ul {
   flex-direction: column;
   gap: 4px;
 }
+
+.nx-setup-approved .nx-setup-price {
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+
+.nx-setup-approved .nx-setup-price-now,
+.nx-setup-approved .nx-setup-price-list {
+  font-size: 16px;
+  color: var(--nx-text-2);
+}

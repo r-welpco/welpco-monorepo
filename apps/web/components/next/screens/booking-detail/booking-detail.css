@@ -528,3 +528,6 @@ button.nx-booking-detail-person:hover .nx-booking-detail-person-name {
   flex-wrap: wrap;
   gap: 10px;
 }
+
+.nx-change-steps { margin: 8px 0; padding-inline-start: 22px; }
+.nx-change-steps li + li { margin-top: 6px; }

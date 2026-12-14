@@ -1,7 +1,8 @@
 "use client";
 
 import { formatClockRange, formatDay as formatLongDay } from "@/components/next/lib/clock";
-import { useEffect, useRef } from "react";
+import { focusPageHeading } from "@/components/next/lib/focus-page-heading";
+import { useLayoutEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { KeyValue, LinkBtn, Page, Section, StepDot } from "@/components/next/ui";
 import { useDateFnsLocale } from "@/lib/i18n/date-fns-locale";
@@ -43,9 +44,8 @@ export function BookingConfirmation({ data }: { data: BookingConfirmationData })
 
   // The form is replaced in place, so take the reader to the result: focusing
   // the heading makes screen readers announce it together with its description.
-  useEffect(() => {
-    window.scrollTo({ top: 0 });
-    headingRef.current?.focus({ preventScroll: true });
+  useLayoutEffect(() => {
+    focusPageHeading(headingRef.current);
   }, []);
 
   const steps = [t("confirm.nextReview", { name: data.welperName }), t("confirm.nextHold"), t("confirm.nextUpdates")];

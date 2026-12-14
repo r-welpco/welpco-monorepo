@@ -189,7 +189,11 @@ export function BackgroundCheckSetupScreen() {
         </Callout>
       ) : null}
 
-      {approved && <Callout tone="green" role="status">{t("adminApproved")}</Callout>}
+      {approved && (
+        <Callout tone="green" role="status" title={t("adminApproved")}>
+          {setup("alreadyApproved")}
+        </Callout>
+      )}
 
       {filledBg?.skipped ? (
         <Section title={labels.title}>
@@ -204,10 +208,8 @@ export function BackgroundCheckSetupScreen() {
         </Section>
       ) : (
         <>
-          <Section title={labels.title}>
-            <p className="nx-muted" style={{ margin: 0 }}>
-              {approved ? setup("alreadyApproved") : labels.description}
-            </p>
+          <Section title={approved ? undefined : labels.title} className={approved ? "nx-setup-approved" : undefined}>
+            {!approved && <p className="nx-muted" style={{ margin: 0 }}>{labels.description}</p>}
             {pricingLoading ? (
               <div role="status" aria-label={tc("loading")}>
                 <Skeleton width={220} height={36} />

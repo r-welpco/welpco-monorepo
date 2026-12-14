@@ -47,7 +47,7 @@ import {
   type FinishError,
   type FinishForm,
 } from "@/features/jobs/finish-form";
-import { useJobFormat } from "@/features/jobs/use-job-format";
+import { jobSummary, useJobFormat } from "@/features/jobs/use-job-format";
 import { useDebouncedValue, useNow } from "@/features/jobs/use-now";
 import { EvidencePhotos } from "@/features/dispute/evidence-photos";
 import { evidencePayload, hasFailedUploads, hasPendingUploads, MAX_EVIDENCE } from "@/features/dispute/evidence-queue";
@@ -241,6 +241,7 @@ export default function FinishJobScreen() {
     : undefined;
   const zoneDiffers = !!zone && zone !== deviceTimeZone();
   const amount = totalCents !== null ? format.moneyCents(totalCents) : null;
+  const summary = jobSummary(booking, format);
 
   const update = (next: FinishForm) => {
     setServerError(null);
@@ -251,7 +252,7 @@ export default function FinishJobScreen() {
     if (!payload || amount === null) return;
     const ok = await confirmAction({
       title: t("confirmTitle"),
-      message: t("confirmMessage", { amount }),
+      message: [summary, t("confirmMessage", { amount })].join("\n\n"),
       confirmLabel: t("confirm"),
       cancelLabel: t("notYet"),
     });

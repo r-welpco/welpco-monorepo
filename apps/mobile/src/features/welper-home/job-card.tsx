@@ -59,11 +59,15 @@ export function JobCard({ booking, variant, now }: { booking: BookingItem; varia
   const tWeb = useTranslations("dashboard.bookingsDetail");
   const queryClient = useQueryClient();
   const refreshToday = () => void queryClient.invalidateQueries({ queryKey: welperKeys.today });
-  const { checkIn, checkingIn } = useCheckIn(booking.id, { onCheckedIn: refreshToday, onTooEarly: refreshToday });
   let canCheckIn = false;
   const name = booking.customerFirstName?.trim() || t("customerFallback");
   const service = format.serviceName(booking);
   const when = whenLabel(booking, format.intlLocale, t, now);
+  const { checkIn, checkingIn } = useCheckIn(booking.id, {
+    summary: [name, service, when].filter(Boolean).join(" · "),
+    onCheckedIn: refreshToday,
+    onTooEarly: refreshToday,
+  });
   const address = addressLine(booking.address);
   const start = bookingStartMs(booking);
 

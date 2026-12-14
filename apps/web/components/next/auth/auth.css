@@ -183,3 +183,18 @@
     padding: 72px 24px 64px;
   }
 }
+
+.nx-signup-verification {
+  display: grid;
+  justify-items: center;
+  margin-top: -8px;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+/* Leave room for the fixed-width verification frame on narrow phones. */
+@media (max-width: 379px) {
+  .nx-signup-verification > div {
+    zoom: min(1, calc((100vw - 76px) / 300px));
+  }
+}

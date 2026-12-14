@@ -98,7 +98,7 @@ export function StarsInput({
               onMouseEnter={() => setHovered(star)}
               onKeyDown={(event) => onKeyDown(event, star)}
             >
-              <Star size={34} fill="currentColor" aria-hidden />
+              <Star size={34} fill={star <= shown ? "var(--amber-9, #e2a300)" : "none"} aria-hidden />
             </button>
           );
         })}

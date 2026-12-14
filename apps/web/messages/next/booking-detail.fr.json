@@ -1,4 +1,12 @@
 {
+  "change": {
+    "intro": "Les réservations ne peuvent pas être modifiées directement.",
+    "messageCustomer": "Écrivez au client sur Welpco pour convenir d’un nouvel horaire ou de nouveaux détails.",
+    "messageWelper": "Écrivez à votre Welper sur Welpco pour convenir d’un nouvel horaire ou de nouveaux détails.",
+    "customerRebooks": "Annulez cette réservation et demandez au client de réserver à nouveau.",
+    "rebook": "Annulez cette réservation et créez-en une autre.",
+    "fee": "Les frais d’annulation habituels s’appliquent si vous annulez moins de 24 heures avant le début du service."
+  },
   "detailsTitle": "Détails",
   "service": "Service",
   "when": "Quand",

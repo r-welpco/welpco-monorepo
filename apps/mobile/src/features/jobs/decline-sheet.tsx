@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import type { BookingItem } from "@welpco/api-client/services/booking-service";
-import { Button, Callout, PAGE_GUTTER, Sheet, SPACE, TextArea } from "@welpco/ui-native";
+import { Button, Callout, PAGE_GUTTER, Sheet, SPACE, Text, TextArea } from "@welpco/ui-native";
+import { jobSummary, useJobFormat } from "./use-job-format";
 import { useTranslations } from "@/i18n";
 
 /** BFF DeclineBookingDto reason limit. */
@@ -19,6 +20,7 @@ export interface DeclineSheetProps {
 export function DeclineSheet({ booking, onClose, onDecline, busy }: DeclineSheetProps) {
   const t = useTranslations("mobile.jobs.decline");
   const tWeb = useTranslations("dashboard.bookings.confirm");
+  const format = useJobFormat();
   const [reason, setReason] = useState("");
 
   async function submit() {
@@ -32,6 +34,7 @@ export function DeclineSheet({ booking, onClose, onDecline, busy }: DeclineSheet
   return (
     <Sheet visible={!!booking} onClose={onClose} title={tWeb("declineTitle")} closeLabel={t("close")}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        {booking ? <Text weight="semibold">{jobSummary(booking, format)}</Text> : null}
         <Callout tone="info">{t("message")}</Callout>
         <TextArea
           label={tWeb("declineReasonLabel")}

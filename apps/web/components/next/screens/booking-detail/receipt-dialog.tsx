@@ -8,6 +8,7 @@ import {
   receiptBillingDurationMinutes,
   snapReceiptBillingWindow,
 } from "@/lib/booking/booking-pricing";
+import { JobContext } from "@/components/next/ui/job-context";
 import { Dialog } from "@/components/next/ui/dialog";
 import { useServiceReceiptDraft } from "@/lib/hooks/use-bookings";
 import { usePromoReceiptPricing } from "@/lib/hooks/use-promo-receipt-pricing";
@@ -313,7 +314,12 @@ export function ReceiptDialog({
         if (!next) onClose();
       }}
       title={welperDetail.receiptDialog.title}
-      description={welperDetail.receiptDialog.description}
+      description={
+        <>
+          <JobContext booking={booking} welper />
+          {welperDetail.receiptDialog.description}
+        </>
+      }
       busy={submitting}
     >
       {open ? (

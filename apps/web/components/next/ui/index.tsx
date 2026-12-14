@@ -9,6 +9,8 @@ import Link from "next/link";
 import {
   forwardRef,
   useId,
+  useLayoutEffect,
+  useRef,
   useState,
   type ButtonHTMLAttributes,
   type CSSProperties,
@@ -54,10 +56,12 @@ export function Page({
 }
 
 export function PageHeader({
+  headingRef,
   title,
   subtitle,
   actions,
 }: {
+  headingRef?: React.Ref<HTMLHeadingElement>;
   title: ReactNode;
   subtitle?: ReactNode;
   actions?: ReactNode;
@@ -65,7 +69,7 @@ export function PageHeader({
   return (
     <div className="nx-page-head">
       <div className="nx-page-head-text">
-        <h1 className="nx-h1">{title}</h1>
+        <h1 className="nx-h1" ref={headingRef} tabIndex={headingRef ? -1 : undefined}>{title}</h1>
         {subtitle ? <p className="nx-lead">{subtitle}</p> : null}
       </div>
       {actions ? <div className="nx-row nx-gap-2">{actions}</div> : null}
@@ -557,6 +561,25 @@ export function Tabs<T extends string>({
   /** Tab ids are `${idPrefix}-tab-${value}`; panels use `${idPrefix}-panel-${value}`. */
   idPrefix: string;
 }) {
+  const activeRef = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    const active = activeRef.current;
+    const strip = active?.parentElement;
+    if (!active || !strip) return;
+    // Move only the strip, leaving the page's vertical scroll position alone.
+    const reveal = () => {
+      const tab = active.getBoundingClientRect();
+      const bounds = strip.getBoundingClientRect();
+      if (tab.left < bounds.left) strip.scrollLeft += tab.left - bounds.left;
+      else if (tab.right > bounds.right) strip.scrollLeft += tab.right - bounds.right;
+    };
+    reveal();
+    const observer = new ResizeObserver(reveal);
+    observer.observe(strip);
+    observer.observe(active);
+    return () => observer.disconnect();
+  }, [value]);
+
   return (
     <div
       role="tablist"
@@ -579,6 +602,7 @@ export function Tabs<T extends string>({
           id={`${idPrefix}-tab-${tab.value}`}
           type="button"
           role="tab"
+          ref={tab.value === value ? activeRef : undefined}
           className="nx-tab"
           aria-selected={tab.value === value}
           aria-controls={`${idPrefix}-panel-${tab.value}`}

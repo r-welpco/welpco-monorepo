@@ -25,7 +25,11 @@ import {
   useNotifications,
   useUnreadNotificationCount,
 } from "@/data/notifications";
-import { inboxTime } from "@/features/chat/inbox-screen";
+import { useQueryClient } from "@tanstack/react-query";
+import type { ChatInboxItem } from "@welpco/api-client/services/communication-service";
+import { queryKeys } from "@/data/keys";
+import { useCategoryDisplayName } from "@/features/explore/category-display";
+import { bookingDay, inboxTime } from "@/features/chat/inbox-screen";
 import { dateLocale, useLocale, useTranslations } from "@/i18n";
 import { encodeTarget } from "@/links/targets";
 import { notificationIcon } from "./category-icons";
@@ -39,6 +43,8 @@ export function NotificationsInboxScreen() {
   const locale = useLocale();
   const intlLocale = useMemo(() => dateLocale(locale), [locale]);
   const list = useNotifications();
+  const categoryName = useCategoryDisplayName();
+  const inbox = useQueryClient().getQueryData<ChatInboxItem[]>(queryKeys.chatInbox);
   const unread = useUnreadNotificationCount();
   const markRead = useMarkNotificationRead();
   const markAll = useMarkAllNotificationsRead();
@@ -116,20 +122,30 @@ export function NotificationsInboxScreen() {
           ItemSeparatorComponent={() => <Divider inset={LIST_ICON_INSET} />}
           renderItem={({ item }) => {
             const when = inboxTime(item.createdAt, intlLocale);
+            const chat = item.category === "message"
+              ? inbox?.find(row => row.bookingId === item.metadata?.bookingId)
+              : undefined;
+            const context = chat ? [
+              chat.otherPartyDisplayName || chat.otherPartyFirstName,
+              chat.offeringLabel && categoryName(chat.offeringLabel),
+              bookingDay(chat.scheduledDate, intlLocale),
+            ].filter(Boolean).join(" · ") : "";
+            const subtitle = [context, item.body].filter(Boolean).join("\n");
             return (
               <ListItem
                 style={[styles.item, !item.isRead && { borderLeftColor: colors.roles.primary[9] }]}
                 icon={notificationIcon(item.category)}
                 iconColor={item.isRead ? "neutral" : "primary"}
                 title={item.title}
-                subtitle={item.body}
-                subtitleLines={3}
+                titleWeight={item.isRead ? "medium" : "semibold"}
+                subtitle={subtitle}
+                subtitleLines={context ? 6 : 3}
                 value={when}
                 chevron={false}
                 trailing={
                   item.isRead ? undefined : <View style={[styles.dot, { backgroundColor: colors.roles.primary[9] }]} />
                 }
-                accessibilityLabel={`${item.isRead ? "" : `${t("unread")}. `}${item.title}. ${item.body}. ${when}`}
+                accessibilityLabel={`${item.isRead ? "" : `${t("unread")}. `}${item.title}. ${subtitle}. ${when}`}
                 onPress={() => open(item)}
               />
             );

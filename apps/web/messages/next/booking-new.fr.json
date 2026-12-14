@@ -21,12 +21,12 @@
   "details": {
     "show": "Voir le détail du prix",
     "service": "Service ({duration})",
-    "cardCheck": "Vérification de la carte (1 heure)",
+    "cardCheck": "Vérification (1 h avant taxes)",
     "cardCheckNote": "Trois jours avant le service, nous vérifions votre carte pour une heure de service, taxes comprises. Ce n'est pas un paiement.",
     "finalNote": "Le prix final dépend du temps réellement travaillé, sans dépasser la durée réservée."
   },
   "promoNote": "Votre rabais s'applique au prix final, selon le temps réellement travaillé, avant les taxes. Le montant de la vérification de la carte ne change pas.",
-  "paymentNote": "Vous ne serez facturé qu'une fois le travail terminé. Une fois que votre Welper a accepté, nous vérifions votre carte trois jours avant le service.",
+  "paymentNote": "Après acceptation par votre Welper, nous vérifions votre carte trois jours avant le service. La retenue temporaire inclut les taxes. Vous payez une fois le travail terminé.",
   "policy": {
     "show": "Paiement et annulation : comment ça fonctionne",
     "minimum": "Chaque réservation couvre au moins une heure de service.",

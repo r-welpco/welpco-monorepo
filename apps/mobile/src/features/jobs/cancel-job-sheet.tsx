@@ -4,6 +4,7 @@ import * as Haptics from "expo-haptics";
 import type { BookingItem } from "@welpco/api-client/services/booking-service";
 import { Button, Callout, confirmAction, PAGE_GUTTER, Sheet, SPACE, TextArea, useToast } from "@welpco/ui-native";
 import { useCancelJob } from "@/data/jobs";
+import { useBookingFormat } from "@/features/bookings/use-booking-format";
 import { useTranslations } from "@/i18n";
 import { useAccountGuardHandler, useErrorMessage } from "@/lib/errors";
 
@@ -23,6 +24,8 @@ export interface CancelJobSheetProps {
  */
 export function CancelJobSheet({ booking, customerName, visible, onClose }: CancelJobSheetProps) {
   const t = useTranslations("mobile.jobs.cancel");
+  const format = useBookingFormat();
+  const summary = [format.serviceName(booking), format.date(booking), format.timeRange(booking)].filter(Boolean).join(" · ");
   const toast = useToast();
   const errorMessage = useErrorMessage();
   const handleGuard = useAccountGuardHandler();
@@ -32,7 +35,7 @@ export function CancelJobSheet({ booking, customerName, visible, onClose }: Canc
   async function handleConfirm() {
     const ok = await confirmAction({
       title: t("confirmTitle"),
-      message: t("confirmMessage"),
+      message: [customerName, summary, t("confirmMessage")].join("\n\n"),
       confirmLabel: t("confirm"),
       cancelLabel: t("keep"),
       destructive: true,

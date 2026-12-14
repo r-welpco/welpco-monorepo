@@ -32,7 +32,7 @@
 }
 
 .nx-stars-input-row[aria-invalid="true"] .nx-stars-input-star:not([data-on="true"]) {
-  color: var(--nx-red-border);
+  color: var(--nx-red-text);
 }
 
 .nx-stars-input-star {
@@ -46,15 +46,16 @@
   border: 0;
   border-radius: 12px;
   background: transparent;
-  color: var(--nx-border-strong);
+  color: var(--nx-cream-text);
   cursor: pointer;
   transition:
     color 120ms ease,
     transform 120ms ease;
 }
 
-.nx-stars-input-star[data-on="true"] {
-  color: var(--amber-9, #e2a300);
+.nx-root .nx-stars-input-star:focus-visible {
+  outline: 3px solid var(--nx-cream-text);
+  outline-offset: -2px;
 }
 
 @media (prefers-reduced-motion: no-preference) {

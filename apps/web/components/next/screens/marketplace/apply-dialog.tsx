@@ -1,5 +1,7 @@
 "use client";
 
+import { PastDate } from "@/components/next/ui/past-date";
+
 import { formatClockRange } from "@/components/next/lib/clock";
 import { useId, useState, type FormEvent } from "react";
 import { CalendarDays, MapPin } from "lucide-react";
@@ -84,7 +86,12 @@ export function ApplyDialog({
         if (!open) onClose();
       }}
       title={labels.detail.applyDialogTitle}
-      description={labels.detail.applyDialogSubmitDescription}
+      description={
+        <>
+          <PastDate value={job.scheduledDate} />
+          {labels.detail.applyDialogSubmitDescription}
+        </>
+      }
       busy={pending}
       footer={
         <>

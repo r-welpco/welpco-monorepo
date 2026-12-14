@@ -21,12 +21,12 @@
   "details": {
     "show": "See price details",
     "service": "Service ({duration})",
-    "cardCheck": "Card check (1 hour)",
+    "cardCheck": "Card check (1 hour before tax)",
     "cardCheckNote": "Three days before the service, we check your card for one hour of service, tax included. This is not a charge.",
     "finalNote": "The final price is based on the actual time worked, up to the time you booked."
   },
   "promoNote": "Your discount applies to the final price, based on the actual time worked, before tax. The card check amount stays the same.",
-  "paymentNote": "You won't be charged until the job is done. Once your Welper accepts, we check your card three days before the service.",
+  "paymentNote": "After your Welper accepts, we check your card three days before service. The temporary hold includes tax. You pay after the job is done.",
   "policy": {
     "show": "How payment and cancellation work",
     "minimum": "Each booking is for at least one hour of service.",

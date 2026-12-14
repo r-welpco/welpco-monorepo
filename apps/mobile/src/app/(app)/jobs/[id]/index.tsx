@@ -29,7 +29,8 @@ import { buildAnswerRows, createQuestionCopy, formatServiceAddress } from "@/fea
 import { InfoCard } from "@/features/bookings/info-card";
 import { receiptBreakdown } from "@/features/bookings/receipt";
 import { SeriesCard } from "@/features/bookings/series-card";
-import { deviceTimeZone, timeZoneLabel } from "@/features/bookings/schedule";
+import { jobSummary, useRequestAmount } from "@/features/jobs/use-job-format";
+import { deviceTimeZone, showPastDate, timeZoneLabel } from "@/features/bookings/schedule";
 import { buildTimeline, type TimelineKey } from "@/features/bookings/timeline";
 import { TimelineList } from "@/features/bookings/timeline-list";
 import { ProblemReportSection } from "@/features/dispute/problem-report-section";
@@ -71,6 +72,7 @@ export default function JobDetailScreen() {
   const { colors } = useTheme();
   const toast = useToast();
   const format = useJobFormat();
+  const requestAmount = useRequestAmount(format);
   const stepCopy = useJobStepCopy(format);
   const checkInCopy = useCheckInCopy(format);
   const focused = useIsFocused();
@@ -87,7 +89,10 @@ export default function JobDetailScreen() {
   const report = dispute.data ?? null;
   const copy = useMemo(() => createQuestionCopy(format.locale), [format.locale]);
   const respond = useRespondToRequest();
-  const { checkIn: handleCheckIn, checkingIn } = useCheckIn(bookingId, { onTooEarly: () => void query.refetch() });
+  const { checkIn: handleCheckIn, checkingIn } = useCheckIn(bookingId, {
+    summary: booking ? jobSummary(booking, format) : undefined,
+    onTooEarly: () => void query.refetch(),
+  });
 
   // Tick while accepted so the check-in button flips live (and exactly when the window opens).
   const now = useNow(15_000, focused && booking?.status === "accepted", booking ? checkInOpensAt(booking) : null);
@@ -145,6 +150,7 @@ export default function JobDetailScreen() {
 
   const name = format.customerName(booking);
   const service = format.serviceName(booking);
+  const amount = booking.status === "pending" ? requestAmount(booking) : null;
   const step = stepCopy(booking, now);
   const checkInHint = checkInCopy(booking, now);
   const zone = booking.timezoneName ?? null;
@@ -233,6 +239,8 @@ export default function JobDetailScreen() {
           {service}
         </Heading>
         <Text weight="medium" color="onBrandMuted" style={styles.amount}>{format.when(booking)}</Text>
+        {showPastDate(booking) ? <Badge tone="warning" icon="calendar-outline">{tShell("pastDate")}</Badge> : null}
+        {amount ? <Text color="onBrand" weight="semibold">{amount.label} · {amount.value}</Text> : null}
       </Card>
 
       <RespondNoticeBanner notice={respond.notice} onDismiss={respond.dismissNotice} />

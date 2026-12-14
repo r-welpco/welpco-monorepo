@@ -30,7 +30,7 @@ export const THREAD_POLL_MS = 5_000;
 /** The inbox and the Messages badge refresh this often while the tab is visible. */
 export const INBOX_POLL_MS = 20_000;
 
-const INBOX_KEY = ["chat-inbox"] as const;
+export const INBOX_KEY = ["chat-inbox"] as const;
 
 /** Shares the classic `["booking-chat-messages", bookingId]` prefix. */
 function messagesKey(bookingId: string) {

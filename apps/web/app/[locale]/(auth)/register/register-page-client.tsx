@@ -17,6 +17,7 @@ import {
   EmailPasswordStep,
   type EmailPasswordStepValues,
 } from "@welpco/ui/platform/user-management";
+import { useAuthUi } from "@/lib/auth/auth-ui";
 import { TurnstileWidget } from "@/components/security/turnstile-widget";
 import { getRegisterEscapeTarget, stepNameToSlug } from "./step-name-utils";
 import { WelperRegisterEscape } from "./welper-register-escape";
@@ -33,6 +34,7 @@ export default function RegisterPageClient() {
   const { status, data: session } = useSession();
   const canResumeSignup = hasApiSession(status, session);
   const labels = useEmailPasswordStepLabels();
+  const { version } = useAuthUi();
   const uiLocale = useLocale();
   const t = useTranslations("auth.register.begin");
   const tPage = useTranslations("auth.register.steps.page");
@@ -145,20 +147,28 @@ export default function RegisterPageClient() {
     return <RegisterResumeShell loading />;
   }
 
+  // Keep verification outside the submitted form in both layouts.
+  const verification = (
+    <TurnstileWidget
+      action="signup_begin"
+      resetKey={turnstileResetKey}
+      onToken={setTurnstileToken}
+    />
+  );
+
   return (
     <Flex direction="column" gap="3" align="center">
       <EmailPasswordStep
+        afterForm={version === "next" && turnstileEnabled ? (
+          <div className="nx-signup-verification">{verification}</div>
+        ) : undefined}
         labels={labels}
         loading={beginSignup.isPending}
         error={error}
         onSubmit={handleBegin}
         onSignIn={() => router.push(withNext("/login", nextRaw))}
       />
-      <TurnstileWidget
-        action="signup_begin"
-        resetKey={turnstileResetKey}
-        onToken={setTurnstileToken}
-      />
+      {version !== "next" && verification}
     </Flex>
   );
 }

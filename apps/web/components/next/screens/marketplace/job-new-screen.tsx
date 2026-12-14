@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { focusPageHeading } from "@/components/next/lib/focus-page-heading";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useContentCategories, useCategoriesByParent } from "@/lib/hooks/use-content";
@@ -85,6 +86,12 @@ export function JobNewScreen() {
   const apiErrorMessage = useApiErrorMessage();
 
   const [step, setStep] = useState<WizardStep>(1);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const previousStep = useRef(step);
+  useLayoutEffect(() => {
+    if (previousStep.current !== step) focusPageHeading(headingRef.current);
+    previousStep.current = step;
+  }, [step]);
   const [categoryId, setCategoryId] = useState("");
   const [subcategoryId, setSubcategoryId] = useState("");
   const [answers, setAnswers] = useState<Answers>({});
@@ -226,6 +233,7 @@ export function JobNewScreen() {
     <Page>
       <BackLink href="/dashboard/marketplace">{t("detail.backCustomer")}</BackLink>
       <PageHeader
+        headingRef={headingRef}
         title={labels.new.title}
         subtitle={
           <span aria-live="polite">

@@ -417,3 +417,9 @@
     animation: none;
   }
 }
+
+/* Long appointment summaries must leave room for the fields and actions. */
+.nx-dialog-head:has(.nx-job-context) {
+  max-height: 44dvh;
+  overflow-y: auto;
+}

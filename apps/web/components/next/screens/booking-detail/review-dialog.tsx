@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import type { RatingFormLabels } from "@welpco/ui";
 
@@ -131,7 +131,7 @@ export function ReviewDialog({
   open: boolean;
   onClose: () => void;
   title: string;
-  description?: string;
+  description?: ReactNode;
   labels: RatingFormLabels;
   defaultValues?: Partial<ReviewValues>;
   submitLabel?: string;

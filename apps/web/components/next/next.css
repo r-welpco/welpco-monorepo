@@ -1200,7 +1200,7 @@ textarea.nx-input {
   display: flex;
   gap: 4px;
   overflow-x: auto;
-  scrollbar-width: none;
+  scrollbar-width: thin;
   border-bottom: 1px solid var(--nx-border);
 }
 
@@ -1208,7 +1208,6 @@ textarea.nx-input {
   padding: 12px 14px;
   border: 0;
   border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
   background: transparent;
   font: inherit;
   font-size: 15px;
@@ -1288,3 +1287,52 @@ textarea.nx-input {
 .nx-cols-side > .nx-field {
   flex: 0 0 auto;
 }
+
+/* Leave room for the sticky header when a form is replaced in place. */
+.nx-page:has(.nx-bn-done-head),
+.nx-page:has(.nx-page-head h1[tabindex="-1"]) {
+  scroll-margin-block-start: 72px;
+}
+
+.nx-past-date {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: fit-content;
+  max-width: 100%;
+  border-radius: 8px;
+  background: var(--nx-amber);
+  border: 1px solid var(--nx-amber-border);
+  color: var(--nx-amber-text);
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: 600;
+  padding: 6px 10px;
+  overflow-wrap: anywhere;
+}
+.nx-past-date svg { flex-shrink: 0; }
+
+.nx-job-context {
+  display: grid;
+  gap: 4px;
+  color: var(--nx-text);
+  background: var(--nx-surface-2);
+  border-radius: 12px;
+  padding: 12px;
+  margin-block: 8px;
+  font-size: 15px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.nx-job-amount {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  color: var(--nx-accent-text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.nx-root .nx-tab:focus-visible { outline-offset: -4px; }

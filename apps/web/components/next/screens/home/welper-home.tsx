@@ -4,6 +4,7 @@ import { formatClock } from "@/components/next/lib/clock";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
+import { JobContext } from "@/components/next/ui/job-context";
 import { PastDate } from "@/components/next/ui/past-date";
 import { ConfirmDialog } from "@/components/next/ui/dialog";
 import { cadLocale, formatCadFromCents, parseDateOnly } from "@welpco/domain";
@@ -441,6 +442,7 @@ function PendingRequests({
     () => state.bookings.filter((booking) => booking.status === "pending").sort(byScheduledAsc),
     [state.bookings],
   );
+  const selectedRequest = requests.find((item) => item.id === pendingConfirm?.bookingId);
   const visible = requests.slice(0, VISIBLE_REQUESTS);
   const hiddenCount = requests.length - visible.length;
   const earliest = parseScheduledDate(requests[0]?.scheduledDate ?? null);
@@ -629,7 +631,12 @@ function PendingRequests({
             if (!open && !acceptMutation.isPending) setPendingConfirm(null);
           }}
           title={labels.confirm.acceptTitle}
-          description={labels.confirm.acceptDescription}
+          description={
+            <>
+              <JobContext booking={selectedRequest} welper />
+              {labels.confirm.acceptDescription}
+            </>
+          }
           confirmLabel={labels.confirm.acceptConfirm}
           cancelLabel={labels.confirm.acceptCancel}
           variant="primary"
@@ -644,7 +651,12 @@ function PendingRequests({
             if (!open && !declineMutation.isPending) setPendingConfirm(null);
           }}
           title={labels.confirm.declineTitle}
-          description={labels.confirm.declineDescription}
+          description={
+            <>
+              <JobContext booking={selectedRequest} welper />
+              {labels.confirm.declineDescription}
+            </>
+          }
           confirmLabel={labels.confirm.declineConfirm}
           cancelLabel={labels.confirm.declineCancel}
           variant="danger"

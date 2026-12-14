@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Box } from "@welpco/ui/box";
@@ -46,6 +46,7 @@ export interface EmailPasswordStepValues {
 }
 
 export interface EmailPasswordStepProps {
+  afterForm?: ReactNode;
   defaultValues?: Partial<EmailPasswordStepValues>;
   loading?: boolean;
   /**
@@ -98,6 +99,7 @@ function scorePassword(
 }
 
 export function EmailPasswordStep({
+  afterForm,
   defaultValues,
   loading,
   error,
@@ -292,6 +294,7 @@ export function EmailPasswordStep({
             {loading ? <Spinner /> : labels.continue}
           </Button>
         </form>
+        {afterForm}
 
         {onSignIn && (
           <Flex align="center" justify="center" gap="2">

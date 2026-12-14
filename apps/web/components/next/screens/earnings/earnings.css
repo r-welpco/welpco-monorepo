@@ -192,3 +192,14 @@
     display: none;
   }
 }
+
+.nx-earnings-readiness {
+  display: grid;
+  gap: 4px;
+  padding-top: 12px;
+  margin-top: 6px;
+  border-top: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  font-size: 15px;
+  font-weight: 600;
+}
+.nx-earnings-readiness span { font-weight: 400; }

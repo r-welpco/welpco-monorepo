@@ -1,5 +1,7 @@
 "use client";
 
+import { PastDate } from "@/components/next/ui/past-date";
+
 import { formatClockRange, formatDay } from "@/components/next/lib/clock";
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -319,9 +321,12 @@ export function JobDetailScreen({ jobId }: { jobId: string }) {
       </Section>
 
       {canApplyNow ? (
-        <Btn block onClick={handleApplyClick}>
-          {labels.detail.applyToJob}
-        </Btn>
+        <div className="nx-col nx-gap-2">
+          <PastDate value={job.scheduledDate} />
+          <Btn block onClick={handleApplyClick}>
+            {labels.detail.applyToJob}
+          </Btn>
+        </div>
       ) : null}
 
       {isCustomer && job.bookingId ? (
@@ -357,6 +362,7 @@ export function JobDetailScreen({ jobId }: { jobId: string }) {
           <Badge tone={jobStatusTone(job.status)}>{t(`status.${jobStatusKey(job.status)}`)}</Badge>
         </div>
         <h1 className="nx-h1">{job.title}</h1>
+        {jobStatusKey(job.status) === "open" ? <PastDate value={job.scheduledDate} /> : null}
         {closedReason ? (
           <p className="nx-small nx-marketplace-note">{t(`closedReason.${closedReason}`)}</p>
         ) : null}

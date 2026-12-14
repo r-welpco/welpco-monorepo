@@ -97,3 +97,21 @@ export function useJobStepCopy(format: JobFormat) {
     [checkIn, format, t],
   );
 }
+
+/** One labelled amount for the pending request, detail and acceptance prompt. */
+export function useRequestAmount(format: JobFormat) {
+  const t = useTranslations("mobile.jobs.requests");
+  return useCallback((booking: BookingItem) => {
+    const earned = booking.welperEarningsCents;
+    const cents = earned != null && earned > 0 ? earned : booking.welperEstimatedEarningsCents;
+    if (cents != null) return { label: t("earnCaption"), value: format.moneyCents(cents) };
+    if (booking.totalPrice != null && booking.totalPrice > 0) {
+      return { label: t("totalCaption"), value: format.money(booking.totalPrice) };
+    }
+    return null;
+  }, [format, t]);
+}
+
+export function jobSummary(booking: BookingItem, format: JobFormat) {
+  return [format.customerName(booking), format.serviceName(booking), format.when(booking)].filter(Boolean).join(" · ");
+}

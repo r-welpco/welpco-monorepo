@@ -1,6 +1,10 @@
 "use client";
 
-import { humanizeDates } from "@/components/next/lib/clock";
+import { useQueryClient } from "@tanstack/react-query";
+import { INBOX_KEY } from "@/components/next/lib/chat";
+import type { ChatInboxItem } from "@/lib/services/communication-service";
+import { bookingLine, useMessagesText } from "../messages/messages-shared";
+import { formatMoment, humanizeDates } from "@/components/next/lib/clock";
 import { useId, useMemo, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -47,16 +51,23 @@ export function NotificationsScreen() {
   const markAllAsRead = useMarkAllAsRead();
   const clearAll = useClearAllNotifications();
 
+  // Only use conversations the shell has already loaded. Notifications need no extra request.
+  const inbox = useQueryClient().getQueryData<ChatInboxItem[]>(INBOX_KEY);
+  const messages = useMessagesText();
   const items = useMemo(
     () =>
       (listData?.items ?? []).map((item) => {
         const actionUrl = getNotificationActionUrl(item.metadata);
         return {
+          conversation: item.category === "message"
+            ? inbox?.find((row) => row.bookingId === item.metadata?.bookingId)
+            : undefined,
+          createdAt: item.createdAt,
           ...mapNotificationToCardProps(item, { viewLabel: labels.view, dateLocale }),
           href: actionUrl ? normalizeDashboardActionUrl(actionUrl) : undefined,
         };
       }),
-    [listData?.items, labels.view, dateLocale],
+    [listData?.items, labels.view, dateLocale, inbox],
   );
   const visible = showAll ? items : items.filter((item) => !item.isRead);
   const unreadCount = unreadData?.count ?? 0;
@@ -141,8 +152,16 @@ export function NotificationsScreen() {
                       {!item.isRead ? <span className="nx-sr">{t("unread")} </span> : null}
                       {item.title}
                     </span>
+                    {item.conversation ? (
+                      <span className="nx-notifications-context">
+                        {[item.conversation.otherPartyDisplayName || item.conversation.otherPartyFirstName,
+                          bookingLine(item.conversation, messages, dateLocale)].filter(Boolean).join(" · ")}
+                      </span>
+                    ) : null}
                     <span className="nx-notifications-body">{humanizeDates(item.message, dateLocale)}</span>
-                    <span className="nx-notifications-time">{item.timestamp}</span>
+                    <time className="nx-notifications-time" dateTime={item.createdAt}>
+                      {[item.timestamp, formatMoment(item.createdAt, dateLocale)].filter(Boolean).join(" · ")}
+                    </time>
                   </span>
                 </>
               );

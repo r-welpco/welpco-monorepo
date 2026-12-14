@@ -16,6 +16,7 @@ const InSectionContext = createContext(false);
 
 export interface ListItemProps {
   title: string;
+  titleWeight?: "medium" | "semibold";
   subtitle?: string;
   /** Lines of subtitle before truncating (default 2). */
   subtitleLines?: number;
@@ -46,6 +47,7 @@ export interface ListItemProps {
  */
 export function ListItem({
   title,
+  titleWeight = "medium",
   subtitle,
   subtitleLines = 2,
   icon,
@@ -95,7 +97,7 @@ export function ListItem({
     >
       {lead ? <View style={styles.leading}>{lead}</View> : null}
       <View style={styles.body}>
-        <Text weight="medium" color={destructive ? "danger" : "default"}>
+        <Text weight={titleWeight} color={destructive ? "danger" : "default"}>
           {title}
         </Text>
         {subtitle ? (

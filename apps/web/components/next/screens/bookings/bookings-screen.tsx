@@ -4,6 +4,7 @@ import { formatClockRange, formatDay, formatMoment } from "@/components/next/lib
 import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { JobContext } from "@/components/next/ui/job-context";
 import { PastDate } from "@/components/next/ui/past-date";
 import { format, type Locale } from "date-fns";
 import { CalendarDays, MapPin, Repeat } from "lucide-react";
@@ -102,6 +103,7 @@ export function BookingsScreen() {
 
   const bookings = data?.data ?? [];
   const counts = data?.groupCounts;
+  const selectedRequest = bookings.find((item) => item.id === pendingConfirm?.bookingId);
   const totalPages = Math.max(1, data?.totalPages ?? 1);
   const currentPage = Math.min(page, totalPages);
   // A booking leaving the group can empty the last page; step back to a real one.
@@ -302,7 +304,12 @@ export function BookingsScreen() {
           open
           onOpenChange={(open) => !open && !acceptMutation.isPending && closeConfirm()}
           title={labels.confirm.acceptTitle}
-          description={labels.confirm.acceptDescription}
+          description={
+            <>
+              <JobContext booking={selectedRequest} welper />
+              {labels.confirm.acceptDescription}
+            </>
+          }
           confirmLabel={labels.confirm.acceptConfirm}
           cancelLabel={labels.confirm.acceptCancel}
           variant="primary"
@@ -315,7 +322,12 @@ export function BookingsScreen() {
           open
           onOpenChange={(open) => !open && !declineMutation.isPending && closeConfirm()}
           title={labels.confirm.declineTitle}
-          description={labels.confirm.declineDescription}
+          description={
+            <>
+              <JobContext booking={selectedRequest} welper />
+              {labels.confirm.declineDescription}
+            </>
+          }
           confirmLabel={labels.confirm.declineConfirm}
           cancelLabel={labels.confirm.declineCancel}
           variant="danger"

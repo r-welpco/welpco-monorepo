@@ -6,7 +6,7 @@ import { useBookingQuestions } from "@/data/bookings";
 import { buildAnswerRows, createQuestionCopy } from "@/features/bookings/answers";
 import { showPastDate } from "@/features/bookings/schedule";
 import { useTranslations } from "@/i18n";
-import type { JobFormat } from "./use-job-format";
+import { useRequestAmount, type JobFormat } from "./use-job-format";
 
 /** Answers shown on the card before "+N more". */
 const ANSWER_PREVIEW = 2;
@@ -59,16 +59,12 @@ export const RequestCard = memo(function RequestCard({
   const when = format.when(booking);
   const duration = booking.durationMinutes ? format.duration(booking.durationMinutes) : null;
   const city = format.city(booking);
-  const earns = booking.welperEarningsCents != null && booking.welperEarningsCents > 0;
-  const total = earns
-    ? format.moneyCents(booking.welperEarningsCents ?? 0)
-    : booking.totalPrice != null && booking.totalPrice > 0
-      ? format.money(booking.totalPrice)
-      : null;
+  const requestAmount = useRequestAmount(format);
+  const total = requestAmount(booking);
   const answers = buildAnswerRows(booking.answers, questions, copy, tWebDetail("additionalDetail"));
   const notes = booking.notes?.trim();
 
-  const summary = [name, service, when, pastDate, duration, city, total ? t("totalLabel", { amount: total }) : null]
+  const summary = [name, service, when, pastDate, duration, city, total ? [total.label, total.value].join(", ") : null]
     .filter(Boolean)
     .join(", ");
 
@@ -102,7 +98,6 @@ export const RequestCard = memo(function RequestCard({
         </View>
 
         <View style={[styles.lines, { borderTopColor: colors.border }]}>
-          {pastDate ? <Badge tone="warning" icon="calendar-outline" size="1">{pastDate}</Badge> : null}
           <Line icon="calendar-outline">{when}</Line>
           {duration ? <Line icon="hourglass-outline">{duration}</Line> : null}
           {city ? <Line icon="location-outline">{city}</Line> : null}
@@ -128,13 +123,14 @@ export const RequestCard = memo(function RequestCard({
           </View>
         ) : null}
 
+        {pastDate ? <Badge tone="warning" icon="calendar-outline">{pastDate}</Badge> : null}
         {total ? (
           <View style={[styles.total, { backgroundColor: colors.roles.primary[3] }]}>
-            <Text size="2" weight="medium" style={styles.flex}>
-              {earns ? t("earnCaption") : t("totalCaption")}
+            <Text size="3" weight="semibold" style={styles.flex}>
+              {total.label}
             </Text>
             <Text size="5" weight="semibold" color="primary" style={styles.amount}>
-              {total}
+              {total.value}
             </Text>
           </View>
         ) : null}

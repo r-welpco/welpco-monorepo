@@ -10,6 +10,8 @@
  * "More actions" menu.
  */
 
+import { JobContext, RequestAmount } from "@/components/next/ui/job-context";
+import { PastDate } from "@/components/next/ui/past-date";
 import { formatClock, formatMoment } from "@/components/next/lib/clock";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -615,9 +617,16 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
     },
     modify: {
       title: welperBookings.confirm.modifyTitle,
-      description: isWelper
-        ? welperBookings.confirm.modifyDescription
-        : welperBookings.confirm.modifyDescriptionCustomer,
+      description: (
+        <>
+          <span>{t("change.intro")}</span>
+          <ol className="nx-change-steps">
+            <li>{isWelper ? t("change.messageCustomer") : t("change.messageWelper")}</li>
+            <li>{isWelper ? t("change.customerRebooks") : t("change.rebook")}</li>
+          </ol>
+          <strong>{t("change.fee")}</strong>
+        </>
+      ),
       confirmLabel: welperBookings.confirm.modifyConfirm,
       cancelLabel: welperBookings.confirm.modifyCancel,
       variant: "primary",
@@ -748,6 +757,7 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
         </div>
         <h1 className="nx-h1">{pageTitle}</h1>
         <p className="nx-lead">{whenLine}</p>
+        {booking.status === "pending" && !welperCanAccept ? <PastDate value={booking.scheduledDate} /> : null}
         {isCustomer && booking.status === "pending" ? (
           <p className="nx-muted nx-booking-detail-p">
             {t("pendingWhatNext", {
@@ -815,7 +825,7 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
               ) : null}
               {showCancelActions ? (
                 <MenuItem onSelect={() => queueMenuAction(() => setConfirmKind("modify"))}>
-                  {welperBookings.modifyBooking}
+                  {welperBookings.confirm.modifyTitle}
                 </MenuItem>
               ) : null}
               {canReportProblem ? (
@@ -883,6 +893,12 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
                 ? t("step.checkOutHint")
                 : t("step.requestHint")}
           </p>
+          {welperCanAccept ? (
+            <>
+              <PastDate value={booking.scheduledDate} />
+              <RequestAmount booking={booking} />
+            </>
+          ) : null}
           <div className="nx-row nx-gap-2 nx-booking-detail-btns">
             {welperCanAccept ? (
               <Btn onClick={() => setConfirmKind("accept")} disabled={acceptMutation.isPending}>
@@ -1230,13 +1246,16 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
               : customerDetail.reviewDialog.newTitle
         }
         description={
-          bookingReview
-            ? isWelper
-              ? welperDetail.reviewDialog.editDescription
-              : customerDetail.reviewDialog.editDescription
-            : reviewTarget === "customer"
-              ? welperDetail.reviewDialog.newDescription
-              : customerDetail.reviewDialog.newDescription
+          <>
+            <JobContext booking={booking} welper={isWelper} />
+            {bookingReview
+              ? isWelper
+                ? welperDetail.reviewDialog.editDescription
+                : customerDetail.reviewDialog.editDescription
+              : reviewTarget === "customer"
+                ? welperDetail.reviewDialog.newDescription
+                : customerDetail.reviewDialog.newDescription}
+          </>
         }
         labels={welperDetail.ratingForm}
         defaultValues={
@@ -1318,7 +1337,12 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
             if (!open && !activeConfirm.pending) setConfirmKind(null);
           }}
           title={activeConfirm.title}
-          description={activeConfirm.description}
+          description={
+            <>
+              <JobContext booking={booking} welper={isWelper} />
+              {activeConfirm.description}
+            </>
+          }
           confirmLabel={activeConfirm.confirmLabel}
           cancelLabel={activeConfirm.cancelLabel}
           variant={activeConfirm.variant}
