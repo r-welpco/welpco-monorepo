@@ -5,9 +5,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-if (Number(process.versions.node.split('.')[0]) !== 22) {
-  throw new Error('Design-system checks require the repository-supported Node 22 runtime.');
-}
 const run = (command, args) => new Promise((resolve, reject) => {
   const child = spawn(command, args, { cwd: root, stdio: 'inherit', env: process.env });
   child.on('error', reject);

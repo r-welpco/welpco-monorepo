@@ -38,6 +38,7 @@ export const PendingDismissalGuard: Story = {
     await userEvent.keyboard('{Escape}');
     await userEvent.click(screen.getAllByRole('button', { name: args.labels.cancel })[0]!);
     await expect(args.onOpenChange).not.toHaveBeenCalled();
-    await expect(screen.getByRole('dialog', { name: args.labels.title })).toBeVisible();
+    // The dialog fades in, so it can still be transparent when this line is reached.
+    await waitFor(() => expect(screen.getByRole('dialog', { name: args.labels.title })).toBeVisible());
   },
 };
