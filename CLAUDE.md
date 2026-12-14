@@ -33,7 +33,7 @@ pnpm workspace run with Turborepo.
 ```bash
 pnpm dev:docker          # Postgres, Mailpit (mail UI :8025), MinIO
 pnpm dev                 # backend + web
-pnpm check               # type-check, lint, unit tests, build, design lint, message sync
+pnpm check               # type-check, lint, unit tests, build, design lint, message sync, unused files
 pnpm test:e2e:local      # backend end-to-end tests on a throwaway database
 pnpm test:web:local      # web Playwright suite on a throwaway database
 pnpm db:migrate          # run migrations (local database only)

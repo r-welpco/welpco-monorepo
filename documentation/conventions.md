@@ -100,7 +100,7 @@ Pitfalls per app: [`CLAUDE.md`](../CLAUDE.md), [`apps/bff/CLAUDE.md`](../apps/bf
 | `api-client`, `domain`, `validation` | `*.test.ts` next to the code | Vitest |
 | `sms`, `eslint-plugin-design` | `*.test.ts` / `src/rules/*.test.js` next to the code | `node --test` |
 | Mobile | `__tests__/` folder inside each feature | Jest (`jest-expo`) |
-| Web | `apps/web/e2e/<area>/*.spec.ts`; v2 specs in `e2e/next-ui/`. No unit tests: put testable logic in a shared package | Playwright, `pnpm test:web:local` |
+| Web | `apps/web/e2e/<area>/*.spec.ts`; v2 specs in `e2e/next-ui/`. Unit specs are `lib/**/*.spec.ts` on `node:test`; prefer a shared package for testable logic | Playwright, `pnpm test:web:local` |
 
 ## Lint
 

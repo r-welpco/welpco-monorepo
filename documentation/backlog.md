@@ -141,9 +141,12 @@ Found while documenting the rules in [money](domains/money.md); paths under `app
 - **Nest CLI webpack builder is deprecated**; Rspack is the successor. `apps/bff/nest-cli.json`.
 - **`packages/ui` has no `sideEffects` field** and about 50 web and admin files import the
   `@welpco/ui` barrel, so it cannot be tree-shaken. `packages/ui/package.json`.
-- **Design-lint baseline allows 1,347 findings in 167 files**, all warnings; it may only go down.
+- **Design-lint baseline allows 1,184 findings in 156 files**, all warnings; it may only go down.
   After removing some, lower it with `node scripts/check-design-lint.mjs --update`.
   `scripts/check-design-lint.mjs`, `scripts/design-lint-baseline.json`.
+- **Unused exports are not gated**: `pnpm knip` lists about 250 unused exports and 90 unused types.
+  Only unused files fail `pnpm check`. The parked launch announcement (three files under
+  `apps/web`, listed in `knip.json`) is kept on purpose.
 - **`pnpm audit` reports low and moderate advisories only**; review them when upgrading.
 - **`packages/database` is used only for `BaseEntity`**; the rest of it is dead code.
 - **`ErrorCode` exists twice and has drifted**: `apps/bff/src/common/types/error-codes.enum.ts` (22

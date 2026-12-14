@@ -49,7 +49,8 @@ Stripe test keys for payment flows. Then open `http://localhost:8081` (web),
 | `pnpm dev:docker`, `pnpm dev:logs` | Start the docker services, follow their logs |
 | `pnpm build`, `pnpm type-check`, `pnpm test` | The Turborepo task in every workspace that has it |
 | `pnpm lint` | ESLint in every workspace, then the design lint baseline |
-| `pnpm check` | Type-check, lint, unit tests, build, design lint, message sync check |
+| `pnpm check` | Type-check, lint, unit tests, build, design lint, message sync check, unused files |
+| `pnpm knip` | Full unused-code report (files, exports, types, dependencies); only unused files fail `pnpm check` |
 | `pnpm create:admin -- <email> <password>` | Create an admin account in the configured database |
 | `pnpm i18n:sync-mobile` | Copy shared web messages to mobile after editing `apps/web/messages` |
 
@@ -187,12 +188,13 @@ DB_HOST=localhost DB_PORT=5432 DB_USERNAME=welpco DB_PASSWORD=welpco_dev DB_DATA
 | Mobile unit (jest-expo) | `apps/mobile/src/**/*.test.ts(x)` | `pnpm --filter @welpco/mobile test` |
 | Package unit | `packages/api-client`, `domain`, `validation` (Vitest); `sms`, `eslint-plugin-design` (`node --test`) | `pnpm --filter @welpco/domain test` |
 
-The web app has no unit tests; the admin app has a few `node:test` files under `apps/admin/lib`
-(`pnpm --filter @welpco/admin test`). `pnpm test` runs every `test` script above through
+The web and admin apps each have a few `node:test` files under `lib/` (`*.spec.ts`, run with
+`pnpm --filter @welpco/web test` or `pnpm --filter @welpco/admin test`). `pnpm test` runs every `test` script above through
 Turborepo; it does not run the end-to-end suites.
 
-- **`pnpm check`** runs `turbo run type-check lint test build`, then the design lint baseline and the
-  message sync check. It sets placeholder database variables (`DB_PORT=1`, `DB_DATABASE=none`).
+- **`pnpm check`** runs `turbo run type-check lint test build`, then the design lint baseline, the
+  message sync check and `pnpm check:unused-files` (knip: a source file nothing imports fails the
+  check; delete it, or list it under `ignore` in `knip.json` if it is kept on purpose). It sets placeholder database variables (`DB_PORT=1`, `DB_DATABASE=none`).
 - **`scripts/test-local.sh`** needs the `welpco-postgres` container. It copies `welpco_dev` to
   `welpco_regress`, exports `DB_*` for the copy, runs the suite and drops the copy on exit.
   `welpco_dev` is only read. The copy is made by `scripts/scratch-db.sh`, which also works while
