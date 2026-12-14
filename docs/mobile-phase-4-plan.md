@@ -102,7 +102,7 @@ And three bugs from Phase 3 are fixed (day-off dates, payout check on accept, re
 - **Stays on the web:** password reset (it needs Turnstile and the web flow works), disputes (no mobile dispute screen), marketplace and guardian review. They are left out of the association files, so the OS keeps opening them in the browser.
 
 **P-D7. Association files are served by the web app from environment variables.**
-- Route handlers `apps/web/app/.well-known/apple-app-site-association/route.ts` and `assetlinks.json/route.ts`. They read `APPLE_TEAM_ID`, `MOBILE_IOS_BUNDLE_IDS` (default `com.welpco.app`), `MOBILE_ANDROID_PACKAGE` and `MOBILE_ANDROID_CERT_SHA256`, and return 404 when unset. Both are JSON with no redirect; the web proxy lets `/.well-known/*` through untouched.
+- Route handlers `apps/web/app/.well-known/apple-app-site-association/route.ts` and `apps/web/app/.well-known/assetlinks.json/route.ts`. They read `APPLE_TEAM_ID`, `MOBILE_IOS_BUNDLE_IDS` (default `com.welpco.app`), `MOBILE_ANDROID_PACKAGE` and `MOBILE_ANDROID_CERT_SHA256`, and return 404 when unset. Both are JSON with no redirect; the web proxy lets `/.well-known/*` through untouched.
 - The app config adds `associatedDomains` and Android `intentFilters` (`autoVerify`) for the host of `EXPO_PUBLIC_WEB_URL` when it's https.
 - This only works in a development or store build (Expo Go can't claim domains). In Expo Go the same paths can be tested with `exp://…/--/dashboard/bookings/:id`.
 

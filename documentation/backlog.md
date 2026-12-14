@@ -136,20 +136,20 @@ Found while documenting the rules in [money](domains/money.md); paths under `app
   runbook in [operations](operations.md).
 - **CI runs no end-to-end tests**: `.github/workflows/ci.yml` runs `pnpm check` only. The backend and
   Playwright suites need a database, and CI cannot build one until the migrations item above is fixed.
-- **No `migration:create` script**, and `down()` paths are untested. `apps/bff/package.json`.
+- **Migration `down()` paths are untested.** `apps/bff/src/database/run-migrations.ts`.
 - **`next-auth` is a beta** (`5.0.0-beta.32`). `apps/web/package.json`, `apps/admin/package.json`.
 - **Nest CLI webpack builder is deprecated**; Rspack is the successor. `apps/bff/nest-cli.json`.
 - **`packages/ui` has no `sideEffects` field** and about 50 web and admin files import the
   `@welpco/ui` barrel, so it cannot be tree-shaken. `packages/ui/package.json`.
-- **Design-lint baseline allows 1,464 findings in 173 files** (1,365 found today), all warnings; it
-  may only go down.
+- **Design-lint baseline allows 1,347 findings in 167 files**, all warnings; it may only go down.
+  After removing some, lower it with `node scripts/check-design-lint.mjs --update`.
   `scripts/check-design-lint.mjs`, `scripts/design-lint-baseline.json`.
 - **`pnpm audit` reports low and moderate advisories only**; review them when upgrading.
 - **`packages/database` is used only for `BaseEntity`**; the rest of it is dead code.
 - **`ErrorCode` exists twice and has drifted**: `apps/bff/src/common/types/error-codes.enum.ts` (22
   codes) and `packages/types/src/domain/error-codes.enum.ts` (25). The backend shares no types with the clients.
-- **`pnpm check:design-system` cannot run**: `scripts/check-design-system.mjs:8` throws unless Node is 22;
-  the repo pins Node 26. Not part of `pnpm check` or the git hooks.
+- **`pnpm check:design-system` is not part of `pnpm check` or the git hooks**: it builds Storybook and
+  runs 503 story tests, which takes several minutes. Run it by hand after changing `packages/ui`.
 - **Small fixes**: `.zellij/layouts/welpco-dev.kdl` is git-ignored, so `pnpm dev:zellij`
   (`scripts/dev-zellij.sh`) only works on a machine that already has that file; no LICENSE file.
 

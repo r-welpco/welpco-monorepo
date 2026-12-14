@@ -65,10 +65,10 @@ These findings come from the current BFF and web code. Several differ from what 
 
 **Logic to share is still in `apps/web/lib`**
 - Pricing: `booking/booking-pricing.ts`.
-- Readiness rules: `booking/customer-booking-readiness.ts`.
+- Readiness rules: `apps/web/lib/booking/customer-booking-readiness.ts`.
 - Dispute window: `booking/dispute-report-window.ts`.
 - Display names: `display-name.ts`.
-- Status colours: `constants/booking.ts`.
+- Status colours: `apps/web/lib/constants/booking.ts`.
 - Setup-checklist normalizing.
 - The CAD formatter, re-implemented 5 times.
 - The address, rating and dispute zod schemas, inside `@welpco/ui` components.

@@ -128,7 +128,7 @@ Each decision has a recommendation, and alternatives where they're real. D1 and 
 ### Packages
 - **`@welpco/validation` (new):** the schema factories from D6 and their tests (Vitest, pure functions). Depends on `zod` (same major as web) and `libphonenumber-js`.
 - **`@welpco/api-client`:**
-  - Reuse `services/signup-service.ts`: begin, state, steps, finish, verify, resend.
+  - Reuse `packages/api-client/src/services/signup-service.ts`: begin, state, steps, finish, verify, resend.
   - Add typed error-code helpers: `ACCOUNT_EXISTS`, `ROLE_LOCKED`, `MINOR_SIGNUP_UNAVAILABLE`, `INCOMPLETE_SIGNUP` (with `missingFields`/`nextStep`), `MARKETPLACE_DESCRIPTION_POLICY_VIOLATION`, `EMAIL_VERIFICATION_REQUIRED`.
   - Make sure `beginSignup` and `completeSelectRoleStep` expose the returned tokens.
 - **`@welpco/ui-native`**, new components:
