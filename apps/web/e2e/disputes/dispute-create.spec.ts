@@ -30,7 +30,7 @@ import {
  * creates (global setup runs it). The dispute request itself is answered by a
  * stub, so the booking stays disputable for the next test and the next run.
  */
-async function openFirstBooking(page: Page) {
+async function openFixtureBooking(page: Page) {
   await page.route(/\/api\/bookings\/[^/]+\/disputes$/, async (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
     await route.fulfill({
@@ -39,16 +39,15 @@ async function openFirstBooking(page: Page) {
       body: JSON.stringify({ id: 'stub-dispute', status: 'open', ...route.request().postDataJSON() }),
     });
   });
-  await page.goto(getBaseURL() + '/dashboard/bookings', {
+  const bookingId = process.env.E2E_FIXTURE_BOOKING_ID;
+  expect(
+    bookingId,
+    'No fixture booking: global setup runs `pnpm seed:e2e-fixtures` against the local database.',
+  ).toBeTruthy();
+  await page.goto(`${getBaseURL()}/dashboard/bookings/${bookingId}`, {
     waitUntil: 'load',
     timeout: 15000,
   });
-  const viewDetails = page.getByRole('button', { name: /view details/i }).first();
-  await expect(
-    viewDetails,
-    'The e2e customer has no booking: run `pnpm seed:e2e-fixtures` against the local database.',
-  ).toBeVisible({ timeout: 10000 });
-  await viewDetails.click();
 }
 
 test.describe('Dispute create flow', () => {
@@ -59,10 +58,8 @@ test.describe('Dispute create flow', () => {
   test('Customer files a safety dispute with one PDF attached', async ({
     page,
   }) => {
-    // Step 1 — find a disputable booking. We assume the seeded customer has
-    // at least one in-progress / completed booking (matches Day 9-15
-    // fixtures).
-    await openFirstBooking(page);
+    // Step 1 — open the seeded in-progress booking.
+    await openFixtureBooking(page);
 
     await expect(
       page.getByRole('button', { name: /report a problem/i }),
@@ -152,7 +149,7 @@ test.describe('Dispute create flow', () => {
   test('Customer can submit without evidence (empty array allowed)', async ({
     page,
   }) => {
-    await openFirstBooking(page);
+    await openFixtureBooking(page);
 
     await page.getByRole('button', { name: /report a problem/i }).click();
     await page.getByLabel(/subject/i).fill('Welper arrived 90 minutes late');

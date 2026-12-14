@@ -19,6 +19,14 @@ import {
   ensureSeedWelperBackgroundCheckPassed,
 } from './seed-user-helpers';
 
+/** Defaults for the e2e welper on a database where nobody has set them by hand. */
+const E2E_WELPER_PHOTO_URL = 'https://example.test/e2e-welper.jpg';
+const E2E_WELPER_SERVICE_AREA = {
+  type: 'radius',
+  radiusKm: 25,
+  centerAddress: { city: 'Toronto', country: 'CA', stateProvince: 'ON', zipPostalCode: 'M5V 2T6' },
+} as unknown as WelperProfile['serviceArea'];
+
 /**
  * Seeds demo data for Service Discovery search: complete public welper profiles
  * and active service offerings so GET /api/search/services returns results.
@@ -81,8 +89,15 @@ export async function seedSearchDemo(dataSource: DataSource): Promise<void> {
       user.email === 'welper@welpco.com'
         ? 'Experienced babysitter and childcare provider. I love working with kids and offer flexible hours for date nights and after-school care. CPR certified.'
         : 'Pet care specialist: dog walking, feeding, and overnight stays. Reliable and caring for your furry family members.';
-    profile.profilePhotoUrl = null;
-    profile.serviceArea = null;
+    if (user.email === 'e2e-welper@welpco.com') {
+      // A public welper needs a photo and a service area: without them the next read of
+      // the welper's setup state marks the profile incomplete and hides it from customers.
+      profile.profilePhotoUrl = profile.profilePhotoUrl || E2E_WELPER_PHOTO_URL;
+      profile.serviceArea = profile.serviceArea ?? E2E_WELPER_SERVICE_AREA;
+    } else {
+      profile.profilePhotoUrl = null;
+      profile.serviceArea = null;
+    }
     profile.profileCompletionStatus = ProfileCompletionStatus.COMPLETE;
     profile.profileVisibility = ProfileVisibility.PUBLIC;
     profile.onboardingCompleted = true;

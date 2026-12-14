@@ -57,11 +57,15 @@ async function globalSetup(config: FullConfig) {
       // Data the accounts alone don't cover (an in-progress booking for the
       // dispute tests). The script refuses any database that isn't local.
       try {
-        execSync('pnpm seed:e2e-fixtures', {
+        const fixtureOutput = execSync('pnpm seed:e2e-fixtures', {
           cwd: workspaceRoot,
           stdio: 'pipe',
           env: { ...process.env },
-        });
+        }).toString();
+        // Tests read it from the environment: the customer's list can hold newer
+        // bookings, so "the first one" is not reliably this one.
+        const fixtureBookingId = /in-progress booking ([0-9a-f-]{36})/.exec(fixtureOutput)?.[1];
+        if (fixtureBookingId) process.env.E2E_FIXTURE_BOOKING_ID = fixtureBookingId;
         console.log('✅ E2E fixtures seeded');
       } catch (fixtureErr) {
         console.warn(
