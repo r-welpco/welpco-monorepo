@@ -32,8 +32,8 @@ pnpm --filter @welpco/web lint
 pnpm test:web:local        # from the repo root: Playwright on a throwaway database
 ```
 
-- Playwright specs are in `e2e/`; the `next-ui` project covers v2. Two specs in
-  `e2e/disputes/dispute-create.spec.ts` fail on a clean checkout (known, cause not found).
+- Playwright specs are in `e2e/`; the `next-ui` project covers v2. The whole suite passes; a
+  failure is a regression.
 - There are no unit tests in this app; shared logic is tested in `packages/domain`, `validation` and `api-client`.
 - After editing `messages/{en,fr}.json`, run `pnpm i18n:sync-mobile` from the repo root.
 - Design rules: `documentation/design.md`.

@@ -261,5 +261,4 @@ secrets, and it does not run the end-to-end suites (see the [backlog](backlog.md
 | `test-local.sh`: "Could not copy welpco_dev" | Something is connected to the database. Stop `pnpm dev` and retry. |
 | `test-local.sh`: "Port 3000 is in use" or 8081 | Stop the running backend or web app. |
 | Playwright: "Executable doesn't exist" | Run `pnpm --filter @welpco/web test:e2e:install`. |
-| Two specs fail in `e2e/disputes/dispute-create.spec.ts` | Known on a clean checkout; cause not found. |
 | Mobile signup cannot get past the human check | The web app must be running too; see [apps/mobile/AGENTS.md](../apps/mobile/AGENTS.md). |

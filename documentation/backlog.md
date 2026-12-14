@@ -152,9 +152,3 @@ Found while documenting the rules in [money](domains/money.md); paths under `app
   runs 503 story tests, which takes several minutes. Run it by hand after changing `packages/ui`.
 - **Small fixes**: `.zellij/layouts/welpco-dev.kdl` is git-ignored, so `pnpm dev:zellij`
   (`scripts/dev-zellij.sh`) only works on a machine that already has that file; no LICENSE file.
-
-## Known test failures
-
-- `apps/web/e2e/disputes/dispute-create.spec.ts`: both tests fail on a clean checkout because the
-  "report a problem" button is not found (lines 68 and 157). Cause unknown.
-- `apps/web/e2e/next-ui/recurring.spec.ts` (test at line 8) fails in a full run and passes alone.

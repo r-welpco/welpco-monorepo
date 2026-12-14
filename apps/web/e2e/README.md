@@ -15,8 +15,9 @@ pnpm --filter @welpco/web test:e2e:install       # install the browser, once
   `e2e/next-ui/`.
 - One folder per area. Shared helpers: `helpers/test-helpers.ts` (classic), `next-ui/helpers.ts` (v2).
 - `global-setup.ts` seeds the test accounts and one in-progress booking; it only warns if seeding fails.
-- Known failures on a clean checkout: both tests in `disputes/dispute-create.spec.ts`, and
-  `next-ui/recurring.spec.ts` in a full run (it passes alone).
+  The booking's id is in `process.env.E2E_FIXTURE_BOOKING_ID`: open it by id, not as "the first booking".
+- The e2e welper must stay public for the customer specs that book them. A public welper needs a
+  photo and a service area, so the seed keeps both (`apps/bff/src/database/seeds/seed-search-demo.ts`).
 
 ### Discovery screenshot checks
 
