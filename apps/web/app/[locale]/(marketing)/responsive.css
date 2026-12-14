@@ -35,14 +35,6 @@
   .welpco .section.section-intro { padding-bottom: 24px; }
 }
 
-/* ---------- Marquee — guard horizontal overflow ---------- */
-@media (max-width: 640px) {
-  .welpco .welpco-marquee-row > span {
-    font-size: 24px !important;
-    gap: 24px !important;
-  }
-}
-
 /* ---------- All grids: tablet 4→2, mobile any-N→1 ----------
  * The bundle stamps `gridTemplateColumns: "repeat(N, 1fr)"` inline. Since
  * inline styles take precedence over external CSS in normal cascade, we tag
@@ -152,24 +144,6 @@
   .welpco [data-searchbar] button[type="submit"] {
     width: 100%;
     justify-content: center;
-  }
-}
-
-/* ---------- Minors banner: padding tightens on mobile ---------- */
-@media (max-width: 1024px) {
-  .welpco [data-section="minors-banner"] {
-    padding: 40px 32px !important;
-  }
-}
-@media (max-width: 640px) {
-  .welpco [data-section="minors-banner"] {
-    padding: 32px 24px !important;
-    border-radius: var(--radius-lg) !important;
-  }
-  .welpco [data-section="minors-banner"] [data-floating-card] {
-    left: 50% !important;
-    transform: translateX(-50%);
-    bottom: 16px !important;
   }
 }
 

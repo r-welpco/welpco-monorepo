@@ -249,9 +249,6 @@
   "apps/web/components/features/guides/guide-reader.tsx": {
     "@welpco/design/no-disallowed-inline-style": 6
   },
-  "apps/web/components/features/marketing/hero/floating-card.tsx": {
-    "@welpco/design/no-disallowed-inline-style": 14
-  },
   "apps/web/components/features/marketing/hero/hero-immersive-floating-nav.tsx": {
     "@welpco/design/no-disallowed-inline-style": 35
   },
@@ -263,15 +260,6 @@
   },
   "apps/web/components/features/marketing/hero/hero-video-treatment.tsx": {
     "@welpco/design/no-disallowed-inline-style": 5
-  },
-  "apps/web/components/features/marketing/hero/search-bar.tsx": {
-    "@welpco/design/no-disallowed-inline-style": 25
-  },
-  "apps/web/components/features/marketing/hero/stat-bubble.tsx": {
-    "@welpco/design/no-disallowed-inline-style": 12
-  },
-  "apps/web/components/features/marketing/hero/video-frame.tsx": {
-    "@welpco/design/no-disallowed-inline-style": 11
   },
   "apps/web/components/features/marketing/pages/about-page.tsx": {
     "@welpco/design/no-disallowed-inline-style": 32
@@ -294,20 +282,11 @@
   "apps/web/components/features/marketing/sections/categories-grid.tsx": {
     "@welpco/design/no-disallowed-inline-style": 23
   },
-  "apps/web/components/features/marketing/sections/community-spotlight.tsx": {
-    "@welpco/design/no-disallowed-inline-style": 3
-  },
   "apps/web/components/features/marketing/sections/faq-teaser.tsx": {
     "@welpco/design/no-disallowed-inline-style": 27
   },
   "apps/web/components/features/marketing/sections/how-it-works.tsx": {
     "@welpco/design/no-disallowed-inline-style": 20
-  },
-  "apps/web/components/features/marketing/sections/marquee-band.tsx": {
-    "@welpco/design/no-disallowed-inline-style": 10
-  },
-  "apps/web/components/features/marketing/sections/minors-banner.tsx": {
-    "@welpco/design/no-disallowed-inline-style": 41
   },
   "apps/web/components/features/marketing/sections/section-header.tsx": {
     "@welpco/design/no-disallowed-inline-style": 8
@@ -315,29 +294,17 @@
   "apps/web/components/features/marketing/sections/trust-safety.tsx": {
     "@welpco/design/no-disallowed-inline-style": 32
   },
-  "apps/web/components/features/marketing/sections/welper-card.tsx": {
-    "@welpco/design/no-disallowed-inline-style": 24
-  },
   "apps/web/components/features/marketing/sections/welpers-near-you.tsx": {
     "@welpco/design/no-disallowed-inline-style": 26
   },
   "apps/web/components/features/marketing/shared/footer.tsx": {
     "@welpco/design/no-disallowed-inline-style": 50
   },
-  "apps/web/components/features/marketing/shared/hand-underline.tsx": {
-    "@welpco/design/no-disallowed-inline-style": 1
-  },
   "apps/web/components/features/marketing/shared/language-switcher.tsx": {
     "@welpco/design/no-disallowed-inline-style": 14
   },
-  "apps/web/components/features/marketing/shared/placeholder.tsx": {
-    "@welpco/design/no-disallowed-inline-style": 12
-  },
   "apps/web/components/features/marketing/shared/top-nav.tsx": {
     "@welpco/design/no-disallowed-inline-style": 22
-  },
-  "apps/web/components/features/marketing/shared/wordmark.tsx": {
-    "@welpco/design/no-disallowed-inline-style": 10
   },
   "apps/web/components/features/marketing/welper-launch-announcement/welper-launch-announcement.tsx": {
     "@welpco/design/no-disallowed-inline-style": 26
