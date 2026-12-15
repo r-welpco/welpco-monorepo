@@ -6,8 +6,8 @@
     "dev": "next dev -p 8082",
     "build": "next build",
     "start": "next start -p 8082",
-    "lint": "eslint .",
-    "type-check": "tsc --noEmit",
+    "lint": "eslint --cache .",
+    "type-check": "next typegen && tsc --noEmit",
     "test": "node --import tsx --test \"lib/**/*.spec.ts\"",
     "clean": "rm -rf .next .turbo"
   },

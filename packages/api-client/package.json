@@ -13,7 +13,7 @@
   "scripts": {
     "test": "vitest run",
     "type-check": "tsc --noEmit",
-    "lint": "eslint . --max-warnings=0"
+    "lint": "eslint --cache . --max-warnings=0"
   },
   "dependencies": {
     "@welpco/types": "workspace:*"

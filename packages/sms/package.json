@@ -18,7 +18,7 @@
     "build": "tsc",
     "clean": "rm -rf dist .turbo",
     "type-check": "tsc --noEmit",
-    "lint": "eslint . --max-warnings=0",
+    "lint": "eslint --cache . --max-warnings=0",
     "test": "node --import tsx --test src/e164.test.ts src/templates.test.ts"
   },
   "dependencies": {

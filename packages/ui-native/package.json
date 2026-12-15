@@ -10,7 +10,7 @@
   },
   "scripts": {
     "type-check": "tsc --noEmit",
-    "lint": "eslint . --max-warnings=0"
+    "lint": "eslint --cache . --max-warnings=0"
   },
   "dependencies": {
     "@radix-ui/colors": "^3.0.0"

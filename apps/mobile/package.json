@@ -56,7 +56,7 @@
     "ios": "expo start --ios --port 8083",
     "android": "expo start --android --port 8083",
     "type-check": "tsc --noEmit",
-    "lint": "eslint .",
+    "lint": "eslint --cache .",
     "doctor": "npx --yes expo-doctor",
     "test": "jest"
   },

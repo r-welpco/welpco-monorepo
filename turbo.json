@@ -57,14 +57,6 @@
       "dependsOn": ["^build"],
       "outputs": []
     },
-    "@welpco/web#type-check": {
-      "dependsOn": ["^build", "build"],
-      "outputs": []
-    },
-    "@welpco/admin#type-check": {
-      "dependsOn": ["^build", "build"],
-      "outputs": []
-    },
     "clean": {
       "cache": false
     }
