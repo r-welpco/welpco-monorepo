@@ -37,6 +37,7 @@ export function EarningsWeeks({
     first.setDate(first.getDate() - (WEEKS - 1) * 7);
     const now = new Date();
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const startOfNextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
 
     const weeks = Array.from({ length: WEEKS }, (_, index) => {
       const start = new Date(first.getTime());
@@ -51,7 +52,8 @@ export function EarningsWeeks({
       const date = parseDateOnly(item.scheduledDate);
       if (!date) continue;
       if (!oldest || date < oldest) oldest = date;
-      if (date >= startOfMonth && date <= now) monthCents += item.netCents;
+      // By job date, like the weeks: a job checked out just before midnight is dated tomorrow.
+      if (date >= startOfMonth && date < startOfNextMonth) monthCents += item.netCents;
       const index = Math.floor((mondayOf(date).getTime() - first.getTime()) / (7 * DAY_MS) + 0.5);
       if (index >= 0 && index < WEEKS) {
         weeks[index].cents += item.netCents;

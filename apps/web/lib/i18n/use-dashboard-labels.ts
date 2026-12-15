@@ -1841,7 +1841,8 @@ export function useMarketplaceLabels() {
       selectOffering: t("applicationForm.selectOffering"),
       selectOfferingError: t("applicationForm.selectOfferingError"),
       yourRate: (rate: number) => {
-        const formatted = locale === "fr" ? `${rate} $` : `$${rate}`;
+        const amount = rate.toFixed(2);
+        const formatted = locale === "fr" ? `${amount.replace(".", ",")} $` : `$${amount}`;
         return t("applicationForm.yourRate", { rate: formatted });
       },
       proposalMessage: t("applicationForm.proposalMessage"),
@@ -1856,7 +1857,7 @@ export function useMarketplaceLabels() {
       sendBookingRequest: t("applicationReview.sendBookingRequest"),
       hourlyRate: (rate: number) =>
         t("applicationReview.hourlyRate", {
-          rate: locale === "fr" ? rate : `$${rate}`,
+          rate: locale === "fr" ? rate.toFixed(2).replace(".", ",") : `$${rate.toFixed(2)}`,
         }),
       emptyDescription: t("applicationReview.emptyDescription"),
       tryAgain: t("applicationReview.tryAgain"),

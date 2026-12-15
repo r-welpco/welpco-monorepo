@@ -64,6 +64,7 @@ const OTHER_TOP_LEVEL_SEGMENTS = new Set([
   "search",
   "w",
   "welper",
+  "art",
   "logos",
   "marketing",
   "og",
