@@ -150,7 +150,7 @@ test("the message composer clears bottom navigation on phones and tablets", asyn
   await page.goto("/dashboard/messages");
   await page.locator('a[href^="/dashboard/messages/"]').first().click();
   const composer = page.locator(".nx-messages-composer-line");
-  const navigation = page.locator(".nx-mobile-nav");
+  const navigation = page.locator(".nx-mobile-nav:visible");
   for (const width of [360, 390, 768]) {
     await page.setViewportSize({ width, height: 800 });
     await expect(composer).toBeVisible();

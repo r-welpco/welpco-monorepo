@@ -69,8 +69,8 @@ export default defineConfig({
     trace: 'on-first-retry',
     /* Screenshot on failure */
     screenshot: 'only-on-failure',
-    /* Video on failure */
-    video: 'retain-on-failure',
+    /* Video of the retry only: recording every test costs a lot of CPU */
+    video: 'on-first-retry',
     /* Timeout for individual actions */
     actionTimeout: 10000,
   },

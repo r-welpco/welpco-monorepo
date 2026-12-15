@@ -15,11 +15,13 @@ shift || true
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TEST_DB="welpco_regress"
 BFF_PID=""
+WEB_PID=""
 
 fail() { echo "✗ $*" >&2; exit 1; }
 port_in_use() { lsof -ti "tcp:$1" -sTCP:LISTEN >/dev/null 2>&1; }
 
 cleanup() {
+  if [ -n "$WEB_PID" ]; then kill "$WEB_PID" 2>/dev/null || true; wait "$WEB_PID" 2>/dev/null || true; fi
   if [ -n "$BFF_PID" ]; then kill "$BFF_PID" 2>/dev/null || true; wait "$BFF_PID" 2>/dev/null || true; fi
   "$ROOT/scripts/scratch-db.sh" drop "$TEST_DB" >/dev/null 2>&1 || true
 }
@@ -70,5 +72,25 @@ cd "$ROOT/apps/web"
 if [ -d "$ROOT/apps/web/.playwright-browsers" ]; then
   export PLAYWRIGHT_BROWSERS_PATH="$ROOT/apps/web/.playwright-browsers"
 fi
-NEXT_PUBLIC_TURNSTILE_SITE_KEY= NEXT_PUBLIC_UI_V2=opt-in \
-  node_modules/.bin/playwright test --reporter=line "$@"
+# NEXT_PUBLIC_* values are fixed at build time, so the build gets the test settings.
+export NEXT_PUBLIC_TURNSTILE_SITE_KEY= NEXT_PUBLIC_UI_V2=opt-in
+
+# A built app, not `next dev`: the dev server compiles each page on first visit, which
+# pegs the CPU and makes parallel tests time out. Playwright reuses the server it finds.
+echo "→ Building the web app"
+node_modules/.bin/next build >"$ROOT/apps/web/.test-local-web.log" 2>&1 \
+  || fail "Web build failed. See apps/web/.test-local-web.log"
+
+echo "→ Starting the web app"
+# A production server refuses the development sign-in secret; this one lives for the run only.
+NEXTAUTH_SECRET="$(openssl rand -hex 32)" AUTH_TRUST_HOST=true NEXTAUTH_URL=http://localhost:8081 \
+  node_modules/.bin/next start -p 8081 >>"$ROOT/apps/web/.test-local-web.log" 2>&1 &
+WEB_PID=$!
+for _ in $(seq 1 60); do
+  curl -sf -m 2 -o /dev/null http://localhost:8081/ && break
+  kill -0 "$WEB_PID" 2>/dev/null || fail "Web app exited. See apps/web/.test-local-web.log"
+  sleep 1
+done
+curl -sf -m 2 -o /dev/null http://localhost:8081/ || fail "Web app did not start. See apps/web/.test-local-web.log"
+
+node_modules/.bin/playwright test --reporter=line "$@"

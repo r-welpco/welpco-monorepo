@@ -202,8 +202,10 @@ Turborepo; it does not run the end-to-end suites.
 - **`pnpm test:e2e:local [jest args]`** runs the backend end-to-end specs in one process on the copy,
   for example `pnpm test:e2e:local auth.e2e-spec`.
 - **`pnpm test:web:local [playwright args]`** needs ports 3000 and 8081 free. It builds the backend,
-  starts it on the copy (log: `apps/bff/.test-local-bff.log`) and runs Playwright with
-  `NEXT_PUBLIC_UI_V2=opt-in`; Playwright starts the web app. Global setup runs `pnpm seed:users` and
+  starts it on the copy (log: `apps/bff/.test-local-bff.log`), builds the web app with
+  `NEXT_PUBLIC_UI_V2=opt-in`, serves that build with `next start` (log: `apps/web/.test-local-web.log`)
+  and runs Playwright against it. The tests see production behaviour (link prefetch, service worker),
+  not the dev server's. Global setup runs `pnpm seed:users` and
   `pnpm seed:e2e-fixtures` and only warns if they fail. Projects: `chromium` (classic), `next-ui`
   (v2). Install the browser once with `pnpm --filter @welpco/web test:e2e:install`.
 - Avoid `pnpm --filter @welpco/web test:e2e`: it uses the servers already running and seeds the

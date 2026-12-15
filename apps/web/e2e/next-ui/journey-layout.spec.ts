@@ -5,7 +5,7 @@ async function expectVisibleHeading(page: Page) {
   const heading = page.getByRole('heading', { level: 1 });
   await expect(heading).toBeFocused();
   await expect(heading).toBeInViewport({ ratio: 1 });
-  const header = await page.locator('.nx-header').boundingBox();
+  const header = await page.locator('.nx-header:visible').boundingBox();
   expect(header).not.toBeNull();
   expect((await heading.boundingBox())!.y).toBeGreaterThanOrEqual(header!.y + header!.height);
 }
