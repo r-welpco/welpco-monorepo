@@ -23,6 +23,7 @@ describe('PaymentService', () => {
   const mockBookingRepo = {
     findOne: jest.fn(),
     save: jest.fn(),
+    update: jest.fn(),
   };
 
   const mockBookingPaymentRepo = {
@@ -986,8 +987,11 @@ describe('PaymentService', () => {
       } as Stripe.PaymentIntent;
       await service.syncPaymentIntentFromWebhook(pi);
 
-      expect(mockBookingRepo.save).toHaveBeenCalledWith(
-        expect.objectContaining({ status: BookingRequestStatus.PAYMENT_RELEASED }),
+      // The webhook writes authorization columns only, never the booking status.
+      expect(mockBookingRepo.save).not.toHaveBeenCalled();
+      expect(mockBookingRepo.update).toHaveBeenCalledWith(
+        { id: bookingId },
+        expect.not.objectContaining({ status: expect.anything() }),
       );
     });
 
@@ -1030,8 +1034,11 @@ describe('PaymentService', () => {
         amount_received: 1000,
       } as Stripe.PaymentIntent);
 
-      expect(mockBookingRepo.save).toHaveBeenCalledWith(
-        expect.objectContaining({ status: BookingRequestStatus.COMPLETED }),
+      // The webhook writes authorization columns only, never the booking status.
+      expect(mockBookingRepo.save).not.toHaveBeenCalled();
+      expect(mockBookingRepo.update).toHaveBeenCalledWith(
+        { id: bookingId },
+        expect.not.objectContaining({ status: expect.anything() }),
       );
       expect(mockWelperPayoutLedger.upsertLedgerForReleasedBooking).not.toHaveBeenCalled();
     });

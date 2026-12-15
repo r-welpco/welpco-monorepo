@@ -36,6 +36,9 @@ import {
 export const PAYMENT_METHOD_REQUIRED_CODE = 'PAYMENT_METHOD_REQUIRED';
 /** Saved card cannot be charged off-session (e.g. SCA). Welper cannot complete accept until customer fixes card or pays another way. */
 export const PAYMENT_REQUIRES_ACTION_CODE = 'payment_requires_action';
+export const PAYMENT_AUTHORIZATION_FAILED_CODE = 'payment_authorization_failed';
+const ACCEPT_HOLD_FAILED_CUSTOMER_MESSAGE =
+  'Your card could not be authorized when your Welper tried to accept the booking. Update your payment method so they can accept.';
 
 const BOOKING_PI_AUTH_IDEMPOTENCY_KEY = (bookingId: string, attempt: number) =>
   `booking-${bookingId}-authorize-v2-${attempt}`;
@@ -625,6 +628,7 @@ export class PaymentService {
         if (!options?.preserveBookingOnFailure) {
           await this.tryCancelPaymentIntent(pi.id);
           await this.onBookingCanceled(bookingId);
+          await this.emitDeferredAuthorizationFailure(booking, ACCEPT_HOLD_FAILED_CUSTOMER_MESSAGE);
         }
         throw new BadRequestException({
           message:
@@ -652,7 +656,10 @@ export class PaymentService {
         booking.paymentAuthorizationFailureMessage = e.message ?? 'Authentication is required';
         booking.paymentAuthorizationLeaseUntil = null;
         await this.bookingRepo.save(booking);
-        if (!options?.preserveBookingOnFailure) await this.onBookingCanceled(bookingId);
+        if (!options?.preserveBookingOnFailure) {
+          await this.onBookingCanceled(bookingId);
+          await this.emitDeferredAuthorizationFailure(booking, ACCEPT_HOLD_FAILED_CUSTOMER_MESSAGE);
+        }
         throw new BadRequestException({
           message:
             'The customer’s card could not be charged without authentication. Ask them to add or update their payment method, then try accepting again.',
@@ -665,8 +672,16 @@ export class PaymentService {
       booking.paymentAuthorizationFailureMessage = e?.message ?? String(err);
       booking.paymentAuthorizationLeaseUntil = null;
       await this.bookingRepo.save(booking);
-      if (!options?.preserveBookingOnFailure) await this.onBookingCanceled(bookingId);
-      throw new BadRequestException(e?.message || 'Payment authorization failed');
+      if (!options?.preserveBookingOnFailure) {
+        await this.onBookingCanceled(bookingId);
+        await this.emitDeferredAuthorizationFailure(booking, ACCEPT_HOLD_FAILED_CUSTOMER_MESSAGE);
+      }
+      // The Stripe text is written for the cardholder ("Your card was declined"); the welper reads this.
+      throw new BadRequestException({
+        message:
+          'The customer’s card could not be authorized, so the booking is still pending. We asked them to update their payment method. Try accepting again later.',
+        code: PAYMENT_AUTHORIZATION_FAILED_CODE,
+      });
     }
   }
 
@@ -1146,6 +1161,7 @@ export class PaymentService {
       row.paymentKind === BookingPaymentKind.HOLD ? await this.findHoldPayment(row.bookingId) : null;
     const booking = await this.bookingRepo.findOne({ where: { id: row.bookingId } });
     let authorizationExpired = false;
+    let retryDueAt: Date | null = null;
     if (booking && (!latestHold || latestHold.stripePaymentIntentId === pi.id)) {
       if (pi.status === 'requires_capture') {
         booking.paymentAuthorizationStatus = 'authorized';
@@ -1177,6 +1193,7 @@ export class PaymentService {
         ) {
           booking.paymentAuthorizationStatus = 'scheduled';
           booking.paymentAuthorizationDueAt = new Date();
+          retryDueAt = booking.paymentAuthorizationDueAt;
         }
       } else if (pi.status === 'requires_payment_method') {
         booking.paymentAuthorizationStatus = 'failed';
@@ -1184,7 +1201,21 @@ export class PaymentService {
         booking.paymentAuthorizationFailureMessage = pi.last_payment_error?.message ?? null;
       }
       booking.paymentAuthorizationLeaseUntil = null;
-      await this.bookingRepo.save(booking);
+      // Write only the authorization columns. A webhook can run while the welper's
+      // accept is committing; saving the whole row loaded earlier would put the
+      // booking status back to what it was.
+      await this.bookingRepo.update(
+        { id: booking.id },
+        {
+          paymentAuthorizationStatus: booking.paymentAuthorizationStatus,
+          paymentAuthorizationFailureCode: booking.paymentAuthorizationFailureCode,
+          paymentAuthorizationFailureMessage: booking.paymentAuthorizationFailureMessage,
+          paymentAuthorizationExpiresAt: booking.paymentAuthorizationExpiresAt,
+          paymentAuthorizationRiskCode: booking.paymentAuthorizationRiskCode,
+          ...(retryDueAt ? { paymentAuthorizationDueAt: retryDueAt } : {}),
+          paymentAuthorizationLeaseUntil: null,
+        },
+      );
     }
     if (booking && authorizationExpired) {
       await this.emitDeferredAuthorizationFailure(
