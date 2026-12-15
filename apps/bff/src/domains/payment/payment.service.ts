@@ -170,6 +170,30 @@ export class PaymentService {
     return expiresAt.getTime() >= safeThrough ? null : 'expires_before_service_buffer';
   }
 
+  /**
+   * Writes only the card-authorization columns. The booking was read without a lock and Stripe calls
+   * may have run since, so saving the whole row could undo a status change made in the meantime.
+   */
+  private async saveAuthorizationState(booking: BookingRequest): Promise<void> {
+    await this.bookingRepo.update(
+      { id: booking.id },
+      {
+        holdStripeTaxCalculationId: booking.holdStripeTaxCalculationId,
+        paymentAuthorizationStatus: booking.paymentAuthorizationStatus,
+        paymentAuthorizationScheduledAt: booking.paymentAuthorizationScheduledAt,
+        paymentAuthorizationDueAt: booking.paymentAuthorizationDueAt,
+        paymentAuthorizationDeadlineAt: booking.paymentAuthorizationDeadlineAt,
+        paymentAuthorizationExpiresAt: booking.paymentAuthorizationExpiresAt,
+        paymentAuthorizationRiskCode: booking.paymentAuthorizationRiskCode,
+        paymentAuthorizationLastAttemptAt: booking.paymentAuthorizationLastAttemptAt,
+        paymentAuthorizationAttemptCount: booking.paymentAuthorizationAttemptCount,
+        paymentAuthorizationFailureCode: booking.paymentAuthorizationFailureCode,
+        paymentAuthorizationFailureMessage: booking.paymentAuthorizationFailureMessage,
+        paymentAuthorizationLeaseUntil: booking.paymentAuthorizationLeaseUntil,
+      },
+    );
+  }
+
   private async rejectUnsafeAuthorization(
     booking: BookingRequest,
     row: BookingPayment,
@@ -182,7 +206,7 @@ export class PaymentService {
     booking.paymentAuthorizationFailureCode = 'authorization_window_too_short';
     booking.paymentAuthorizationFailureMessage =
       'The card authorization does not remain valid through the service window.';
-    await this.bookingRepo.save(booking);
+    await this.saveAuthorizationState(booking);
     throw new BadRequestException(booking.paymentAuthorizationFailureMessage);
   }
 
@@ -208,11 +232,11 @@ export class PaymentService {
       booking.paymentAuthorizationStatus = 'scheduled';
       booking.paymentAuthorizationScheduledAt = new Date();
       booking.paymentAuthorizationLeaseUntil = null;
-      await this.bookingRepo.save(booking);
+      await this.saveAuthorizationState(booking);
       return 'scheduled';
     }
 
-    await this.bookingRepo.save(booking);
+    await this.saveAuthorizationState(booking);
     await this.authorizeHoldBeforeWelperAccept(bookingId);
     return 'authorized';
   }
@@ -256,7 +280,7 @@ export class PaymentService {
       }
       booking.paymentAuthorizationExpiresAt = expiresAt;
       booking.paymentAuthorizationRiskCode = riskCode;
-      await this.bookingRepo.save(booking);
+      await this.saveAuthorizationState(booking);
     }
     return {
       status: booking.paymentAuthorizationStatus,
@@ -549,7 +573,7 @@ export class PaymentService {
     const holdQuote = await this.authorizationHoldQuote(booking);
     if (holdQuote.stripeTaxCalculationId) {
       booking.holdStripeTaxCalculationId = holdQuote.stripeTaxCalculationId;
-      await this.bookingRepo.save(booking);
+      await this.saveAuthorizationState(booking);
     }
 
     const user = await this.ensureStripeCustomer(booking.customerId);
@@ -572,7 +596,7 @@ export class PaymentService {
         booking.paymentAuthorizationFailureCode = null;
         booking.paymentAuthorizationFailureMessage = null;
         booking.paymentAuthorizationLeaseUntil = null;
-        await this.bookingRepo.save(booking);
+        await this.saveAuthorizationState(booking);
         return;
       }
     }
@@ -584,7 +608,7 @@ export class PaymentService {
     try {
       booking.paymentAuthorizationAttemptCount = (booking.paymentAuthorizationAttemptCount ?? 0) + 1;
       booking.paymentAuthorizationLastAttemptAt = new Date();
-      await this.bookingRepo.save(booking);
+      await this.saveAuthorizationState(booking);
       const pi = await stripe.paymentIntents.create(
         {
           amount: amountCents,
@@ -615,7 +639,7 @@ export class PaymentService {
         booking.paymentAuthorizationFailureCode = null;
         booking.paymentAuthorizationFailureMessage = null;
         booking.paymentAuthorizationLeaseUntil = null;
-        await this.bookingRepo.save(booking);
+        await this.saveAuthorizationState(booking);
         return;
       }
       if (pi.status === 'requires_action') {
@@ -624,7 +648,7 @@ export class PaymentService {
         booking.paymentAuthorizationFailureMessage =
           'The customer must authenticate or update their payment method.';
         booking.paymentAuthorizationLeaseUntil = null;
-        await this.bookingRepo.save(booking);
+        await this.saveAuthorizationState(booking);
         if (!options?.preserveBookingOnFailure) {
           await this.tryCancelPaymentIntent(pi.id);
           await this.onBookingCanceled(bookingId);
@@ -642,7 +666,7 @@ export class PaymentService {
       booking.paymentAuthorizationFailureCode = pi.status;
       booking.paymentAuthorizationFailureMessage = 'Payment could not be authorized for this booking';
       booking.paymentAuthorizationLeaseUntil = null;
-      await this.bookingRepo.save(booking);
+      await this.saveAuthorizationState(booking);
       if (!options?.preserveBookingOnFailure) await this.onBookingCanceled(bookingId);
       throw new BadRequestException('Payment could not be authorized for this booking');
     } catch (err: unknown) {
@@ -655,7 +679,7 @@ export class PaymentService {
         booking.paymentAuthorizationFailureCode = PAYMENT_REQUIRES_ACTION_CODE;
         booking.paymentAuthorizationFailureMessage = e.message ?? 'Authentication is required';
         booking.paymentAuthorizationLeaseUntil = null;
-        await this.bookingRepo.save(booking);
+        await this.saveAuthorizationState(booking);
         if (!options?.preserveBookingOnFailure) {
           await this.onBookingCanceled(bookingId);
           await this.emitDeferredAuthorizationFailure(booking, ACCEPT_HOLD_FAILED_CUSTOMER_MESSAGE);
@@ -671,7 +695,7 @@ export class PaymentService {
       booking.paymentAuthorizationFailureCode = e?.code ?? 'authorization_failed';
       booking.paymentAuthorizationFailureMessage = e?.message ?? String(err);
       booking.paymentAuthorizationLeaseUntil = null;
-      await this.bookingRepo.save(booking);
+      await this.saveAuthorizationState(booking);
       if (!options?.preserveBookingOnFailure) {
         await this.onBookingCanceled(bookingId);
         await this.emitDeferredAuthorizationFailure(booking, ACCEPT_HOLD_FAILED_CUSTOMER_MESSAGE);
@@ -875,7 +899,7 @@ export class PaymentService {
     const holdQuote = await this.authorizationHoldQuote(booking);
     if (holdQuote.stripeTaxCalculationId) {
       booking.holdStripeTaxCalculationId = holdQuote.stripeTaxCalculationId;
-      await this.bookingRepo.save(booking);
+      await this.saveAuthorizationState(booking);
     }
     const user = await this.ensureStripeCustomer(userId);
     if (!user.stripeDefaultPaymentMethodId) {
@@ -901,7 +925,7 @@ export class PaymentService {
           booking.paymentAuthorizationStatus = 'authorized';
           booking.paymentAuthorizationFailureCode = null;
           booking.paymentAuthorizationFailureMessage = null;
-          await this.bookingRepo.save(booking);
+          await this.saveAuthorizationState(booking);
         }
         return {
           clientSecret: existing.client_secret,
@@ -925,7 +949,7 @@ export class PaymentService {
 
     booking.paymentAuthorizationAttemptCount = (booking.paymentAuthorizationAttemptCount ?? 0) + 1;
     booking.paymentAuthorizationLastAttemptAt = new Date();
-    await this.bookingRepo.save(booking);
+    await this.saveAuthorizationState(booking);
 
     try {
       const pi = await stripe.paymentIntents.create(
@@ -963,7 +987,7 @@ export class PaymentService {
             : 'pending';
       booking.paymentAuthorizationFailureCode = null;
       booking.paymentAuthorizationFailureMessage = null;
-      await this.bookingRepo.save(booking);
+      await this.saveAuthorizationState(booking);
       return {
         clientSecret: pi.client_secret,
         paymentIntentId: pi.id,
@@ -1002,7 +1026,7 @@ export class PaymentService {
         booking.paymentAuthorizationStatus = 'requires_action';
         booking.paymentAuthorizationFailureCode = PAYMENT_REQUIRES_ACTION_CODE;
         booking.paymentAuthorizationFailureMessage = 'The customer must authenticate the saved card.';
-        await this.bookingRepo.save(booking);
+        await this.saveAuthorizationState(booking);
         return {
           clientSecret: pi.client_secret,
           paymentIntentId: pi.id,
@@ -1046,7 +1070,7 @@ export class PaymentService {
     row.authorizationExpiresAt = metadata.expiresAt;
     booking.paymentAuthorizationExpiresAt = metadata.expiresAt;
     booking.paymentAuthorizationRiskCode = this.authorizationRiskCode(booking, metadata.expiresAt);
-    await this.bookingRepo.save(booking);
+    await this.saveAuthorizationState(booking);
     return this.bookingPaymentRepo.save(row);
   }
 
@@ -1391,7 +1415,7 @@ export class PaymentService {
     if (booking) {
       booking.paymentAuthorizationStatus = 'canceled';
       booking.paymentAuthorizationLeaseUntil = null;
-      await this.bookingRepo.save(booking);
+      await this.saveAuthorizationState(booking);
     }
 
     for (const row of rows) {
@@ -1431,7 +1455,7 @@ export class PaymentService {
             row.captureReason = BookingPaymentCaptureReason.LATE_CANCELLATION;
             await this.bookingPaymentRepo.save(row);
             booking.cancellationFeeCents = captureCents;
-            await this.bookingRepo.save(booking);
+            await this.bookingRepo.update({ id: booking.id }, { cancellationFeeCents: captureCents });
             lateFeeCaptured = true;
             this.logger.log(`Late cancellation fee captured ${captureCents} cents for booking ${bookingId}`);
             await this.recordLateFeePayoutLine(booking, feeQuote, captureCents, row.capturedAt);

@@ -339,12 +339,14 @@ describe('PaymentService', () => {
 
       await service.onBookingCanceled(booking.id);
 
-      expect(mockBookingRepo.save).toHaveBeenCalledWith(
+      expect(mockBookingRepo.update).toHaveBeenCalledWith(
+        { id: booking.id },
         expect.objectContaining({
           paymentAuthorizationStatus: 'canceled',
           paymentAuthorizationLeaseUntil: null,
         }),
       );
+      expect(mockBookingRepo.save).not.toHaveBeenCalled();
     });
 
     it('reschedules one replacement when Stripe automatically expires the latest hold without capture_before', async () => {
