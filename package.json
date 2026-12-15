@@ -12,6 +12,7 @@
     "dev:mobile": "pnpm --filter @welpco/mobile start",
     "dev:zellij": "./scripts/dev-zellij.sh",
     "dev:docker": "docker-compose up -d",
+    "dev:preview": "./scripts/dev-preview.sh",
     "dev:logs": "docker-compose logs -f",
     "setup": "./scripts/setup-dev.sh",
     "db:migrate": "pnpm --filter @welpco/bff migration:run",

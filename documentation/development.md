@@ -47,6 +47,7 @@ Stripe test keys for payment flows. Then open `http://localhost:8081` (web),
 | `pnpm dev:web`, `pnpm dev:services` | Web only, backend only |
 | `pnpm dev:mobile` | Metro on :8083, see [apps/mobile/AGENTS.md](../apps/mobile/AGENTS.md) |
 | `pnpm dev:docker`, `pnpm dev:logs` | Start the docker services, follow their logs |
+| `pnpm dev:preview` | Backend in watch mode on the hosted Preview database named in `apps/bff/.env.local`, with Stripe test webhooks forwarded by the Stripe CLI. Asks before starting, refuses a local database or a live Stripe key. Its scheduled jobs act on that database while it runs |
 | `pnpm build`, `pnpm type-check`, `pnpm test` | The Turborepo task in every workspace that has it |
 | `pnpm lint` | ESLint in every workspace, then the design lint baseline |
 | `pnpm check` | Type-check, lint, unit tests, build, design lint, message sync check, unused files |
