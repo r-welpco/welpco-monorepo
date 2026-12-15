@@ -13,6 +13,8 @@ const preview: Preview = {
     },
     a11y: {
       // WCAG 2.1 AA compliance is the merge gate.
+      // A violation fails the story's test (`pnpm --filter @welpco/design-system test:a11y`).
+      test: 'error',
       config: {
         rules: [
           { id: 'color-contrast', enabled: true },
@@ -49,9 +51,6 @@ const preview: Preview = {
   },
   initialGlobals: {
     theme: 'light',
-    // The custom test runner owns automated axe checks, including portals.
-    // Keep the addon available through its manual Run button without racing it.
-    a11y: { manual: true },
   },
   decorators: [
     (Story, context) => {

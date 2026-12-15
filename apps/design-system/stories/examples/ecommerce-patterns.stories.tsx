@@ -13,10 +13,7 @@ import {
   Grid,
   Select,
 } from '@radix-ui/themes';
-import {
-  BookmarkFilledIcon,
-  BookmarkIcon,
-} from '@radix-ui/react-icons';
+import { Bookmark } from 'lucide-react';
 import * as React from 'react';
 
 const meta = {
@@ -57,7 +54,7 @@ export const ProductCard: Story = {
               aria-label={bookmarked ? 'Remove bookmark' : 'Bookmark product'}
               onClick={() => setBookmarked(!bookmarked)}
             >
-              {bookmarked ? <BookmarkFilledIcon /> : <BookmarkIcon />}
+              <Bookmark size={15} fill={bookmarked ? 'currentColor' : 'none'} />
             </IconButton>
           </Box>
         </Flex>

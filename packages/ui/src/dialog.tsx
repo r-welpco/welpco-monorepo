@@ -1,7 +1,7 @@
 "use client";
 
 import { Dialog as RadixDialog, IconButton, Flex, Box } from "@radix-ui/themes";
-import { Cross2Icon } from "@radix-ui/react-icons";
+import { X } from "lucide-react";
 import { type ComponentPropsWithoutRef, type ReactNode, useRef } from "react";
 
 export interface DialogProps extends ComponentPropsWithoutRef<typeof RadixDialog.Root> {
@@ -84,7 +84,7 @@ export function DialogContent({
             {showCloseButton && (
               <RadixDialog.Close>
                 <IconButton variant="ghost" color="gray" size="2" aria-label={closeButtonLabel}>
-                  <Cross2Icon />
+                  <X size={15} aria-hidden="true" />
                 </IconButton>
               </RadixDialog.Close>
             )}

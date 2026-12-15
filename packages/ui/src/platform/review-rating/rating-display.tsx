@@ -3,7 +3,7 @@
 import { Flex } from "@welpco/ui/flex";
 import { Box } from "@welpco/ui/box";
 import { Text } from "@welpco/ui/text";
-import { StarIcon } from "@radix-ui/react-icons";
+import { Star } from "lucide-react";
 
 export type RatingDisplaySize = "1" | "2" | "3" | "4" | "5";
 
@@ -50,28 +50,28 @@ export function RatingDisplay({
     <Flex gap="2" align="center" role="img" aria-label={ariaLabel}>
       <Flex gap="1" align="center" aria-hidden="true">
         {Array.from({ length: fullStars }).map((_, i) => (
-          <StarIcon
+          <Star
             key={`full-${i}`}
-            style={{ ...starStyle, fill: FILL_VAR, color: FILL_VAR }}
+            style={{ ...starStyle, color: FILL_VAR }}
           />
         ))}
         {hasHalfStar && (
           <Box position="relative" display="inline-block">
-            <StarIcon style={{ ...starStyle, fill: EMPTY_VAR, color: EMPTY_VAR }} />
+            <Star style={{ ...starStyle, color: EMPTY_VAR }} />
             <Box
               position="absolute"
               top="0"
               left="0"
               style={{ width: "50%", height: "100%", overflow: "hidden" }}
             >
-              <StarIcon style={{ ...starStyle, fill: FILL_VAR, color: FILL_VAR }} />
+              <Star style={{ ...starStyle, color: FILL_VAR }} />
             </Box>
           </Box>
         )}
         {Array.from({ length: emptyStars }).map((_, i) => (
-          <StarIcon
+          <Star
             key={`empty-${i}`}
-            style={{ ...starStyle, fill: EMPTY_VAR, color: EMPTY_VAR }}
+            style={{ ...starStyle, color: EMPTY_VAR }}
           />
         ))}
       </Flex>

@@ -26,7 +26,9 @@ export const ZoomAndConfirm: Story = {
     await waitFor(() => expect(save).toBeEnabled());
     await userEvent.click(save);
     await expect(args.onConfirm).toHaveBeenCalledTimes(1);
-    await expect(args.onConfirm).toHaveBeenCalledWith(expect.objectContaining({ width: expect.any(Number), height: expect.any(Number) }));
+    const crop = (args.onConfirm as unknown as { mock: { calls: Array<[{ width: unknown; height: unknown }]> } }).mock.calls[0]![0];
+    await expect(typeof crop.width).toBe('number');
+    await expect(typeof crop.height).toBe('number');
   },
 };
 

@@ -38,7 +38,7 @@
     "prepare": "husky",
     "check:design-lint": "node scripts/check-design-lint.mjs",
     "check:design-system": "node scripts/check-design-system.mjs",
-    "check:design-consumers": "node apps/web/scripts/check-design-dialogs.mjs"
+    "check:design-consumers": "PLAYWRIGHT_BROWSERS_PATH=$PWD/apps/web/.playwright-browsers node apps/web/scripts/check-design-dialogs.mjs"
   },
   "devDependencies": {
     "@types/node": "catalog:",

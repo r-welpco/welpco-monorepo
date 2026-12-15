@@ -1,6 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import { randomUUID } from 'crypto';
-import { Workbook } from 'exceljs';
+import readExcelFile from 'read-excel-file/node';
 import request from 'supertest';
 import { DataSource, In } from 'typeorm';
 import { BookingRequest, BookingRequestStatus } from '../src/domains/booking/entities/booking-request.entity';
@@ -129,30 +129,22 @@ describe('Admin annual Welper report (e2e)', () => {
     expect(res.headers['content-type']).toContain('spreadsheetml');
     expect(res.headers['content-disposition']).toContain(`welpco-welper-annual-${YEAR}.xlsx`);
 
-    const workbook = new Workbook();
-    await workbook.xlsx.load(res.body as any);
-    expect(workbook.worksheets.map((sheet) => sheet.name)).toEqual(['Read me', 'Welpers', 'Booking details']);
+    const sheets = await readExcelFile(res.body as Buffer);
+    expect(sheets.map((sheet) => sheet.sheet)).toEqual(['Read me', 'Welpers', 'Booking details']);
+    const rowsOf = (name: string) => sheets.find((sheet) => sheet.sheet === name)!.data;
 
-    const summary = workbook.getWorksheet('Welpers')!;
-    const headers = (summary.getRow(1).values as unknown[]).slice(1);
-    const column = (name: string) => headers.indexOf(name) + 1;
-    let row: import('exceljs').Row | undefined;
-    summary.eachRow((candidate) => {
-      if (candidate.getCell(column('Welper ID')).value === welper.id) row = candidate;
-    });
+    const [headers, ...summary] = rowsOf('Welpers');
+    const column = (name: string) => headers.indexOf(name);
+    const row = summary.find((candidate) => candidate[column('Welper ID')] === welper.id);
     expect(row).toBeDefined();
-    expect(row!.getCell(column('Profile last name')).value).toBe(`Report-${run}`);
-    expect(row!.getCell(column('Email')).value).toBe(welper.email);
-    expect(row!.getCell(column('Included bookings')).value).toBe(1);
-    expect(row!.getCell(column('Released gross CAD')).value).toBe(85);
+    expect(row![column('Profile last name')]).toBe(`Report-${run}`);
+    expect(row![column('Email')]).toBe(welper.email);
+    expect(row![column('Included bookings')]).toBe(1);
+    expect(row![column('Released gross CAD')]).toBe(85);
     // Released but never transferred: nothing counts as paid out.
-    expect(row!.getCell(column('Recorded transfers CAD before recoveries')).value).toBe(0);
+    expect(row![column('Recorded transfers CAD before recoveries')]).toBe(0);
 
-    const details = workbook.getWorksheet('Booking details')!;
-    const bookingIdsInFile: unknown[] = [];
-    details.eachRow((candidate, n) => {
-      if (n > 1) bookingIdsInFile.push(candidate.getCell(2).value);
-    });
+    const bookingIdsInFile = rowsOf('Booking details').slice(1).map((candidate) => candidate[1]);
     expect(bookingIdsInFile).toContain(bookingId);
   });
 

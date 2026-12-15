@@ -27,5 +27,3 @@ allowBuilds:
 
 overrides:
   '@radix-ui/themes': '3.3.0'
-  # exceljs 4.4.0 pins a vulnerable unzipper range
-  unzipper: '^0.12.5'

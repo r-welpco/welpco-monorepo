@@ -102,6 +102,9 @@ const nextConfig: NextConfig = {
   // `pnpm check` and the local Playwright script run the type-check task
   // themselves, so their builds skip the second pass. Deploy builds still check.
   typescript: { ignoreBuildErrors: process.env.WELPCO_SKIP_BUILD_TYPECHECK === "1" },
+  // Memoises components and hooks at build time. A component that breaks the
+  // rules of React is skipped, not broken: the lint warnings list those.
+  reactCompiler: true,
   cacheComponents: false,
   async headers() {
     return [
@@ -138,7 +141,8 @@ const nextConfig: NextConfig = {
             key: "Content-Security-Policy",
             value: [
               "default-src 'self'",
-              `script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.stripe.com ${TURNSTILE_ORIGIN} ${VERCEL_ANALYTICS_SCRIPT_ORIGIN} ${ZOHO_SALESIQ_SCRIPT_SOURCES}`,
+              // React needs eval only for its development tooling.
+              `script-src 'self' 'unsafe-inline'${IS_DEV ? " 'unsafe-eval'" : ""} https://js.stripe.com ${TURNSTILE_ORIGIN} ${VERCEL_ANALYTICS_SCRIPT_ORIGIN} ${ZOHO_SALESIQ_SCRIPT_SOURCES}`,
               `style-src 'self' 'unsafe-inline' ${ZOHO_SALESIQ_STYLE_SOURCES}`,
               `img-src 'self' data: blob: https://*.amazonaws.com ${cspSources(S3_PUBLIC_SOURCES, ZOHO_SALESIQ_IMAGE_SOURCES)}`,
               `font-src 'self' ${ZOHO_SALESIQ_FONT_SOURCES}`,

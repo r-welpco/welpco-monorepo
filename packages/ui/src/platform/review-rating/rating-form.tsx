@@ -12,7 +12,7 @@ import { FORM_SPACING, SEMANTIC_COLOR } from "@welpco/ui/tokens";
 import { useForm, Controller } from "react-hook-form";
 import { z } from "zod";
 import { useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { StarIcon } from "@radix-ui/react-icons";
+import { Star } from "lucide-react";
 
 const COMMENT_MAX_LENGTH = 2000;
 const COMMENT_COUNTER_THRESHOLD = Math.floor(COMMENT_MAX_LENGTH * 0.9);
@@ -191,7 +191,7 @@ export function RatingForm({
                         onMouseEnter={() => setHoveredRating(star)}
                         onKeyDown={handleKeyDown}
                       >
-                        <StarIcon
+                        <Star
                           aria-hidden="true"
                           style={{
                             width: "32px",

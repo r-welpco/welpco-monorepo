@@ -1,6 +1,5 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "ignore": ["infrastructure/**"],
   "ignoreBinaries": ["docker-compose"],
   "workspaces": {
     "apps/bff": {
@@ -12,7 +11,7 @@
         "src/domains/*/migrations/*.ts",
         "test/**/*.ts"
       ],
-      "ignoreDependencies": ["nodemailer", "twilio", "source-map-support"],
+      "ignoreDependencies": ["nodemailer", "twilio"],
       "ignoreBinaries": ["stripe"]
     },
     "apps/web": {

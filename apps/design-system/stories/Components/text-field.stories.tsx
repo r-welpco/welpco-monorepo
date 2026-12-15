@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TextField } from '@welpco/ui/text-field';
 import { Flex, Text, Box } from '@radix-ui/themes';
-import { MagnifyingGlassIcon } from '@radix-ui/react-icons';
+import { Search } from 'lucide-react';
 
 const meta = {
   title: 'Components/TextField',
@@ -86,7 +86,7 @@ export const WithIcon: Story = {
     <Flex gap="4" direction="column">
       <TextField.Root placeholder="Search...">
         <TextField.Slot>
-          <MagnifyingGlassIcon height="16" width="16" />
+          <Search size={16} />
         </TextField.Slot>
       </TextField.Root>
     </Flex>

@@ -129,7 +129,7 @@ New web work goes into the redesigned dashboard ("v2", `apps/web/components/next
 
 ## Icons
 
-- v2 uses `lucide-react` only; `@radix-ui/react-icons` stays in classic.
+- Icons come from `lucide-react` everywhere.
 - Sizes: 14–16 inline, 18 in menus and rows, 20 in icon buttons and the tab bar, 24–28 feature.
 - Icons beside a label get `aria-hidden`. Native uses Ionicons through the kit's `Icon`.
 

@@ -5,6 +5,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// One browser download serves the web tests and these checks.
+process.env.PLAYWRIGHT_BROWSERS_PATH ??= path.join(root, 'apps/web/.playwright-browsers');
 const run = (command, args) => new Promise((resolve, reject) => {
   const child = spawn(command, args, { cwd: root, stdio: 'inherit', env: process.env });
   child.on('error', reject);
@@ -30,7 +32,7 @@ const server = createServer(async (req, res) => {
 await new Promise((resolve, reject) => { server.on('error', reject); server.listen(0, '127.0.0.1', resolve); });
 const url = `http://127.0.0.1:${server.address().port}`;
 try {
-  await run('pnpm', ['--filter', '@welpco/design-system', 'exec', 'test-storybook', '--ci', '--url', url, '--maxWorkers=2']);
+  await run('pnpm', ['--filter', '@welpco/design-system', 'test:a11y']);
   await run(process.execPath, ['apps/design-system/scripts/check-matrix.mjs', url]);
   await run(process.execPath, ['apps/web/scripts/check-design-dialogs.mjs']);
 } finally {

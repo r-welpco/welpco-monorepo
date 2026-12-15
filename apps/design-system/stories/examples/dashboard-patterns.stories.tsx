@@ -17,11 +17,7 @@ import {
   Link,
   IconButton as RadixIconButton,
 } from '@radix-ui/themes';
-import {
-  DotsHorizontalIcon,
-  ArrowUpIcon,
-  ArrowDownIcon,
-} from '@radix-ui/react-icons';
+import { Ellipsis, ArrowUp, ArrowDown } from 'lucide-react';
 import * as React from 'react';
 
 const meta = {
@@ -83,7 +79,7 @@ export const TeamManagement: Story = {
                         variant="ghost"
                         aria-label={`More actions for ${member.name}`}
                       >
-                        <DotsHorizontalIcon />
+                        <Ellipsis size={15} />
                       </RadixIconButton>
                     </DropdownMenu.Trigger>
                     <DropdownMenu.Content variant="soft">
@@ -190,9 +186,9 @@ export const FinancialPerformance: Story = {
                   radius="full"
                 >
                   {stat.trend === 'up' ? (
-                    <ArrowUpIcon width="12" height="12" style={{ marginLeft: -2 }} />
+                    <ArrowUp size={12} style={{ marginLeft: -2 }} />
                   ) : (
-                    <ArrowDownIcon width="12" height="12" style={{ marginLeft: -2 }} />
+                    <ArrowDown size={12} style={{ marginLeft: -2 }} />
                   )}
                   {stat.change}
                 </Badge>

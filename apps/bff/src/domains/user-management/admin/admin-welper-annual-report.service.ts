@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable } from "@nestjs/common";
 import { DataSource } from "typeorm";
-import { Workbook } from "exceljs";
+import writeExcelFile, { type Row } from "write-excel-file/node";
+import { meta } from "write-excel-file/features";
 import type { PhoneNumber } from "../../../common/types";
 
 interface ReportLine {
@@ -90,13 +91,6 @@ export class AdminWelperAnnualReportService {
         "Report exceeds 50,000 booking lines; contact support for a larger export.",
       );
 
-    const workbook = new Workbook();
-    workbook.creator = "Welpco";
-    const notes = workbook.addWorksheet("Read me");
-    notes.columns = [
-      { header: "Item", key: "item", width: 28 },
-      { header: "Explanation", key: "note", width: 115 },
-    ];
     const explanations = [
       [
         "Report",
@@ -138,13 +132,15 @@ export class AdminWelperAnnualReportService {
         "Confirm payer obligations, reportable amounts, refund timing and any reporting threshold with the issuing company. No threshold filter is applied.",
       ],
     ];
-    notes.addRows(explanations.map(([item, note]) => ({ item, note })));
-    notes.getColumn(2).alignment = { wrapText: true, vertical: "top" };
-    notes.eachRow((row, n) => {
-      if (n > 1) row.height = 45;
-    });
+    const notes: Row[] = [
+      headerRow(["Item", "Explanation"]),
+      ...explanations.map(([item, note]): Row => [
+        { value: item, height: 45 },
+        { value: note, wrap: true, alignVertical: "top" },
+      ]),
+    ];
 
-    const summary = workbook.addWorksheet("Welpers");
+    const summary: CellValue[][] = [];
     const headers = [
       "Welper ID",
       "Profile first name",
@@ -167,7 +163,7 @@ export class AdminWelperAnnualReportService {
       "SIN or business tax ID",
       "Review required",
     ];
-    summary.addRow(headers);
+    summary.push(headers);
     const grouped = new Map<
       string,
       {
@@ -180,8 +176,8 @@ export class AdminWelperAnnualReportService {
         required: number;
       }
     >();
-    const details = workbook.addWorksheet("Booking details");
-    details.addRow([
+    const details: CellValue[][] = [];
+    details.push([
       "Welper ID",
       "Booking ID",
       "Ledger status",
@@ -216,7 +212,7 @@ export class AdminWelperAnnualReportService {
       row.recovered += Number(line.recoveredCents ?? 0);
       row.required += Number(line.requiredRecoveryCents ?? 0);
       grouped.set(line.welperId, row);
-      details.addRow([
+      details.push([
         line.welperId,
         line.bookingId,
         line.ledgerStatus,
@@ -243,7 +239,7 @@ export class AdminWelperAnnualReportService {
       required,
     } of grouped.values()) {
       // Strings stay literal Excel string cells (never formulas), including names starting with '='.
-      summary.addRow([
+      summary.push([
         p.welperId,
         p.firstName ?? "",
         p.lastName ?? "",
@@ -267,36 +263,58 @@ export class AdminWelperAnnualReportService {
         "Verify legal name; obtain mailing address and SIN/business tax ID; reconcile payment dates and adjustments.",
       ]);
     }
-    for (const sheet of [summary, details]) {
-      sheet.columns.forEach((col) => {
-        col.width = 24;
-      });
-      sheet.getColumn(1).width = 38;
-      sheet.views = [{ state: "frozen", ySplit: 1 }];
-      sheet.autoFilter = {
-        from: { row: 1, column: 1 },
-        to: { row: sheet.rowCount, column: sheet.columnCount },
-      };
-    }
-    for (const index of [12, 13, 14, 15, 16])
-      summary.getColumn(index).numFmt = "#,##0.00";
-    for (const index of [10, 11, 12, 13, 14])
-      details.getColumn(index).numFmt = "#,##0.00";
-    for (const sheet of workbook.worksheets) {
-      sheet.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
-      sheet.getRow(1).fill = {
-        type: "pattern",
-        pattern: "solid",
-        fgColor: { argb: "FF00553D" },
-      };
-      sheet.getRow(1).alignment = { wrapText: true, vertical: "middle" };
-      sheet.getRow(1).height = 45;
-    }
+    const file = writeExcelFile(
+      [
+        { sheet: "Read me", data: notes, columns: [{ width: 28 }, { width: 115 }] },
+        tableSheet("Welpers", summary, [12, 13, 14, 15, 16]),
+        tableSheet("Booking details", details, [10, 11, 12, 13, 14]),
+      ],
+      { features: [meta({ creator: "Welpco" })] },
+    );
     return {
       year,
       welperCount: grouped.size,
       bookingCount: lines.length,
-      buffer: Buffer.from(await workbook.xlsx.writeBuffer()),
+      buffer: await file.toBuffer(),
     };
   }
+}
+
+type CellValue = string | number | boolean;
+
+/** White bold text on the brand green, as on every sheet's first row. */
+function headerRow(titles: CellValue[]): Row {
+  return titles.map((value) => ({
+    value,
+    fontWeight: "bold" as const,
+    textColor: "#FFFFFF",
+    backgroundColor: "#00553D",
+    wrap: true,
+    alignVertical: "center" as const,
+    height: 45,
+  }));
+}
+
+/** A filterable table with a frozen header; `moneyColumns` are 1-based and shown with two decimals. */
+function tableSheet(sheet: string, rows: CellValue[][], moneyColumns: number[]) {
+  const [titles, ...body] = rows;
+  return {
+    sheet,
+    data: [
+      headerRow(titles),
+      ...body.map((row): Row =>
+        row.map((value, index) =>
+          typeof value === "number" && moneyColumns.includes(index + 1)
+            ? { value, format: "#,##0.00" }
+            : value,
+        ),
+      ),
+    ],
+    columns: titles.map((_, index) => ({ width: index === 0 ? 38 : 24 })),
+    stickyRowsCount: 1,
+    autoFilter: {
+      from: { row: 1, column: 1 },
+      to: { row: rows.length, column: titles.length },
+    },
+  };
 }

@@ -1,4 +1,4 @@
-import { Workbook } from "exceljs";
+import readExcelFile from "read-excel-file/node";
 import { DataSource } from "typeorm";
 import { AdminWelperAnnualReportService } from "./admin-welper-annual-report.service";
 
@@ -25,22 +25,21 @@ describe("AdminWelperAnnualReportService", () => {
 
   it("exports an empty real XLSX with headers and explicit limitations", async () => {
     const result = await service.export(undefined);
-    const workbook = new Workbook();
-    await workbook.xlsx.load(result.buffer as never);
+    const sheets = await readExcelFile(result.buffer);
+    const rowsOf = (name: string) =>
+      sheets.find((sheet) => sheet.sheet === name)!.data;
     expect(result).toMatchObject({
       year: 2026,
       welperCount: 0,
       bookingCount: 0,
     });
-    expect(workbook.worksheets.map((sheet) => sheet.name)).toEqual([
+    expect(sheets.map((sheet) => sheet.sheet)).toEqual([
       "Read me",
       "Welpers",
       "Booking details",
     ]);
-    expect(workbook.getWorksheet("Welpers")?.rowCount).toBe(1);
-    expect(
-      workbook.getWorksheet("Read me")?.getRow(2).getCell(2).text,
-    ).toContain("NOT a T4A");
+    expect(rowsOf("Welpers")).toHaveLength(1);
+    expect(rowsOf("Read me")[1][1]).toContain("NOT a T4A");
     expect(query.mock.calls[0][1]).toEqual([2026, false]);
     expect(query.mock.calls[0][0]).toContain("'America/Toronto'");
     expect(query.mock.calls[0][0]).toContain(
@@ -88,21 +87,21 @@ describe("AdminWelperAnnualReportService", () => {
       },
     ]);
     const result = await service.export("2026");
-    const workbook = new Workbook();
-    await workbook.xlsx.load(result.buffer as never);
-    const row = workbook.getWorksheet("Welpers")!.getRow(2);
+    const sheets = await readExcelFile(result.buffer);
+    const rowsOf = (name: string) =>
+      sheets.find((sheet) => sheet.sheet === name)!.data;
+    const row = rowsOf("Welpers")[1];
     expect(result).toMatchObject({ welperCount: 1, bookingCount: 2 });
-    expect(row.getCell(2).value).toBe("=1+1");
-    expect(row.getCell(2).type).toBe(3); // ExcelJS string, never a formula object
-    expect(row.getCell(5).value).toBe("+1 0123456789");
-    expect(row.getCell(6).value).toBe("Deactivated");
-    expect(row.getCell(12).value).toBe(50); // Only released-in-year gross
-    expect(row.getCell(13).value).toBe(90); // Only recorded transfers in year
-    expect(row.getCell(14).value).toBe(10); // Cumulative, explicitly NOT year-specific
-    expect(row.getCell(15).value).toBe(1);
-    expect(row.getCell(16).value).toBe(2);
-    expect(row.getCell(20).text).toContain("Verify legal name");
-    expect(workbook.getWorksheet("Booking details")?.rowCount).toBe(3);
+    expect(row[1]).toBe("=1+1"); // The literal text: a formula cell would read back as its result
+    expect(row[4]).toBe("+1 0123456789");
+    expect(row[5]).toBe("Deactivated");
+    expect(row[11]).toBe(50); // Only released-in-year gross
+    expect(row[12]).toBe(90); // Only recorded transfers in year
+    expect(row[13]).toBe(10); // Cumulative, explicitly NOT year-specific
+    expect(row[14]).toBe(1);
+    expect(row[15]).toBe(2);
+    expect(row[19]).toContain("Verify legal name");
+    expect(rowsOf("Booking details")).toHaveLength(3);
     await service.export("2026", true);
     expect(query.mock.calls[1][1]).toEqual([2026, true]);
   });

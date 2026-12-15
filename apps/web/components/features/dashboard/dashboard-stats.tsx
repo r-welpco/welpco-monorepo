@@ -10,7 +10,7 @@ import { Badge } from "@welpco/ui/badge";
 import { Heading } from "@welpco/ui/heading";
 import { Skeleton } from "@welpco/ui/skeleton";
 import { SEMANTIC_COLOR } from "@welpco/ui/tokens";
-import { ArrowUpIcon, ArrowDownIcon } from "@radix-ui/react-icons";
+import { ArrowUp, ArrowDown } from "lucide-react";
 import type { DashboardStatItem } from "@/lib/dashboard/booking-dashboard";
 
 interface StatCardProps {
@@ -37,9 +37,9 @@ const StatCard = memo(function StatCard({ title, value, change, trend, loading }
               size="1"
             >
               {trend === "up" ? (
-                <ArrowUpIcon width="10" height="10" aria-hidden="true" />
+                <ArrowUp size={10} aria-hidden="true" />
               ) : (
-                <ArrowDownIcon width="10" height="10" aria-hidden="true" />
+                <ArrowDown size={10} aria-hidden="true" />
               )}
               {change}
             </Badge>

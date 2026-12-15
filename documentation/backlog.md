@@ -101,9 +101,9 @@ crawler rules with `/llms.txt`, and Search Console, Bing and IndexNow.
   `apps/bff/src/domains/user-management/auth/auth.service.ts`; design in mobile phase 5, S-D3.
 - **Signed uploads have no size limit at storage** (Medium, cost).
   `apps/bff/src/clients/s3/s3-url-presigner.service.ts`.
-- **CSP allows `unsafe-inline` and `unsafe-eval`; admin sends no security headers** (Medium).
+- **CSP allows `unsafe-inline` (`unsafe-eval` only in development); admin sends no security headers** (Medium).
   `apps/web/next.config.ts:143`, `apps/admin/next.config.ts`.
-- **Nothing in the repo deploys or provisions**: `infrastructure/lib` holds empty CDK stacks. Current
+- **Nothing in the repo deploys or provisions.** Current
   process: [operations](operations.md).
 
 ## Money and booking edge cases
