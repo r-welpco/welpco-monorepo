@@ -1,5 +1,6 @@
 import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { fetchJson, type JsonFetchResponse } from '../../common/http/fetch-json';
 import { RateLimiterService } from './rate-limiter.service';
 
 const STATIC_MAP_URL = 'https://maps.googleapis.com/maps/api/staticmap';
@@ -85,9 +86,9 @@ export class ServiceAreaMapService {
     url.searchParams.set('key', this.apiKey);
 
     await this.rateLimiter.waitForSlot();
-    let res: Response;
+    let res: JsonFetchResponse;
     try {
-      res = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+      res = await fetchJson(url.toString(), { signal: AbortSignal.timeout(10_000) });
     } catch (err) {
       this.logger.error(`Static map request failed: ${(err as Error).message}`);
       throw new ServiceUnavailableException('Map is not available right now');

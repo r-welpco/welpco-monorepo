@@ -5,8 +5,10 @@
 export type JsonFetchResponse = {
   ok: boolean;
   status: number;
+  headers: { get(name: string): string | null };
   json<T = unknown>(): Promise<T>;
   text(): Promise<string>;
+  arrayBuffer(): Promise<ArrayBuffer>;
 };
 
 export async function fetchJson(

@@ -39,6 +39,8 @@ always pass the `DB_*` variables explicitly when a command writes data (see the 
   the runner finds it by path and runs in timestamp order.
   Run with `pnpm db:migrate` against the local database only.
 - **Real-database unit specs** (`*.postgres.spec.ts`) are skipped unless `PROMO_TEST_DATABASE_URL` is set.
+- **No bare `fetch()`.** Call `fetchJson` from `src/common/http/fetch-json.ts`. The Vercel build types the
+  global `Response` as Express's, so `res.ok` or `res.headers` compile locally and fail the deployment. ESLint enforces it.
 - **Webpack builder is deprecated** in the Nest CLI (Rspack is the successor). The notice on every build is expected.
 
 ## Stripe
