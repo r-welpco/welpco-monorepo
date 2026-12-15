@@ -80,5 +80,8 @@ next-env.d.ts
 apps/bff/.test-local-bff.log
 apps/web/.test-local-web.log
 
+# Signed-in sessions the Playwright helpers reuse within one run
+apps/web/e2e/.auth/
+
 # ESLint cache (lint scripts run with --cache)
 .eslintcache

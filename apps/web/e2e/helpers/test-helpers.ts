@@ -1,4 +1,6 @@
 import { Page, expect } from '@playwright/test';
+import * as fs from 'fs';
+import * as path from 'path';
 
 /** Base URL for the app under test (used so goto works in debug when context baseURL may not be set). */
 export const getBaseURL = () =>
@@ -16,6 +18,46 @@ async function waitForServer(baseURL: string, maxWaitMs = 15000): Promise<void> 
     }
     await new Promise((r) => setTimeout(r, 500));
   }
+}
+
+/**
+ * One sign-in through the form per role and run; later calls reuse its session cookies.
+ * Global setup empties the folder, so a session never outlives the run that made it.
+ */
+export const SESSION_DIR = path.join(__dirname, '..', '.auth');
+type SessionRole = 'customer' | 'welper';
+const sessionFile = (role: SessionRole) => path.join(SESSION_DIR, `${role}.json`);
+
+async function saveSession(page: Page, role: SessionRole): Promise<void> {
+  const cookies = (await page.context().cookies()).filter((cookie) => cookie.name.includes('authjs'));
+  fs.mkdirSync(SESSION_DIR, { recursive: true });
+  // Written whole, then renamed: parallel workers never read half a file.
+  const temporary = `${sessionFile(role)}.${process.pid}.tmp`;
+  fs.writeFileSync(temporary, JSON.stringify(cookies));
+  fs.renameSync(temporary, sessionFile(role));
+}
+
+async function restoreSession(page: Page, role: SessionRole): Promise<boolean> {
+  if (!fs.existsSync(sessionFile(role))) return false;
+  const context = page.context();
+  try {
+    const cookies = JSON.parse(fs.readFileSync(sessionFile(role), 'utf8'));
+    await context.clearCookies();
+    // Same clean slate the form sign-in gives a page that was already in use.
+    if (page.url().startsWith('http')) {
+      await page.evaluate(() => {
+        localStorage.clear();
+        sessionStorage.clear();
+      });
+    }
+    await context.addCookies(cookies);
+    await page.goto(getBaseURL() + '/dashboard', { waitUntil: 'domcontentloaded', timeout: 15000 });
+    if (new URL(page.url()).pathname.startsWith('/dashboard')) return true;
+  } catch {
+    // Fall through to the form.
+  }
+  await context.clearCookies();
+  return false;
 }
 
 /**
@@ -291,6 +333,12 @@ const WELPER_E2E_PASSWORD = process.env.TEST_WELPER_PASSWORD ?? 'Welper123!';
  * Do not use TEST_USER_EMAIL here—availability tests must run as welper to see the Availability tab.
  */
 export async function loginAsWelperAndNavigateToDashboard(page: Page): Promise<void> {
+  if (await restoreSession(page, 'welper')) return;
+  await signInWelperThroughForm(page);
+  await saveSession(page, 'welper');
+}
+
+async function signInWelperThroughForm(page: Page): Promise<void> {
   const email = WELPER_E2E_EMAIL;
   const password = WELPER_E2E_PASSWORD;
   const baseURL = getBaseURL();
@@ -338,6 +386,12 @@ export async function loginAsWelperAndNavigateToDashboard(page: Page): Promise<v
  * so dashboard and settings are accessible.
  */
 export async function loginAndNavigateToDashboard(page: Page): Promise<void> {
+  if (await restoreSession(page, 'customer')) return;
+  await signInCustomerThroughForm(page);
+  await saveSession(page, 'customer');
+}
+
+async function signInCustomerThroughForm(page: Page): Promise<void> {
   const email = process.env.TEST_USER_EMAIL || 'e2e-customer@welpco.com';
   const password = process.env.TEST_USER_PASSWORD || 'Customer123!';
 

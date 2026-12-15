@@ -1,6 +1,8 @@
 import type { FullConfig } from '@playwright/test';
 import { execSync } from 'child_process';
+import * as fs from 'fs';
 import * as path from 'path';
+import { SESSION_DIR } from './helpers/test-helpers';
 
 /**
  * Global setup for E2E tests
@@ -12,6 +14,7 @@ async function globalSetup(config: FullConfig) {
   const apiURL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
   console.log('Running global setup...');
+  fs.rmSync(SESSION_DIR, { recursive: true, force: true });
   console.log(`Base URL: ${baseURL}`);
   console.log(`API URL: ${apiURL}`);
 

@@ -19,6 +19,16 @@ WEB_PID=""
 
 fail() { echo "✗ $*" >&2; exit 1; }
 port_in_use() { lsof -ti "tcp:$1" -sTCP:LISTEN >/dev/null 2>&1; }
+# The usual port when it is free, otherwise the first free one from the fallback up:
+# the suite then runs next to a `pnpm dev` that holds 3000 and 8081.
+pick_port() {
+  local port="$1"
+  if port_in_use "$port"; then
+    port="$2"
+    while port_in_use "$port"; do port=$((port + 1)); done
+  fi
+  echo "$port"
+}
 
 cleanup() {
   if [ -n "$WEB_PID" ]; then kill "$WEB_PID" 2>/dev/null || true; wait "$WEB_PID" 2>/dev/null || true; fi
@@ -48,23 +58,25 @@ if [ "$MODE" = "bff-e2e" ]; then
   exit $?
 fi
 
-port_in_use 3000 && fail "Port 3000 is in use. Stop the running backend first."
-port_in_use 8081 && fail "Port 8081 is in use. Stop the running web app first."
+BFF_PORT="$(pick_port 3000 3100)"
+WEB_PORT="$(pick_port 8081 8181)"
+API_URL="http://localhost:$BFF_PORT"
+WEB_URL="http://localhost:$WEB_PORT"
 
 echo "→ Building the backend"
 cd "$ROOT"
 pnpm --filter @welpco/bff build >/dev/null
 
-echo "→ Starting the backend on $TEST_DB"
+echo "→ Starting the backend on $TEST_DB ($API_URL)"
 cd "$ROOT/apps/bff"
-PORT=3000 DISABLE_RATE_LIMIT=true node dist/main.js >"$ROOT/apps/bff/.test-local-bff.log" 2>&1 &
+PORT="$BFF_PORT" FRONTEND_URL="$WEB_URL" DISABLE_RATE_LIMIT=true node dist/main.js >"$ROOT/apps/bff/.test-local-bff.log" 2>&1 &
 BFF_PID=$!
 for _ in $(seq 1 60); do
-  curl -sf -m 2 http://localhost:3000/api/health >/dev/null 2>&1 && break
+  curl -sf -m 2 $API_URL/api/health >/dev/null 2>&1 && break
   kill -0 "$BFF_PID" 2>/dev/null || fail "Backend exited. See apps/bff/.test-local-bff.log"
   sleep 1
 done
-curl -sf -m 2 http://localhost:3000/api/health >/dev/null || fail "Backend did not become healthy. See apps/bff/.test-local-bff.log"
+curl -sf -m 2 $API_URL/api/health >/dev/null || fail "Backend did not become healthy. See apps/bff/.test-local-bff.log"
 
 cd "$ROOT/apps/web"
 # Use the project-local browsers when they are installed; otherwise Playwright's default cache.
@@ -74,6 +86,9 @@ if [ -d "$ROOT/apps/web/.playwright-browsers" ]; then
 fi
 # NEXT_PUBLIC_* values are fixed at build time, so the build gets the test settings.
 export NEXT_PUBLIC_TURNSTILE_SITE_KEY= NEXT_PUBLIC_UI_V2=opt-in
+# Where the web app, its server side and the tests find the backend and each other.
+export NEXT_PUBLIC_API_URL="$API_URL" INTERNAL_API_URL="$API_URL" AUTH_INTERNAL_API_URL="$API_URL" \
+  BFF_INTERNAL_URL="$API_URL" PLAYWRIGHT_TEST_BASE_URL="$WEB_URL"
 
 # A built app, not `next dev`: the dev server compiles each page on first visit, which
 # pegs the CPU and makes parallel tests time out. Playwright reuses the server it finds.
@@ -81,16 +96,16 @@ echo "→ Building the web app"
 node_modules/.bin/next build >"$ROOT/apps/web/.test-local-web.log" 2>&1 \
   || fail "Web build failed. See apps/web/.test-local-web.log"
 
-echo "→ Starting the web app"
+echo "→ Starting the web app ($WEB_URL)"
 # A production server refuses the development sign-in secret; this one lives for the run only.
-NEXTAUTH_SECRET="$(openssl rand -hex 32)" AUTH_TRUST_HOST=true NEXTAUTH_URL=http://localhost:8081 \
-  node_modules/.bin/next start -p 8081 >>"$ROOT/apps/web/.test-local-web.log" 2>&1 &
+NEXTAUTH_SECRET="$(openssl rand -hex 32)" AUTH_TRUST_HOST=true NEXTAUTH_URL="$WEB_URL" AUTH_URL="$WEB_URL" \
+  node_modules/.bin/next start -p "$WEB_PORT" >>"$ROOT/apps/web/.test-local-web.log" 2>&1 &
 WEB_PID=$!
 for _ in $(seq 1 60); do
-  curl -sf -m 2 -o /dev/null http://localhost:8081/ && break
+  curl -sf -m 2 -o /dev/null $WEB_URL/ && break
   kill -0 "$WEB_PID" 2>/dev/null || fail "Web app exited. See apps/web/.test-local-web.log"
   sleep 1
 done
-curl -sf -m 2 -o /dev/null http://localhost:8081/ || fail "Web app did not start. See apps/web/.test-local-web.log"
+curl -sf -m 2 -o /dev/null $WEB_URL/ || fail "Web app did not start. See apps/web/.test-local-web.log"
 
 node_modules/.bin/playwright test --reporter=line "$@"

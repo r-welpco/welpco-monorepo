@@ -24,7 +24,8 @@ if (fs.existsSync(envPath)) {
     if (match) {
       const key = match[1].trim();
       const value = match[2].trim().replace(/^["']|["']$/g, '');
-      if (key && value !== undefined) {
+      // Values already in the shell win, as with dotenv: scripts/test-local.sh sets the base URL.
+      if (key && process.env[key] === undefined) {
         process.env[key] = value;
       }
     }

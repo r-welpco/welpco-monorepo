@@ -5,6 +5,7 @@ import {
   fillLoginForm,
   getErrorMessage,
   waitForFormReady,
+  getBaseURL,
 } from '../helpers/test-helpers';
 
 // Browser POSTs to NextAuth callback; BFF /api/auth/login is server-side.
@@ -81,7 +82,7 @@ test.describe('Error Handling', () => {
       await route.fulfill({
         status: 401,
         // What NextAuth really answers for a rejected sign-in: a URL carrying the error.
-        body: JSON.stringify({ url: 'http://localhost:8081/login?error=CredentialsSignin&code=credentials' }),
+        body: JSON.stringify({ url: `${getBaseURL()}/login?error=CredentialsSignin&code=credentials` }),
         headers: { 'Content-Type': 'application/json' },
       });
     });
