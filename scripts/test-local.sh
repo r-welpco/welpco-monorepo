@@ -33,6 +33,10 @@ trap cleanup EXIT
 
 # Explicit values win over apps/bff/.env.local, so nothing here can reach a hosted database.
 export DB_HOST=localhost DB_PORT=5432 DB_DATABASE="$TEST_DB" DB_SSL=false
+# The user too: apps/bff/.env.local may hold the credentials of a hosted database.
+DB_USERNAME="$(docker exec welpco-postgres printenv POSTGRES_USER)"
+DB_PASSWORD="$(docker exec welpco-postgres printenv POSTGRES_PASSWORD)"
+export DB_USERNAME DB_PASSWORD
 export TURNSTILE_SECRET_KEY=
 
 if [ "$MODE" = "bff-e2e" ]; then
