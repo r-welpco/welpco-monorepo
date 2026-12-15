@@ -460,6 +460,8 @@ export class JobPostingService {
     const offeringsResult = await this.serviceOfferingService.findByWelperId(welperId, 1, 100, true);
     const matchingSubcategoryIds = new Set<string>();
     for (const offering of offeringsResult.data) {
+      // Same rule as offeringMatchesSubcategory: an older offering's own category is its subcategory.
+      matchingSubcategoryIds.add(offering.serviceCategoryId);
       for (const id of offering.subcategoryIds ?? []) {
         matchingSubcategoryIds.add(id);
       }

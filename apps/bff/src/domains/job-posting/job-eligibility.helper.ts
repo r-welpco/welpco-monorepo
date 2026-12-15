@@ -11,6 +11,8 @@ export function offeringMatchesSubcategory(
   subcategoryId: string,
 ): boolean {
   if (!offering.active) return false;
+  // Older offerings store the subcategory itself as their category, with an empty list.
+  if (offering.serviceCategoryId === subcategoryId) return true;
   const ids = Array.isArray(offering.subcategoryIds) ? offering.subcategoryIds : [];
   return ids.includes(subcategoryId);
 }

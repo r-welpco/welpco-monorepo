@@ -70,6 +70,11 @@ describe('job-eligibility.helper', () => {
     it('rejects inactive offerings', () => {
       expect(offeringMatchesSubcategory(makeOffering(['sub-1'], false), 'sub-1')).toBe(false);
     });
+
+    it('matches an older offering whose own category is the subcategory', () => {
+      const offering = { ...makeOffering([]), serviceCategoryId: 'sub-1' } as ServiceOffering;
+      expect(offeringMatchesSubcategory(offering, 'sub-1')).toBe(true);
+    });
   });
 
   describe('resolveApplyBlockReason', () => {
