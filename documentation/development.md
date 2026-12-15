@@ -197,12 +197,12 @@ Turborepo; it does not run the end-to-end suites.
   message sync check and `pnpm check:unused-files` (knip: a source file nothing imports fails the
   check; delete it, or list it under `ignore` in `knip.json` if it is kept on purpose). It sets placeholder database variables (`DB_PORT=1`, `DB_DATABASE=none`).
 - **`scripts/test-local.sh`** needs the `welpco-postgres` container. It copies `welpco_dev` to
-  `welpco_regress`, exports `DB_*` for the copy, runs the suite and drops the copy on exit.
+  `welpco_regress_<process id>`, exports `DB_*` for the copy, runs the suite and drops the copy on exit.
   `welpco_dev` is only read. The copy is made by `scripts/scratch-db.sh`, which also works while
   `pnpm dev` is connected to `welpco_dev` (it then dumps and restores instead of a template copy).
 - **`pnpm test:e2e:local [jest args]`** runs the backend end-to-end specs in one process on the copy,
   for example `pnpm test:e2e:local auth.e2e-spec`.
-- **`pnpm test:web:local [playwright args]`** needs ports 3000 and 8081 free. It builds the backend,
+- **`pnpm test:web:local [playwright args]`** uses ports 3000 and 8081, or the next free ones when a dev server holds them. It builds the backend,
   starts it on the copy (log: `apps/bff/.test-local-bff.log`), builds the web app with
   `NEXT_PUBLIC_UI_V2=opt-in`, serves that build with `next start` (log: `apps/web/.test-local-web.log`)
   and runs Playwright against it. The tests see production behaviour (link prefetch, service worker),

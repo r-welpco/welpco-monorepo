@@ -99,11 +99,9 @@ const nextConfig: NextConfig = {
     // Monorepo root so Next.js uses pnpm-lock.yaml and avoids multiple-lockfile warning
     root: path.join(__dirname, "..", ".."),
   },
-  // experimental: {
-  //   // The persistent cache has grown beyond 9 GB locally and causes Turbopack
-  //   // to saturate CPU and memory while loading and compacting old SST files.
-  //   turbopackFileSystemCacheForDev: false,
-  // },
+  // `pnpm check` and the local Playwright script run the type-check task
+  // themselves, so their builds skip the second pass. Deploy builds still check.
+  typescript: { ignoreBuildErrors: process.env.WELPCO_SKIP_BUILD_TYPECHECK === "1" },
   cacheComponents: false,
   async headers() {
     return [

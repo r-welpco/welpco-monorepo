@@ -13,7 +13,8 @@ MODE="${1:-}"
 shift || true
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-TEST_DB="welpco_regress"
+# One database per run, so two runs at once do not drop each other's copy.
+TEST_DB="welpco_regress_$$"
 BFF_PID=""
 WEB_PID=""
 
@@ -86,6 +87,8 @@ if [ -d "$ROOT/apps/web/.playwright-browsers" ]; then
 fi
 # NEXT_PUBLIC_* values are fixed at build time, so the build gets the test settings.
 export NEXT_PUBLIC_TURNSTILE_SITE_KEY= NEXT_PUBLIC_UI_V2=opt-in
+# Types are checked by `pnpm check`; the build here skips the second pass.
+export WELPCO_SKIP_BUILD_TYPECHECK=1
 # Where the web app, its server side and the tests find the backend and each other.
 export NEXT_PUBLIC_API_URL="$API_URL" INTERNAL_API_URL="$API_URL" AUTH_INTERNAL_API_URL="$API_URL" \
   BFF_INTERNAL_URL="$API_URL" PLAYWRIGHT_TEST_BASE_URL="$WEB_URL"

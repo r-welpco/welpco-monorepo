@@ -1,26 +1,23 @@
 {
   "$schema": "https://turbo.build/schema.json",
-  "globalEnv": [
-    "NEXTAUTH_SECRET",
-    "NEXTAUTH_URL",
-    "AUTH_SECRET",
-    "AUTH_URL",
-    "NEXT_PUBLIC_API_URL",
-    "NEXT_PUBLIC_ZOHO_SALESIQ_ENABLED",
-    "NEXT_PUBLIC_ZOHO_SALESIQ_SCRIPT_SRC",
-    "NEXT_PUBLIC_ZOHO_SALESIQ_WIDGET_CODE"
-  ],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
       "outputs": ["dist/**", ".next/**", "!.next/cache/**", "!.next/dev/**", "build/**"],
-      "inputs": ["$TURBO_DEFAULT$", "!**/*.stories.{tsx,jsx,mdx}"]
+      "inputs": ["$TURBO_DEFAULT$", ".env*", "!**/*.stories.{tsx,jsx,mdx}", "!**/*.md", "!**/*.spec.ts", "!test/**", "!e2e/**", "!playwright.config.ts"],
+      "env": ["WELPCO_SKIP_BUILD_TYPECHECK"]
     },
     "@welpco/web#build": {
       "dependsOn": ["^build"],
       "outputs": ["dist/**", ".next/**", "!.next/cache/**", "!.next/dev/**", "build/**"],
-      "inputs": ["$TURBO_DEFAULT$", "!**/*.stories.{tsx,jsx,mdx}"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*", "!**/*.stories.{tsx,jsx,mdx}", "!**/*.md", "!**/*.spec.ts", "!test/**", "!e2e/**", "!playwright.config.ts"],
       "env": [
+        "AUTH_SECRET",
+        "AUTH_URL",
+        "NEXTAUTH_SECRET",
+        "NEXTAUTH_URL",
+        "NEXT_PUBLIC_API_URL",
+        "WELPCO_SKIP_BUILD_TYPECHECK",
         "AUTH_INTERNAL_API_URL",
         "CONTACT_INBOX",
         "INTERNAL_API_URL",
@@ -36,6 +33,19 @@
         "TURNSTILE_SECRET_KEY"
       ]
     },
+    "@welpco/admin#build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**", ".next/**", "!.next/cache/**", "!.next/dev/**", "build/**"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*", "!**/*.stories.{tsx,jsx,mdx}", "!**/*.md", "!**/*.spec.ts", "!test/**", "!e2e/**", "!playwright.config.ts"],
+      "env": [
+        "AUTH_SECRET",
+        "AUTH_URL",
+        "NEXTAUTH_SECRET",
+        "NEXTAUTH_URL",
+        "NEXT_PUBLIC_API_URL",
+        "WELPCO_SKIP_BUILD_TYPECHECK"
+      ]
+    },
     "build-storybook": {
       "dependsOn": ["^build"],
       "outputs": ["storybook-static/**"]
@@ -43,11 +53,13 @@
     "dev": {
       "dependsOn": ["^build"],
       "cache": false,
-      "persistent": true
+      "persistent": true,
+      "passThroughEnv": ["*"]
     },
     "test": {
       "dependsOn": ["^build"],
-      "outputs": []
+      "outputs": [],
+      "passThroughEnv": ["DB_*", "TURNSTILE_SECRET_KEY", "PROMO_TEST_DATABASE_URL"]
     },
     "lint": {
       "dependsOn": ["^build"],

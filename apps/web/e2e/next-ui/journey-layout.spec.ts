@@ -52,7 +52,8 @@ test('a simulated request returns focus above the summary and below the header',
   await page.goto('/dashboard/booking/new?welperId=bb27a694-b493-4fc1-a651-4f21f1521b7a');
   await page.getByPlaceholder('Enter number').fill('1');
   await page.getByPlaceholder('e.g. small, medium, large').fill('Medium');
-  await page.locator('.nx-when-day:enabled').nth(2).click();
+  // Any open day will do: the availability specs change this welper's week while this runs.
+  await page.locator('.nx-when-day:enabled').last().click();
   await page.locator('.nx-when-row').first().locator('button:enabled').first().click();
   await page.locator('.nx-when-row').last().locator('button:enabled').nth(1).click();
   await page.locator('a[href="#booking-summary"]').click();

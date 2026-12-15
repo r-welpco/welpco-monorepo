@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 const root = process.cwd();
@@ -14,6 +14,16 @@ function workspaceOf(file) {
   return null;
 }
 
+/** True when the workspace's own lint script fails on warnings, so the commit check matches the push check. */
+function failsOnWarnings(workspace) {
+  try {
+    const lint = JSON.parse(readFileSync(path.join(workspace, "package.json"), "utf8")).scripts?.lint ?? "";
+    return lint.includes("--max-warnings=0");
+  } catch {
+    return false;
+  }
+}
+
 /** Lint each staged file with the rules of the app or package it lives in. */
 function lintByWorkspace(files) {
   const groups = new Map();
@@ -24,7 +34,7 @@ function lintByWorkspace(files) {
   }
   return [...groups].map(
     ([workspace, list]) =>
-      `pnpm --dir "${path.relative(root, workspace)}" exec eslint --no-warn-ignored ${list.map((file) => `"${file}"`).join(" ")}`,
+      `pnpm --dir "${path.relative(root, workspace)}" exec eslint --no-warn-ignored${failsOnWarnings(workspace) ? " --max-warnings=0" : ""} ${list.map((file) => `"${file}"`).join(" ")}`,
   );
 }
 

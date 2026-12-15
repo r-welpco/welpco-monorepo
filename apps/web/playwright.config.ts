@@ -116,7 +116,8 @@ export default defineConfig({
   webServer: {
     command: 'pnpm dev',
     url: process.env.PLAYWRIGHT_TEST_BASE_URL || 'http://localhost:8081',
-    reuseExistingServer: !process.env.CI,
+    // Always reuse: scripts/test-local.sh starts a built app on this address itself.
+    reuseExistingServer: true,
     timeout: 120 * 1000,
   },
 });
