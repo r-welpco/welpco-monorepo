@@ -2,7 +2,7 @@ import { auth } from "@/auth";
 import createIntlMiddleware from "next-intl/middleware";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { getLocaleFromGeo, readGeoFromHeaders } from "@/i18n/geo";
+import { readGeoFromHeaders } from "@/i18n/geo";
 import {
   hasFrenchPrefix,
   isLocaleAwareRoute,
@@ -56,21 +56,17 @@ function applyFrenchLoginRedirect(request: NextRequest): NextResponse | null {
   return NextResponse.redirect(url);
 }
 
-/** Geo default: redirect unprefixed marketing/auth routes to `/fr/...` when locale resolves to French. */
-function applyGeoRedirect(request: NextRequest): NextResponse | null {
+/**
+ * Unprefixed marketing/auth routes go to `/fr/...` when the visitor's language is French:
+ * by their own choice (cookie) or, without one, by geo. Serving the English page instead
+ * would also reset the cookie to English, and a background link prefetch is enough for that.
+ */
+function applyFrenchRedirect(request: NextRequest): NextResponse | null {
   const { pathname } = request.nextUrl;
   if (!isLocaleAwareRoute(pathname) || hasFrenchPrefix(pathname)) {
     return null;
   }
-
-  // Cookie is set only when the user explicitly switches language — not on geo default.
-  if (request.cookies.get("NEXT_LOCALE")?.value) {
-    return null;
-  }
-
-  const { country, region } = readGeoFromHeaders(request.headers);
-  const locale = getLocaleFromGeo(country, region);
-  if (locale !== "fr") return null;
+  if (localeFromRequest(request) !== "fr") return null;
 
   const url = request.nextUrl.clone();
   url.pathname = `/fr${pathname === "/" ? "" : pathname}`;
@@ -150,8 +146,8 @@ export default auth((req) => {
       const frenchLogin = applyFrenchLoginRedirect(req);
       if (frenchLogin) return frenchLogin;
 
-      const geo = applyGeoRedirect(req);
-      if (geo) return geo;
+      const french = applyFrenchRedirect(req);
+      if (french) return french;
 
       intlResponse = intlMiddleware(req);
     if (intlResponse.status >= 300 && intlResponse.status < 400) {

@@ -129,6 +129,17 @@ test("French verification labels fit on narrow results and profiles without serv
   await expect(page.locator("#services a")).toHaveAttribute("href", "/search");
 });
 
+test("a French visitor is not switched to English by an unprefixed page", async ({ page }) => {
+  await page.context().addCookies([{ name: "NEXT_LOCALE", value: "fr", domain: "localhost", path: "/" }]);
+  // A background link prefetch of these pages used to answer with the English cookie.
+  for (const path of ["/", "/about", "/register"]) {
+    const response = await page.request.get(path, { maxRedirects: 0 });
+    expect(response.status()).toBe(307);
+    expect(new URL(response.headers().location, "http://localhost").pathname).toBe(`/fr${path === "/" ? "" : path}`);
+    expect(response.headers()["set-cookie"] ?? "").not.toContain("NEXT_LOCALE=en");
+  }
+});
+
 for (const path of ["/", "/about"]) {
   test(`mobile navigation traps and restores keyboard focus on ${path}`, async ({ page }) => {
     await page.goto(path);
