@@ -61,7 +61,7 @@ export const lists: Record<ListKind, Config> = {
   },
   bookings: {
     key: "reference",
-    placeholder: "ID or first 8 characters",
+    placeholder: "Full ID or first 8",
     fields: [
       { key: "status", label: "Status", options: {
         pending: "Pending", accepted: "Accepted", in_progress: "In progress", completed: "Completed",

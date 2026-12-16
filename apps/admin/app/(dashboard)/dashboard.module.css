@@ -93,8 +93,8 @@
   .copy strong { font-size: 15px; }
 }
 @media (max-width: 660px) {
-  .home :global(.heading-actions) { flex-direction: column-reverse; align-items: flex-end; gap: 4px; }
-  .home :global(.admin-heading) { gap: 4px; }
+  .home :global(.heading-actions) { flex-direction: column-reverse; align-items: flex-end; text-align: right; gap: 4px; }
+  .home :global(.admin-heading) { flex-wrap: nowrap; gap: 8px; }
   .home :global(.admin-heading p) { font-size: 13px; }
   .metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .metrics a { padding: 12px 14px; font-size: 12px; }

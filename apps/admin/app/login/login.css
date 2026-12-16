@@ -26,13 +26,15 @@
 .login-form .secret { position: relative; }
 .login-form .secret input { padding-right: 50px; }
 .login-form .admin-icon { position: absolute; top: 2px; right: 3px; height: 44px; color: var(--secondary); }
-.login-form .rt-Button { margin-top: 9px; min-height: 48px; border-radius: 10px; }
+.login-form .rt-Button { margin-top: 9px; min-height: 48px; border-radius: var(--radius-control); }
+.login-form .rt-Button:enabled { background: var(--action); color: var(--on-action); }
+.login-form .rt-Button:enabled:hover { background: color-mix(in srgb, var(--action) 90%, var(--ink)); }
 @media (max-width: 740px) {
   .admin-auth { grid-template-columns: minmax(0,1fr); grid-template-rows: 92px 1fr; }
   .login-art { padding: 20px; }
   .login-sun,.login-art::after { display: none; }
   .login-art .contours { left: auto; right: 0; width: 45%; opacity: .25; }
-  .login-side { align-items: start; padding: 12dvh 22px 32px; }
+  .login-side { align-items: start; padding: clamp(20px, 100dvh - 540px, 12dvh) 22px 32px; }
   .login-side .appearance-trigger { color: white; right: 16px; --action: #b7efca; }
   .login-side .appearance-trigger:hover { background: #ffffff24; }
   .login-form input { font-size: 16px; }

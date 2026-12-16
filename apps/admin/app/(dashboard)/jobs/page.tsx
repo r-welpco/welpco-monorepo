@@ -139,7 +139,7 @@ export default async function AdminJobsPage({
           {" · "}<Link href="/jobs">Clear filters</Link>
         </p>}
         {err ? <LoadFailure error={err} retry={buildHref(page)} label="jobs" /> : <div className={styles.heading}>
-          <h2>Job postings · {list?.total ?? 0}</h2>
+          <h2>{list?.total ?? 0} {list?.total === 1 ? "job" : "jobs"}</h2>
           {!!list?.total && <div className={styles.export}><ExportCsvButton endpoint="/api/admin/jobs" params={{ customerId, status, dateFrom, dateTo }} filename="welpco-jobs" showScope /></div>}
         </div>}
         {!err && !list?.data.length && <ResultState embedded icon={<BriefcaseBusiness />} title="No jobs match." />}

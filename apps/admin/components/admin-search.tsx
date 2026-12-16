@@ -166,7 +166,7 @@ export function AdminSearch() {
           <div className="search-field">
             <Search size={20} />
             <input type="text" aria-label="Search pages, user emails or IDs" autoComplete="off" spellCheck={false}
-              placeholder={{ All: "Page, email, ID or record link", Users: "Email or user ID", Bookings: "Booking ID or first 8 characters", Tickets: "Subject, email or ID", Pages: "Find a page" }[scope]} ref={input} value={text}
+              placeholder={{ All: "Page, email, ID or link", Users: "Email or user ID", Bookings: "Full ID or first 8 chars", Tickets: "Subject, email or ID", Pages: "Find a page" }[scope]} ref={input} value={text}
               role="combobox" aria-controls="search-options" aria-expanded aria-autocomplete="list"
               aria-activedescendant={selected ? `choice-${index}` : undefined}
               onPaste={event => {

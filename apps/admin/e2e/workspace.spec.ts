@@ -20,7 +20,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       if (path === "/") await expect(page.getByText("Needs attention")).toBeVisible();
       if (path.includes("?")) await expect(page.getByRole("combobox", { name: "Status" })).toHaveValue("open");
       if (path.endsWith("24")) await page.getByRole("main").getByText("Case references and contact details").click();
-      for (const width of [360, 390, 768, 1366]) {
+      for (const width of [320, 360, 390, 768, 1366]) {
         await page.setViewportSize({ width, height: 844 });
         await checkWidth(page);
         if (width < 900) {
@@ -122,4 +122,27 @@ test("appearance can follow the system or persist a staff preference", async ({ 
   await trigger.click();
   await page.getByRole("menuitemradio", { name: "Use system setting" }).click();
   await expect(page.locator("html")).toHaveClass(/dark/);
+});
+
+test("short windows keep keyboard search results visible", async ({ page }) => {
+  for (const width of [667, 1024]) {
+    await page.setViewportSize({ width, height: 350 });
+    const search = page.getByRole("button", { name: "Search admin" });
+    await search.click();
+    const options = page.getByRole("option");
+    await expect(options.nth(2)).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press("ArrowUp");
+    await expect(page.getByRole("option", { selected: true })).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press("Escape");
+    await expect(search).toBeFocused();
+  }
+});
+
+test("Today keeps the refresh action beside the title on a narrow phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expect(page.getByText("Needs attention")).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const title = await page.getByRole("heading", { name: "Today", exact: true }).boundingBox();
+  const refresh = await page.getByRole("button", { name: "Refresh", exact: true }).boundingBox();
+  expect(refresh!.y).toBeLessThan(title!.y + title!.height);
 });

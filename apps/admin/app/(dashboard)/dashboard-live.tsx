@@ -231,7 +231,7 @@ export function DashboardLive() {
   return (
     <div className={styles.home}>
       <AdminPageHeader title="Today"
-        description={zone ? new Intl.DateTimeFormat("en-CA", { timeZone: zone, dateStyle: "full" }).format(new Date()) : undefined}
+        description={zone ? new Intl.DateTimeFormat("en-CA", { timeZone: zone, weekday: "short", month: "short", day: "numeric", year: "numeric" }).format(new Date()) : undefined}
         actions={<>
           <span role="status">{snapshot && <Updated at={snapshot.generatedAt} />}</span>
           <button type="button" className={ui.outline} onClick={() => {

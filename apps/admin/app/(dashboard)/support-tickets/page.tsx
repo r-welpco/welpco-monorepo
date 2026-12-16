@@ -73,7 +73,7 @@ export default async function SupportTicketsPage({ searchParams }: { searchParam
         <div className={s.search}>
           <Search size={17} aria-hidden />
           <input className="admin-input" type="search" aria-label="Find a ticket" name="search" defaultValue={search}
-            placeholder="Subject, email, ticket or booking ID" maxLength={255} />
+            placeholder="Subject, email or ID" title="Search by subject, requester email, ticket ID or booking ID" maxLength={255} />
           <button className={ui.primary}>Search</button>
         </div>
         <details className={s.controls}>

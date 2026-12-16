@@ -1,6 +1,6 @@
 # Welpco Admin experience plan
 
-**Proposed roadmap · December 15, 2026 · Planning only**
+**Admin UI and UX closeout · December 16, 2026 · [Final review](admin-phase-12-review.md)**
 
 An operator opening Welpco should know what needs attention, understand the consequences of a decision, and finish a case without losing their place. Design for a full shift on a laptop and a quick intervention on a phone.
 
@@ -151,6 +151,10 @@ The [Phase 10 walkthrough](admin-phase-10-review.md) follows the path from a pre
 
 The [admin design system guide](admin-design-system.md) describes how the maintained workspace shares colors, spacing, controls, queue views, status badges, calendar dates and result states. The same patterns apply to dialogs and full pages. Keep page-specific CSS focused on layout.
 
+### Phase 12 · Final UX audit
+
+The [final review](admin-phase-12-review.md) closes the UI and UX work across the maintained workspace. It records the preview walkthrough, accessibility checks, remaining limits and automated regression coverage. The delivery sequence below is historical. Use the regression checks when changing an existing workflow.
+
 ## Data and scope decisions
 
 | Need | Delivery boundary |
@@ -160,9 +164,9 @@ The [admin design system guide](admin-design-system.md) describes how the mainta
 | Search and readable names | Begin with existing [user](../apps/admin/lib/services/admin-users-service.ts) and [booking](../apps/admin/lib/services/admin-booking-service.ts) lookups. Add server-side name or phone search and participant summaries only when supported. Avoid fetching a profile per table row. |
 | Delivery scope | Keep Next.js, Radix, TanStack Query and the admin API client. No framework migration, new search infrastructure, role redesign or payout automation is planned. |
 
-## How we will know it works
+## Operator validation targets
 
-Before the first visual change, capture the current task times, mistakes and navigation steps using the same synthetic cases. Repeat with staff after the pilot. Record the results alongside the change. These are initial targets to validate.
+The usability targets below require staff observation. Browser checks cover layout and navigation. They cannot establish decision accuracy or real task times.
 
 | Operator task | Target |
 |---|---|
@@ -175,11 +179,11 @@ Before the first visual change, capture the current task times, mistakes and nav
 ### Verification in every phase
 
 1. Run the admin lint, type-check, test and build scripts with `pnpm --filter @welpco/admin`. Run affected BFF tests for contract changes. Use isolated services and simulated Stripe responses.
-2. Add an admin Playwright suite for the critical journeys, starting with Phase 0. Capture desktop and mobile screenshots in both themes. Include empty results, slow responses, session expiry and recoverable errors.
+2. Run the admin Playwright suite for the critical journeys. Capture desktop and mobile screenshots in both themes. Include empty results, slow responses, session expiry and recoverable errors.
 3. Run `pnpm --filter @welpco/design-system test:a11y` for shared stories. Manually check keyboard order, focus return, screen-reader announcements, contrast and zoom in the actual app.
 4. Release by workflow. Compare against the baseline, review regressions and keep existing deep links working before extending the pattern to the next section.
 
-### First changes to ship
+### Original delivery sequence
 
 1. Isolate private notes and test both cancellation paths. Release this protection independently.
 2. Correct full and partial refunds, including server validation and the confirmation screen.

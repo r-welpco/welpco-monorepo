@@ -2,7 +2,7 @@
 
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
-import { createContext, useContext, useEffect, useEffectEvent, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 
 type Position = {
   list: string;
@@ -15,6 +15,7 @@ type Position = {
 };
 
 const QueueContext = createContext<{
+  openRecord: (href: string) => void;
   trail: string[];
   follow: (trail: string[]) => void;
   position: Position | null;
@@ -30,7 +31,20 @@ function visibleLinks() {
 export function QueueNavigation({ children }: { children: ReactNode }) {
   const [position, remember] = useState<Position | null>(null);
   const [trail, follow] = useState<string[]>([]);
-  return <QueueContext.Provider value={{ position, remember, trail, follow }}>{children}</QueueContext.Provider>;
+  const pathname = usePathname();
+  const destination = useRef<string | null>(null);
+  const openRecord = (href: string) => {
+    destination.current = new URL(href, location.href).pathname;
+  };
+
+  // A partially visible page can retain its scroll offset under the sticky toolbar.
+  // Only reset explicit record transitions, leaving history and queue restoration intact.
+  useLayoutEffect(() => {
+    if (destination.current === pathname && !location.hash) window.scrollTo(0, 0);
+    destination.current = null;
+  }, [pathname]);
+
+  return <QueueContext.Provider value={{ position, remember, trail, follow, openRecord }}>{children}</QueueContext.Provider>;
 }
 
 // Restore only once the list itself mounts. A redirect from an empty final page
@@ -78,6 +92,7 @@ export function QueueRecordLink({ href, children, preview, className }: LinkProp
       if (!link.current) return;
       const links = visibleLinks();
       if (preview) link.current.closest("dialog")?.close();
+      queue?.openRecord(href);
       queue?.follow([]);
       queue?.remember({
         list: location.pathname,
@@ -100,6 +115,7 @@ export function RelatedLink({ href, children, ...props }: LinkProps & ComponentP
   const path = usePathname();
   return <Link {...props} href={href} prefetch={false} onNavigate={() => {
     if (!queue) return;
+    queue.openRecord(href);
     const index = queue.trail.indexOf(path);
     const trail = index < 0 ? [path] : queue.trail.slice(0, index + 1);
     const existing = trail.indexOf(href);
@@ -142,6 +158,7 @@ export function QueueNextLink({ list, children }: { list: string; children: Reac
   if (!next) return <span>End of this page</span>;
   return (
     <Link href={next} prefetch={false} replace onNavigate={() => {
+      queue?.openRecord(next);
       queue?.remember({ ...position, detail: next, entryHref: undefined, index });
     }}>
       {children}<PendingNavigation />

@@ -191,3 +191,17 @@ test("history requests the next page only when selected and resets when switchin
   await history.getByText("Audit").click();
   await expect(history).toContainText("Page 1 of 2");
 });
+
+test("a short scroll never leaves a related record's return link behind the toolbar", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/bookings/" + failedId);
+  const customer = page.getByRole("link", { name: "Customer Sam" });
+  await customer.focus();
+  await page.evaluate(() => window.scrollTo(0, 38));
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("/users/" + customerId);
+  const back = page.getByRole("link", { name: /← Booking #/ });
+  await expect(back).toBeVisible();
+  const toolbar = await page.locator(".admin-toolbar").boundingBox();
+  expect((await back.boundingBox())!.y).toBeGreaterThanOrEqual(toolbar!.y + toolbar!.height);
+});

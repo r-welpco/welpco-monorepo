@@ -132,7 +132,7 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
     <QueueRestore />
     <AdminPageHeader title="Reports" actions={<small role="status">{total} {total === 1 ? "report" : "reports"}</small>} />
     <Form action="/reports" className={styles.find} key={search}>
-      <input aria-label="Find a report" className="admin-input" type="search" name="search" defaultValue={search} placeholder="Find a report by topic or format" />
+      <input aria-label="Find a report" className="admin-input" type="search" name="search" defaultValue={search} placeholder="Report topic or format" />
       <button className={s.primary} aria-label="Search reports"><Search size={18} /><span>Search reports</span></button>{search && <Link href="/reports">Clear</Link>}
     </Form>
     <nav className="admin-topics" aria-label="Report topics">{sections.map(group => <a key={group.title} href={"#" + anchor(group.title)}>{group.title}</a>)}</nav>
