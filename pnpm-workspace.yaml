@@ -2,12 +2,20 @@ packages:
   - 'apps/*'
   - 'packages/*'
 
+catalogMode: prefer
+
 catalog:
+  '@typescript-eslint/parser': '^8.76.0'
   '@tanstack/react-query': '^5.62.11'
   '@types/node': '^26.0.0'
   '@types/react': '^19.3.0'
   '@types/react-dom': '^19.3.0'
-  eslint: '^10.16.0'
+  '@playwright/test': '1.66.0'
+  '@next/eslint-plugin-next': '16.5.1'
+  next: '16.5.1'
+  playwright: '1.66.0'
+  tsx: '^4.20.6'
+  eslint: '^10.17.0'
   react: 19.3.1
   react-dom: 19.3.1
   typescript: '~6.0.3'
@@ -27,3 +35,5 @@ allowBuilds:
 
 overrides:
   '@radix-ui/themes': '3.3.0'
+  # Worklets accepts any version. Match the exact peer of React Native's CLI.
+  'react-native-worklets>@react-native/metro-config': '0.88.2'

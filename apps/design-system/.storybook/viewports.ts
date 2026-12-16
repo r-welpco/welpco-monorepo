@@ -1,5 +1,3 @@
-import type { Decorator } from "@storybook/react-vite";
-
 /**
  * Canonical viewport presets for responsive story variants.
  * Mirrors `BREAKPOINTS` in `packages/ui/src/tokens.ts`.
@@ -30,25 +28,4 @@ export const VIEWPORTS = {
     styles: { width: "1640px", height: "900px" },
     type: "desktop" as const,
   },
-};
-
-export type ViewportKey = keyof typeof VIEWPORTS;
-
-/**
- * Use in a story's `decorators` array to lock the preview to a specific
- * viewport. The addon-viewport toolbar still lets the viewer switch —
- * this sets the default.
- *
- * @example
- * export const Mobile: Story = { parameters: { viewport: { defaultViewport: "mobile" } } };
- */
-export const withViewport = (key: ViewportKey): Decorator => {
-  const decorator: Decorator = (Story, context) => {
-    context.parameters.viewport = {
-      ...context.parameters.viewport,
-      defaultViewport: key,
-    };
-    return <Story />;
-  };
-  return decorator;
 };

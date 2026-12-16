@@ -60,7 +60,7 @@ export const WithActions: Story = {
 };
 
 export const Mobile: Story = {
-  parameters: { viewport: { defaultViewport: 'mobile' } },
+  globals: { viewport: { value: 'mobile', isRotated: false } },
   args: {
     receiptNumber: 'RCP-2025-001',
     date: '2025-01-15 14:30',

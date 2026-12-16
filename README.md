@@ -7,23 +7,25 @@ API, the mobile app and the packages they share.
 ## Prerequisites
 
 - Node 26 and pnpm 12. Both are pinned through Volta in `package.json`.
-- Docker with the `docker-compose` command, for Postgres, Mailpit and MinIO.
+- Docker with the `docker compose` command, for Postgres, Mailpit and MinIO.
 - Optional: Xcode with an iOS simulator for the mobile app, the Stripe CLI for local webhooks.
+
+Run `pnpm doctor:repo` to check tools, hooks, dependencies and local service settings.
+See [developer setup and timings](documentation/development.md#local-diagnostics-and-editors).
 
 ## Quick start
 
 ```bash
 git clone <repository-url> welpco-monorepo && cd welpco-monorepo
-pnpm install
+pnpm install --frozen-lockfile
 pnpm dev:docker                                 # Postgres, Mailpit, MinIO
 cp apps/bff/.env.example apps/bff/.env.local    # local defaults
-cp apps/web/.env.example apps/web/.env.local
 pnpm db:migrate                                 # local database only
 pnpm seed:users                                 # test accounts, categories, content, demo welpers
 pnpm dev                                        # backend on :3000, web on :8081
 ```
 
-`./scripts/setup-dev.sh` runs the same steps in one go. Test accounts are listed in
+`pnpm setup:local` runs the same steps in one go. Test accounts are listed in
 [docs/mobile-test-accounts.md](docs/mobile-test-accounts.md). Migrations, seeds and tests run
 against the local docker Postgres only; see [documentation/development.md](documentation/development.md).
 

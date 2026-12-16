@@ -8,6 +8,10 @@
   "scripts": {
     "test": "node --test src/rules/*.test.js"
   },
+  "devDependencies": {
+    "@typescript-eslint/parser": "catalog:",
+    "eslint": "catalog:"
+  },
   "peerDependencies": {
     "eslint": "^9.0.0 || ^10.0.0"
   },

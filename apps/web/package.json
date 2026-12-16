@@ -6,7 +6,7 @@
     "dev": "next dev -p 8081",
     "build": "next build",
     "start": "next start -p 8081",
-    "lint": "eslint --cache .",
+    "lint": "eslint --cache --max-warnings=51 .",
     "type-check": "next typegen && tsc --noEmit",
     "test": "node --import tsx --test \"lib/**/*.spec.ts\"",
     "clean": "rm -rf .next .turbo",
@@ -41,7 +41,7 @@
     "date-fns": "^4.1.0",
     "gray-matter": "^4.0.3",
     "lucide-react": "~1.90.0",
-    "next": "16.5.1",
+    "next": "catalog:",
     "next-auth": "5.0.0-beta.32",
     "next-intl": "^4.13.0",
     "next-mdx-remote": "^6.0.0",
@@ -55,7 +55,7 @@
     "zustand": "^5.0.2"
   },
   "devDependencies": {
-    "@playwright/test": "^1.66.0",
+    "@playwright/test": "catalog:",
     "@tanstack/react-query-devtools": "^5.91.1",
     "@types/node": "catalog:",
     "@types/qrcode": "^1.5.6",
@@ -64,9 +64,9 @@
     "babel-plugin-react-compiler": "^1.0.0",
     "baseline-browser-mapping": "^2.9.19",
     "esbuild": "^0.27.3",
+    "@welpco/eslint-config": "workspace:*",
     "eslint": "catalog:",
-    "eslint-config-next": "16.5.1",
-    "tsx": "^4.20.6",
+    "tsx": "catalog:",
     "typescript": "catalog:"
   },
   "volta": {

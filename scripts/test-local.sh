@@ -66,7 +66,7 @@ WEB_URL="http://localhost:$WEB_PORT"
 
 echo "→ Building the backend"
 cd "$ROOT"
-pnpm --filter @welpco/bff build >/dev/null
+pnpm exec turbo run build --filter=@welpco/bff >/dev/null
 
 echo "→ Starting the backend on $TEST_DB ($API_URL)"
 cd "$ROOT/apps/bff"

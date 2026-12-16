@@ -1,11 +1,11 @@
 {
   "$schema": "https://turbo.build/schema.json",
+  "globalDependencies": ["tsconfig.json"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
       "outputs": ["dist/**", ".next/**", "!.next/cache/**", "!.next/dev/**", "build/**"],
-      "inputs": ["$TURBO_DEFAULT$", ".env*", "!**/*.stories.{tsx,jsx,mdx}", "!**/*.md", "!**/*.spec.ts", "!test/**", "!e2e/**", "!playwright.config.ts"],
-      "env": ["WELPCO_SKIP_BUILD_TYPECHECK"]
+      "inputs": ["$TURBO_DEFAULT$", ".env*", "!**/*.stories.{tsx,jsx,mdx}", "!**/*.md", "!**/*.spec.ts", "!test/**", "!e2e/**", "!playwright.config.ts"]
     },
     "@welpco/web#build": {
       "dependsOn": ["^build"],
@@ -56,13 +56,41 @@
       "persistent": true,
       "passThroughEnv": ["*"]
     },
+    "@welpco/bff#dev": {
+      "dependsOn": ["^build"],
+      "persistent": true,
+      "interruptible": true,
+      "cache": false,
+      "passThroughEnv": ["*"]
+    },
+    "test:postgres": {
+      "dependsOn": ["^build"],
+      "cache": false,
+      "passThroughEnv": ["DOCKER_*"]
+    },
     "test": {
       "dependsOn": ["^build"],
+      "outputs": []
+    },
+    "@welpco/bff#test": {
+      "dependsOn": ["^build"],
       "outputs": [],
-      "passThroughEnv": ["DB_*", "TURNSTILE_SECRET_KEY", "PROMO_TEST_DATABASE_URL"]
+      "env": ["DB_*", "TURNSTILE_SECRET_KEY"]
     },
     "lint": {
-      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/eslint-config/*.{js,mjs,json}"],
+      "outputs": []
+    },
+    "//#check:design-lint": {
+      "inputs": [
+        "eslint.config.js",
+        "scripts/check-design-lint.mjs",
+        "scripts/design-lint-baseline.json",
+        "packages/eslint-plugin-design/src/**/*.js",
+        "{packages/ui/src,apps/web,apps/admin,apps/design-system/stories}/**/*.{ts,tsx,js,mjs,cjs}",
+        "!**/{node_modules,.next,.turbo,dist,build,coverage,storybook-static,.playwright-browsers,playwright-report,test-results}/**",
+        "!apps/{web,admin}/next-env.d.ts"
+      ],
       "outputs": []
     },
     "type-check": {

@@ -16,13 +16,18 @@
       "dependencyDashboardApproval": true
     },
     {
-      "description": "TypeScript 7 is blocked by typescript-eslint, ts-jest and ts-node.",
+      "description": "TypeScript 7 is blocked by typescript-eslint, ts-jest, @nestjs/swagger and @nestjs/schematics.",
       "matchPackageNames": ["typescript"],
       "allowedVersions": "<7"
     },
     {
       "description": "Expo decides these versions: update them with `npx expo install --fix`.",
       "matchFileNames": ["apps/mobile/package.json", "packages/ui-native/package.json"],
+      "matchPackageNames": [
+        "expo", "expo-*", "@expo/**", "jest-expo", "react", "react-dom", "@types/react",
+        "react-native", "react-native-*", "@react-native-community/**",
+        "@sentry/react-native", "@stripe/stripe-react-native"
+      ],
       "enabled": false
     }
   ]

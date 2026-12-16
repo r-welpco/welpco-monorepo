@@ -62,7 +62,7 @@ export const Overdue: Story = {
 };
 
 export const Mobile: Story = {
-  parameters: { viewport: { defaultViewport: 'mobile' } },
+  globals: { viewport: { value: 'mobile', isRotated: false } },
   args: {
     invoiceNumber: 'INV-2025-001',
     date: '2025-01-15',

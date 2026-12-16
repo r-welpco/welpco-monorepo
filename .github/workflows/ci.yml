@@ -1,6 +1,5 @@
-# Runs the same gate as `pnpm check` on every push and pull request to the
-# long-lived branches. It needs no database and no secrets: the check script
-# sets placeholder database values itself.
+# The main gate uses placeholder DB settings. Separate jobs run against
+# disposable PostgreSQL and headless Chromium without application secrets.
 name: CI
 
 on:
@@ -36,6 +35,7 @@ jobs:
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
+      - run: pnpm peers check
 
       # Task results from earlier runs: unchanged workspaces are not redone.
       - uses: actions/cache@v6
@@ -46,3 +46,35 @@ jobs:
 
       # Type-check, lint, unit tests, build, design lint, message sync.
       - run: pnpm check
+      - run: pnpm --filter @welpco/mobile exec expo install --check
+
+  postgres:
+    name: PostgreSQL integration tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:postgres
+
+  design:
+    name: Storybook and browser checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @welpco/web exec playwright install --with-deps chromium
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/apps/web/.playwright-browsers
+      - run: pnpm check:design-system

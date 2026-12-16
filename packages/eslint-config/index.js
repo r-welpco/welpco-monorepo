@@ -3,7 +3,7 @@
 /**
  * Shared lint rules. `base` is for plain TypeScript, `react` adds the hooks
  * rules, `node` adds Node and Jest globals for the backend. The web apps use
- * eslint-config-next instead; the design rules live in the root config.
+ * next.mjs. The design rules live in the root config.
  */
 const globals = require("globals");
 const reactHooks = require("eslint-plugin-react-hooks");

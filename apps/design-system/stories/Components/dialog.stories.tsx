@@ -122,9 +122,7 @@ export const Confirmation: Story = {
  * screens.
  */
 export const Mobile: Story = {
-  parameters: {
-    viewport: { defaultViewport: 'mobile' },
-  },
+  globals: { viewport: { value: 'mobile', isRotated: false } },
   render: () => {
     const [open, setOpen] = useState(true);
     return (

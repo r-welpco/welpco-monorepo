@@ -294,6 +294,10 @@
       "types": "./dist/platform/profile-management/index.d.ts",
       "default": "./dist/platform/profile-management/index.js"
     },
+    "./platform/profile-management/profile-photo-crop-dialog": {
+      "types": "./dist/platform/profile-management/profile-photo-crop-dialog.d.ts",
+      "default": "./dist/platform/profile-management/profile-photo-crop-dialog.js"
+    },
     "./platform/profile-management/privacy-settings": {
       "types": "./dist/platform/profile-management/privacy-settings.d.ts",
       "default": "./dist/platform/profile-management/privacy-settings.js"
@@ -336,7 +340,7 @@
     "build": "tsc",
     "clean": "rm -rf dist .turbo",
     "type-check": "tsc --noEmit",
-    "lint": "eslint --cache ."
+    "lint": "eslint --cache --max-warnings=7 ."
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.13",

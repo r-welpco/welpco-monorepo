@@ -1,10 +1,8 @@
-import { defineConfig, globalIgnores } from "eslint/config";
-import nextVitals from "eslint-config-next/core-web-vitals";
-import nextTs from "eslint-config-next/typescript";
+import { defineConfig } from "eslint/config";
+import next from "@welpco/eslint-config/next.mjs";
 
-const eslintConfig = defineConfig([
-  ...nextVitals,
-  ...nextTs,
+export default defineConfig([
+  ...next,
   // Two dashboards live side by side (see lib/ui-version.ts). Keep them apart
   // so either one can be deleted without touching the other. Feature widgets
   // in components/features, hooks and services are shared by both.
@@ -67,16 +65,6 @@ const eslintConfig = defineConfig([
   {
     // next/og renders these to an image; next/image does not work there.
     files: ["app/welper/_shared/profile-og.tsx", "app/welper/_shared/share-card.tsx"],
-    rules: { "@next/next/no-img-element": "off", "jsx-a11y/alt-text": "off" },
+    rules: { "@next/next/no-img-element": "off", "jsx-a11y-x/alt-text": "off" },
   },
-  // Override default ignores of eslint-config-next.
-  globalIgnores([
-    // Default ignores of eslint-config-next:
-    ".next/**",
-    "out/**",
-    "build/**",
-    "next-env.d.ts",
-  ]),
 ]);
-
-export default eslintConfig;

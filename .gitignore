@@ -50,7 +50,9 @@ lerna-debug.log*
 *.tsbuildinfo
 
 # IDE
-.vscode/
+**/.vscode/*
+!/.vscode/settings.json
+!/.vscode/extensions.json
 .idea/
 *.sublime-project
 *.sublime-workspace

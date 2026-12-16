@@ -95,7 +95,7 @@ Pitfalls per app: [`CLAUDE.md`](../CLAUDE.md), [`apps/bff/CLAUDE.md`](../apps/bf
 | What | Where | Runner |
 |---|---|---|
 | BFF unit | `*.spec.ts` next to the code | Jest |
-| BFF against a real database | `*.postgres.spec.ts`; skipped unless `PROMO_TEST_DATABASE_URL` is set | Jest |
+| BFF against a real database | `*.postgres.spec.ts`; run separately with `pnpm test:postgres` from the root | Jest |
 | BFF end-to-end | `apps/bff/test/*.e2e-spec.ts`, helpers in `test/helpers/` | Jest, `pnpm test:e2e:local` |
 | `api-client`, `domain`, `validation` | `*.test.ts` next to the code | Vitest |
 | `sms`, `eslint-plugin-design` | `*.test.ts` / `src/rules/*.test.js` next to the code | `node --test` |
@@ -105,7 +105,7 @@ Pitfalls per app: [`CLAUDE.md`](../CLAUDE.md), [`apps/bff/CLAUDE.md`](../apps/bf
 ## Lint
 
 - `packages/eslint-config` exports `base`, `react` and `node`. The BFF uses `node`, mobile uses
-  `react`. Web and admin use `eslint-config-next`. Packages and the design-system app lint with
+  `react`. Web and admin use `@welpco/eslint-config/next.mjs`. Packages and the design-system app lint with
   `--max-warnings=0`. Unused variables are allowed when prefixed with `_`.
 - **Design rules.** The root `eslint.config.js` applies the seven `packages/eslint-plugin-design`
   rules to `packages/ui`, web, admin and the Storybook stories as warnings.

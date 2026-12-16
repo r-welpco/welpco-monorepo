@@ -9,6 +9,9 @@ BLUE='\033[0;34m'
 YELLOW='\033[1;33m'
 NC='\033[0m' # No Color
 
+cd "$(dirname "$0")/.."
+node scripts/local-db.mjs check
+docker compose version >/dev/null || { echo "Docker Compose is required." >&2; exit 1; }
 # Check if Docker is running
 if ! docker info > /dev/null 2>&1; then
     echo "❌ Docker is not running. Please start Docker and try again."
@@ -16,22 +19,15 @@ if ! docker info > /dev/null 2>&1; then
 fi
 
 echo -e "${BLUE}📦 Starting Docker services (PostgreSQL, Mailpit, MinIO)...${NC}"
-cd "$(dirname "$0")/.."
-docker-compose up -d
-
-echo -e "${BLUE}⏳ Waiting for PostgreSQL to be ready...${NC}"
-sleep 3
-
-# Wait for PostgreSQL to be ready
-echo -e "${BLUE}🔍 Checking PostgreSQL...${NC}"
-until docker exec welpco-postgres pg_isready -U welpco -d welpco_dev > /dev/null 2>&1; do
-    echo "   Waiting for PostgreSQL..."
-    sleep 2
-done
+docker compose up -d
+if ! docker compose up -d --wait --wait-timeout 60 postgres; then
+    docker compose logs --tail=30 postgres
+    exit 1
+fi
 echo -e "${GREEN}✅ PostgreSQL is ready${NC}"
 
 echo -e "${BLUE}📥 Installing dependencies (pnpm install)...${NC}"
-pnpm install
+pnpm install --frozen-lockfile
 
 # Create .env.local for BFF (single backend) if it doesn't exist
 if [ ! -f "apps/bff/.env.local" ]; then
@@ -93,7 +89,7 @@ if [ ! -f "apps/web/.env.local" ] && [ -f "apps/web/.env.example" ]; then
 fi
 
 echo -e "${BLUE}📐 Running database migrations...${NC}"
-pnpm --filter @welpco/bff migration:run
+pnpm db:migrate
 
 echo -e "${BLUE}🌱 Seeding database...${NC}"
 pnpm seed:users

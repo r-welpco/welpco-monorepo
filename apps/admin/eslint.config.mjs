@@ -1,10 +1,8 @@
-import { defineConfig, globalIgnores } from "eslint/config";
-import nextVitals from "eslint-config-next/core-web-vitals";
-import nextTs from "eslint-config-next/typescript";
+import { defineConfig } from "eslint/config";
+import next from "@welpco/eslint-config/next.mjs";
 
 export default defineConfig([
-  ...nextVitals,
-  ...nextTs,
+  ...next,
   {
     // Same treatment as the classic web dashboard: report, don't block.
     rules: {
@@ -13,5 +11,4 @@ export default defineConfig([
       "react-hooks/refs": "warn",
     },
   },
-  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts"]),
 ]);

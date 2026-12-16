@@ -1,5 +1,5 @@
-# Type-check, lint and unit tests for what changed (cached by Turborepo),
-# then the design-lint baseline and the mobile message sync.
-pnpm turbo run type-check lint test
-pnpm check:design-lint
-pnpm check:mobile-messages
+# Match pnpm check so unit tests use the same offline target and cache entry.
+export DB_HOST=127.0.0.1 DB_PORT=1 DB_DATABASE=none DB_SSL=false TURNSTILE_SECRET_KEY=
+# Keep the full graph for new branches and multi-ref pushes.
+pnpm exec turbo run type-check lint test //#check:design-lint --output-logs=new-only
+node scripts/sync-mobile-messages.mjs --check

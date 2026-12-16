@@ -63,7 +63,7 @@ export const Loading: Story = {
 };
 
 export const Mobile: Story = {
-  parameters: { viewport: { defaultViewport: 'mobile' } },
+  globals: { viewport: { value: 'mobile', isRotated: false } },
   args: {
     totalReferrals: 12,
     completedReferrals: 8,

@@ -151,11 +151,7 @@ export const MobileView: Story = {
       </Box>
     </Box>
   ),
-  parameters: {
-    viewport: {
-      defaultViewport: 'mobile',
-    },
-  },
+  globals: { viewport: { value: 'mobile', isRotated: false } },
   args: {
     activeTab: 'dashboard',
     user: mockUser,

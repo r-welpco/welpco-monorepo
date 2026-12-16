@@ -138,7 +138,8 @@ Found while documenting the rules in [money](domains/money.md); paths under `app
   Playwright suites need a database, and CI cannot build one until the migrations item above is fixed.
 - **Migration `down()` paths are untested.** `apps/bff/src/database/run-migrations.ts`.
 - **`next-auth` is a beta** (`5.0.0-beta.32`). `apps/web/package.json`, `apps/admin/package.json`.
-- **Nest CLI webpack builder is deprecated**; Rspack is the successor. `apps/bff/nest-cli.json`.
+- **Nest CLI webpack builder is deprecated.** See the [Rspack benchmark](tooling-audit.md#nestjs-builder-benchmark).
+  Retest the default loader after the decorator import and initialization failures are resolved.
 - **`packages/ui` has no `sideEffects` field** and about 50 web and admin files import the
   `@welpco/ui` barrel, so it cannot be tree-shaken. `packages/ui/package.json`.
 - **Design-lint baseline allows 1,184 findings in 156 files**, all warnings; it may only go down.

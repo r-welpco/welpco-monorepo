@@ -3,13 +3,13 @@ import React from 'react';
 import { Theme } from '@radix-ui/themes';
 import '@radix-ui/themes/styles.css';
 import './preview.css';
-import { VIEWPORTS } from './decorators';
+import { VIEWPORTS } from './viewports';
 
 const preview: Preview = {
   parameters: {
     layout: 'padded',
     viewport: {
-      viewports: VIEWPORTS,
+      options: VIEWPORTS,
     },
     a11y: {
       // WCAG 2.1 AA compliance is the merge gate.

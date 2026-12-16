@@ -11,7 +11,7 @@ Business rules: [domains/money.md](domains/money.md), [domains/other.md](domains
 | `apps/web` | Next.js 16 App Router, React 19, next-auth 5 (beta), next-intl 4 | BFF over HTTP (`NEXT_PUBLIC_API_URL`) |
 | `apps/admin` | Next.js 16, next-auth 5 (beta) | BFF, mostly `/api/admin/*` |
 | `apps/mobile` | Expo SDK 58, React Native, Expo Router | BFF; the web page `/embed/turnstile` in a WebView |
-| `apps/design-system` | Storybook 10 | Renders `packages/ui` |
+| `apps/design-system` | Storybook 11 | Renders `packages/ui` |
 
 The BFF is the only backend and the only process that touches the database. Web, admin and mobile
 are clients of its REST API. The web app's own route handlers are few (`apps/web/app/api`).

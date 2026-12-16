@@ -112,6 +112,8 @@ const url = process.env.PROMO_TEST_DATABASE_URL;
         active: false,
       });
       expect(changed.revision).not.toBe(promo.revision);
+      await expect(service.update(promo.id, { expectedRevision: promo.revision, active: true }))
+        .rejects.toThrow(/changed while you were editing/);
       const booked = await db.query(
         "SELECT promo FROM booking_requests WHERE id = $1",
         [rows[0].bookingId],

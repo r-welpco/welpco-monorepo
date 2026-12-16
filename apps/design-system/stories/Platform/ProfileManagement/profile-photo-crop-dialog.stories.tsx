@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
-import { ProfilePhotoCropDialog } from '../../../../../packages/ui/src/platform/profile-management/profile-photo-crop-dialog';
+import { ProfilePhotoCropDialog } from '@welpco/ui/platform/profile-management/profile-photo-crop-dialog';
 
 const meta = {
   title: 'Platform/ProfileManagement/ProfilePhotoCropDialog',

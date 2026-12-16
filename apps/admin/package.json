@@ -6,9 +6,10 @@
     "dev": "next dev -p 8082",
     "build": "next build",
     "start": "next start -p 8082",
-    "lint": "eslint --cache .",
+    "lint": "eslint --cache --max-warnings=4 .",
     "type-check": "next typegen && tsc --noEmit",
     "test": "node --import tsx --test \"lib/**/*.spec.ts\"",
+    "test:e2e": "playwright test",
     "clean": "rm -rf .next .turbo"
   },
   "dependencies": {
@@ -16,19 +17,22 @@
     "@tanstack/react-query": "catalog:",
     "@welpco/ui": "workspace:*",
     "leaflet": "^1.9.4",
-    "next": "16.5.1",
+    "lucide-react": "~1.90.0",
+    "next": "catalog:",
     "next-auth": "5.0.0-beta.32",
+    "next-themes": "0.4.6",
     "react": "catalog:",
     "react-dom": "catalog:"
   },
   "devDependencies": {
+    "@playwright/test": "catalog:",
     "@types/leaflet": "^1.9.21",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "@welpco/eslint-config": "workspace:*",
     "eslint": "catalog:",
-    "eslint-config-next": "16.5.1",
-    "tsx": "^4.20.6",
+    "tsx": "catalog:",
     "typescript": "catalog:"
   },
   "volta": {

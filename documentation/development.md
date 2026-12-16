@@ -9,31 +9,66 @@ Setup, commands and tests. App rules: [CLAUDE.md](../CLAUDE.md), [backend](../ap
 |---|---|---|
 | Node | 26 (Volta: 26.15.0) | `package.json` `engines` and `volta` |
 | pnpm | 12 (12.29.0) | `package.json` `packageManager` and `volta` |
-| Docker | with the `docker-compose` command | used by `pnpm dev:docker` and `scripts/` |
+| Docker | with the `docker compose` command | used by `pnpm dev:docker` and `scripts/` |
 
 Main versions: Next.js 16, React 19, NestJS 12, TypeORM 1.x, Stripe SDK 23, Expo SDK 58,
-TypeScript 6, ESLint 10, Jest 30, Vitest 5, Postgres 16. Versions shared by several workspaces sit
-in the `catalog:` block of `pnpm-workspace.yaml`.
+TypeScript 6, ESLint 10, Jest 30, Vitest 5, Storybook 11, Postgres 16. Versions shared by several workspaces sit
+in the catalog in `pnpm-workspace.yaml`. With `catalogMode: prefer`, pnpm uses compatible
+catalog entries when adding packages. Expo can still request an SDK-specific version.
+Run `pnpm exec turbo boundaries` to find undeclared dependencies and imports across package
+directories. The command is experimental and runs on demand.
+
+Web and admin share [the Next.js lint config](../packages/eslint-config/next.mjs).
+It uses the official Next.js Core Web Vitals plugin directly alongside React Hooks, TypeScript,
+React, import and accessibility rules. Keep `@next/eslint-plugin-next` aligned with `next`
+in the workspace catalog.
+
+When upgrading React Native, match the Worklets override for `@react-native/metro-config`
+to the CLI plugin's exact peer version. Run `pnpm peers check` after installing dependencies.
 
 - Use pnpm only. In `apps/mobile`, add packages with `npx expo install <package>`.
 - If `node -v` is not 26, put `$HOME/.volta/bin` first in `PATH`.
 - pnpm refuses packages published less than one day ago. Pick an older version.
 
+### Storybook
+
+Start the component explorer with `pnpm --filter @welpco/design-system dev`. Run
+`pnpm --filter @welpco/ui build` first on a fresh checkout. Update Storybook, React Vite,
+the Vitest add-on and the accessibility add-on together. Storybook 11 applies the preview
+and add-on annotations automatically. Keep accessibility failures blocking in
+[`preview.tsx`](../apps/design-system/.storybook/preview.tsx).
+
+Use `globals: { viewport: { value: 'mobile', isRotated: false } }` for a fixed mobile story.
+The available sizes live in [viewports.ts](../apps/design-system/.storybook/viewports.ts).
+The full browser check is `pnpm check:design-system`.
+
+## Local diagnostics and editors
+
+Run `pnpm doctor:repo` after installing dependencies or `node scripts/doctor.mjs` before
+installing. The check reports version mismatches, missing tools, peer dependency issues and
+missing Husky hooks with a nonzero exit code. Docker, local environment files and the local
+database target are advisory because a frontend-only checkout can work without them.
+The command does not connect to a database, change settings or print environment values.
+The built-in `pnpm doctor` diagnoses pnpm itself.
+
+Open the repository root in your editor. EditorConfig sets two-space indentation, UTF-8
+and LF endings, preserving Markdown hard breaks. VS Code recommends ESLint and EditorConfig,
+uses workspace lint directories and exposes the repo's TypeScript SDK. Select **Use Workspace
+Version** in VS Code's TypeScript version picker. Format only the lines you edit.
+
 ## First-time setup
 
 ```bash
-pnpm install
+pnpm install --frozen-lockfile
 pnpm dev:docker                                 # Postgres, Mailpit, MinIO
 cp apps/bff/.env.example apps/bff/.env.local
-cp apps/web/.env.example apps/web/.env.local
 cp apps/admin/.env.example apps/admin/.env.local   # only if you run the admin app
 pnpm db:migrate
 pnpm seed:users
 pnpm dev                                        # backend :3000, web :8081
 ```
 
-`./scripts/setup-dev.sh` does the same for the backend and web. Call the file directly: `pnpm setup`
-is a pnpm built-in, not this script. The backend starts with the example values as they are; add
+`pnpm setup:local` installs dependencies, starts Compose, prepares environment files and runs local migrations and seeds. The backend starts with the example values as they are; add
 Stripe test keys for payment flows. Then open `http://localhost:8081` (web),
 `http://localhost:3000/api/docs` (Swagger, not served in production) and `http://localhost:8025`
 (mail). Test accounts: [docs/mobile-test-accounts.md](../docs/mobile-test-accounts.md).
@@ -50,10 +85,17 @@ Stripe test keys for payment flows. Then open `http://localhost:8081` (web),
 | `pnpm dev:preview` | Backend in watch mode on the hosted Preview database named in `apps/bff/.env.local`, with Stripe test webhooks forwarded by the Stripe CLI. Asks before starting, refuses a local database or a live Stripe key. Its scheduled jobs act on that database while it runs |
 | `pnpm build`, `pnpm type-check`, `pnpm test` | The Turborepo task in every workspace that has it |
 | `pnpm lint` | ESLint in every workspace, then the design lint baseline |
-| `pnpm check` | Type-check, lint, unit tests, build, design lint, message sync check, unused files |
+| `pnpm check:affected` | Type-check, lint and unit tests for affected packages. Set `TURBO_SCM_BASE=origin/preview` when targeting preview and fetch the base branch first. |
+| `pnpm test:postgres` | Run PostgreSQL integration suites in a new Docker container and remove it on exit |
+| `pnpm check:design-system` | Build Storybook and run browser, accessibility and consumer checks after `pnpm --filter @welpco/web test:e2e:install` |
+| `pnpm check` | Tooling tests, type-check, lint, unit tests, build, design lint, message sync check, unused files |
 | `pnpm knip` | Full unused-code report (files, exports, types, dependencies); only unused files fail `pnpm check` |
 | `pnpm create:admin -- <email> <password>` | Create an admin account in the configured database |
 | `pnpm i18n:sync-mobile` | Copy shared web messages to mobile after editing `apps/web/messages` |
+
+The root web, admin and backend dev commands use Turbo watch. It builds compiled dependencies
+before starting the servers and rebuilds them on changes. The backend restarts to reload compiled
+packages. Avoid starting a second UI compiler in parallel.
 
 Run a script in one workspace with `pnpm --filter @welpco/<name> <script>`, for example
 `pnpm --filter @welpco/bff test`, `pnpm --filter @welpco/design-system dev` (Storybook on :6006) or
@@ -140,9 +182,11 @@ and `TEST_USER_*`, `TEST_WELPER_*`. All optional; the defaults are port 8081 and
 
 ## Database
 
-**Local only.** Migrations, seeds and tests write to the docker Postgres. The scripts read `DB_*`
-from `apps/bff/.env.local`, and shell values win. If that file does not hold the `.env.example`
-values, put the local ones in front of every command that writes data:
+**Local only.** Root setup, migration and seed commands check the shell, then `apps/bff/.env`,
+then `apps/bff/.env.local`. They reject conflicting targets and pin the Compose credentials and
+loopback address for each child. The browser test runner can explicitly seed its local
+`welpco_regress_<pid>` copy. If you keep hosted settings, override the target for each local
+command, including the dev server. The wrapper leaves your files unchanged.
 
 ```bash
 DB_HOST=localhost DB_PORT=5432 DB_USERNAME=welpco DB_PASSWORD=welpco_dev DB_DATABASE=welpco_dev DB_SSL=false pnpm db:migrate
@@ -193,7 +237,7 @@ The web and admin apps each have a few `node:test` files under `lib/` (`*.spec.t
 `pnpm --filter @welpco/web test` or `pnpm --filter @welpco/admin test`). `pnpm test` runs every `test` script above through
 Turborepo; it does not run the end-to-end suites.
 
-- **`pnpm check`** runs `turbo run type-check lint test build`, then the design lint baseline, the
+- **`pnpm check`** runs the tooling tests, then type checks, lint, unit tests, builds and the design lint baseline in Turbo, followed by the
   message sync check and `pnpm check:unused-files` (knip: a source file nothing imports fails the
   check; delete it, or list it under `ignore` in `knip.json` if it is kept on purpose). It sets placeholder database variables (`DB_PORT=1`, `DB_DATABASE=none`).
 - **`scripts/test-local.sh`** needs the `welpco-postgres` container. It copies `welpco_dev` to
@@ -210,9 +254,9 @@ Turborepo; it does not run the end-to-end suites.
   `pnpm seed:e2e-fixtures` and only warns if they fail. Projects: `chromium` (classic), `next-ui`
   (v2). Install the browser once with `pnpm --filter @welpco/web test:e2e:install`.
 - Avoid `pnpm --filter @welpco/web test:e2e`: it uses the servers already running and seeds the
-  database named in `apps/bff/.env.local`.
+  local dev database instead of creating a copy.
 - Backend Jest needs `NODE_OPTIONS=--experimental-vm-modules` (the package scripts set it).
-  `*.postgres.spec.ts` specs are skipped unless `PROMO_TEST_DATABASE_URL` is set.
+  The default unit command excludes `*.postgres.spec.ts`. Use `pnpm test:postgres` for those suites. It ignores inherited database URLs and always runs uncached.
 
 ### Manual check on a throwaway database
 
@@ -221,7 +265,7 @@ accounts stay as they are.
 
 ```bash
 pnpm db:scratch create                 # copies welpco_dev to welpco_scratch (works next to pnpm dev)
-pnpm --filter @welpco/bff build
+pnpm exec turbo run build --filter=@welpco/bff
 cd apps/bff && DB_HOST=localhost DB_PORT=5432 DB_DATABASE=welpco_scratch DB_SSL=false TURNSTILE_SECRET_KEY= node dist/main.js
 pnpm dev:web                           # second terminal, from the repo root: web on 8081
 pnpm db:scratch drop                   # when done
@@ -244,17 +288,48 @@ pnpm db:scratch drop                   # when done
 
 Husky installs the hooks on `pnpm install`. Do not skip them with `--no-verify`.
 
-- `pre-commit` runs lint-staged: ESLint on staged `.ts` and `.tsx` files with the rules of their
-  workspace, and the message sync check when a message file is staged.
-- `pre-push` runs `turbo run type-check lint test` (cached), `pnpm check:design-lint` and
-  `pnpm check:mobile-messages`.
+- `pre-commit` lints staged TypeScript in one process using each workspace's rules and a
+  content cache in its `.turbo` directory. It also checks staged shared translations.
+- `pre-push` runs type checks, lint, unit tests and the design baseline across all workspaces
+  through Turbo. Only cache misses print full logs. The message sync check always runs.
+- `pnpm check:design-lint` runs the design baseline directly. Use it to bypass the task cache.
+  When changing its scan paths, update the matching inputs of `//#check:design-lint` in
+  `turbo.json` too.
+
+### Local timing baseline
+
+One run per case on macOS, 15 December 2026, Node 26.15.0 and pnpm 12.29.0. These
+wall times are local observations. Compare the same checkout and cache state before
+drawing conclusions about a change.
+
+| Command | Before | After |
+| --- | ---: | ---: |
+| `pnpm lint`, fresh checkout | 26.75 s | 19.81 s |
+| `pnpm lint`, immediate repeat | 3.41 s | 0.17 s |
+| Pre-commit, one staged domain file | 1.36 s | 0.97 s |
+| Pre-push, all tasks cached | 3.05 s | 0.23 s |
+| `pnpm dev`, cold start | 10.92 s | 8.58 s |
+| `pnpm dev`, restart | 6.32 s | 5.97 s |
+
+With four shared builds cached on both sides, `pnpm build` took 25.28 s before and
+26.13 s after. A separate run after clearing all Turbo results and build outputs took
+95.61 s for the build and 0.18 s on repeat. Next.js compilation accounted for most
+of the variation. There is no demonstrated cold build improvement. With a fresh Turbo
+cache and no prerequisite outputs, `pnpm test` took 7.49 s and 0.14 s on repeat.
+
+Use a fresh checkout with a frozen install for each cold command and rerun it unchanged
+for the warm measurement. Time the actual hook under `.husky/_/` with the same staged
+file or the same warmed task graph. Startup ends when the web root and BFF health endpoint
+both return HTTP 200. The startup samples used disposable Postgres and include first-page
+compilation. The startup scripts were unchanged in this round.
 
 ## CI
 
 `.github/workflows/ci.yml` runs on every push and pull request to `main` and `preview`: install with
-the frozen lockfile, then `pnpm check`. Node comes from `volta.node` and pnpm from `packageManager`
-in the root `package.json`, so a version bump there moves CI too. It needs no database and no
-secrets, and it does not run the end-to-end suites (see the [backlog](backlog.md)).
+the frozen lockfile, then `pnpm peers check`, `pnpm check` and Expo's dependency check.
+Node comes from `volta.node` and pnpm from `packageManager` in the root `package.json`.
+Separate jobs run the PostgreSQL integration tests in a disposable container and the
+design-system checks in Chromium. The full application end-to-end suites run locally.
 
 ## Troubleshooting
 
