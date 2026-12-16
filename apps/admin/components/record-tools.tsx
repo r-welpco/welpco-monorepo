@@ -20,11 +20,11 @@ function Sheet({ title, trigger, icon, children, footer, onDismiss }: {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" className={styles.trigger} aria-haspopup="dialog" onClick={() => {
+      <button type="button" className={styles.trigger} aria-haspopup="dialog" title={trigger} aria-label={trigger} onClick={() => {
         setOpen(true);
         ref.current?.showModal();
         ref.current?.querySelector("article")?.scrollTo(0, 0);
-      }}>{icon}{trigger}</button>
+      }}>{icon}<span>{trigger}</span></button>
       <dialog ref={ref} aria-label={title} className={styles.sheet}
         onClose={() => { setOpen(false); onDismiss?.(); }}
         onClick={(event) => { if (event.target === event.currentTarget) ref.current?.close(); }}>

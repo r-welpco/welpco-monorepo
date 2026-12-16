@@ -23,7 +23,7 @@ export function RecordList({ kind, state, total, count, error, invalid, children
       <AdminPageHeader title={users ? "Users" : "Bookings"}
         actions={users && !error && <QueueRecordLink className={styles.primary} href="/users/new"><UserPlus size={16} /> Create admin</QueueRecordLink>}
       />
-      <div className={`admin-panel ${styles.panel}`}>
+      <div className={`admin-panel ${styles.panel}`} data-kind={kind}>
         <RecordTools key={href(offset)} kind={kind} state={state} />
         {error ? <LoadFailure label={kind} error={error} retry={href(offset)} /> : invalid ? (
           <div role="alert" className={styles.empty}>
@@ -36,6 +36,11 @@ export function RecordList({ kind, state, total, count, error, invalid, children
               {count > 0 && (offset > 0 || count < total) && <>{offset + 1}–{offset + count} of </>}
               <b>{total.toLocaleString("en-CA")} {total === 1 ? (users ? "user" : "booking") : kind}</b>
             </span>
+            {count > 0 && <>
+              <span aria-hidden className={styles.column}>Status</span>
+              <span aria-hidden className={styles.column}>{users ? "Onboarding" : "Scheduled"}</span>
+              <span aria-hidden className={styles.column}>{users ? sort.sortBy === "lastLoginAt" ? "Last sign-in" : "Joined" : "Payment"}</span>
+            </>}
             {total > 0 && <div className={styles.export} key={href(0)}>
               <ExportCsvButton endpoint={"/api/admin/" + kind} paging={users ? "offset" : "page"}
                 params={{ ...filters, ...sort }} filename={"welpco-" + kind} showScope />

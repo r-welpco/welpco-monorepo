@@ -1,5 +1,6 @@
 "use client";
 
+import { Images } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -97,7 +98,7 @@ export function PhotoQueue({ photos, status, single }: { photos: AdminPortfolioP
   }
   return <>
     {result && <div tabIndex={-1} role="status" ref={message} className={s.notice}>{result}</div>}
-    {!photos.length && <div className={s.empty}>
+    {!photos.length && <div className={s.empty}><Images aria-hidden />
       <strong>{single ? "Photo no longer available" : status === "pending" ? "No photos waiting for review." : "No photos in this view."}</strong>
       <Link href="/portfolio?status=all">View all photos</Link>
     </div>}

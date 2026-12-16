@@ -1,3 +1,6 @@
+.find { display: flex; align-items: center; gap: 8px; }
+.find input:global(.admin-input) { flex: 1; border-radius: 10px; border-color: var(--line); background: var(--paper); }
+.find > button { min-height: 42px; }
 .report { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
 .report > nav a, .report > nav ~ div a { font-size: 14px; color: var(--action); font-weight: 550; }
 .report > nav a { display: inline-flex; align-items: center; min-height: 36px; text-decoration: none; }
@@ -19,7 +22,12 @@ td.subcategory { padding-left: 1.75rem; }
 .tile > svg:first-child { background: var(--tint); border-radius: 10px; width: 40px; height: 40px; padding: 10px; }
 .tile b { color: var(--ink); font-weight: 600; font-size: 16px; letter-spacing: -.02em; }
 .tile small { display: block; font-weight: 400; margin: 4px 0 10px; }
-.tile span { font-size: 13px; }
+.tile span { display: inline-block; font-size: 12px; padding: 3px 8px; border-radius: 6px; background: var(--underlay); color: var(--secondary); }
+.group:nth-of-type(even) .tile > svg:first-child { background: var(--blue-3); color: var(--blue-11); }
+@media (max-width: 600px) {
+  .find > button span { display: none; }
+  .find > button { min-width: 44px; }
+}
 .results { overflow-x: auto; }
 .results table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 14px; }
 .results :is(th,td) { padding: 13px; border-bottom: 1px solid var(--line); text-align: left; }

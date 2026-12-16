@@ -32,13 +32,24 @@ async function exportMatches(page: Page, kind: string) {
 test.describe("record lists", () => {
   setupAdmin();
 
-  for (const width of [1366, 768, 390, 360]) {
+  for (const width of [1366, 1024, 768, 390, 360]) {
     test("actions stay visible and previews return keyboard focus at " + width, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 });
       await page.emulateMedia({ colorScheme: width === 360 || width === 768 ? "dark" : "light" });
       for (const kind of ["users", "bookings"]) {
         await page.goto("/" + kind);
-        await expect(page.getByRole("link", { name: "View", exact: true }).first()).toBeInViewport({ ratio: 1 });
+        const view = page.getByRole("link", { name: "View", exact: true });
+        await expect(view.first()).toBeInViewport({ ratio: 1 });
+        await expect(view.nth(1)).toBeInViewport({ ratio: 1 });
+        const firstPreview = page.getByRole("button", { name: "Preview" }).first();
+        const previewBox = await firstPreview.boundingBox();
+        const viewBox = await view.first().boundingBox();
+        expect(previewBox!.x + previewBox!.width).toBeLessThanOrEqual(viewBox!.x);
+        expect(previewBox!.y).toBe(viewBox!.y);
+        if (width <= 390) {
+          expect(viewBox!.height).toBeGreaterThanOrEqual(44);
+          expect(previewBox!.height).toBeGreaterThanOrEqual(44);
+        }
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
         const preview = page.getByRole("button", { name: "Preview" }).nth(kind === "users" ? 12 : 1);
         await preview.scrollIntoViewIfNeeded();
@@ -105,6 +116,7 @@ test.describe("record lists", () => {
     await search(page, "#" + reference);
     await expect(page).toHaveURL(new RegExp("reference=" + reference));
     await expect(page.getByText("Sam → Alex")).toBeVisible();
+    await expect(page.getByText("Dec 20, 2026", { exact: true })).toBeVisible();
     const url = page.url();
     await page.getByRole("button", { name: "Preview" }).click();
     await expect(page.getByRole("dialog")).toContainText(bookingId);

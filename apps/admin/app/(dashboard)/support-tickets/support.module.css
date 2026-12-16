@@ -27,6 +27,8 @@
 .count { padding: 14px 20px; font-size: 13px; color: var(--secondary); gap: 4px 14px; }
 .count strong { color: var(--ink); }
 .count span:last-of-type { margin-left: auto; }
+.empty > svg { color: var(--action); width: 52px; height: 52px; padding: 13px; background: var(--tint); border-radius: 18px; }
+.empty strong { font-size: 17px; font-weight: 610; letter-spacing: -.02em; }
 .empty { padding: 48px 18px; text-align: center; display: grid; gap: 12px; justify-items: center; border-top: 1px solid var(--line); }
 .inbox a.ticket {
   display: grid; grid-template-columns: 40px minmax(0,1fr) minmax(110px,15%) minmax(170px,22%) 18px;

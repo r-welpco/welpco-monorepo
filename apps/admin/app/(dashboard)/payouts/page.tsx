@@ -54,8 +54,8 @@ export default async function PayoutsPage({ searchParams }: {
   const existing = upcoming?.existingBatchId;
   return <div className={`${ui.page} ${styles.stack}`}>
     <QueueRestore />
-    <AdminPageHeader title="Payouts" description="Review Monday transfers, follow the money and clear payment holds." />
-    <nav aria-label="Payout work" className={ui.back}>
+    <AdminPageHeader title="Payouts" description="Review Monday transfers and resolve payment holds." />
+    <nav aria-label="Payout work" className="admin-topics">
       <a href="#batches">Batches {batches && `· ${batches.filter(b => b.status === "review").length} to review`}</a>
       <Link href="/payouts/exceptions">Payment exceptions</Link>
       <a href="#recoveries">Recoveries {recoveries && `· ${recoveries.length}`}</a>
@@ -73,7 +73,8 @@ export default async function PayoutsPage({ searchParams }: {
         </div>
         <div className={styles.amounts}>
           <div><small>Eligible before Stripe checks</small><strong>{money(upcoming.eligibleWelperNetCents)}</strong></div>
-          <div><small>Bookings · Welpers</small><strong>{upcoming.eligiblePendingCount} · {upcoming.eligibleWelperCount}</strong></div>
+          <div><small>Bookings</small><strong>{upcoming.eligiblePendingCount}</strong></div>
+          <div><small>Welpers</small><strong>{upcoming.eligibleWelperCount}</strong></div>
           <div data-warning={!!blocked.length}><small>Setup blocked</small><strong>{blocked.length}</strong></div>
         </div>
         <small>Bookings must clear a 24-hour hold. Building a batch sends no money. Review checks each Stripe destination.</small>

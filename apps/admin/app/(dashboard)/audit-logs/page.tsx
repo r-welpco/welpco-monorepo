@@ -1,3 +1,4 @@
+import { History } from "lucide-react";
 import { ExportCsvButton } from "@/components/export-csv-button";
 import { Flex, Text } from "@welpco/ui";
 import Form from "next/form";
@@ -103,7 +104,7 @@ export default async function AuditLogsPage({ searchParams }: { searchParams: Pr
       {list && <small role="status">{list.total} entries · Newest first</small>}
     </div>
     {!list ? <LoadFailure error={error} label="audit history" retry={href(page)} /> :
-      !list.data.length ? <div className={s.empty}><strong>No entries match this view</strong><Link href="/audit-logs">View all activity</Link></div> :
+      !list.data.length ? <div className={s.empty}><History aria-hidden /><strong>No entries match this view</strong><Link href="/audit-logs">View all activity</Link></div> :
       <section aria-label="Activity" className={s.list}>
         {list.data.map(row => <article key={row.id} className={s.entry}>
           <div className={s.stack}>

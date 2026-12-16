@@ -12,6 +12,7 @@
   background: var(--canvas); border-radius: 12px;
 }
 .amounts > div:first-child, .decision { background: var(--tint); }
+.amounts > div:first-child { flex-grow: 2; flex-basis: 212px; }
 .amounts strong { font-size: clamp(18px, 1.6vw, 24px); letter-spacing: -.035em; }
 .badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 20px; color: var(--action); background: var(--tint); font-weight: 580; font-size: 13px; }
 .badge::before { content: ""; width: 6px; height: 6px; background: currentColor; border-radius: 50%; }
@@ -31,8 +32,8 @@
 .stack :global(.rt-Button) { max-width: 100%; min-height: 38px; height: auto; white-space: normal; padding-block: 7px; }
 @media (max-width: 700px) {
   .amounts { gap: 8px; }
-  .amounts > div { flex-basis: 115px; padding: 12px; }
-  .amounts > div:first-child { flex-basis: 100%; }
+  .amounts > div { flex-basis: 72px; padding: 12px 9px; }
+  .amounts > div:first-child { flex-basis: 100%; padding: 14px; }
   .amounts strong { font-size: 16px; }
   .amounts > div:first-child strong { font-size: 22px; }
   .stack :global(.rt-Button) { min-height: 44px; }

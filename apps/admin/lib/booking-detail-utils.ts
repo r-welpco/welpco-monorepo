@@ -1,3 +1,4 @@
+import { formatAdminStatusLabel } from "@/lib/admin-format";
 import type { AdminTimelineEvent } from "@/components/admin-timeline";
 import type { AdminBookingDetail, BookingLinks } from "@/lib/services/admin-booking-service";
 
@@ -72,8 +73,21 @@ export function paymentIssue(booking: AdminBookingDetail) {
   return !!booking.paymentAuthorizationRiskCode || ["failed", "requires_action", "canceled"].includes(booking.paymentAuthorizationStatus ?? "");
 }
 
+export function bookingLabel(value?: string | null) {
+  return value ? formatAdminStatusLabel(value.charAt(0).toUpperCase() + value.slice(1)) : "—";
+}
+
+// A scheduled date is a calendar day at the service location, independent of the viewer's timezone.
+const dayFormat = new Intl.DateTimeFormat("en-CA", { dateStyle: "medium", timeZone: "UTC" });
+
+export function bookingDay(value?: string | null) {
+  if (!value) return null;
+  const date = Date.parse(value);
+  return Number.isNaN(date) ? value : dayFormat.format(date);
+}
+
 export function formatScheduleWindow(booking: AdminBookingDetail): string {
-  const date = booking.scheduledDate;
+  const date = bookingDay(booking.scheduledDate);
   const start = booking.scheduledStartTime;
   const end = booking.scheduledEndTime;
   if (!date && !start && !end) return "—";

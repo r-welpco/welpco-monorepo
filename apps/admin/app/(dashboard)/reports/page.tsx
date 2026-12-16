@@ -1,4 +1,4 @@
-import { ArrowUpRight, Banknote, CalendarDays, ChartColumn, Mail, MapPin, Users, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, Banknote, CalendarDays, ChartColumn, Mail, Search, SearchX, MapPin, Users, type LucideIcon } from "lucide-react";
 import Form from "next/form";
 import Link from "next/link";
 import { readQuery, type Query } from "@/components/collection";
@@ -23,7 +23,7 @@ interface ReportLink {
 const SECTIONS: { title: string; description: string; reports: ReportLink[] }[] = [
   {
     title: "Finance",
-    description: "Money in, money out, and what accounting asks for.",
+    description: "Revenue, taxes, earnings and transfers.",
     reports: [
       {
         title: "Revenue and tax summary",
@@ -129,16 +129,13 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
   const anchor = (title: string) => title.toLowerCase().replaceAll(" ", "-");
   return <div className={s.page}>
     <QueueRestore />
-    <AdminPageHeader title="Reports" description="Pick a report by the question you need answered." />
-    <Form action="/reports" className={s.filters} key={search}>
-      <label>Find a report<input className="admin-input" type="search" name="search" defaultValue={search} placeholder="Try tax, cancellations, city or CSV" /></label>
-      <div className={s.actions}><button className={s.primary}>Search reports</button>{search && <Link href="/reports">Clear</Link>}</div>
+    <AdminPageHeader title="Reports" actions={<small role="status">{total} {total === 1 ? "report" : "reports"}</small>} />
+    <Form action="/reports" className={styles.find} key={search}>
+      <input aria-label="Find a report" className="admin-input" type="search" name="search" defaultValue={search} placeholder="Find a report by topic or format" />
+      <button className={s.primary} aria-label="Search reports"><Search size={18} /><span>Search reports</span></button>{search && <Link href="/reports">Clear</Link>}
     </Form>
-    <div className={s.spread}>
-      <nav className={s.actions} aria-label="Report topics">{sections.map(group => <a key={group.title} href={"#" + anchor(group.title)}>{group.title}</a>)}</nav>
-      <small role="status">{total} {total === 1 ? "report" : "reports"}</small>
-    </div>
-    {!total && <div className={s.empty}><strong>No matching reports</strong><Link href="/reports">Browse all reports</Link></div>}
+    <nav className="admin-topics" aria-label="Report topics">{sections.map(group => <a key={group.title} href={"#" + anchor(group.title)}>{group.title}</a>)}</nav>
+    {!total && <div className={s.empty}><SearchX aria-hidden /><strong>No matching reports</strong><Link href="/reports">Browse all reports</Link></div>}
     {sections.map(group => <section className={styles.group} key={group.title} id={anchor(group.title)} tabIndex={-1}>
       <div><h2>{group.title}</h2><small>{group.description}</small></div>
       <div className={styles.tiles}>{group.reports.map(report => {

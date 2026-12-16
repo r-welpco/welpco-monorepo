@@ -1,3 +1,4 @@
+import { MessageSquareText } from "lucide-react";
 import Link from "next/link";
 import Form from "next/form";
 import { redirect } from "next/navigation";
@@ -47,7 +48,7 @@ export default async function ReviewsPage({ searchParams }: { searchParams: Prom
 
   return <div className={s.page}>
     <QueueRestore />
-    <AdminPageHeader title="Reviews" description="Check ratings, comments and the related booking."
+    <AdminPageHeader title="Reviews"
       actions={!!data?.total && <ExportCsvButton endpoint="/api/admin/reviews" params={filters} filename="welpco-reviews" />} />
     <Form key={href(page)} action="/reviews" className={`${s.filters} ${s.reviewFilters}`}>
       {filters.revieweeId && <input type="hidden" name="revieweeId" value={filters.revieweeId} />}
@@ -70,7 +71,7 @@ export default async function ReviewsPage({ searchParams }: { searchParams: Prom
       {data && <small role="status">{data.total} {data.total === 1 ? "review" : "reviews"} · Newest first</small>}
     </div>
     {!data ? <LoadFailure error={error} label="reviews" retry={href(page)} /> :
-      !data.items.length ? <div className={s.empty}><strong>No matching reviews</strong><Link href="/reviews">Clear filters</Link></div> :
+      !data.items.length ? <div className={s.empty}><MessageSquareText aria-hidden /><strong>No matching reviews</strong><Link href="/reviews">Clear filters</Link></div> :
       <section className={s.list} aria-label="Reviews">
         {data.items.map(review => <article id={review.id} key={review.id} className={s.entry}>
           <div className={s.stack}>
@@ -83,7 +84,7 @@ export default async function ReviewsPage({ searchParams }: { searchParams: Prom
             </div>
             <p className={s.prose}>{review.comment?.trim() || "Rating only. No comment provided."}</p>
             <div className={s.spread}>
-              <div className={s.facts}><Party label="From" party={review.reviewer} /><Party label="About" party={review.reviewee} /></div>
+              <div className={`${s.facts} ${s.parties}`}><Party label="From" party={review.reviewer} /><Party label="About" party={review.reviewee} /></div>
               <DeleteReviewButton review={review} />
             </div>
           </div>

@@ -139,6 +139,10 @@ Staff can enter from Today, the Operations menu, global search, an account or a 
 
 **Verification.** The [browser scenarios](../apps/admin/e2e/support.spec.ts) use a local API fixture. The [PostgreSQL integration tests](../apps/bff/test/support-tickets.e2e-spec.ts) exercise permissions, stale writes, notification preferences, recipient isolation and redacted audit history.
 
+### Phase 9 · Visual hierarchy and scanning
+
+The [preview UI audit](admin-phase-9-audit.md) compares desktop and mobile layouts. Prioritize urgent work on Today, align records for comparison, separate payment and schedule context, and make navigation and empty states easier to read. Preserve existing actions, permissions, filters, API contracts and financial workflows.
+
 ## Data and scope decisions
 
 | Need | Delivery boundary |

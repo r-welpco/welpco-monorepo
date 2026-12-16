@@ -21,12 +21,16 @@
 .panel p, .dialog p { margin: 10px 0; white-space: pre-wrap; color: var(--secondary); }
 .panel small, .dialog small { color: var(--secondary); font-size: 13px; display: block; }
 .panel strong, .dialog strong { font-weight: 590; }
+.back { gap: 4px 16px; }
+.back a { display: inline-flex; align-items: center; min-height: 40px; }
+.back a[href^="/support-tickets"] { margin-left: auto; background: var(--paper); padding-inline: 12px; border: 1px solid var(--line); border-radius: 10px; }
+.back a[href^="/support-tickets"]:hover { border-color: var(--action); }
 .back a, .notice a, .posting a { color: var(--action); font-weight: 560; text-decoration: none; }
 .back a:hover, .notice a:hover, .posting a:hover, .row:hover strong { text-decoration: underline; }
-.facts { align-items: stretch; gap: 24px; padding: 20px 0 4px; margin-top: 16px; border-top: 1px solid var(--line); }
+.facts { align-items: stretch; gap: 24px; padding: 16px 0 2px; margin-top: 16px; border-top: 1px solid var(--line); }
 .facts > div { flex: 1 1 auto; display: grid; gap: 3px; align-content: start; justify-items: start; }
-.facts small { display: flex; align-items: center; gap: 5px; }
-.facts strong { font-size: 15px; }
+.facts small { font-weight: 500; display: flex; align-items: center; gap: 5px; }
+.facts strong { font-size: 16px; letter-spacing: -.02em; }
 .split, .people { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
 .people { gap: 12px; margin-top: 16px; }
 .connection, .row, .posting {

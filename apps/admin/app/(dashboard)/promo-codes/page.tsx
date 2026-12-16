@@ -1,3 +1,4 @@
+import { Tickets } from "lucide-react";
 import { QueueRecordLink, QueueRestore } from "@/components/queue-navigation";
 import Form from "next/form";
 import Link from "next/link";
@@ -44,7 +45,7 @@ export default async function PromoCodesPage({ searchParams }: { searchParams: P
         <span role="status">{matching.length} of {promos.length} codes</span>
         <small>{promos.filter(p => p.status === "active").length} active across all codes</small>
       </div>
-      {!matching.length ? <div className={s.empty}><strong>{promos.length ? "No matching codes" : "No promo codes yet"}</strong>
+      {!matching.length ? <div className={s.empty}><Tickets aria-hidden /><strong>{promos.length ? "No matching codes" : "No promo codes yet"}</strong>
         {promos.length ? <Link href="/promo-codes">Show all codes</Link> : <p>Create an inactive code to prepare your first promotion.</p>}
       </div> : <section className={s.list} aria-label="Promo codes">
         {matching.slice((page - 1) * 25, page * 25).map(p =>

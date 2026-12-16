@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import {
-  ArrowRight, CalendarCheck, ChevronRight, CircleAlert, CircleCheck, Clock3, CreditCard, FileWarning,
+  ArrowRight, ArrowUpRight, CalendarDays, ChartNoAxesCombined, ClipboardList, Users, CalendarCheck, ChevronRight, CircleAlert, CircleCheck, Clock3, CreditCard, FileWarning,
   Headset, Landmark, MessagesSquare, PauseCircle, RefreshCw, RotateCcw, ShieldAlert, UserCheck, UserPen, Wallet,
   type LucideIcon,
 } from "lucide-react";
@@ -112,8 +112,8 @@ function Worklist({ groups, asOf }: { groups: ReturnType<typeof queues>; asOf: s
               <span className={styles.copy}>
                 <strong>{label} <b>{count.toLocaleString("en-CA")}</b></strong>
                 <small>{reason}</small>
+                {age && <span className={styles.age} title={filed ?? undefined}><Clock3 size={13} />Oldest case filed {age}</span>}
               </span>
-              {age && <span className={styles.age} title={filed ?? undefined}>Oldest case filed {age}</span>}
               <span className={styles.action}>{action} <ArrowRight size={15} /></span>
             </Link>
           );
@@ -126,26 +126,38 @@ function Worklist({ groups, asOf }: { groups: ReturnType<typeof queues>; asOf: s
 function Marketplace({ snapshot }: { snapshot: AdminDashboardSnapshot }) {
   const { users, bookings, payments } = snapshot;
   return (
-    <section className={`admin-panel ${styles.panel}`}>
-      <h2>Marketplace</h2>
-      <div className={styles.metrics}>
-        <Link prefetch={false} href="/bookings"><span>New bookings</span><strong>{bookings.createdLast24h.toLocaleString("en-CA")}</strong>Last 24 hours</Link>
-        <Link prefetch={false} href="/reports/operations/revenue"><span>Captured · {payments.currency.toUpperCase()}</span>
-          <strong>{money(payments.capturedCentsLast7d, payments.currency)}</strong>Last 7 days</Link>
-        <Link prefetch={false} href="/users?accountType=Welper&discoverable=true"><span>Ready for jobs</span>
-          <strong>{users.welpersDiscoverable.toLocaleString("en-CA")}</strong>Of {users.welpers.toLocaleString("en-CA")} welpers</Link>
-        <Link prefetch={false} href="/users?accountType=Customer"><span>Customers</span><strong>{users.customers.toLocaleString("en-CA")}</strong>Total accounts</Link>
-      </div>
-      <details className={styles.accounts}>
-        <summary>Account status</summary>
-        {Object.entries({
-          Active: users.activeUsers, Pending: users.pendingUsers,
-          Suspended: users.suspendedUsers, Deactivated: users.deactivatedUsers,
-        }).map(([status, count]) => (
-          <Link prefetch={false} key={status} href={`/users?status=${status}`}>{status} <b>{count.toLocaleString("en-CA")}</b></Link>
-        ))}
-      </details>
+    <section className={`admin-panel ${styles.metrics}`} aria-label="Marketplace">
+      <Link prefetch={false} href="/bookings">
+        <span><CalendarDays />New bookings</span>
+        <strong>{bookings.createdLast24h.toLocaleString("en-CA")}</strong>Last 24 hours
+      </Link>
+      <Link prefetch={false} href="/reports/operations/revenue">
+        <span><Wallet />Captured · {payments.currency.toUpperCase()}</span>
+        <strong>{money(payments.capturedCentsLast7d, payments.currency)}</strong>Last 7 days
+      </Link>
+      <Link prefetch={false} href="/users?accountType=Welper&discoverable=true">
+        <span><UserCheck />Ready for jobs</span>
+        <strong>{users.welpersDiscoverable.toLocaleString("en-CA")}</strong>Of {users.welpers.toLocaleString("en-CA")} welpers
+      </Link>
+      <Link prefetch={false} href="/users?accountType=Customer">
+        <span><Users />Customers</span>
+        <strong>{users.customers.toLocaleString("en-CA")}</strong>Total accounts
+      </Link>
     </section>
+  );
+}
+
+function AccountStatus({ users }: Pick<AdminDashboardSnapshot, "users">) {
+  return (
+    <details className={styles.accounts}>
+      <summary>Account status</summary>
+      {Object.entries({
+        Active: users.activeUsers, Pending: users.pendingUsers,
+        Suspended: users.suspendedUsers, Deactivated: users.deactivatedUsers,
+      }).map(([status, count]) => (
+        <Link prefetch={false} key={status} href={`/users?status=${status}`}>{status} <b>{count.toLocaleString("en-CA")}</b></Link>
+      ))}
+    </details>
   );
 }
 
@@ -203,7 +215,6 @@ export function DashboardLive() {
   });
   const snapshot = dashboard.data;
   const groups = snapshot ? queues(snapshot) : [];
-  const hasWork = groups.some(({ rows }) => rows.some(({ count }) => count > 0));
   const payout = upcoming.data;
   const refreshing = dashboard.isFetching || upcoming.isFetching;
   const expired = [dashboard.error, upcoming.error].some(
@@ -234,7 +245,6 @@ export function DashboardLive() {
             retry={() => void dashboard.refetch()} cached={!!snapshot} />}
           {dashboard.isPending && <div className={`admin-panel ${styles.loading}`} role="status">Loading work queues…</div>}
           {snapshot && <Worklist groups={groups} asOf={snapshot.generatedAt} />}
-          {!hasWork && snapshot && <Marketplace snapshot={snapshot} />}
           {!snapshot && dashboard.isError && (
             <section className={`admin-panel ${styles.panel} ${styles.reports}`}>
               <h2>Check queues directly</h2>
@@ -244,27 +254,28 @@ export function DashboardLive() {
             </section>
           )}
         </div>
+        {snapshot && <Marketplace snapshot={snapshot} />}
         <div className={styles.stack}>
           {upcoming.isError && <FailedSection label="Next payout" busy={upcoming.isFetching}
             retry={() => void upcoming.refetch()} cached={!!payout} />}
           {upcoming.isPending && <div className={`admin-panel ${styles.loading}`} role="status">Loading next payout…</div>}
           {payout && (
             <section className={styles.payout}>
-              <Contours />
+              <div className={styles.art} aria-hidden><Contours /></div>
               <h2><CalendarCheck size={18} /> Next payout · CAD</h2>
               <strong>{money(payout.eligibleWelperNetCents)}</strong>
               <small>{formatPayoutDate(payout.payoutDate)} · {payout.eligibleWelperCount} {payout.eligibleWelperCount === 1 ? "welper" : "welpers"}</small>
               <small>{payout.eligiblePendingCount} {payout.eligiblePendingCount === 1 ? "booking" : "bookings"} · {payout.existingBatchStatus ?? "No batch yet"}</small>
-              <div><Link prefetch={false} href="/payouts">Open payouts <ArrowRight size={16} /></Link>
+              <div className={styles.payoutActions}><Link prefetch={false} href="/payouts">Open payouts <ArrowRight size={16} /></Link>
                 <Updated at={upcoming.dataUpdatedAt} /></div>
             </section>
           )}
-          {snapshot && hasWork && <Marketplace snapshot={snapshot} />}
           <section className={`admin-panel ${styles.panel} ${styles.reports}`}>
             <h2>Reports and activity</h2>
-            <Link prefetch={false} href="/reports/welper-categories">Welpers by service category <ChevronRight size={16} /></Link>
-            <Link prefetch={false} href="/reports/operations/welper-onboarding">Onboarding report <ChevronRight size={16} /></Link>
-            <Link prefetch={false} href="/audit-logs">Audit log <ChevronRight size={16} /></Link>
+            <Link prefetch={false} href="/reports/welper-categories"><ChartNoAxesCombined />Welpers by service category <ArrowUpRight /></Link>
+            <Link prefetch={false} href="/reports/operations/welper-onboarding"><UserCheck />Onboarding report <ArrowUpRight /></Link>
+            <Link prefetch={false} href="/audit-logs"><ClipboardList />Audit log <ArrowUpRight /></Link>
+            {snapshot && <AccountStatus users={snapshot.users} />}
           </section>
         </div>
       </div>

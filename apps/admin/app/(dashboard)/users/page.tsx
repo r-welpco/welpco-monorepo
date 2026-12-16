@@ -45,7 +45,7 @@ function UserRow({ user, showLogin }: { user: AdminUserRow; showLogin: boolean }
         <small>Onboarding</small><span>{progress}</span>
       </div>
       <div className={styles.date}>
-        <small>{showLogin ? "Last sign-in" : "Joined"}</small>
+        <small>{showLogin ? "Last sign-in" : "Joined"}<span className={styles.srOnly}> date</span></small>
         <AdminDateTime value={showLogin ? user.lastLoginAt : user.createdAt} dateOnly />
       </div>
       <RecordActions kind="users" id={user.id}>

@@ -5,7 +5,8 @@ import { AdminDateTime } from "@/components/admin-date-time";
 import { PreviewInfo, RecordList } from "@/components/record-list";
 import { RecordActions } from "@/components/record-tools";
 import styles from "@/components/records.module.css";
-import { formatAdminMoneyMajor, formatAdminStatusLabel, shortId } from "@/lib/admin-format";
+import { formatAdminMoneyMajor, shortId } from "@/lib/admin-format";
+import { bookingDay, bookingLabel } from "@/lib/booking-detail-utils";
 import { invalidBookingFilter, PAGE_SIZE, readList, type SearchParams } from "@/lib/record-list";
 import { searchAdminBookings, type AdminBookingDetail } from "@/lib/services/admin-booking-service";
 
@@ -13,14 +14,11 @@ export const metadata = { title: "Bookings" };
 
 export const dynamic = "force-dynamic";
 
-function label(value?: string | null) {
-  return value ? formatAdminStatusLabel(value.charAt(0).toUpperCase() + value.slice(1)) : "—";
-}
-
 function BookingRow({ booking: b }: { booking: AdminBookingDetail }) {
   const color = ["completed", "payment_released"].includes(b.status) ? "green"
     : b.status === "disputed" ? "amber" : ["cancelled", "declined", "no_show"].includes(b.status) ? "red" : "blue";
-  const status = <Badge highContrast color={color}>{label(b.status)}</Badge>;
+  const status = <Badge highContrast color={color}>{bookingLabel(b.status)}</Badge>;
+  const date = bookingDay(b.scheduledDate);
   const time = [b.scheduledStartTime, b.scheduledEndTime].filter(Boolean).join("–");
   const amount = formatAdminMoneyMajor(b.totalPrice, "CAD");
   const issue = b.status === "accepted" && (b.paymentAuthorizationRiskCode != null ||
@@ -42,21 +40,21 @@ function BookingRow({ booking: b }: { booking: AdminBookingDetail }) {
       {identity}
       <div className={styles.status}>{status}</div>
       <div className={styles.context}>
-        <span>{b.scheduledDate || "Unscheduled"}</span>
+        <span>{date || "Unscheduled"}</span>
         <small>{[time, b.timezoneName].filter(Boolean).join(" · ")}</small>
       </div>
       <div className={styles.amount} data-warning={issue}>
-        <strong>{amount}</strong><small>{issue ? "Payment issue" : label(b.paymentPhase || b.paymentAuthorizationStatus)}</small>
+        <strong>{amount}</strong><small>{issue ? "Payment issue" : bookingLabel(b.paymentPhase || b.paymentAuthorizationStatus)}</small>
       </div>
       <RecordActions kind="bookings" id={b.id}>
         {identity}
         <PreviewInfo items={[
           ["Status", status], ["Booking ID", b.id],
-          ["Scheduled", [b.scheduledDate, time, b.timezoneName].filter(Boolean).join(" · ") || "Unscheduled"],
+          ["Scheduled", [date, time, b.timezoneName].filter(Boolean).join(" · ") || "Unscheduled"],
           ["Customer", b.customerId && <Link key="customer" href={`/users/${b.customerId}`}>{b.customerFirstName} {b.customerId}</Link>],
           ["Welper", b.welperId && <Link key="welper" href={`/users/${b.welperId}`}>{b.welperDisplayName} {b.welperId}</Link>],
-          ["Total", amount], ["Payment", label(b.paymentPhase)], ["Authorization", label(b.paymentAuthorizationStatus)],
-          ["Payment risk", label(b.paymentAuthorizationRiskCode)],
+          ["Total", amount], ["Payment", bookingLabel(b.paymentPhase)], ["Authorization", bookingLabel(b.paymentAuthorizationStatus)],
+          ["Payment risk", bookingLabel(b.paymentAuthorizationRiskCode)],
           ["Cutoff", <AdminDateTime key="cutoff" value={b.paymentAuthorizationDeadlineAt} />],
           ["Updated", <AdminDateTime key="updated" value={b.updatedAt} />],
           ["Created", <AdminDateTime key="created" value={b.createdAt} />],
