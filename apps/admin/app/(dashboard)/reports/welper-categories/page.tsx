@@ -61,8 +61,8 @@ function WelpersPerCategoryTable({
       <TableHeader>
         <TableRow>
           <TableColumnHeaderCell>Category</TableColumnHeaderCell>
-          <TableColumnHeaderCell style={{ width: "5.5rem" }}>Welpers</TableColumnHeaderCell>
-          <TableColumnHeaderCell style={{ width: "4.5rem" }}>Share</TableColumnHeaderCell>
+          <TableColumnHeaderCell className={styles.welperCount}>Welpers</TableColumnHeaderCell>
+          <TableColumnHeaderCell className={styles.categoryShare}>Share</TableColumnHeaderCell>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -103,7 +103,7 @@ function WelpersPerCategoryTable({
                         : "—";
                     return (
                       <TableRow key={`${row.categoryId}-${sub.subcategoryId}`}>
-                        <TableCell style={{ paddingLeft: "1.75rem" }}>
+                        <TableCell className={styles.subcategory}>
                           <Text size="1" color="gray">
                             {sub.subcategoryName}
                           </Text>

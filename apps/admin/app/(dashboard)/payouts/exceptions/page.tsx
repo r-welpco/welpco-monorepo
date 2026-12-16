@@ -5,6 +5,7 @@ import { AdminDateTime } from "@/components/admin-date-time";
 import { LoadFailure } from "@/components/collection";
 import { AdminPageHeader } from "@/components/admin-page-header";
 import { listPayoutExceptions } from "@/lib/services/admin-payouts-service";
+import styles from "../payouts.module.css";
 
 export const metadata = { title: "Payout exceptions" };
 
@@ -31,7 +32,7 @@ export default async function ExceptionsPage({ searchParams }: { searchParams: P
       {list.total === 0 && <Text>No payout exceptions.</Text>}
       {list.data.map((item) => (
         <Card key={item.id} size="2">
-          <Flex direction="column" gap="2" style={{ overflowWrap: "anywhere" }}>
+          <Flex direction="column" gap="2" className={styles.exception}>
             <Text weight="bold">{item.status === "failed" ? "Transfer failed" :
               item.exclusionReason === "stripe_fee_pending" ? "Waiting for Stripe fee" : "Waiting for Stripe tax"}</Text>
             <Text size="2" color="gray">Updated <AdminDateTime value={item.updatedAt} /></Text>

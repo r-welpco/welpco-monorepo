@@ -46,6 +46,6 @@
 .stack .head h2 { margin: 4px 0 0; }
 .badge { text-transform: capitalize; }
 
-.computation { overflow-wrap: anywhere; }
+.exception, .computation { overflow-wrap: anywhere; }
 .computation .details summary, .computation :global(.rt-Button.rt-variant-soft) { color: var(--accent-12); }
 .computation a { text-decoration: underline; }
