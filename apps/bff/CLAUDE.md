@@ -29,7 +29,9 @@ always pass the `DB_*` variables explicitly when a command writes data (see the 
 - **Jest needs `NODE_OPTIONS=--experimental-vm-modules`.** NestJS 12 packages are ESM-only. The
   package scripts set the flag; add it yourself when calling `node_modules/.bin/jest` directly,
   or 72 suites fail with "Must use import to load ES Module".
-- **Node 22.12 or newer at runtime.** The bundle loads ESM packages with `require()`.
+- **Node 26 at runtime.** The CommonJS entrypoint loads ESM-only Nest packages with `require()`.
+  Keep this enabled in `vercel.json` for the function runtime. Check `/api/health` after deployment
+  because the build can succeed even if the function fails at startup.
 - **Filters reject `null` and `undefined`.** `where: { id: undefined }` throws instead of dropping
   the condition. Build the filter conditionally, and use `IsNull()` to match SQL `NULL`.
 - **`select` and `relations` take objects,** not string arrays: `relations: { user: true }`.
