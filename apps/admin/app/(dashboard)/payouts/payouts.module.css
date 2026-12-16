@@ -14,9 +14,6 @@
 .amounts > div:first-child, .decision { background: var(--tint); }
 .amounts > div:first-child { flex-grow: 2; flex-basis: 212px; }
 .amounts strong { font-size: clamp(18px, 1.6vw, 24px); letter-spacing: -.035em; }
-.badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 20px; color: var(--action); background: var(--tint); font-weight: 580; font-size: 13px; }
-.badge::before { content: ""; width: 6px; height: 6px; background: currentColor; border-radius: 50%; }
-.badge[data-warning=true] { color: var(--amber-12); background: var(--amber-3); }
 .amounts > div[data-warning=true] { background: var(--amber-3); color: var(--amber-12); }
 .amounts > div[data-warning=true] small { color: inherit; }
 .decision { padding: 16px; border-radius: 12px; gap: 8px; }
@@ -45,7 +42,6 @@
 .stack :global(.rt-CalloutText) { color: var(--ink); }
 .stack small a { text-decoration: underline; }
 .stack .head h2 { margin: 4px 0 0; }
-.badge { text-transform: capitalize; }
 
 .exception, .computation { overflow-wrap: anywhere; }
 .computation .details summary, .computation :global(.rt-Button.rt-variant-soft) { color: var(--accent-12); }

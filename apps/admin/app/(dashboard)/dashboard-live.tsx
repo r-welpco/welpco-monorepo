@@ -15,6 +15,7 @@ import { ApiClientError } from "@/lib/api/client";
 import { formatPayoutDate } from "@/lib/payout-dates";
 import { getAdminDashboardSnapshot, type AdminDashboardSnapshot } from "@/lib/services/admin-dashboard-service";
 import { getPayoutUpcoming } from "@/lib/services/admin-payouts-service";
+import ui from "@/components/primitives.module.css";
 import styles from "./dashboard.module.css";
 
 function money(cents: number, currency = "CAD") {
@@ -97,7 +98,7 @@ function Worklist({ groups, asOf }: { groups: ReturnType<typeof queues>; asOf: s
     const active = rows.filter(({ count }) => count > 0);
     if (tone !== "urgent" && !active.length) return null;
     return (
-      <section key={tone} className={`admin-panel ${styles.panel}`} data-tone={tone}>
+      <section key={tone} className={`${ui.surface} ${styles.panel}`} data-tone={tone}>
         <h2>{title}</h2>
         {!active.length && (
           <div className={styles.clear}>
@@ -126,7 +127,7 @@ function Worklist({ groups, asOf }: { groups: ReturnType<typeof queues>; asOf: s
 function Marketplace({ snapshot }: { snapshot: AdminDashboardSnapshot }) {
   const { users, bookings, payments } = snapshot;
   return (
-    <section className={`admin-panel ${styles.metrics}`} aria-label="Marketplace">
+    <section className={`${ui.surface} ${styles.metrics}`} aria-label="Marketplace">
       <Link prefetch={false} href="/bookings">
         <span><CalendarDays />New bookings</span>
         <strong>{bookings.createdLast24h.toLocaleString("en-CA")}</strong>Last 24 hours
@@ -180,7 +181,7 @@ function FailedSection({ label, retry, busy, cached }: {
   return (
     <div className={styles.failure} role="alert">
       <strong>{label} {cached ? "could not refresh. Showing earlier data." : "unavailable."}</strong>
-      <button type="button" disabled={busy} onClick={retry}>{busy ? "Retrying…" : "Retry"}</button>
+      <button type="button" className={ui.outline} disabled={busy} onClick={retry}>{busy ? "Retrying…" : "Retry"}</button>
     </div>
   );
 }
@@ -223,7 +224,7 @@ export function DashboardLive() {
   if (expired) return (
     <div className={styles.failure} role="alert">
       <strong>Admin access could not be verified. Sign in again.</strong>
-      <button type="button" onClick={() => void signOut({ redirectTo: "/login" })}>Sign in</button>
+      <button type="button" className={ui.outline} onClick={() => void signOut({ redirectTo: "/login" })}>Sign in</button>
     </div>
   );
 
@@ -233,7 +234,7 @@ export function DashboardLive() {
         description={zone ? new Intl.DateTimeFormat("en-CA", { timeZone: zone, dateStyle: "full" }).format(new Date()) : undefined}
         actions={<>
           <span role="status">{snapshot && <Updated at={snapshot.generatedAt} />}</span>
-          <button type="button" className={styles.refresh} onClick={() => {
+          <button type="button" className={ui.outline} onClick={() => {
             void dashboard.refetch();
             void upcoming.refetch();
           }} disabled={refreshing}><RefreshCw size={15} />{refreshing ? "Refreshing…" : "Refresh"}</button>
@@ -243,10 +244,10 @@ export function DashboardLive() {
         <div className={styles.stack}>
           {dashboard.isError && <FailedSection label="Queues and marketplace" busy={dashboard.isFetching}
             retry={() => void dashboard.refetch()} cached={!!snapshot} />}
-          {dashboard.isPending && <div className={`admin-panel ${styles.loading}`} role="status">Loading work queues…</div>}
+          {dashboard.isPending && <div className={`${ui.surface} ${styles.loading}`} role="status">Loading work queues…</div>}
           {snapshot && <Worklist groups={groups} asOf={snapshot.generatedAt} />}
           {!snapshot && dashboard.isError && (
-            <section className={`admin-panel ${styles.panel} ${styles.reports}`}>
+            <section className={`${ui.surface} ${styles.panel} ${styles.reports}`}>
               <h2>Check queues directly</h2>
               <Link prefetch={false} href="/disputes?status=escalated">Escalated disputes <ChevronRight size={16} /></Link>
               <Link prefetch={false} href="/disputes?status=open">Open disputes <ChevronRight size={16} /></Link>
@@ -258,7 +259,7 @@ export function DashboardLive() {
         <div className={styles.stack}>
           {upcoming.isError && <FailedSection label="Next payout" busy={upcoming.isFetching}
             retry={() => void upcoming.refetch()} cached={!!payout} />}
-          {upcoming.isPending && <div className={`admin-panel ${styles.loading}`} role="status">Loading next payout…</div>}
+          {upcoming.isPending && <div className={`${ui.surface} ${styles.loading}`} role="status">Loading next payout…</div>}
           {payout && (
             <section className={styles.payout}>
               <div className={styles.art} aria-hidden><Contours /></div>
@@ -270,7 +271,7 @@ export function DashboardLive() {
                 <Updated at={upcoming.dataUpdatedAt} /></div>
             </section>
           )}
-          <section className={`admin-panel ${styles.panel} ${styles.reports}`}>
+          <section className={`${ui.surface} ${styles.panel} ${styles.reports}`}>
             <h2>Reports and activity</h2>
             <Link prefetch={false} href="/reports/welper-categories"><ChartNoAxesCombined />Welpers by service category <ArrowUpRight /></Link>
             <Link prefetch={false} href="/reports/operations/welper-onboarding"><UserCheck />Onboarding report <ArrowUpRight /></Link>

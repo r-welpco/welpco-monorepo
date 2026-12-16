@@ -147,6 +147,10 @@ The [preview UI audit](admin-phase-9-audit.md) compares desktop and mobile layou
 
 The [Phase 10 walkthrough](admin-phase-10-review.md) follows the path from a preview into a record, across connected accounts and into case review. Keep identity and financial context legible while navigating. Test the inside of sheets as well as the page, preserve keyboard focus and keep the existing confirmation steps.
 
+### Phase 11 · Design system consolidation
+
+The [admin design system guide](admin-design-system.md) describes how the maintained workspace shares colors, spacing, controls, queue views, status badges, calendar dates and result states. The same patterns apply to dialogs and full pages. Keep page-specific CSS focused on layout.
+
 ## Data and scope decisions
 
 | Need | Delivery boundary |

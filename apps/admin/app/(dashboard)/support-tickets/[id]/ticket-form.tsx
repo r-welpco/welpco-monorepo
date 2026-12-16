@@ -1,5 +1,6 @@
 "use client";
 
+import { TicketStatus } from "../ticket-status";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -116,7 +117,7 @@ export function SupportTicketForm({ initial, viewer }: { initial: SupportTicketD
       <QueueNextLink list="/support-tickets">Next ticket <ChevronRight size={16} /></QueueNextLink>
     </nav>
     <header className={s.title}>
-      <div className={s.tags}><span className={s.status} data-status={ticket.status}>{statuses[ticket.status]}</span>
+      <div className={s.tags}><TicketStatus status={ticket.status} />
         <span data-priority={ticket.priority}>{priorities[ticket.priority]} priority</span>
         <small>{categories[ticket.category] ?? ticket.category} · #{id.slice(0, 8)}</small></div>
       <h1>{ticket.subject}</h1>

@@ -1,3 +1,4 @@
+import { Badge } from "@welpco/ui";
 import { RelatedLink } from "@/components/queue-navigation";
 import { AdminDateTime } from "@/components/admin-date-time";
 import { formatAdminMoneyCents, formatAdminStatusLabel, shortId } from "@/lib/admin-format";
@@ -31,7 +32,7 @@ export function PayoutRecipients({ welpers, batch }: { welpers: PayoutWelperRoll
           <small>{transfer?.transferId ?? "See booking status below"}{destination && ` · ${destination}`}</small>}
         {issue && <small>{formatAdminStatusLabel(issue)}</small>}
       </div>
-      <span className={styles.badge} data-warning={!!issue || !!failed || status === "Blocked"}>{status}</span>
+      <Badge highContrast color={!!issue || !!failed || status === "Blocked" ? "amber" : "green"}>{status}</Badge>
       <strong>{money(w.welperNetCents)}</strong>
       <PayoutWelperDetailsButton welper={w} />
       <details className={styles.details}>

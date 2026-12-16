@@ -1,3 +1,5 @@
+import { Badge } from "@welpco/ui";
+import { ResultState } from "@/components/result-state";
 import { Tickets } from "lucide-react";
 import { QueueRecordLink, QueueRestore } from "@/components/queue-navigation";
 import Form from "next/form";
@@ -45,13 +47,13 @@ export default async function PromoCodesPage({ searchParams }: { searchParams: P
         <span role="status">{matching.length} of {promos.length} codes</span>
         <small>{promos.filter(p => p.status === "active").length} active across all codes</small>
       </div>
-      {!matching.length ? <div className={s.empty}><Tickets aria-hidden /><strong>{promos.length ? "No matching codes" : "No promo codes yet"}</strong>
+      {!matching.length ? <ResultState icon={<Tickets />} title={promos.length ? "No matching codes" : "No promo codes yet"}>
         {promos.length ? <Link href="/promo-codes">Show all codes</Link> : <p>Create an inactive code to prepare your first promotion.</p>}
-      </div> : <section className={s.list} aria-label="Promo codes">
+      </ResultState> : <section className={s.list} aria-label="Promo codes">
         {matching.slice((page - 1) * 25, page * 25).map(p =>
           <article key={p.id} className={`${s.entry} ${s.row}`}>
             <div className={s.stack}>
-              <div className={s.actions}><h3>{p.code}</h3><span className={s.pill} data-tone={p.status === "active" ? "" : p.status === "expired" ? "warn" : "neutral"}>{p.status}</span></div>
+              <div className={s.actions}><h3>{p.code}</h3><Badge highContrast color={p.status === "active" ? "green" : p.status === "expired" ? "amber" : "gray"}>{p.status}</Badge></div>
               <span>{p.percentage}% off · {p.usageType === "reusable" ? "Reusable" : "Once per customer"}</span>
             </div>
             <div className={s.facts}>

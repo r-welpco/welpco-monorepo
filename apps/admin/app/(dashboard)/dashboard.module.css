@@ -6,12 +6,6 @@
 .columns { display: grid; reading-flow: grid-rows; grid-template-columns: minmax(0,1.8fr) minmax(332px,1fr); gap: 20px; align-items: start; }
 .panel { padding: 0 22px; }
 .panel h2 { padding-block: 17px 13px; border-bottom: 1px solid var(--line); }
-.refresh, .failure button {
-  display: flex; align-items: center; gap: 8px; border-radius: 10px;
-  border: 1px solid var(--line); background: var(--paper); color: var(--ink);
-  padding: 9px 14px; font-size: 14px; font-weight: 550; box-shadow: var(--shade);
-}
-.refresh:hover, .failure button:hover { border-color: var(--action); }
 .updated { color: var(--secondary); font-size: 13px; }
 .clear, .failure, .loading {
   padding: 20px; border-radius: 12px; display: flex; gap: 12px; font-size: 14px; align-items: center;
@@ -111,7 +105,7 @@
   .metrics a:nth-child(n+3) { border-top: 1px solid var(--line); }
   .row { padding-block: 12px; }
   .panel[data-tone=urgent] .row:first-of-type .action { margin-top: 6px; }
-  .refresh, .payout a, .failure button { min-height: 44px; }
+  .payout a { min-height: 44px; }
   .updated { font-size: 12px; }
   .panel h2 { font-size: 17px; padding-block: 13px 10px; }
   .payout { padding: 20px; }

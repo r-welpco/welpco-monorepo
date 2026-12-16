@@ -1,0 +1,77 @@
+:root {
+  --canvas: #f5f7f5;
+  --paper: #fff;
+  --ink: #162a22;
+  --secondary: #53655e;
+  --line: #dfe6e2;
+  --field-border: #a2b3ab;
+  --tint: #e3f3e9;
+  --forest: #00462f;
+  --action: #086346;
+  --on-action: white;
+  --rail: #093f34;
+  --underlay: #edf2ef;
+  --radius-control: 10px;
+  --panel-padding: 20px;
+  --section-gap: 16px;
+  --admin-control-height: 42px;
+  --radius-panel: 16px;
+  --shade: 0 1px 2px #143d2a08, 0 4px 14px #143d2a04;
+}
+:root.dark {
+  --canvas: #121816;
+  --paper: #1c2421;
+  --ink: #f1f6ef;
+  --secondary: #afbeb6;
+  --line: #35423c;
+  --field-border: #64786f;
+  --tint: #193f33;
+  --action: #91e7ba;
+  --on-action: #082c20;
+  --rail: #0a2922;
+  --underlay: #26322d;
+  --shade: 0 1px 3px #0002;
+}
+.radix-themes {
+  --default-font-family: var(--geist), sans-serif;
+  --heading-font-family: var(--default-font-family);
+  --admin-border: var(--line);
+  --admin-text: var(--ink);
+  --admin-muted: var(--secondary);
+  --admin-accent: var(--action);
+  --color-background: var(--canvas);
+  --color-panel-solid: var(--paper);
+  --cursor-button: pointer;
+  --cursor-link: pointer;
+  color: var(--ink);
+}
+.radix-themes [data-accent-color="green"], .radix-themes[data-accent-color="green"] {
+  --accent-9: var(--forest);
+  --accent-10: #005d40;
+  --accent-contrast: white;
+}
+.dark .radix-themes[data-accent-color="green"] {
+  --accent-9: #1b7956;
+  --accent-10: #1b8460;
+}
+.radix-themes button:not(:disabled) { cursor: pointer; }
+.radix-themes svg.lucide { flex-shrink: 0; stroke-width: 1.8; }
+.radix-themes :where(a,button,input,textarea,select,[tabindex="0"]):focus-visible {
+  outline: 3px solid var(--action);
+  outline-offset: 3px;
+}
+
+@media (max-width: 700px) {
+  :root { --panel-padding: 16px; --section-gap: 12px; --admin-control-height: 44px; }
+}
+
+/* Radix portals and the main workspace share the same control geometry. */
+.radix-themes .rt-Badge {
+  border-radius: 999px; padding: 3px 9px; font-weight: 560;
+  line-height: 1.4; white-space: normal; text-align: center;
+}
+.radix-themes .rt-Button { border-radius: var(--radius-control); }
+@media (max-width: 700px) {
+  .admin-main .rt-Button { min-height: var(--admin-control-height); }
+  .radix-themes :is(.admin-input,.rt-TextAreaInput) { font-size: 16px; }
+}

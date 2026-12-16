@@ -47,7 +47,7 @@ export function RecordActions({ kind, id, children }: { kind: ListKind; id: stri
   return (
     <div className={styles.actions}>
       <Sheet title={kind === "users" ? "User preview" : "Booking preview"} trigger="Preview" icon={<Eye size={16} />}
-        footer={<QueueRecordLink href={href} preview>Open full {noun} <ArrowRight size={16} /></QueueRecordLink>}>
+        footer={<QueueRecordLink className={styles.primary} href={href} preview>Open full {noun} <ArrowRight size={16} /></QueueRecordLink>}>
         {children}
       </Sheet>
       <QueueRecordLink href={href}>View <ArrowRight size={15} /></QueueRecordLink>

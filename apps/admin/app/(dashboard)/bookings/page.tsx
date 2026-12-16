@@ -5,8 +5,7 @@ import { AdminDateTime } from "@/components/admin-date-time";
 import { PreviewInfo, RecordList } from "@/components/record-list";
 import { RecordActions } from "@/components/record-tools";
 import styles from "@/components/records.module.css";
-import { formatAdminMoneyMajor, shortId } from "@/lib/admin-format";
-import { bookingDay, bookingLabel } from "@/lib/booking-detail-utils";
+import { formatAdminMoneyMajor, formatScheduledDay, formatRecordStatus, shortId } from "@/lib/admin-format";
 import { invalidBookingFilter, PAGE_SIZE, readList, type SearchParams } from "@/lib/record-list";
 import { searchAdminBookings, type AdminBookingDetail } from "@/lib/services/admin-booking-service";
 
@@ -17,8 +16,8 @@ export const dynamic = "force-dynamic";
 function BookingRow({ booking: b }: { booking: AdminBookingDetail }) {
   const color = ["completed", "payment_released"].includes(b.status) ? "green"
     : b.status === "disputed" ? "amber" : ["cancelled", "declined", "no_show"].includes(b.status) ? "red" : "blue";
-  const status = <Badge highContrast color={color}>{bookingLabel(b.status)}</Badge>;
-  const date = bookingDay(b.scheduledDate);
+  const status = <Badge highContrast color={color}>{formatRecordStatus(b.status)}</Badge>;
+  const date = formatScheduledDay(b.scheduledDate);
   const time = [b.scheduledStartTime, b.scheduledEndTime].filter(Boolean).join("–");
   const amount = formatAdminMoneyMajor(b.totalPrice, "CAD");
   const issue = b.status === "accepted" && (b.paymentAuthorizationRiskCode != null ||
@@ -44,7 +43,7 @@ function BookingRow({ booking: b }: { booking: AdminBookingDetail }) {
         <small>{[time, b.timezoneName].filter(Boolean).join(" · ")}</small>
       </div>
       <div className={styles.amount} data-warning={issue}>
-        <strong>{amount}</strong><small>{issue ? "Payment issue" : bookingLabel(b.paymentPhase || b.paymentAuthorizationStatus)}</small>
+        <strong>{amount}</strong><small>{issue ? "Payment issue" : formatRecordStatus(b.paymentPhase || b.paymentAuthorizationStatus)}</small>
       </div>
       <RecordActions kind="bookings" id={b.id}>
         {identity}
@@ -53,8 +52,8 @@ function BookingRow({ booking: b }: { booking: AdminBookingDetail }) {
           ["Scheduled", <span key="schedule">{[date, time].filter(Boolean).join(" · ") || "Unscheduled"}<small>{b.timezoneName}</small></span>],
           ["Customer", b.customerId && <Link key="customer" href={`/users/${b.customerId}`}>{b.customerFirstName}<code>{b.customerId}</code></Link>],
           ["Welper", b.welperId && <Link key="welper" href={`/users/${b.welperId}`}>{b.welperDisplayName}<code>{b.welperId}</code></Link>],
-          ["Total", amount], ["Payment", bookingLabel(b.paymentPhase)], ["Authorization", bookingLabel(b.paymentAuthorizationStatus)],
-          ["Payment risk", bookingLabel(b.paymentAuthorizationRiskCode)],
+          ["Total", amount], ["Payment", formatRecordStatus(b.paymentPhase)], ["Authorization", formatRecordStatus(b.paymentAuthorizationStatus)],
+          ["Payment risk", formatRecordStatus(b.paymentAuthorizationRiskCode)],
           ["Cutoff", <AdminDateTime key="cutoff" value={b.paymentAuthorizationDeadlineAt} />],
           ["Updated", <AdminDateTime key="updated" value={b.updatedAt} />],
           ["Created", <AdminDateTime key="created" value={b.createdAt} />],

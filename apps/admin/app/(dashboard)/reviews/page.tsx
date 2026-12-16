@@ -1,3 +1,5 @@
+import { Badge } from "@welpco/ui";
+import { ResultState } from "@/components/result-state";
 import { MessageSquareText } from "lucide-react";
 import Link from "next/link";
 import Form from "next/form";
@@ -34,6 +36,7 @@ export default async function ReviewsPage({ searchParams }: { searchParams: Prom
     reviewerType: ["customer", "welper"].includes(type) ? type : "",
     minRating: rating("minRating"), maxRating: rating("maxRating"),
   };
+  const filtered = Object.values(filters).some(Boolean);
   const href = (p: number) => listHref("/reviews", filters, p);
   let data, error;
   try {
@@ -71,13 +74,15 @@ export default async function ReviewsPage({ searchParams }: { searchParams: Prom
       {data && <small role="status">{data.total} {data.total === 1 ? "review" : "reviews"} · Newest first</small>}
     </div>
     {!data ? <LoadFailure error={error} label="reviews" retry={href(page)} /> :
-      !data.items.length ? <div className={s.empty}><MessageSquareText aria-hidden /><strong>No matching reviews</strong><Link href="/reviews">Clear filters</Link></div> :
+      !data.items.length ? <ResultState icon={<MessageSquareText />} title={filtered ? "No matching reviews" : "No reviews yet"}>
+        {filtered && <Link href="/reviews">Clear filters</Link>}
+      </ResultState> :
       <section className={s.list} aria-label="Reviews">
         {data.items.map(review => <article id={review.id} key={review.id} className={s.entry}>
           <div className={s.stack}>
             <div className={s.spread}>
               <div className={s.actions}>
-                <span className={s.pill} data-tone={review.rating <= 2 ? "warn" : ""}>{review.rating} ★ / 5</span>
+                <Badge highContrast color={review.rating <= 2 ? "amber" : "green"}>{review.rating} ★ / 5</Badge>
                 <strong>By {review.reviewerType}</strong><small><AdminDateTime value={review.createdAt} /></small>
               </div>
               <QueueRecordLink href={`/bookings/${review.bookingId}`}>Booking {shortId(review.bookingId)} ↗</QueueRecordLink>

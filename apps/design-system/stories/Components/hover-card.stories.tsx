@@ -38,12 +38,12 @@ export const WithAvatar: Story = {
   render: () => (
     <HoverCard>
       <HoverCardTrigger>
-        <Avatar src="https://images.unsplash.com/photo-1492633423870-43d1cd2775eb?&w=128&h=128&dpr=2&q=80" fallback="JD" style={{ cursor: 'pointer' }} />
+        <Avatar src="https://images.unsplash.com/photo-1492633423870-43d1cd2775eb?&w=128&h=128&dpr=2&q=80" alt="John Doe" fallback="JD" style={{ cursor: 'pointer' }} />
       </HoverCardTrigger>
       <HoverCardContent>
         <Flex direction="column" gap="3" style={{ width: '300px' }}>
           <Flex gap="3" align="center">
-            <Avatar src="https://images.unsplash.com/photo-1492633423870-43d1cd2775eb?&w=128&h=128&dpr=2&q=80" fallback="JD" size="3" />
+            <Avatar src="https://images.unsplash.com/photo-1492633423870-43d1cd2775eb?&w=128&h=128&dpr=2&q=80" alt="" fallback="JD" size="3" />
             <Flex direction="column">
               <Heading size="4">John Doe</Heading>
               <Text size="2" color="gray">@johndoe</Text>
@@ -57,4 +57,3 @@ export const WithAvatar: Story = {
     </HoverCard>
   ),
 };
-

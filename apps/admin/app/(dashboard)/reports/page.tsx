@@ -1,3 +1,4 @@
+import { ResultState } from "@/components/result-state";
 import { ArrowUpRight, Banknote, CalendarDays, ChartColumn, Mail, Search, SearchX, MapPin, Users, type LucideIcon } from "lucide-react";
 import Form from "next/form";
 import Link from "next/link";
@@ -135,7 +136,7 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
       <button className={s.primary} aria-label="Search reports"><Search size={18} /><span>Search reports</span></button>{search && <Link href="/reports">Clear</Link>}
     </Form>
     <nav className="admin-topics" aria-label="Report topics">{sections.map(group => <a key={group.title} href={"#" + anchor(group.title)}>{group.title}</a>)}</nav>
-    {!total && <div className={s.empty}><SearchX aria-hidden /><strong>No matching reports</strong><Link href="/reports">Browse all reports</Link></div>}
+    {!total && <ResultState icon={<SearchX />} title="No matching reports"><Link href="/reports">Browse all reports</Link></ResultState>}
     {sections.map(group => <section className={styles.group} key={group.title} id={anchor(group.title)} tabIndex={-1}>
       <div><h2>{group.title}</h2><small>{group.description}</small></div>
       <div className={styles.tiles}>{group.reports.map(report => {

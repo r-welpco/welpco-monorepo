@@ -6,7 +6,7 @@ import { RecordBack, RecordError, Connection } from "@/components/record-detail"
 import { RelatedLink } from "@/components/queue-navigation";
 import styles from "@/components/detail.module.css";
 import { ApiClientError } from "@/lib/api/client";
-import { formatAdminMoneyCents, formatAdminMoneyMajor, formatAdminStatusLabel as label, shortId } from "@/lib/admin-format";
+import { formatAdminMoneyCents, formatAdminMoneyMajor, formatScheduledDay, formatRecordStatus as label, shortId } from "@/lib/admin-format";
 import { buildBookingAnswerRows } from "@/lib/booking-answers-utils";
 import { getAdminJob } from "@/lib/services/admin-job-service";
 import { listQuestions } from "@/lib/services/admin-questions-service";
@@ -41,7 +41,7 @@ export default async function AdminJobDetailPage({
           <Badge highContrast size="2" color={job.bookingId ? "green" : "gray"}>{label(job.status)}</Badge>
         </div>
         <div className={styles.facts}>
-          <div><small>Scheduled</small><strong>{job.scheduledDate}</strong>
+          <div><small>Scheduled</small><strong>{formatScheduledDay(job.scheduledDate)}</strong>
             <small>{job.scheduledStartTime}–{job.scheduledEndTime} · {job.durationMinutes} min</small></div>
           <div><small>Location</small><strong>{[job.locationCity, job.locationRegion].filter(Boolean).join(", ") || "—"}</strong></div>
           <div><small>Budget</small><strong>{job.budgetCents == null ? "Not set" : formatAdminMoneyCents(job.budgetCents, "CAD") + (job.budgetUnit === "hourly" ? "/hr" : "")}</strong></div>

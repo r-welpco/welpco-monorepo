@@ -6,6 +6,7 @@ import { AdminTimeZoneProvider } from "@/components/providers/admin-time-zone-pr
 import { QueryProvider } from "@/lib/providers/query-provider";
 import "leaflet/dist/leaflet.css";
 import "./globals.css";
+import "./admin-theme.css";
 import "./workspace.css";
 
 const geist = Geist({ subsets: ["latin"], variable: "--geist" });

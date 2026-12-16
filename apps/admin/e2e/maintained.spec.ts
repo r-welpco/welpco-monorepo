@@ -8,6 +8,37 @@ async function fits(page: Page) {
 }
 
 for (const width of [1366, 390]) {
+  test("queue views share selection and touch targets at " + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ colorScheme: width === 390 ? "dark" : "light" });
+    let selectedBackground: string | undefined;
+    for (const [path, name] of [
+      ["/jobs", "Job views"],
+      ["/support-tickets", "Support queues"],
+      ["/portfolio", "Photo status"],
+      ["/audit-logs", "Common actions"],
+    ]) {
+      await page.goto(path);
+      const nav = page.getByRole("navigation", { name });
+      const current = nav.locator('[aria-current="page"]');
+      await expect(current).toHaveCount(1);
+      const background = await current.evaluate(el => getComputedStyle(el).backgroundColor);
+      selectedBackground ??= background;
+      expect(background).toBe(selectedBackground);
+      const other = nav.locator("a:not([aria-current])").first();
+      expect(await other.evaluate(el => getComputedStyle(el).backgroundColor)).not.toBe(background);
+      if (width === 390) {
+        expect(await nav.getByRole("link").evaluateAll(links =>
+          links.every(link => link.getBoundingClientRect().height >= 44))).toBe(true);
+      }
+      await fits(page);
+    }
+    await page.goto("/audit-logs?action=missing");
+    await expect(page.getByText("No entries match this view")).toBeVisible();
+    await page.getByRole("link", { name: "View all activity" }).click();
+    await expect(page).toHaveURL("/audit-logs");
+  });
+
   test("review moderation, cancellation, removal and filtered return at " + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/reviews");

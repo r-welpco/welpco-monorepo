@@ -1,3 +1,4 @@
+import { ResultState } from "@/components/result-state";
 import { SignInAgain } from "./sign-in-again";
 import Link from "next/link";
 import { ApiClientError } from "@/lib/api/client";
@@ -34,8 +35,7 @@ export function Paging({ page, pages, href }: { page: number; pages: number; hre
 export function LoadFailure({ error, retry, label }: { error: unknown; retry: string; label: string }) {
   const expired = error instanceof ApiClientError && error.statusCode === 401;
   const denied = error instanceof ApiClientError && error.statusCode === 403;
-  return <div role="alert" className={s.empty}>
-    <strong>{denied ? "You don’t have access to " + label + "." : expired ? "Your session expired." : "Could not load " + label + "."}</strong>
+  return <ResultState error title={denied ? "You don’t have access to " + label + "." : expired ? "Your session expired." : "Could not load " + label + "."}>
     {expired ? <SignInAgain /> : denied ? <Link href="/">Go to dashboard</Link> : <a href={retry}>Retry</a>}
-  </div>;
+  </ResultState>;
 }

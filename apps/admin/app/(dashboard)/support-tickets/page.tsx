@@ -1,3 +1,5 @@
+import { TicketStatus } from "./ticket-status";
+import { ResultState } from "@/components/result-state";
 import Form from "next/form";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -47,6 +49,7 @@ export default async function SupportTicketsPage({ searchParams }: { searchParam
   const list = result.status === "fulfilled" ? result.value : null;
   const viewer = session.status === "fulfilled" ? session.value?.user?.id : undefined;
   if (list && page > Math.max(list.totalPages, 1)) redirect(href(Math.max(1, list.totalPages)));
+  const allTickets = status === "all" && !search && !owner && !priority && !category && !userId && !bookingId;
   const active = ["active", "open", "in_progress"].includes(status);
 
   return <div className={ui.page}>
@@ -92,10 +95,9 @@ export default async function SupportTicketsPage({ searchParams }: { searchParam
         {(search || priority || owner || category || status !== "active") && <Link href={listHref(path, { bookingId, userId })}>Reset</Link>}
       </div>}
       {result.status === "rejected" ? <LoadFailure error={result.reason} label="support tickets" retry={href(page)} /> :
-        !result.value.data.length ? <div className={s.empty}>
-          <Inbox size={30} /><strong>{!search && !owner && !priority && !category && active && !userId && !bookingId ? "No tickets waiting here" : "No matching tickets"}</strong>
-          <Link href={path + "?status=all"}>View all tickets</Link>
-        </div> :
+        !result.value.data.length ? <ResultState embedded icon={<Inbox />} title={allTickets ? "No tickets yet" : !search && !owner && !priority && !category && active && !userId && !bookingId ? "No tickets waiting here" : "No matching tickets"}>
+          {!allTickets && <Link href={path + "?status=all"}>View all tickets</Link>}
+        </ResultState> :
         result.value.data.map(ticket => {
           const Icon = icons[ticket.category] ?? HelpCircle;
           return <QueueRecordLink key={ticket.id} href={path + "/" + ticket.id} className={s.ticket}>
@@ -106,7 +108,7 @@ export default async function SupportTicketsPage({ searchParams }: { searchParam
               <small>{ticket.requesterEmail ?? "Account #" + ticket.userId.slice(0, 8)}</small>
             </span>
             <span className={s.tags}>
-              <span className={s.status} data-status={ticket.status}>{statuses[ticket.status] ?? ticket.status}</span>
+              <TicketStatus status={ticket.status} />
               <span data-priority={ticket.priority}>{ticket.priority === "high" && <ChevronsUp size={15} />}{priorities[ticket.priority]}</span>
             </span>
             <span className={s.owner}>

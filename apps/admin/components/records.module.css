@@ -1,38 +1,25 @@
 .page {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
+  gap: var(--section-gap);
   font-size: 14px;
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
 .panel {
+  composes: surface from "./primitives.module.css";
   container: records / inline-size;
   --columns: minmax(0, 1.9fr) 106px minmax(0, 1fr) 114px 172px;
 }
 .panel[data-kind="bookings"] {
   --columns: minmax(0, 1.5fr) 114px minmax(0, 1fr) 104px 172px;
 }
-.primary, .secondary, .trigger, .actions > a, .sheet footer a, .pagination a {
-  display: inline-flex;
-  gap: 7px;
-  min-height: 40px;
-  align-items: center;
-  justify-content: center;
-  padding: 0 14px;
-  border: 1px solid transparent;
-  border-radius: 9px;
-  text-decoration: none;
-  font-weight: 550;
-  font-size: 14px;
-  line-height: 1.3;
-}
-.primary, .sheet footer a { background: var(--action); color: var(--on-action); }
-.primary:hover, .sheet footer a:hover { filter: brightness(1.12); }
-.secondary, .trigger { background: var(--paper); color: var(--ink); border-color: var(--line); }
-.secondary:hover, .trigger:hover { border-color: var(--action); }
+.primary { composes: primary from "./primitives.module.css"; }
+.secondary { composes: outline from "./primitives.module.css"; }
+.trigger { composes: outline from "./primitives.module.css"; }
+.views { composes: views from "./primitives.module.css"; }
 .tools { padding: 16px 18px 12px; }
-.searchRow, .options, .views, .chips, .export, .identity, .actions, .pagination {
+.searchRow, .options, .chips, .export, .identity, .actions, .pagination {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -71,8 +58,8 @@
   min-width: 0;
 }
 .options select { min-height: 38px; cursor: pointer; }
-.views { gap: 4px; }
-.views a, .chips a {
+.views { flex-wrap: nowrap; }
+.chips a {
   color: var(--secondary);
   display: inline-flex;
   align-items: center;
@@ -82,8 +69,7 @@
   text-decoration: none;
   font-weight: 510;
 }
-.views [aria-current], .views a:hover, .chips a:hover { color: var(--action); background: var(--tint); }
-.views [aria-current] { font-weight: 610; }
+.chips a:hover { color: var(--action); background: var(--tint); }
 .options .moreViews { width: 132px; color: var(--secondary); border-color: transparent; }
 .options .moreViews:has(option:checked:not(:disabled)) { width: auto; color: var(--action); background-color: var(--tint); }
 .viewSelect { display: none; }
@@ -126,15 +112,14 @@
 .amount { text-align: right; }
 .actions > a, .actions > .trigger { white-space: nowrap; }
 .actions { gap: 2px; justify-content: flex-end; }
+.actions > a, .pagination a { display: inline-flex; align-items: center; gap: 7px; font-weight: 560; border-radius: var(--radius-control); min-height: var(--admin-control-height); text-decoration: none; }
 .actions > a { color: var(--action); padding-inline: 6px; }
-.pagination a { color: var(--action); background: var(--tint); }
+.pagination a { padding-inline: 14px; color: var(--action); background: var(--tint); }
 .actions > a:hover, .pagination a:hover { color: var(--on-action); background: var(--action); text-decoration: none; }
 .actions .trigger { border-color: transparent; color: var(--secondary); background: transparent; padding-inline: 6px; }
 .actions .trigger:hover { color: var(--action); background: var(--underlay); }
 .pagination { padding: 16px 22px; border-top: 1px solid var(--line); }
 .pagination a:last-child:not(:first-child), .pagination a:has(svg:last-child) { margin-left: auto; }
-.empty { display: grid; justify-items: center; gap: 12px; padding: 48px 20px; text-align: center; }
-.empty svg { color: var(--secondary); }
 .sheet {
   position: fixed; inset: 0 0 0 auto;
   width: min(460px, 100vw);

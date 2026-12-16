@@ -1,0 +1,28 @@
+.state {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: clamp(32px, 6vh, 64px) var(--panel-padding);
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  color: var(--secondary);
+}
+.state:not([data-embedded]) {
+  border-radius: var(--radius-panel);
+  border: 1px solid var(--line);
+  background: var(--paper);
+  box-shadow: var(--shade);
+}
+.state[data-embedded] { border-top: 1px solid var(--line); }
+.state > span[aria-hidden] {
+  display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: 4px;
+  background: var(--tint); color: var(--action); border-radius: var(--radius-panel);
+}
+.state[role=alert] { padding-block: 24px; }
+.state[role=alert] > span { background: var(--red-3); color: var(--red-11); }
+.state strong { font-size: 17px; font-weight: 610; letter-spacing: -.02em; color: var(--ink); }
+.state p { max-width: 48ch; margin: 0; }
+.state a { display: inline-flex; align-items: center; min-height: 44px; padding: 6px 14px; background: var(--tint); color: var(--action); border-radius: var(--radius-control); font-weight: 560; }
+.state a:hover { text-decoration: underline; }

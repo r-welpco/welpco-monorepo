@@ -19,9 +19,10 @@ import {
   formatAdminMoneyCents,
   formatAdminMoneyMajor,
   formatAdminStatusLabel,
+  formatRecordStatus,
 } from "@/lib/admin-format";
 import { buildBookingAnswerRows } from "@/lib/booking-answers-utils";
-import { bookingLabel, buildBookingTimeline, formatScheduleWindow, paymentIssue } from "@/lib/booking-detail-utils";
+import { buildBookingTimeline, formatScheduleWindow, paymentIssue } from "@/lib/booking-detail-utils";
 import { listQuestions } from "@/lib/services/admin-questions-service";
 import { getAdminBooking, getBookingLinks } from "@/lib/services/admin-booking-service";
 import { BookingActions, PaymentRefreshAction } from "./booking-actions";
@@ -61,7 +62,7 @@ export default async function AdminBookingDetailPage({ params }: { params: Promi
         <div className={styles.heading}>
           <div><span className={styles.eyebrow}>Booking #{id.slice(0, 8)}</span>
             <h1>{service}</h1></div>
-          <Badge highContrast size="2" color={booking.status === "disputed" ? "amber" : "gray"}>{bookingLabel(booking.status)}</Badge>
+          <Badge highContrast size="2" color={booking.status === "disputed" ? "amber" : "gray"}>{formatRecordStatus(booking.status)}</Badge>
         </div>
         <div className={styles.facts}>
           <div><small><CalendarDays size={15} /> Scheduled</small><strong>{formatScheduleWindow(booking)}</strong>
@@ -69,8 +70,8 @@ export default async function AdminBookingDetailPage({ params }: { params: Promi
           <div><small>{receipt ? "Receipt total" : "Quoted total"}</small><strong>
             {receipt ? formatAdminMoneyCents(receipt.totalCents, receiptCurrency) : formatAdminMoneyMajor(booking.totalPrice, receiptCurrency)}
           </strong></div>
-          <div><small>Payment</small><strong style={issue ? { color: "var(--red-11)" } : undefined}>{payment ? bookingLabel(payment) : "Not recorded"}</strong>
-            {authorization && phase && authorization !== phase && <small>Authorization · {bookingLabel(authorization)}</small>}</div>
+          <div><small>Payment</small><strong style={issue ? { color: "var(--red-11)" } : undefined}>{payment ? formatRecordStatus(payment) : "Not recorded"}</strong>
+            {authorization && phase && authorization !== phase && <small>Authorization · {formatRecordStatus(authorization)}</small>}</div>
         </div>
         <div className={styles.people}>
           {booking.customerId && <Connection href={"/users/" + booking.customerId} icon={UserRound}
@@ -176,14 +177,14 @@ export default async function AdminBookingDetailPage({ params }: { params: Promi
         <Card size="2" id="payment" title="Payment">
           <DetailTable>
             <DetailRow label="Payment phase">
-              {booking.paymentPhase ? bookingLabel(booking.paymentPhase) : "—"}
+              {booking.paymentPhase ? formatRecordStatus(booking.paymentPhase) : "—"}
             </DetailRow>
             <DetailRow label="Capture eligible at">
               <AdminDateTime value={booking.captureEligibleAt} />
             </DetailRow>
             <DetailRow label="Authorization">
               {booking.paymentAuthorizationStatus
-                ? bookingLabel(booking.paymentAuthorizationStatus)
+                ? formatRecordStatus(booking.paymentAuthorizationStatus)
                 : "—"}
             </DetailRow>
             <DetailRow label="Authorization due">
@@ -214,7 +215,7 @@ export default async function AdminBookingDetailPage({ params }: { params: Promi
               </DetailRow>
             ) : null}
             <DetailRow label="Card brand">
-              {booking.paymentCardBrand ? bookingLabel(booking.paymentCardBrand) : "—"}
+              {booking.paymentCardBrand ? formatRecordStatus(booking.paymentCardBrand) : "—"}
             </DetailRow>
             <DetailRow label="Stripe payment">
               {booking.stripeDashboardUrl ? (

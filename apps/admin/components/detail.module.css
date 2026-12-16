@@ -1,12 +1,13 @@
-.page, .more, .form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; min-width: 0; }
+.page, .more, .form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--section-gap); min-width: 0; }
 .page, .panel, .dialog { font-size: 14px; color: var(--ink); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .page :global(.rt-TableRoot) table { table-layout: fixed; }
 .page :global(.rt-Card) { min-width: 0; }
-.panel, .dialog {
-  border: 1px solid var(--line); border-radius: var(--radius-panel);
-  background: var(--paper); padding: 24px; min-width: 0; box-shadow: var(--shade);
-}
-.heading, .back, .person, .notice, .facts, .tabs, .paging, .primary {
+.panel { composes: surface from "./primitives.module.css"; }
+.dialog { composes: surface from "./primitives.module.css"; }
+.primary { composes: primary from "./primitives.module.css"; }
+.tabs { composes: views from "./primitives.module.css"; }
+.panel { padding: var(--panel-padding); }
+.heading, .back, .person, .notice, .facts, .paging {
   display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
 }
 .heading, .paging { justify-content: space-between; }
@@ -62,18 +63,16 @@
 .application a strong, .row[href] strong { color: var(--action); }
 .posting { grid-template-columns: 1.25fr 1fr 1.4fr 1fr; }
 .posting a { display: block; padding: 4px 0; }
-.tabs { gap: 5px; }
 .export { display: flex; flex-direction: row-reverse; align-items: center; gap: 10px; }
 .export small { font-size: 12px; }
-.tabs a, .tabs button, .paging button, .primary, .panel p button { border: none; background: transparent; font-weight: 550; padding: 10px 14px; border-radius: 9px; color: var(--secondary); min-height: 42px; }
-.tabs a { text-decoration: none; }
+.paging button:not(.primary), .panel p button { border: none; background: transparent; font-weight: 550; padding: 10px 14px; border-radius: 9px; color: var(--secondary); min-height: 42px; }
 .filters { margin-block: 12px 18px; border-block: 1px solid var(--line); }
 .filters summary { cursor: pointer; padding: 14px 2px; font-weight: 560; }
 .filters form { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(176px, 100%), 1fr)); align-items: end; padding-bottom: 14px; }
 .filters :is(input,select) { display: block; margin-top: 5px; width: 100%; min-width: 0; min-height: 44px; font-size: 16px; }
 .panel > .heading:has(> h2) { margin-block: 15px; }
 .panel > .heading h2 { margin: 0; }
-.tabs a[aria-current], .tabs a:hover, .tabs button[aria-pressed=true], .tabs button:hover, .paging button, .panel p button { background: var(--tint); color: var(--action); }
+.paging button:not(.primary), .panel p button { background: var(--tint); color: var(--action); }
 .paging { margin-top: 14px; }
 .dialog { width: min(475px, calc(100% - 24px)); max-height: 92dvh; overscroll-behavior: contain; }
 .dialog::backdrop { background: #071f1aa6; }
@@ -84,8 +83,6 @@
 .target { border-left: 3px solid var(--action); padding-left: 12px; }
 .target small { margin-top: 4px; }
 .form .notice { margin: 0; }
-.primary, .paging .primary { gap: 8px; background: var(--action); color: var(--on-action); justify-content: center; }
-.primary:hover { filter: brightness(1.1); }
 .primary:disabled, .paging button:disabled { opacity: .6; }
 @media (max-width: 1040px) {
   .posting { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -93,7 +90,6 @@
 @media (max-width: 780px) {
   .page, .split, .more { gap: 12px; }
   .split, .people { grid-template-columns: minmax(0, 1fr); }
-  .panel, .dialog { padding: 16px; }
   .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; padding-top: 14px; margin-top: 12px; }
   .facts > div:first-child:nth-last-child(3) { grid-column: 1/-1; }
   .people { gap: 8px; margin-top: 12px; }
@@ -115,19 +111,7 @@
   .page :global(.rt-TableCell) { white-space: normal !important; }
 }
 
-.softLink {
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  justify-content: center;
-  padding-inline: 14px;
-  font-weight: 560;
-  color: var(--action);
-  background: var(--tint);
-  border-radius: 9px;
-  text-decoration: none;
-}
-.softLink:hover { text-decoration: underline; }
+.softLink { composes: soft from "./primitives.module.css"; }
 
 /* Keep identity, status and the next step together across users, jobs and bookings. */
 .panel:has(> .heading h1) {

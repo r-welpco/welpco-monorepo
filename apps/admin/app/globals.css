@@ -5,13 +5,8 @@
 .radix-themes {
   --admin-bg: var(--color-background);
   --admin-surface: var(--color-panel-solid);
-  --admin-border: var(--gray-a6);
-  --admin-text: var(--gray-12);
-  --admin-muted: var(--gray-11);
-  --admin-accent: var(--accent-11);
   --admin-danger: var(--red-11);
   --admin-ok: var(--green-11);
-  --admin-control-height: 36px;
 }
 
 * {
@@ -50,47 +45,47 @@ textarea {
    controls (class names starting with "rt-") keep their own styling. `:where`
    keeps specificity at zero so a page can still set a width. */
 
-:where(.admin-main, .admin-auth) :where(input, select, textarea):where(
+:where(.admin-main, .admin-auth, .rt-DialogContent) :where(input, select, textarea):where(
     :not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"], [type="range"], [class*="rt-"])
   ) {
   min-height: var(--admin-control-height);
   padding: 0 var(--space-3);
-  border: 1px solid var(--gray-a7);
-  border-radius: var(--radius-3);
-  background: var(--color-surface);
-  color: var(--gray-12);
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-control);
+  background: var(--paper);
+  color: var(--ink);
   font-size: var(--font-size-2);
   line-height: 1.4;
   color-scheme: inherit;
   transition: border-color 120ms ease, box-shadow 120ms ease;
 }
 
-:where(.admin-main, .admin-auth) :where(input, select, textarea):where(:not([class*="rt-"])):hover {
+:where(.admin-main, .admin-auth, .rt-DialogContent) :where(input, select, textarea):where(:not([class*="rt-"])):hover {
   border-color: var(--gray-a8);
 }
 
-:where(.admin-main, .admin-auth) :where(input, select, textarea):where(:not([class*="rt-"])):focus-visible {
+:where(.admin-main, .admin-auth, .rt-DialogContent) :where(input, select, textarea):where(:not([class*="rt-"])):focus-visible {
   outline: 2px solid var(--focus-8);
   outline-offset: -1px;
   border-color: transparent;
 }
 
-:where(.admin-main, .admin-auth) :where(input, select, textarea):where(:not([class*="rt-"])):disabled {
+:where(.admin-main, .admin-auth, .rt-DialogContent) :where(input, select, textarea):where(:not([class*="rt-"])):disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }
 
-:where(.admin-main, .admin-auth) :where(input, textarea)::placeholder {
-  color: var(--gray-a10);
+:where(.admin-main, .admin-auth, .rt-DialogContent) :where(input, textarea)::placeholder {
+  color: var(--secondary);
 }
 
-:where(.admin-main, .admin-auth) :where(textarea):where(:not([class*="rt-"])) {
+:where(.admin-main, .admin-auth, .rt-DialogContent) :where(textarea):where(:not([class*="rt-"])) {
   min-height: 88px;
   padding: var(--space-2) var(--space-3);
   resize: vertical;
 }
 
-:where(.admin-main, .admin-auth) :where(select):where(:not([class*="rt-"])) {
+:where(.admin-main, .admin-auth, .rt-DialogContent) :where(select):where(:not([class*="rt-"])) {
   appearance: none;
   padding-right: var(--space-6);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%23b4b4b4' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5'/%3E%3C/svg%3E");
@@ -98,7 +93,7 @@ textarea {
   background-position: right var(--space-3) center;
 }
 
-:where(.admin-main, .admin-auth) :where(input[type="checkbox"], input[type="radio"]) {
+:where(.admin-main, .admin-auth, .rt-DialogContent) :where(input[type="checkbox"], input[type="radio"]) {
   accent-color: var(--accent-9);
 }
 

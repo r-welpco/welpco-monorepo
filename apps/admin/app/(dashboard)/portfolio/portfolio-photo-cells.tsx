@@ -1,11 +1,12 @@
 "use client";
 
+import { ResultState } from "@/components/result-state";
 import { Images } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { Dialog, DialogContent } from "@welpco/ui";
+import { Badge, Dialog, DialogContent } from "@welpco/ui";
 import { AdminDateTime } from "@/components/admin-date-time";
 import { QueueRecordLink } from "@/components/queue-navigation";
 import { moderateAdminPortfolioPhoto, type AdminPortfolioPhoto } from "@/lib/services/admin-portfolio-service";
@@ -98,10 +99,9 @@ export function PhotoQueue({ photos, status, single }: { photos: AdminPortfolioP
   }
   return <>
     {result && <div tabIndex={-1} role="status" ref={message} className={s.notice}>{result}</div>}
-    {!photos.length && <div className={s.empty}><Images aria-hidden />
-      <strong>{single ? "Photo no longer available" : status === "pending" ? "No photos waiting for review." : "No photos in this view."}</strong>
-      <Link href="/portfolio?status=all">View all photos</Link>
-    </div>}
+    {!photos.length && <ResultState icon={<Images />} title={single ? "Photo no longer available" : status === "pending" ? "No photos waiting for review." : "No photos in this view."}>
+      {(status !== "all" || single) && <Link href="/portfolio?status=all">View all photos</Link>}
+    </ResultState>}
     <div className={s.grid} aria-busy={refreshing}>
       {photos.map(photo => <article key={photo.id} className={`${s.panel} ${s.photo}`}>
         <button className={s.frame} disabled={refreshing} aria-label={`Inspect photo by ${photo.welperName}`}
@@ -112,7 +112,7 @@ export function PhotoQueue({ photos, status, single }: { photos: AdminPortfolioP
         <div className={s.stack}>
           <div className={s.spread}>
             <QueueRecordLink href={`/users/${photo.welperId}`}>{photo.welperName}</QueueRecordLink>
-            <span className={s.pill} data-tone={photo.status === "pending" ? "warn" : photo.status === "rejected" ? "bad" : ""}>{photo.status}</span>
+            <Badge highContrast color={photo.status === "pending" ? "amber" : photo.status === "rejected" ? "red" : "green"}>{photo.status}</Badge>
           </div>
           <p>{photo.caption || "No caption"}</p>
           {photo.rejectionReason && <small>Reason · {photo.rejectionReason}</small>}

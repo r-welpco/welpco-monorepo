@@ -1,3 +1,4 @@
+import { Badge } from "@welpco/ui";
 import { LoadFailure } from "@/components/collection";
 import { ApiClientError } from "@/lib/api/client";
 import { QueueRecordLink, QueueRestore } from "@/components/queue-navigation";
@@ -102,9 +103,9 @@ export default async function PayoutsPage({ searchParams }: {
             <strong>{formatPayoutDate(b.payoutDate)}</strong>
             <small>{b.bookingCount} bookings · {b.welperCount} welpers</small>
           </div>
-          <span className={styles.badge} data-warning={["failed", "partial"].includes(b.status)}>
+          <Badge highContrast color={["failed", "partial"].includes(b.status) ? "amber" : "green"}>
             {b.status === "review" ? "Needs approval" : formatAdminStatusLabel(b.status)}
-          </span>
+          </Badge>
           <strong>{money(b.totalWelperNetCents)}</strong>
           <QueueRecordLink href={`/payouts/${b.id}`}>{b.status === "review" ? "Review" : "Open"} {shortId(b.id)}</QueueRecordLink>
         </div>)}

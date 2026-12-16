@@ -1,3 +1,4 @@
+import { ResultState } from "@/components/result-state";
 import { LoadFailure } from "./collection";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, SearchX, UserPlus } from "lucide-react";
@@ -23,13 +24,12 @@ export function RecordList({ kind, state, total, count, error, invalid, children
       <AdminPageHeader title={users ? "Users" : "Bookings"}
         actions={users && !error && <QueueRecordLink className={styles.primary} href="/users/new"><UserPlus size={16} /> Create admin</QueueRecordLink>}
       />
-      <div className={`admin-panel ${styles.panel}`} data-kind={kind}>
+      <div className={styles.panel} data-kind={kind}>
         <RecordTools key={href(offset)} kind={kind} state={state} />
         {error ? <LoadFailure label={kind} error={error} retry={href(offset)} /> : invalid ? (
-          <div role="alert" className={styles.empty}>
-            <strong>{invalid}</strong>
+          <ResultState embedded error title={invalid}>
             {filtered && <Link href={listHref(kind, {}, sort)}>Clear filters</Link>}
-          </div>
+          </ResultState>
         ) : <>
           <div className={styles.summary}>
             <span role="status">
@@ -47,12 +47,10 @@ export function RecordList({ kind, state, total, count, error, invalid, children
             </div>}
           </div>
           {count ? <ul className={styles.rows}>{children}</ul> : (
-            <div className={styles.empty}>
-              <SearchX size={24} />
-              <strong>{offset ? "No more records on this page" : filtered ? "No matching " + kind : "No " + kind + " yet"}</strong>
+            <ResultState embedded icon={<SearchX />} title={offset ? "No more records on this page" : filtered ? "No matching " + kind : "No " + kind + " yet"}>
               {offset ? <Link href={href(0)}>Go to first page</Link> :
                 filtered && <Link href={listHref(kind, {}, sort)}>Clear filters</Link>}
-            </div>
+            </ResultState>
           )}
           {(offset > 0 || offset + PAGE_SIZE < total) && (
             <nav aria-label="Pagination" className={styles.pagination}>

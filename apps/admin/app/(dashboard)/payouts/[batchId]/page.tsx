@@ -1,3 +1,4 @@
+import { Badge } from "@welpco/ui";
 import { LoadFailure } from "@/components/collection";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -59,7 +60,7 @@ export default async function PayoutBatchPage({ params }: { params: Promise<{ ba
           <h1>{formatPayoutDate(batch.payoutDate)}</h1>
           <small>Toronto · {batch.bookingCount} bookings · {batch.welperCount} welpers</small>
         </div>
-        <span className={styles.badge} data-warning={warning}>{review ? "Needs approval" : formatAdminStatusLabel(batch.status)}</span>
+        <Badge highContrast color={warning ? "amber" : "green"}>{review ? "Needs approval" : formatAdminStatusLabel(batch.status)}</Badge>
         <PayoutBatchExportClient batchId={batch.id} />
       </div>
       <div className={styles.amounts}>

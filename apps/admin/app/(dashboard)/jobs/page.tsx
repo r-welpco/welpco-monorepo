@@ -1,3 +1,5 @@
+import { BriefcaseBusiness } from "lucide-react";
+import { ResultState } from "@/components/result-state";
 import styles from "@/components/detail.module.css";
 import { QueueRecordLink, QueueRestore } from "@/components/queue-navigation";
 import { ExportCsvButton } from "@/components/export-csv-button";
@@ -11,7 +13,7 @@ import Link from "next/link";
 import { AdminDateTime } from "@/components/admin-date-time";
 import { LoadFailure } from "@/components/collection";
 import { AdminPageHeader } from "@/components/admin-page-header";
-import { formatAdminStatusLabel, shortId } from "@/lib/admin-format";
+import { formatRecordStatus, formatScheduledDay, shortId } from "@/lib/admin-format";
 import { searchAdminJobs } from "@/lib/services/admin-job-service";
 
 export const metadata = { title: "Jobs" };
@@ -123,7 +125,7 @@ export default async function AdminJobsPage({
             <label>Customer ID<input name="customerId" defaultValue={customerId ?? ""} /></label>
             <label>Status<select name="status" defaultValue={status ?? ""}>
               {JOB_STATUSES.map((s) => <option key={s || "all"} value={s}>
-                {s ? formatAdminStatusLabel(s) : "All statuses"}
+                {s ? formatRecordStatus(s) : "All statuses"}
               </option>)}
             </select></label>
             <label>Created from<input type="date" name="dateFrom" defaultValue={dateFrom ?? ""} /></label>
@@ -132,7 +134,7 @@ export default async function AdminJobsPage({
           </form>
         </details>
         {(status || customerId || dateFrom || dateTo) && <p>
-          {[status && formatAdminStatusLabel(status), customerId && "Customer #" + customerId.slice(0, 8),
+          {[status && formatRecordStatus(status), customerId && "Customer #" + customerId.slice(0, 8),
             dateFrom && "From " + dateFrom, dateTo && "To " + dateTo].filter(Boolean).join(" · ")}
           {" · "}<Link href="/jobs">Clear filters</Link>
         </p>}
@@ -140,7 +142,7 @@ export default async function AdminJobsPage({
           <h2>Job postings · {list?.total ?? 0}</h2>
           {!!list?.total && <div className={styles.export}><ExportCsvButton endpoint="/api/admin/jobs" params={{ customerId, status, dateFrom, dateTo }} filename="welpco-jobs" showScope /></div>}
         </div>}
-        {!err && !list?.data.length && <p>No jobs match.</p>}
+        {!err && !list?.data.length && <ResultState embedded icon={<BriefcaseBusiness />} title="No jobs match." />}
         {list?.data.map((job) => (
           <div className={styles.posting} key={job.id}>
             <div>
@@ -148,9 +150,9 @@ export default async function AdminJobsPage({
               <small>{job.subcategoryLabel ?? job.categoryLabel ?? shortId(job.subcategoryId)} · {shortId(job.id)}</small>
               <small>Published <AdminDateTime value={job.publishedAt} dateOnly /></small>
             </div>
-            <div><Badge highContrast color={statusColor(job.status)}>{formatAdminStatusLabel(job.status)}</Badge>
+            <div><Badge highContrast color={statusColor(job.status)}>{formatRecordStatus(job.status)}</Badge>
               <small>Applications · {job.applicationCount}</small></div>
-            <div>{job.scheduledDate} · {job.scheduledStartTime}–{job.scheduledEndTime}
+            <div>{formatScheduledDay(job.scheduledDate)} · {job.scheduledStartTime}–{job.scheduledEndTime}
               <small>{job.durationMinutes} min · {[job.locationCity, job.locationRegion].filter(Boolean).join(", ") || "—"}</small></div>
             <div>
               {job.customerId && <QueueRecordLink href={"/users/" + job.customerId}>Customer #{job.customerId.slice(0, 8)}</QueueRecordLink>}

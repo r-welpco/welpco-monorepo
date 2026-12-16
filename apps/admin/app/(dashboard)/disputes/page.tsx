@@ -1,7 +1,8 @@
+import { ResultState } from "@/components/result-state";
 import { QueueRecordLink, QueueRestore } from "@/components/queue-navigation";
 import { ExportCsvButton } from "@/components/export-csv-button";
 import { DisputeStatusBadge, Button, Flex } from "@welpco/ui";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, MessagesSquare } from "lucide-react";
 import styles from "./disputes.module.css";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -69,7 +70,7 @@ export default async function DisputesPage({
           {!err && <span>{list.total} {list.total === 1 ? "case" : "cases"} · Page {list.page} of {Math.max(1, list.totalPages)}</span>}
         </form>
         {err ? <LoadFailure error={err} retry={buildHref(page, status)} label="disputes" /> : list.data.length === 0 ? (
-          <p className={styles.empty}>{status ? "No disputes with this status." : "No disputes yet."}</p>
+          <ResultState embedded icon={<MessagesSquare />} title={status ? "No disputes with this status." : "No disputes yet."} />
         ) : (
           <ul>
             {list.data.map((d) => {

@@ -7,7 +7,7 @@ import { useState } from "react";
 import { AdminDateTime } from "@/components/admin-date-time";
 import { RelatedLink } from "@/components/queue-navigation";
 import styles from "@/components/detail.module.css";
-import { formatAdminMoneyCents, formatAdminMoneyMajor, formatAdminStatusLabel as label } from "@/lib/admin-format";
+import { formatAdminMoneyCents, formatAdminMoneyMajor, formatScheduledDay, formatRecordStatus as label } from "@/lib/admin-format";
 import { paymentIssue } from "@/lib/booking-detail-utils";
 import { apiClient, ApiClientError } from "@/lib/api/client";
 import type { AdminAuditEntry } from "@/lib/services/admin-audit-service";
@@ -35,14 +35,14 @@ async function loadHistory(id: string, role: string, section: Section, page: num
     return { ...response, data: response.data.map((b) => ({
       id: b.id, href: "/bookings/" + b.id, title: (b.offeringLabel || "Booking") + " #" + b.id.slice(0, 8),
       detail: [role === "Welper" ? b.customerFirstName : b.welperDisplayName, formatAdminMoneyMajor(b.totalPrice)].filter(Boolean).join(" · "),
-      date: b.scheduledDate || "Unscheduled", status: b.status === "accepted" && paymentIssue(b) ? "Payment issue" : label(b.status),
+      date: formatScheduledDay(b.scheduledDate) || "Unscheduled", status: b.status === "accepted" && paymentIssue(b) ? "Payment issue" : label(b.status),
     })) };
   }
   const path = "/api/admin/users/" + encodeURIComponent(id) + "/" + section;
   if (section === "jobs") {
     const response = await apiClient.get<HistoryPage<AdminJobListItem>>(path, { params: { page } });
     return { ...response, data: response.data.map((job) => ({
-      id: job.id, href: "/jobs/" + job.id, title: job.title, date: job.scheduledDate,
+      id: job.id, href: "/jobs/" + job.id, title: job.title, date: formatScheduledDay(job.scheduledDate) ?? "Unscheduled",
       detail: job.customerId === id ? "Posted" : "Applied", status: label(job.status),
     })) };
   }

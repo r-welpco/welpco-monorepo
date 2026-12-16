@@ -1,0 +1,58 @@
+/* The caller owns layout. The same control can be a link or a native button. */
+.surface {
+  min-width: 0;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shade);
+}
+
+.control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: var(--admin-control-height);
+  padding: 7px 14px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 570;
+  line-height: 1.35;
+  text-decoration: none;
+  cursor: pointer;
+}
+.control:disabled { opacity: .6; cursor: not-allowed; }
+.control:where(:hover:not(:disabled)) { text-decoration: none; }
+.primary { composes: control; background: var(--action); color: var(--on-action); }
+.primary:hover:not(:disabled) { background: color-mix(in srgb,var(--action) 90%,var(--ink)); }
+.soft { composes: control; color: var(--action); background: var(--tint); }
+.outline { composes: control; background: var(--paper); color: var(--ink); border-color: var(--line); }
+.quiet { composes: control; background: transparent; color: var(--secondary); }
+.danger { composes: control; background: var(--red-3); color: var(--red-12); }
+:is(.soft,.outline,.danger):hover:not(:disabled) { border-color: currentColor; }
+.quiet:hover:not(:disabled) { background: var(--underlay); color: var(--ink); }
+
+.views {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.views :is(a,button) {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: var(--admin-control-height); padding: 7px 12px;
+  border-radius: var(--radius-control); border: 1px solid transparent;
+  font-size: 14px; font-weight: 540; text-decoration: none;
+  color: var(--secondary); background: transparent;
+}
+.views :is(a,button):hover { color: var(--ink); background: var(--underlay); text-decoration: none; }
+.views :is([aria-current=page],[aria-pressed=true]) {
+  font-weight: 610; color: var(--action); background: var(--tint);
+  border-color: color-mix(in srgb, var(--action) 20%, transparent);
+}
+@media (max-width: 700px) {
+  .control { padding-inline: 10px; }
+  .views :is(a,button) { padding-inline: 8px; font-size: 13px; }
+}

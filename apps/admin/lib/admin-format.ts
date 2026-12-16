@@ -30,3 +30,16 @@ export function formatAdminStatusLabel(status: string): string {
 export function shortId(id: string, len = 8): string {
   return id.length > len ? `${id.slice(0, len)}…` : id;
 }
+
+export function formatRecordStatus(value?: string | null) {
+  return value ? formatAdminStatusLabel(value.charAt(0).toUpperCase() + value.slice(1)) : "—";
+}
+
+// A scheduled date is a calendar day at the service location, independent of the viewer's timezone.
+const dayFormat = new Intl.DateTimeFormat("en-CA", { dateStyle: "medium", timeZone: "UTC" });
+
+export function formatScheduledDay(value?: string | null) {
+  if (!value) return null;
+  const date = Date.parse(value);
+  return Number.isNaN(date) ? value : dayFormat.format(date);
+}

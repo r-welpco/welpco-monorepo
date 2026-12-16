@@ -1,3 +1,4 @@
+import { ResultState } from "@/components/result-state";
 import { History } from "lucide-react";
 import { ExportCsvButton } from "@/components/export-csv-button";
 import { Flex, Text } from "@welpco/ui";
@@ -69,6 +70,7 @@ export default async function AuditLogsPage({ searchParams }: { searchParams: Pr
   const page = pageNumber(q);
   const record = Object.fromEntries(keys.map(key => [key, readQuery(q, key)] as const).filter(([, value]) => value));
   const filters = { ...record, action: readQuery(q, "action"), actorUserId: readQuery(q, "actorUserId") };
+  const filtered = Object.values(filters).some(Boolean);
   const href = (p: number) => listHref("/audit-logs", filters, p);
   let list, error;
   try { list = await listAdminAuditLogs({ ...filters, page, limit: 40 }); }
@@ -104,7 +106,9 @@ export default async function AuditLogsPage({ searchParams }: { searchParams: Pr
       {list && <small role="status">{list.total} entries · Newest first</small>}
     </div>
     {!list ? <LoadFailure error={error} label="audit history" retry={href(page)} /> :
-      !list.data.length ? <div className={s.empty}><History aria-hidden /><strong>No entries match this view</strong><Link href="/audit-logs">View all activity</Link></div> :
+      !list.data.length ? <ResultState icon={<History />} title={filtered ? "No entries match this view" : "No activity recorded yet"}>
+        {filtered && <Link href="/audit-logs">View all activity</Link>}
+      </ResultState> :
       <section aria-label="Activity" className={s.list}>
         {list.data.map(row => <article key={row.id} className={s.entry}>
           <div className={s.stack}>

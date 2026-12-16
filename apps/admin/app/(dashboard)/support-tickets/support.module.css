@@ -1,19 +1,14 @@
-.inbox, .panel {
-  min-width: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-panel);
-  background: var(--paper);
-  box-shadow: var(--shade);
-}
-.views, .count, .tags, .links, .nav, .nav a, .jump, .tags span, .panel h2, .note label span, .search {
+.inbox { composes: surface from "../../../components/primitives.module.css"; }
+.panel { composes: surface from "../../../components/primitives.module.css"; }
+.views { composes: views from "../../../components/primitives.module.css"; }
+.count, .tags, .links, .nav, .nav a, .jump, .tags span, .panel h2, .note label span, .search {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
 }
 .views { padding: 12px 16px; border-bottom: 1px solid var(--line); gap: 4px; }
-.inbox .views a, .jump a { padding: 10px 13px; border-radius: 10px; }
-.inbox .views a[aria-current] { background: var(--tint); color: var(--action); font-weight: 650; }
+.jump a { padding: 10px 13px; border-radius: 10px; }
 .filters { position: relative; padding: 16px 20px 0; }
 .search { margin-right: 104px; position: relative; flex-wrap: nowrap; }
 .search > svg { position: absolute; left: 13px; pointer-events: none; color: var(--secondary); }
@@ -27,9 +22,6 @@
 .count { padding: 14px 20px; font-size: 13px; color: var(--secondary); gap: 4px 14px; }
 .count strong { color: var(--ink); }
 .count span:last-of-type { margin-left: auto; }
-.empty > svg { color: var(--action); width: 52px; height: 52px; padding: 13px; background: var(--tint); border-radius: 18px; }
-.empty strong { font-size: 17px; font-weight: 610; letter-spacing: -.02em; }
-.empty { padding: 48px 18px; text-align: center; display: grid; gap: 12px; justify-items: center; border-top: 1px solid var(--line); }
 .inbox a.ticket {
   display: grid; grid-template-columns: 40px minmax(0,1fr) minmax(110px,15%) minmax(170px,22%) 18px;
   align-items: center; gap: 14px; padding: 17px 20px; border-top: 1px solid var(--line); color: var(--ink); font-weight: 450; text-decoration: none;
@@ -47,10 +39,6 @@
 .tags { font-size: 13px; gap: 8px 12px; }
 .tags span { gap: 2px; font-weight: 580; }
 .tags [data-priority="high"] { color: var(--red-11); }
-.status { background: var(--gray-3); color: var(--gray-12); border-radius: 999px; padding: 3px 10px; }
-.status[data-status="open"] { background: var(--amber-3); color: var(--amber-12); }
-.status[data-status="in_progress"] { background: var(--blue-3); color: var(--blue-12); }
-.status[data-status="resolved"] { background: var(--green-3); color: var(--green-12); }
 
 .nav { gap: 6px 18px; }
 .nav a { min-height: 40px; gap: 2px; }

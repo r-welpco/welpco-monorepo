@@ -18,7 +18,7 @@ async function search(page: Page, value: string) {
 }
 
 async function exportMatches(page: Page, kind: string) {
-  await expect(page.getByText("All matches · up to 5,000")).toBeVisible();
+  await expect(page.getByRole("main").getByText("All matches · up to 5,000")).toBeVisible();
   const [request, file] = await Promise.all([
     page.waitForRequest((r) => r.method() === "GET" && r.url().includes("/api/admin/" + kind + "?")),
     page.waitForEvent("download"),
@@ -79,7 +79,7 @@ test.describe("record lists", () => {
     await page.goto("/users?offset=25");
     await search(page, admin.email);
     await expect(page).toHaveURL("/users?search=admin%40example.test");
-    await page.getByLabel("Sort records").selectOption("lastLoginAt:desc");
+    await page.getByRole("combobox", { name: "Sort records" }).selectOption("lastLoginAt:desc");
     await expect(page.getByText("Last sign-in", { exact: true })).toBeVisible();
     const url = page.url();
     await page.getByRole("button", { name: "Preview" }).click();
@@ -95,18 +95,19 @@ test.describe("record lists", () => {
     await expect(page.getByText("Background check failed", { exact: true })).toBeVisible();
     await page.getByRole("link", { name: /Remove Background check/ }).click();
     await expect(page.getByText("25 users", { exact: true })).toBeVisible();
-    await expect(page.getByLabel("Sort records")).toHaveValue("lastLoginAt:desc");
+    await expect(page.getByRole("combobox", { name: "Sort records" })).toHaveValue("lastLoginAt:desc");
   });
 
   test("export includes every matching user from the first page, even on page two", async ({ page }) => {
     await page.goto("/users?status=Active&sortBy=email&sortDir=asc");
     await page.getByRole("link", { name: "Next", exact: true }).click();
     await expect(page).toHaveURL(/offset=25/);
+    await expect(page.getByRole("link", { name: "Previous", exact: true })).toBeVisible();
     const { params, csv } = await exportMatches(page, "users");
     expect(Object.fromEntries(params)).toMatchObject({ offset: "0", status: "Active", sortBy: "email", sortDir: "asc" });
     expect(csv.split("\r\n")).toHaveLength(27);
     expect(csv).toContain(admin.email);
-    await page.getByLabel("Sort records").selectOption("createdAt:desc");
+    await page.getByRole("combobox", { name: "Sort records" }).selectOption("createdAt:desc");
     await expect(page).toHaveURL("/users?status=Active");
   });
 
@@ -167,8 +168,8 @@ test.describe("record lists", () => {
     await page.goto("/users?search=admin");
     await expect(page.getByRole("main").getByRole("alert")).toContainText("Could not load users");
     state.failUsers = false;
-    await page.getByText("Retry").click();
+    await page.getByRole("link", { name: "Retry" }).click();
     await expect(page.getByRole("searchbox")).toHaveValue("admin");
-    await expect(page.getByText("1 user", { exact: true })).toBeVisible();
+    await expect(page.getByRole("main").getByText("1 user", { exact: true })).toBeVisible();
   });
 });

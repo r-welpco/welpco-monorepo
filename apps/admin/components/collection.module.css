@@ -1,52 +1,35 @@
-.page, .stack, .sheet, .list { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 16px; min-width: 0; }
+.page, .stack, .sheet, .list { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--section-gap); min-width: 0; }
 .page, .sheet { color: var(--ink); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .stack { gap: 7px; }
 .list { gap: 0; }
-.panel, .list, .filters, .empty {
-  background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-panel);
-  min-width: 0; padding: 20px; box-shadow: var(--shade);
-}
-.list { padding: 0; }
+.panel { composes: surface from "./primitives.module.css"; }
+.list { composes: surface from "./primitives.module.css"; }
+.filters { composes: surface from "./primitives.module.css"; }
+.panel { padding: var(--panel-padding); }
 .entry { min-width: 0; padding: 20px 22px; }
 .entry + .entry { border-top: 1px solid var(--line); }
 .entry:target { background: var(--underlay); }
-.empty { display: grid; justify-items: center; text-align: center; gap: 9px; }
-.empty:not([role=alert]) { padding-block: clamp(32px, 6vh, 64px); }
-.empty > svg { color: var(--action); background: var(--tint); margin-bottom: 6px; width: 52px; height: 52px; padding: 13px; border-radius: 18px; }
-.empty strong { font-size: 17px; font-weight: 610; letter-spacing: -.02em; }
-.empty a { display: inline-flex; align-items: center; min-height: 44px; }
-.filters, .actions, .spread, .tabs { display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; }
+.filters, .actions, .spread { display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; }
 .spread { justify-content: space-between; }
 .filters { align-items: end; gap: 14px; padding: 16px 20px; }
 .filters > label, .sheet label { display: grid; gap: 5px; min-width: 0; font-weight: 550; font-size: 13px; }
 .filters > label { flex: 1 1 136px; }
 .filters > label:first-child { flex: 2 1 240px; }
-.page :global(.admin-input), .sheet :global(.admin-input) { min-width: 0; width: 100%; max-width: 100%; height: 42px; font-weight: 400; }
+.page :global(.admin-input), .sheet :global(.admin-input) { min-width: 0; width: 100%; max-width: 100%; height: var(--admin-control-height); font-weight: 400; }
 .sheet textarea:global(.admin-input) { height: auto; padding: 10px; resize: vertical; }
 .page :is(h2,h3,p), .sheet p { margin: 0; }
 .page h2 { font-size: 18px; letter-spacing: -.03em; line-height: 1.3; }
 .page h3 { font-size: 16px; letter-spacing: -.02em; line-height: 1.4; }
 .page small, .sheet small, .muted { color: var(--secondary); font-size: 13px; }
-.page a:not(.primary), .sheet a { color: var(--action); font-weight: 550; }
-.page a:hover { text-decoration: underline; }
-.primary, .soft, .tabs a, .danger, .quiet {
-  display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 7px 14px;
-  font: inherit; font-weight: 570; text-decoration: none; border: none; border-radius: 10px; cursor: pointer;
-  color: var(--action); background: var(--tint); line-height: 1.4;
-}
-.primary { background: var(--action); color: var(--on-action); }
-.danger { background: var(--red-3); color: var(--red-12); }
-.quiet { background: transparent; color: var(--secondary); }
-.tabs { gap: 4px; }
-.tabs a { background: var(--paper); border: 1px solid var(--line); padding-inline: 12px; }
-.tabs a:hover { border-color: var(--action); }
-.tabs a[aria-current] { border-color: var(--action); background: var(--action); color: var(--on-action); }
-.page button:disabled, .sheet button:disabled { opacity: .65; cursor: wait; }
-.page :is(button,a):is(.primary,.soft,.danger,.quiet):hover, .sheet button:hover { box-shadow: inset 0 0 0 1px currentColor; text-decoration: none; }
-.pill { display: inline-flex; align-items: center; width: fit-content; gap: 6px; padding: 4px 10px; color: var(--action); background: var(--tint); border-radius: 20px; font-weight: 600; font-size: 13px; }
-.pill[data-tone=neutral] { background: var(--underlay); color: var(--secondary); }
-.pill[data-tone=warn], .notice[data-tone=warn] { background: var(--amber-3); color: var(--amber-12); }
-.pill[data-tone=bad], .notice[role=alert] { background: var(--red-3); color: var(--red-12); }
+.page :where(a:not([class])), .sheet :where(a:not([class])) { color: var(--action); font-weight: 550; }
+.page a:not([class]):hover { text-decoration: underline; }
+.primary { composes: primary from "./primitives.module.css"; }
+.soft { composes: soft from "./primitives.module.css"; }
+.quiet { composes: quiet from "./primitives.module.css"; }
+.danger { composes: danger from "./primitives.module.css"; }
+.tabs { composes: views from "./primitives.module.css"; }
+.notice[data-tone=warn] { background: var(--amber-3); color: var(--amber-12); }
+.notice[role=alert] { background: var(--red-3); color: var(--red-12); }
 .notice { background: var(--tint); padding: 13px 16px; border-radius: 12px; color: var(--ink); }
 .prose { white-space: pre-wrap; font-size: 15px; line-height: 1.6; }
 .row { display: grid; grid-template-columns: minmax(190px, 1fr) minmax(0, 2fr) auto; gap: 16px 28px; align-items: center; }
@@ -71,13 +54,12 @@ button.frame > img { object-fit: cover; max-height: 300px; }
   .row > :nth-child(2) { grid-column: 1/-1; grid-row: 2; }
 }
 @media (max-width: 700px) {
-  .filters, .entry, .panel, .empty { padding: 16px; }
+  .filters, .entry { padding: 16px; }
   .filters, .row, .sheet { gap: 12px; }
   .filters > label:first-child { flex-basis: 100%; }
   .filters > label { flex-basis: 112px; }
   .filters > div { flex-basis: 100%; }
   .page :global(.admin-input), .sheet :global(.admin-input) { font-size: 16px; height: 44px; }
-  .tabs a, .primary, .soft, .danger, .quiet { min-height: 44px; padding-inline: 10px; }
   .page .tabs { gap: 5px; font-size: 13px; }
   .row { grid-template-columns: minmax(0,1fr); }
   .split { grid-template-columns: minmax(0,1fr); }
@@ -106,8 +88,7 @@ button.frame > img { object-fit: cover; max-height: 300px; }
 
 /* Radix mounts these forms outside the workspace. */
 .sheet :global(.admin-input) {
-  padding: 0 12px; border-radius: 10px; border: 1px solid var(--line);
-  color: var(--ink); background: var(--canvas); font-family: inherit;
+  background-color: var(--canvas); font-family: inherit;
 }
 .sheet :global(.admin-input):user-invalid { border-color: var(--red-9); }
 .sheet input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--forest); }
