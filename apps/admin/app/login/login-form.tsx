@@ -8,6 +8,13 @@ import { use, useState, useSyncExternalStore } from "react";
 import { AdminErrorCallout } from "@/components/admin-callout";
 
 const noSubscription = () => () => undefined;
+const unavailable = "Staff sign-in is temporarily unavailable. Please try again in a moment.";
+
+function signInError(code?: string) {
+  if (code === "credentials") return "Check your email and password and make sure you’re using an administrator account.";
+  if (code === "rate_limited") return "Too many sign-in attempts. Wait a few minutes before trying again.";
+  return unavailable;
+}
 
 export function LoginForm({
   searchParams,
@@ -39,14 +46,13 @@ export function LoginForm({
         redirect: false,
       });
       if (res?.error || !res?.ok) {
-        setError("Invalid email or password, or account is not an administrator.");
-        setLoading(false);
+        setError(signInError(res?.code));
         return;
       }
       router.push("/");
       router.refresh();
     } catch {
-      setError("Something went wrong. Try again.");
+      setError(unavailable);
     } finally {
       setLoading(false);
     }

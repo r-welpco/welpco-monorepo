@@ -1,7 +1,16 @@
-import type { NextAuthConfig } from "next-auth";
+import { CredentialsSignin, type NextAuthConfig } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 
 const NEXT_PUBLIC_API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000";
+
+// Auth.js exposes this code to the browser. Never forward the upstream error body.
+class SignInUnavailable extends CredentialsSignin {
+  code = "service_unavailable";
+}
+
+class TooManyAttempts extends CredentialsSignin {
+  code = "rate_limited";
+}
 
 export const authProviders: NextAuthConfig["providers"] = [
   Credentials({
@@ -20,13 +29,15 @@ export const authProviders: NextAuthConfig["providers"] = [
       try {
         const response = await fetch(`${NEXT_PUBLIC_API_URL}/api/auth/login`, {
           method: "POST",
+          signal: AbortSignal.timeout(15_000),
+          redirect: "error",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ email: email.trim(), password }),
         });
 
-        if (!response.ok) {
-          return null;
-        }
+        if ([400, 401, 403].includes(response.status)) return null;
+        if (response.status === 429) throw new TooManyAttempts();
+        if (!response.ok) throw new SignInUnavailable();
 
         const data = (await response.json()) as {
           accessToken: string;
@@ -41,8 +52,8 @@ export const authProviders: NextAuthConfig["providers"] = [
           };
         };
 
-        if (!data?.accessToken || !data?.user) {
-          return null;
+        if (!data?.accessToken || !data.user?.id || !data.user.email || !data.user.accountType || !data.user.status) {
+          throw new SignInUnavailable();
         }
 
         if (data.user.accountType?.toLowerCase() !== "admin") {
@@ -66,8 +77,9 @@ export const authProviders: NextAuthConfig["providers"] = [
           emailVerified: data.user.emailVerified,
           onboardingCompleted: data.user.onboardingCompleted ?? false,
         };
-      } catch {
-        return null;
+      } catch (error) {
+        if (error instanceof CredentialsSignin) throw error;
+        throw new SignInUnavailable();
       }
     },
   }),

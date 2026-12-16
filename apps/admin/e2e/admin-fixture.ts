@@ -136,6 +136,7 @@ function makeTickets(): SupportTicketDetail[] {
   ];
 }
 export let tickets = makeTickets();
+export const login = { status: 200 };
 export const work = { failure: "", removed: false, photo: "pending", saved: 10, slow: false, expired: false };
 const photoId = "a1d62592" + admin.id.slice(8);
 const promoId = "b1d62592" + admin.id.slice(8);
@@ -157,7 +158,10 @@ const api = createServer((req, res) => {
     res.end(JSON.stringify(data));
   }
   if (req.method === "OPTIONS") return reply({});
-  if (path === "/api/auth/login") return reply({ accessToken: "fixture", user: admin });
+  if (path === "/api/auth/login") {
+    if (login.status !== 200) return reply({ message: "Private backend details" }, login.status);
+    return reply({ accessToken: "fixture", user: admin });
+  }
   if (path === "/api/admin/dashboard") return reply(url.searchParams.get("includeCategories") === "true"
     ? { ...dashboard, welpersPerCategory: [{
       categoryId: "1", categoryName: "Cleaning", welperCount: 2,
@@ -350,12 +354,16 @@ const api = createServer((req, res) => {
   return reply({ message: "Record not found" }, 404);
 });
 
-export function setupAdmin() {
+export function setupAdminApi() {
   test.beforeAll(async () => {
     api.listen(38982, "127.0.0.1");
     await once(api, "listening");
   });
   test.afterAll(() => { api.close(); });
+}
+
+export function setupAdmin() {
+  setupAdminApi();
   test.beforeEach(async ({ page }) => {
     tickets = makeTickets();
     Object.assign(work, { failure: "", removed: false, photo: "pending", saved: 10, slow: false, expired: false });
