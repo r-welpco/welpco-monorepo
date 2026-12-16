@@ -103,3 +103,18 @@ button.frame > img { object-fit: cover; max-height: 300px; }
   .reviewFilters > label:nth-of-type(2) { flex-grow: 2; flex-basis: 90px; }
   .reviewFilters select:global(.admin-input) { padding-inline: 7px 20px; background-position: right 6px center; }
 }
+
+/* Radix mounts these forms outside the workspace. */
+.sheet :global(.admin-input) {
+  padding: 0 12px; border-radius: 10px; border: 1px solid var(--line);
+  color: var(--ink); background: var(--canvas); font-family: inherit;
+}
+.sheet :global(.admin-input):user-invalid { border-color: var(--red-9); }
+.sheet input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--forest); }
+.sheet .actions:last-child { padding-top: 12px; border-top: 1px solid var(--line); }
+.sheet .actions:last-child button { min-height: 44px; }
+@media (max-width: 600px) {
+  :global(.rt-DialogContent):has(.sheet) { padding: 20px; border-radius: 18px; }
+  .sheet .actions:last-child button { flex: 1 1 auto; }
+  .sheet .actions:last-child .primary { flex-grow: 3; }
+}

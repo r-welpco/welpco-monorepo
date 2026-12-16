@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { adminSection, ADMIN_NAV_GROUPS } from "@/lib/admin-nav";
-import { QueueNavigation } from "./queue-navigation";
+import { PendingNavigation, QueueNavigation } from "./queue-navigation";
 import { TicketDraftProvider } from "./ticket-drafts";
 import { AdminBrand } from "./admin-brand";
 import { AdminSearch } from "./admin-search";
@@ -55,7 +55,7 @@ export function AdminShell({
             {group.items.map(({ href, label, Icon }) => (
               <Link prefetch={false} key={href} href={href} className="rail-link" title={label} onClick={closeMenu}
                 aria-label={label} aria-current={section?.href === href ? "page" : undefined}>
-                <Icon size={18} /><span>{label}</span>
+                <Icon size={18} /><span>{label}</span><PendingNavigation />
               </Link>
             ))}
           </div>

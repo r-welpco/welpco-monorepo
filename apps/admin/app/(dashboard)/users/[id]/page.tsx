@@ -102,7 +102,7 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
       <section className={styles.panel}>
         <div className={styles.heading}>
           <div className={styles.person}>
-            <AdminUserAvatar email={user.email} profilePhotoUrl={profilePhotoUrl} size="6" />
+            <AdminUserAvatar email={user.email} profilePhotoUrl={profilePhotoUrl} size="5" />
             <div><span className={styles.eyebrow}>{user.accountType} · #{id.slice(0, 8)}</span>
               <h1>{name || user.email}</h1>
               {name && <small>{user.email}</small>}

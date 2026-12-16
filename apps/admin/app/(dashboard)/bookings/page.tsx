@@ -49,10 +49,10 @@ function BookingRow({ booking: b }: { booking: AdminBookingDetail }) {
       <RecordActions kind="bookings" id={b.id}>
         {identity}
         <PreviewInfo items={[
-          ["Status", status], ["Booking ID", b.id],
-          ["Scheduled", [date, time, b.timezoneName].filter(Boolean).join(" · ") || "Unscheduled"],
-          ["Customer", b.customerId && <Link key="customer" href={`/users/${b.customerId}`}>{b.customerFirstName} {b.customerId}</Link>],
-          ["Welper", b.welperId && <Link key="welper" href={`/users/${b.welperId}`}>{b.welperDisplayName} {b.welperId}</Link>],
+          ["Status", status], ["Booking ID", <code key="booking">{b.id}</code>],
+          ["Scheduled", <span key="schedule">{[date, time].filter(Boolean).join(" · ") || "Unscheduled"}<small>{b.timezoneName}</small></span>],
+          ["Customer", b.customerId && <Link key="customer" href={`/users/${b.customerId}`}>{b.customerFirstName}<code>{b.customerId}</code></Link>],
+          ["Welper", b.welperId && <Link key="welper" href={`/users/${b.welperId}`}>{b.welperDisplayName}<code>{b.welperId}</code></Link>],
           ["Total", amount], ["Payment", bookingLabel(b.paymentPhase)], ["Authorization", bookingLabel(b.paymentAuthorizationStatus)],
           ["Payment risk", bookingLabel(b.paymentAuthorizationRiskCode)],
           ["Cutoff", <AdminDateTime key="cutoff" value={b.paymentAuthorizationDeadlineAt} />],

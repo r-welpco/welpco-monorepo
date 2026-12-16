@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useContext, useEffect, useEffectEvent, useRef, useState, type ComponentProps, type ReactNode } from "react";
 
@@ -64,6 +64,12 @@ export function QueueRestore() {
 
 type LinkProps = { href: string; children: ReactNode };
 
+// Keep the indicator out of link names and grid layout.
+export function PendingNavigation() {
+  const { pending } = useLinkStatus();
+  return pending ? <span hidden data-navigating /> : null;
+}
+
 export function QueueRecordLink({ href, children, preview, className }: LinkProps & { preview?: boolean; className?: string }) {
   const queue = useContext(QueueContext);
   const link = useRef<HTMLAnchorElement>(null);
@@ -83,7 +89,7 @@ export function QueueRecordLink({ href, children, preview, className }: LinkProp
         scrollY: window.scrollY,
       });
     }}>
-      {children}
+      {children}<PendingNavigation />
     </Link>
   );
 }
@@ -98,7 +104,7 @@ export function RelatedLink({ href, children, ...props }: LinkProps & ComponentP
     const trail = index < 0 ? [path] : queue.trail.slice(0, index + 1);
     const existing = trail.indexOf(href);
     queue.follow(existing < 0 ? [...trail.slice(-4), href] : trail.slice(0, existing + 1));
-  }}>{children}</Link>;
+  }}>{children}<PendingNavigation /></Link>;
 }
 
 const recordNames: Record<string, string> = { users: "User", bookings: "Booking", jobs: "Job", disputes: "Dispute", "support-tickets": "Ticket" };
@@ -109,7 +115,7 @@ export function RecordTrail() {
   if (current <= 0) return null;
   return trail.slice(0, current).map((path) => {
     const [, kind, id] = path.split("/");
-    return <RelatedLink key={path} href={path}>← {recordNames[kind]} #{id.slice(0, 8)}</RelatedLink>;
+    return <RelatedLink data-trail key={path} href={path}>← {recordNames[kind]} #{id.slice(0, 8)}</RelatedLink>;
   });
 }
 
@@ -121,7 +127,7 @@ export function QueueBackLink({ href, children, ...props }: LinkProps & Componen
     const name = position.list.slice(1).replaceAll("-", " ").replaceAll("/", " / ");
     return <Link {...props} href={origin} replace scroll={false}>← {name.charAt(0).toUpperCase() + name.slice(1)}</Link>;
   }
-  return <Link {...props} href={origin ?? href} replace={!!origin} scroll={!origin}>{children}</Link>;
+  return <Link {...props} href={origin ?? href} replace={!!origin} scroll={!origin}>{children}<PendingNavigation /></Link>;
 }
 
 /** Follow the order the operator saw, even if another case leaves the queue. */
@@ -138,7 +144,7 @@ export function QueueNextLink({ list, children }: { list: string; children: Reac
     <Link href={next} prefetch={false} replace onNavigate={() => {
       queue?.remember({ ...position, detail: next, entryHref: undefined, index });
     }}>
-      {children}
+      {children}<PendingNavigation />
     </Link>
   );
 }

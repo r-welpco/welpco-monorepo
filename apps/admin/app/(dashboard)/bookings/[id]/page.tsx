@@ -7,7 +7,6 @@ import {
   Badge,
   Card,
   Flex,
-  Grid,
   Text,
 } from "@welpco/ui";
 import Link from "next/link";
@@ -107,84 +106,84 @@ export default async function AdminBookingDetailPage({ params }: { params: Promi
           <AdminTimeline events={timelineEvents} />
         </section>
       </div>
-      <Grid columns={{ initial: "1", md: "2" }} gap="4">
-        <Card size="2" title="Schedule & pricing">
-          <DetailTable>
-            <DetailRow label="Scheduled">{formatScheduleWindow(booking)}</DetailRow>
-            <DetailRow label="Timezone">{booking.timezoneName ?? "Legacy UTC offset"}</DetailRow>
-            <DetailRow label="Duration">
-              {booking.durationMinutes != null ? `${booking.durationMinutes} min` : "—"}
-            </DetailRow>
-            <DetailRow label="Hourly rate">
-              {formatAdminMoneyMajor(booking.hourlyRate, receiptCurrency)}
-            </DetailRow>
-            <DetailRow label="Quoted total">
-              {formatAdminMoneyMajor(booking.totalPrice, receiptCurrency)}
-            </DetailRow>
-            <DetailRow label="Service offering">
-              <RelatedLink href={`/users/${booking.welperId}`}>
-                <Text size="1" style={{ fontFamily: "ui-monospace, monospace" }}>
-                  {booking.serviceOfferingId}
-                </Text>
-              </RelatedLink>
-            </DetailRow>
-          </DetailTable>
-        </Card>
-
-        <Card size="2" title="Participants">
-          <DetailTable>
-            <DetailRow label="Customer">
-              <Flex direction="column" gap="1">
-                {booking.customerFirstName ? (
-                  <Text size="2">{booking.customerFirstName}</Text>
-                ) : null}
-                <RelatedLink href={`/users/${booking.customerId}`}>
+      <div className={styles.split}>
+        <div className={styles.more}>
+          <Card size="2" title="Schedule & pricing">
+            <DetailTable>
+              <DetailRow label="Scheduled">{formatScheduleWindow(booking)}</DetailRow>
+              <DetailRow label="Timezone">{booking.timezoneName ?? "Legacy UTC offset"}</DetailRow>
+              <DetailRow label="Duration">
+                {booking.durationMinutes != null ? `${booking.durationMinutes} min` : "—"}
+              </DetailRow>
+              <DetailRow label="Hourly rate">
+                {formatAdminMoneyMajor(booking.hourlyRate, receiptCurrency)}
+              </DetailRow>
+              <DetailRow label="Quoted total">
+                {formatAdminMoneyMajor(booking.totalPrice, receiptCurrency)}
+              </DetailRow>
+              <DetailRow label="Service offering">
+                <RelatedLink href={`/users/${booking.welperId}`}>
                   <Text size="1" style={{ fontFamily: "ui-monospace, monospace" }}>
-                    {booking.customerId}
+                    {booking.serviceOfferingId}
                   </Text>
                 </RelatedLink>
-              </Flex>
-            </DetailRow>
-            <DetailRow label="Welper">
-              <RelatedLink href={`/users/${booking.welperId}`}>
-                <Text size="1" style={{ fontFamily: "ui-monospace, monospace" }}>
-                  {booking.welperId}
+              </DetailRow>
+            </DetailTable>
+          </Card>
+
+          <Card size="2" title="Participants">
+            <DetailTable>
+              <DetailRow label="Customer">
+                <Flex direction="column" gap="1">
+                  {booking.customerFirstName ? (
+                    <Text size="2">{booking.customerFirstName}</Text>
+                  ) : null}
+                  <RelatedLink href={`/users/${booking.customerId}`}>
+                    <Text size="1" style={{ fontFamily: "ui-monospace, monospace" }}>
+                      {booking.customerId}
+                    </Text>
+                  </RelatedLink>
+                </Flex>
+              </DetailRow>
+              <DetailRow label="Welper">
+                <RelatedLink href={`/users/${booking.welperId}`}>
+                  <Text size="1" style={{ fontFamily: "ui-monospace, monospace" }}>
+                    {booking.welperId}
+                  </Text>
+                </RelatedLink>
+              </DetailRow>
+              <DetailRow label="Created"><AdminDateTime value={booking.createdAt} /></DetailRow>
+              <DetailRow label="Last updated"><AdminDateTime value={booking.updatedAt} /></DetailRow>
+            </DetailTable>
+          </Card>
+
+          <Card size="2" title="Location & notes">
+            <DetailTable>
+              <DetailRow label="Address">
+                <Text size="1" style={{ whiteSpace: "pre-wrap" }}>
+                  {formatAdminAddress(booking.address)}
                 </Text>
-              </RelatedLink>
-            </DetailRow>
-            <DetailRow label="Created"><AdminDateTime value={booking.createdAt} /></DetailRow>
-            <DetailRow label="Last updated"><AdminDateTime value={booking.updatedAt} /></DetailRow>
-          </DetailTable>
-        </Card>
-      </Grid>
+              </DetailRow>
+              <DetailRow label="Booking notes">
+                <Text size="2" style={{ whiteSpace: "pre-wrap" }}>
+                  {booking.notes?.trim() || "—"}
+                </Text>
+              </DetailRow>
+            </DetailTable>
+          </Card>
 
-      <Grid columns={{ initial: "1", md: "2" }} gap="4">
-        <Card size="2" title="Location & notes">
-          <DetailTable>
-            <DetailRow label="Address">
-              <Text size="1" style={{ whiteSpace: "pre-wrap" }}>
-                {formatAdminAddress(booking.address)}
-              </Text>
-            </DetailRow>
-            <DetailRow label="Booking notes">
-              <Text size="2" style={{ whiteSpace: "pre-wrap" }}>
-                {booking.notes?.trim() || "—"}
-              </Text>
-            </DetailRow>
-          </DetailTable>
-        </Card>
-
+        </div>
         <Card size="2" id="payment" title="Payment">
           <DetailTable>
             <DetailRow label="Payment phase">
-              {booking.paymentPhase ? formatAdminStatusLabel(booking.paymentPhase) : "—"}
+              {booking.paymentPhase ? bookingLabel(booking.paymentPhase) : "—"}
             </DetailRow>
             <DetailRow label="Capture eligible at">
               <AdminDateTime value={booking.captureEligibleAt} />
             </DetailRow>
             <DetailRow label="Authorization">
               {booking.paymentAuthorizationStatus
-                ? formatAdminStatusLabel(booking.paymentAuthorizationStatus)
+                ? bookingLabel(booking.paymentAuthorizationStatus)
                 : "—"}
             </DetailRow>
             <DetailRow label="Authorization due">
@@ -215,7 +214,7 @@ export default async function AdminBookingDetailPage({ params }: { params: Promi
               </DetailRow>
             ) : null}
             <DetailRow label="Card brand">
-              {booking.paymentCardBrand ? formatAdminStatusLabel(booking.paymentCardBrand) : "—"}
+              {booking.paymentCardBrand ? bookingLabel(booking.paymentCardBrand) : "—"}
             </DetailRow>
             <DetailRow label="Stripe payment">
               {booking.stripeDashboardUrl ? (
@@ -240,7 +239,7 @@ export default async function AdminBookingDetailPage({ params }: { params: Promi
             </DetailRow>
           </DetailTable>
         </Card>
-      </Grid>
+      </div>
 
       {booking.cancellationReason || booking.declineReason ? (
         <Card size="2" title="Outcome notes">

@@ -252,3 +252,28 @@ body:has(dialog[open]) { overflow: hidden; }
   .admin-main .rt-Button { min-height: 44px; }
   .admin-main { --admin-control-height: 44px; }
 }
+
+/* Navigation feedback stays on the originating control until the destination renders. */
+.admin-layout a:has(> [data-navigating]) { cursor: progress; text-decoration: underline; text-underline-offset: 4px; }
+.admin-layout:has([data-navigating]) .admin-toolbar::after {
+  content: ""; position: absolute; bottom: 0; left: 0; height: 3px; width: 100%; background: var(--action);
+  transform-origin: left;
+}
+.admin-main a[data-trail] {
+  padding-inline: 10px; border-radius: 9px; background: var(--underlay); font-size: 13px;
+}
+.admin-main .rt-CalloutRoot[role=alert] { border-radius: 12px; }
+.admin-main .admin-input:is(input,select,textarea) { border-radius: 10px; }
+.admin-main :is(input,textarea,select):user-invalid { border-color: var(--red-9); }
+@media (prefers-reduced-motion: no-preference) {
+  .admin-layout:has([data-navigating]) .admin-toolbar::after { animation: navigation-progress 1.8s ease-out both; }
+  @keyframes navigation-progress { from { transform: scaleX(.06); } to { transform: scaleX(.94); } }
+  .admin-main :is(button,a) { transition: background-color 140ms, border-color 140ms, color 140ms; }
+  .admin-main button:active:not(:disabled) { filter: brightness(.93); }
+  .admin-main [role=alert] { animation: appear 150ms ease-out; }
+  @keyframes appear { from { opacity: .35; } }
+}
+@media (max-width: 600px) {
+  .admin-main :is(.admin-input,.rt-TextAreaInput) { font-size: 16px; }
+  .admin-main a[data-trail] { min-height: 44px; }
+}

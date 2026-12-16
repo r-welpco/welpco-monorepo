@@ -85,7 +85,7 @@ export function UserHistory({ id, role }: { id: string; role: string }) {
     {section === "payments" && <p>Booking charges and refunds. Welper payouts are tracked separately.</p>}
     {error ? <p role="alert">{expired ? <>Your session expired. <SignInAgain /></> :
       <>Could not load {sections[section].toLowerCase()}. <button type="button" onClick={() => void refetch()}>Retry</button></>}</p>
-      : !data ? <p role="status">Loading {sections[section].toLowerCase()}…</p> :
+      : !data ? <p className={styles.pending} role="status">Loading {sections[section].toLowerCase()}…</p> :
         <>
           <p role="status">{data.total ? sections[section] + " · " + data.total : "No " + (section === "audit" ? "account changes" : sections[section].toLowerCase()) + " recorded."}</p>
           {data.data.map((row) => {

@@ -71,8 +71,8 @@
 .filters summary { cursor: pointer; padding: 14px 2px; font-weight: 560; }
 .filters form { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(176px, 100%), 1fr)); align-items: end; padding-bottom: 14px; }
 .filters :is(input,select) { display: block; margin-top: 5px; width: 100%; min-width: 0; min-height: 44px; font-size: 16px; }
-.panel .heading:has(h2) { margin-block: 15px; }
-.panel .heading h2 { margin: 0; }
+.panel > .heading:has(> h2) { margin-block: 15px; }
+.panel > .heading h2 { margin: 0; }
 .tabs a[aria-current], .tabs a:hover, .tabs button[aria-pressed=true], .tabs button:hover, .paging button, .panel p button { background: var(--tint); color: var(--action); }
 .paging { margin-top: 14px; }
 .dialog { width: min(475px, calc(100% - 24px)); max-height: 92dvh; overscroll-behavior: contain; }
@@ -128,3 +128,40 @@
   text-decoration: none;
 }
 .softLink:hover { text-decoration: underline; }
+
+/* Keep identity, status and the next step together across users, jobs and bookings. */
+.panel:has(> .heading h1) {
+  background: linear-gradient(175deg, color-mix(in srgb,var(--tint) 70%,var(--paper)),var(--paper) 112px), var(--paper);
+}
+.panel:has(> .heading h1) > .heading { padding-bottom: 4px; }
+.heading .primary[aria-haspopup] { background: var(--paper); color: var(--action); border: 1px solid var(--line); }
+.heading .primary[aria-haspopup]:hover { background: var(--tint); filter: none; border-color: var(--action); }
+.facts > div { flex: 1 1 110px; }
+.facts > div:first-child:nth-last-child(3) { flex-grow: 2; flex-basis: 215px; }
+.panel:has(.tabs) .tabs { gap: 4px; }
+.tabs button { flex: 1; min-width: 0; }
+.panel:has(.tabs) .row:hover { background: var(--canvas); }
+.pending::after { content: ""; display: block; height: 12px; width: 70%; margin-top: 12px; background: var(--underlay); border-radius: 8px; }
+.reference { font-variant-numeric: tabular-nums; }
+.page :global(.rt-TableRoot) { --table-cell-padding: 10px; }
+.page :global(.rt-TableRoot) :is(th,td) { padding: 9px 10px; height: auto; vertical-align: top; line-height: 1.45; }
+.page :global(.rt-TableRoot) th { background: var(--canvas); }
+.page :global(.rt-TableRoot) th span { color: var(--secondary); }
+.dialog { padding: 0; box-shadow: 0 22px 80px #021d1855; }
+.dialog > .heading { position: sticky; top: 0; z-index: 1; background: var(--paper); padding: 12px 20px; border-bottom: 1px solid var(--line); }
+.dialog h2 { margin: 0; }
+.dialog .form { margin: 0; padding: 18px 20px; gap: 14px; }
+.dialog .target { padding: 12px; background: var(--underlay); border-radius: 10px; border: 0; }
+.dialog .paging { margin-top: 0; }
+.dialog .paging button, .dialog .primary { min-height: 44px; }
+.dialog button:disabled { cursor: not-allowed; }
+@media (max-width: 600px) {
+  .panel .heading:has(h1) { gap: 10px; }
+  .back a { min-height: 44px; }
+  .tabs button { padding-inline: 2px; }
+  .dialog { margin: auto 0 0; width: 100%; max-width: none; border-radius: 20px 20px 0 0; padding-bottom: env(safe-area-inset-bottom); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dialog[open] { animation: enter 170ms ease-out; }
+  @keyframes enter { from { transform: translateY(12px); opacity: .5; } }
+}

@@ -51,7 +51,7 @@ function UserRow({ user, showLogin }: { user: AdminUserRow; showLogin: boolean }
       <RecordActions kind="users" id={user.id}>
         {identity}
         <PreviewInfo items={[
-          ["Status", status], ["User ID", user.id], ["Email", user.emailVerified ? "Verified" : "Unverified"],
+          ["Status", status], ["User ID", <code key="id">{user.id}</code>], ["Email", user.emailVerified ? "Verified" : "Unverified"],
           ["Signup", user.signupCompleted == null ? "—" : user.signupCompleted ? "Complete" : "Incomplete"],
           ["Signup steps", formatSignupStepsProgress(user)],
           ...(user.accountType === "Welper" ? [

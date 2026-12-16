@@ -4,3 +4,15 @@
 .row span { height: 12px; border-radius: 6px; background: var(--underlay); }
 .row span:last-child { height: 32px; background: var(--tint); }
 .row:nth-child(2) span:first-child { width: 70%; }
+
+.summary { display: flex; justify-content: space-between; align-items: center; padding: 20px; border-bottom: 1px solid var(--line); }
+.summary span { width: 36%; height: 24px; border-radius: 8px; background: var(--underlay); }
+.summary span:last-child { width: 20%; height: 38px; background: var(--tint); }
+@media (prefers-reduced-motion: no-preference) {
+  .loading span:empty { animation: pulse 1.25s ease-in-out infinite alternate; }
+  @keyframes pulse { to { opacity: .4; } }
+}
+@media (max-width: 600px) {
+  .row { grid-template-columns: 1fr 90px; gap: 16px; }
+  .row span:first-child { grid-column: 1 / -1; width: 72%; height: 16px; }
+}

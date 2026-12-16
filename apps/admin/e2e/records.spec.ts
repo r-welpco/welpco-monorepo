@@ -63,6 +63,7 @@ test.describe("record lists", () => {
         await page.keyboard.press("Tab");
         const body = sheet.getByRole("article");
         await expect(body).toBeFocused();
+        expect(await body.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
         if (await body.evaluate((el) => el.scrollHeight > el.clientHeight)) {
           await page.keyboard.press("PageDown");
           await expect.poll(() => body.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);

@@ -156,3 +156,22 @@
   .context a { min-height: 42px; }
   .context { gap: 0 12px; }
 }
+
+.caseHeader .actions { gap: 8px; }
+.caseHeader .related { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; }
+.caseHeader .related:hover { border-color: var(--action); text-decoration: none; }
+.detail .payment { background: var(--tint); border-color: transparent; }
+.payment a { border-radius: 9px; padding-inline: 12px; background: var(--action); color: var(--on-action); }
+.byline > span:first-child { font-weight: 610; }
+.accounts section + section { background: color-mix(in srgb, var(--canvas) 60%, var(--paper)); border-radius: 0 0 var(--radius-panel) var(--radius-panel); }
+.decision form label { font-weight: 560; margin-bottom: -6px; }
+.decision form :is(select,input) { min-height: 44px; background-color: var(--canvas); border-color: var(--line); }
+.decision form :global(.rt-TextAreaRoot) { border-radius: 10px; }
+.decision form :global(.rt-Button) { min-height: 44px; }
+@media (max-width: 700px) {
+  .caseHeader .actions { gap: 6px; }
+  .caseHeader .related { font-size: 13px; padding-inline: 8px; justify-content: center; flex: 1 0 auto; }
+  .detail .payment { padding: 6px 8px 6px 12px; }
+  .payment a { padding-inline: 9px; }
+  .detail :global(.rt-TextAreaInput) { font-size: 16px; }
+}

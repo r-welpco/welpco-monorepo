@@ -1,0 +1,17 @@
+.timeline { margin: 0; padding: 0; list-style: none; font-size: 14px; }
+.timeline li {
+  position: relative; display: flex; align-items: baseline; flex-wrap: wrap;
+  justify-content: space-between; gap: 2px 12px; padding: 0 0 16px 22px;
+}
+.timeline li:last-child { padding-bottom: 0; }
+.timeline li:not(:last-child)::after {
+  content: ""; position: absolute; inset: 16px auto -3px 5px; width: 1px; background: var(--line);
+}
+.timeline li::before {
+  content: ""; position: absolute; left: 1px; top: 6px; width: 9px; height: 9px;
+  border-radius: 50%; background: var(--secondary);
+}
+.timeline li:last-child::before, .timeline li[data-tone=success]::before { background: var(--action); box-shadow: 0 0 0 4px var(--tint); }
+.timeline li[data-tone=danger]::before { background: var(--red-11); box-shadow: 0 0 0 4px var(--red-3); }
+.timeline strong { font-weight: 560; }
+.timeline span { color: var(--secondary); font-size: 13px; font-variant-numeric: tabular-nums; }

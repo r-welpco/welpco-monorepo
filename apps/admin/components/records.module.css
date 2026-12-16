@@ -124,7 +124,8 @@
 .calendar { display: grid; place-items: center; width: 40px; height: 40px; background: var(--underlay); color: var(--secondary); border-radius: 11px; }
 .ref { font-size: 13px; font-weight: 460; color: var(--secondary); white-space: nowrap; }
 .amount { text-align: right; }
-.actions { white-space: nowrap; gap: 2px; justify-content: flex-end; }
+.actions > a, .actions > .trigger { white-space: nowrap; }
+.actions { gap: 2px; justify-content: flex-end; }
 .actions > a { color: var(--action); padding-inline: 6px; }
 .pagination a { color: var(--action); background: var(--tint); }
 .actions > a:hover, .pagination a:hover { color: var(--on-action); background: var(--action); text-decoration: none; }
@@ -137,7 +138,7 @@
 .sheet {
   position: fixed; inset: 0 0 0 auto;
   width: min(460px, 100vw);
-  height: 100dvh; max-height: 100dvh; max-width: none;
+  overflow-wrap: anywhere; height: 100dvh; max-height: 100dvh; max-width: none;
   padding: 0; margin: 0; border: none;
   color: var(--ink); background: var(--paper);
   font-size: 14px; text-align: left;
@@ -158,10 +159,29 @@
 .fields p { margin: 0; color: var(--secondary); }
 .sheet footer [role=alert] { flex-basis: 100%; color: var(--red-11); margin: 0; }
 .sheet article:focus-visible { outline-offset: -3px; }
-.info { margin: 24px 0 0; }
+.sheet article > .identity { background: var(--underlay); border-radius: 14px; padding: 14px; }
+.sheet article > .identity .calendar { background: var(--paper); color: var(--action); }
+.info { margin: 16px 0 0; }
+.info dd a { color: var(--action); font-weight: 540; }
+.sheet footer { background: var(--paper); }
+.sheet footer a { min-height: 46px; }
+@media (max-width: 560px) {
+  .sheet { inset: auto 0 0; height: 94dvh; border-radius: 20px 20px 0 0; }
+  .sheet header { padding-block: 10px; }
+  .sheet article { padding-block: 16px; }
+  .sheet .info div { padding-block: 11px; }
+  .sheet footer { padding-bottom: max(14px,env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sheet[open] { animation: reveal 180ms ease-out; }
+  @keyframes reveal { from { opacity: .5; transform: translateY(15px); } }
+}
 .info div { display: grid; grid-template-columns: 36% minmax(0,1fr); gap: 12px; padding-block: 14px; border-top: 1px solid var(--line); }
 .info dt { color: var(--secondary); }
 .info dd { margin: 0; }
+.info dd code, .info dd small { display: block; color: var(--secondary); font-size: 12px; font-weight: 440; line-height: 1.55; }
+.info dd code { user-select: all; }
+.info dd a:hover code { color: var(--action); }
 .srOnly, .row:not(.booking) :is(.date,.context) small {
   position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap;
 }

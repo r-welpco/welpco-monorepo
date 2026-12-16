@@ -143,6 +143,10 @@ Staff can enter from Today, the Operations menu, global search, an account or a 
 
 The [preview UI audit](admin-phase-9-audit.md) compares desktop and mobile layouts. Prioritize urgent work on Today, align records for comparison, separate payment and schedule context, and make navigation and empty states easier to read. Preserve existing actions, permissions, filters, API contracts and financial workflows.
 
+### Phase 10 · Working through a record
+
+The [Phase 10 walkthrough](admin-phase-10-review.md) follows the path from a preview into a record, across connected accounts and into case review. Keep identity and financial context legible while navigating. Test the inside of sheets as well as the page, preserve keyboard focus and keep the existing confirmation steps.
+
 ## Data and scope decisions
 
 | Need | Delivery boundary |

@@ -8,7 +8,7 @@
 .row > div, .head > div, .amounts > div { min-width: 0; }
 .amounts { align-items: stretch; gap: 12px; }
 .amounts > div {
-  flex: 1 1 140px; padding: 16px; display: grid; align-content: start; gap: 6px;
+  flex: 1 1 140px; padding: 16px; display: grid; grid-template-rows: 1fr auto; gap: 6px;
   background: var(--canvas); border-radius: 12px;
 }
 .amounts > div:first-child, .decision { background: var(--tint); }
@@ -50,3 +50,12 @@
 .exception, .computation { overflow-wrap: anywhere; }
 .computation .details summary, .computation :global(.rt-Button.rt-variant-soft) { color: var(--accent-12); }
 .computation a { text-decoration: underline; }
+
+.details { border-top: 1px solid var(--line); padding-top: 6px; }
+.details summary { width: 100%; min-height: 44px; padding: 11px 0; }
+.details summary:hover { text-decoration: underline; text-underline-offset: 4px; }
+.details[open] summary { color: var(--ink); }
+.stack .amounts > div:first-child { background: linear-gradient(125deg,#073d32,#0a604a); color: white; }
+.amounts > div:first-child small { color: #dcf6e9; }
+.amounts > div:first-child strong { font-size: 25px; }
+.stack .row :global(.rt-Button) { min-height: 44px; }
