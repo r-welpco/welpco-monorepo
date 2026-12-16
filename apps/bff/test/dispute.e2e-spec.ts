@@ -2,6 +2,9 @@ import { INestApplication } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import request from 'supertest';
 import { DataSource, In } from 'typeorm';
+import { PaymentService } from '../src/domains/payment/payment.service';
+import { StripeOperationsService } from '../src/domains/payment/stripe-operations.service';
+import { BookingRefund } from '../src/domains/payment/entities/booking-refund.entity';
 import { BookingRequest, BookingRequestStatus } from '../src/domains/booking/entities/booking-request.entity';
 import { BookingServiceReceipt } from '../src/domains/booking/entities/booking-service-receipt.entity';
 import { ServiceCategory } from '../src/domains/content-management/entities/service-category.entity';
@@ -170,11 +173,24 @@ describe('Dispute flow (e2e)', () => {
     await resolve(customer).expect(403);
     await resolve(welper).expect(403);
 
-    const resolution = await resolve(admin).expect(201);
+    const path = '/api/disputes/' + dispute.body.id;
+    const { body: current } = await http().get(path).set('Authorization', bearer(admin)).expect(200);
+    await http().post(path + '/resolution').set('Authorization', bearer(admin)).send({
+      resolutionType: 'no_action', expectedUpdatedAt: '2000-01-01T00:00:00.000Z',
+    }).expect(409);
+    const resolution = await http().post(path + '/resolution').set('Authorization', bearer(admin)).send({
+      resolutionType: 'no_action', expectedUpdatedAt: current.updatedAt, expectedBookingStatus: current.bookingStatus,
+    }).expect(201);
     expect(resolution.body.bookingId).toBe(bookingId);
     // No receipt was submitted before the report, so "completed" would leave
     // nothing to charge and nothing to pay out. The welper gets the booking back.
     expect(resolution.body.bookingStatus).toBe('in_progress');
+    const audit = await http().get('/api/admin/audit-logs').query({ disputeId: dispute.body.id })
+      .set('Authorization', bearer(admin)).expect(200);
+    expect(audit.body.data).toEqual([expect.objectContaining({
+      action: 'dispute.resolution', actorUserId: admin.id,
+      metadata: expect.objectContaining({ disputeId: dispute.body.id, bookingId }),
+    })]);
     expect(await bookingStatus(bookingId)).toBe('in_progress');
 
     // The welper is past the "disputed" gate again: check-out now fails only
@@ -274,6 +290,59 @@ describe('Dispute flow (e2e)', () => {
     expect(await bookingStatus(bookingId)).toBe('completed');
   });
 
+  async function checkCancellationPrivacy(bookingId: string, disputeId: string, notes: string) {
+    const read = (user: UserAccount, path: string) => http().get('/api/' + path).set('Authorization', bearer(user)).expect(200);
+    const record = await read(admin, 'disputes/' + disputeId);
+    expect(record.body.resolution.notes).toBe(notes);
+    for (const user of [customer, welper]) {
+      const booking = await read(user, 'bookings/' + bookingId);
+      expect(booking.body.cancellationReason).toBe('Resolved as cancelled (dispute)');
+      expect(booking.text).not.toContain(notes);
+      expect((await read(user, 'disputes/' + disputeId)).text).not.toContain(notes);
+    }
+  }
+
+  it('records one concurrent refund decision and keeps notes private through reconciliation', async () => {
+    const bookingId = await inProgressBooking();
+    const dispute = await fileDispute(bookingId, {
+      subject: 'Refund review', category: 'other', description: 'Service was not delivered',
+    }).expect(201);
+    const path = '/api/disputes/' + dispute.body.id;
+    const payment = app.get(PaymentService);
+    const preview = jest.spyOn(payment, 'getRefundPreview').mockResolvedValue({ refundableCents: 8500, currency: 'CAD' });
+    const snapshot = jest.spyOn(payment, 'getRefundDecisionSnapshot').mockResolvedValue({
+      capturedTotalCents: 10500, refundedBaselineCents: 2000, additionalRefundTargetCents: 2500,
+      currency: 'cad', allocation: [],
+    });
+    const notes = 'staff-only-' + run;
+    try {
+      await http().get(path + '/refund-preview').set('Authorization', bearer(customer)).expect(403);
+      await http().get(path + '/refund-preview').set('Authorization', bearer(admin)).expect(200, {
+        refundableCents: 8500, currency: 'CAD',
+      });
+      const resolve = (amount: number) => http().post(path + '/resolution').set('Authorization', bearer(admin)).send({
+        resolutionType: 'partial_refund', refundAmount: amount, expectedRefundableCents: 8500,
+        expectedCurrency: 'CAD', bookingOutcome: 'cancelled', notes,
+      });
+      await resolve(25.001).expect(400);
+      const results = await Promise.all([resolve(25), resolve(25)]);
+      expect(results.map(r => r.status).sort()).toEqual([201, 400]);
+      expect(snapshot).toHaveBeenCalledTimes(1);
+      expect(await bookingStatus(bookingId)).toBe('disputed');
+      await dataSource.getRepository(BookingRefund).save({
+        bookingId, stripeRefundId: 're_' + run, stripeChargeId: 'ch_' + run,
+        stripePaymentIntentId: 'pi_' + run, amountCents: 4500, status: 'succeeded',
+      });
+      await app.get(StripeOperationsService).reconcileRefundWorkflow(bookingId);
+      expect(await bookingStatus(bookingId)).toBe('cancelled');
+      await checkCancellationPrivacy(bookingId, dispute.body.id, notes);
+    } finally {
+      preview.mockRestore();
+      snapshot.mockRestore();
+      await dataSource.getRepository(BookingRefund).delete({ bookingId });
+    }
+  });
+
   it('cancels the booking when the admin resolves the report as cancelled', async () => {
     const bookingId = await inProgressBooking();
     const dispute = await fileDispute(bookingId, {
@@ -285,9 +354,10 @@ describe('Dispute flow (e2e)', () => {
     const resolution = await http()
       .post(`/api/disputes/${dispute.body.id}/resolution`)
       .set('Authorization', bearer(admin))
-      .send({ resolutionType: 'no_action', bookingOutcome: 'cancelled' })
+      .send({ resolutionType: 'no_action', bookingOutcome: 'cancelled', notes: 'private-' + run })
       .expect(201);
     expect(resolution.body.bookingStatus).toBe('cancelled');
     expect(await bookingStatus(bookingId)).toBe('cancelled');
+    await checkCancellationPrivacy(bookingId, dispute.body.id, 'private-' + run);
   });
 });

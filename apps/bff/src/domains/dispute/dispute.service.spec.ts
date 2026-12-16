@@ -215,6 +215,24 @@ describe('DisputeService', () => {
     expect(service).toBeDefined();
   });
 
+  it.each([
+    ['admin', 'open', 'ASC'],
+    ['admin', undefined, 'DESC'],
+    ['customer', 'open', 'DESC'],
+    ['welper', 'open', 'DESC'],
+  ])('orders %s disputes filtered by %s in %s order', async (role, status, order) => {
+    const query = {
+      orderBy: jest.fn().mockReturnThis(), addOrderBy: jest.fn().mockReturnThis(),
+      skip: jest.fn().mockReturnThis(), take: jest.fn().mockReturnThis(),
+      andWhere: jest.fn().mockReturnThis(), where: jest.fn().mockReturnThis(),
+      innerJoin: jest.fn().mockReturnThis(), getManyAndCount: jest.fn().mockResolvedValue([[], 0]),
+    };
+    mockDisputeRepo.createQueryBuilder.mockReturnValueOnce(query);
+    await service.findMine('user', role, 1, 25, status);
+    expect(query.orderBy).toHaveBeenCalledWith('d.createdAt', order);
+    expect(query.addOrderBy).toHaveBeenCalledWith('d.id', order);
+  });
+
   describe('create', () => {
     function setupTxMocks(opts: {
       booking: BookingRequest | null;
@@ -675,11 +693,54 @@ describe('DisputeService', () => {
         .toBeGreaterThan(mockQueryRunner.commitTransaction.mock.invocationCallOrder[0]);
     });
 
+    it.each([
+      { expectedRefundableCents: 9_000, expectedCurrency: 'CAD' },
+      { expectedRefundableCents: 10_000, expectedCurrency: 'USD' },
+    ])('requires a new review when the Stripe balance changes (%j)', async (review) => {
+      const { resolutionSave } = setupResolutionTxMocks({ dispute: baseDispute });
+      await expect(service.createResolution('dispute-1', adminId, {
+        resolutionType: 'refund', ...review,
+      })).rejects.toThrow(ConflictException);
+      expect(resolutionSave).not.toHaveBeenCalled();
+      expect(mockQueryRunner.rollbackTransaction).toHaveBeenCalled();
+    });
+
+    it.each([
+      { resolutionType: 'refund', refundAmount: 25 },
+      { resolutionType: 'partial_refund', refundAmount: 0 },
+      { resolutionType: 'partial_refund', refundAmount: 10.001 },
+      { resolutionType: 'no_action', refundAmount: 25 },
+    ] as const)('rejects invalid refund input (%j)', async (input) => {
+      const { resolutionSave } = setupResolutionTxMocks({ dispute: baseDispute });
+      await expect(service.createResolution('dispute-1', adminId, {
+        ...input, expectedRefundableCents: 10_000, expectedCurrency: 'CAD',
+      })).rejects.toThrow(BadRequestException);
+      expect(resolutionSave).not.toHaveBeenCalled();
+    });
+
+    it('requires fresh review after another participant adds evidence or cancels', async () => {
+      const { resolutionSave } = setupResolutionTxMocks({
+        dispute: { ...baseDispute, updatedAt: new Date('2026-12-01T00:00:00Z') } as Dispute,
+      });
+      for (const expected of [{ expectedUpdatedAt: '2026-11-01T00:00:00.000Z' }, { expectedBookingStatus: 'cancelled' }]) {
+        await expect(service.createResolution('dispute-1', adminId, {
+          resolutionType: 'no_action', ...expected,
+        })).rejects.toThrow(ConflictException);
+      }
+      expect(resolutionSave).not.toHaveBeenCalled();
+    });
+
+    it('rejects a full refund without a reviewed balance', async () => {
+      setupResolutionTxMocks({ dispute: baseDispute });
+      await expect(service.createResolution('dispute-1', adminId, { resolutionType: 'refund' }))
+        .rejects.toThrow(BadRequestException);
+    });
+
     it('records a refund decision and keeps the booking disputed until Stripe confirms it', async () => {
       const { resolutionSave, disputeSave, bookingSave } = setupResolutionTxMocks({ dispute: baseDispute });
 
       const result = await service.createResolution('dispute-1', adminId, {
-        resolutionType: 'refund',
+        resolutionType: 'refund', expectedRefundableCents: 10_000, expectedCurrency: 'CAD',
         bookingOutcome: 'cancelled',
         notes: 'Full refund approved',
       });
@@ -711,7 +772,7 @@ describe('DisputeService', () => {
       });
 
       const result = await service.createResolution('dispute-1', adminId, {
-        resolutionType: 'partial_refund',
+        resolutionType: 'partial_refund', expectedRefundableCents: 9_000, expectedCurrency: 'CAD',
         refundAmount: 25,
       });
 
@@ -728,11 +789,25 @@ describe('DisputeService', () => {
     it('commits the refund workflow without creating money movement', async () => {
       setupResolutionTxMocks({ dispute: baseDispute });
       await service.createResolution('dispute-1', adminId, {
-        resolutionType: 'refund',
+        resolutionType: 'refund', expectedRefundableCents: 10_000, expectedCurrency: 'CAD',
         bookingOutcome: 'cancelled',
       });
       expect(mockQueryRunner.commitTransaction).toHaveBeenCalled();
       expect(mockQueryRunner.rollbackTransaction).not.toHaveBeenCalled();
+    });
+
+    it('keeps staff notes on the resolution only when cancelling immediately', async () => {
+      const { bookingSave, resolutionSave } = setupResolutionTxMocks({ dispute: baseDispute });
+      const notes = 'private-case-note-738';
+      await service.createResolution('dispute-1', adminId, {
+        resolutionType: 'closed', bookingOutcome: 'cancelled', notes,
+      });
+      expect(resolutionSave).toHaveBeenCalledWith(expect.objectContaining({ notes }));
+      expect(bookingSave).toHaveBeenCalledWith(expect.objectContaining({
+        cancellationReason: 'Resolved as cancelled (dispute)',
+      }));
+      expect(JSON.stringify(mockNotificationService.emitForUser.mock.calls)).not.toContain(notes);
+      expect(JSON.stringify(mockNotificationService.send.mock.calls)).not.toContain(notes);
     });
 
     it('uses default cancellation reason when cancelled without notes', async () => {
@@ -847,7 +922,7 @@ describe('DisputeService', () => {
 
       await expect(
         service.createResolution('dispute-1', adminId, {
-          resolutionType: 'refund',
+          resolutionType: 'refund', expectedRefundableCents: 10_000, expectedCurrency: 'CAD',
         }),
       ).rejects.toThrow(BadRequestException);
       expect(mockQueryRunner.rollbackTransaction).toHaveBeenCalled();
@@ -861,7 +936,7 @@ describe('DisputeService', () => {
 
       await expect(
         service.createResolution('dispute-1', adminId, {
-          resolutionType: 'partial_refund',
+          resolutionType: 'partial_refund', expectedRefundableCents: 9_000, expectedCurrency: 'CAD',
           refundAmount: 50,
         }),
       ).rejects.toThrow(BadRequestException);
@@ -962,6 +1037,7 @@ describe('DisputeService', () => {
         resolvedAt: '2026-06-14T10:00:00.000Z',
       });
       expect(result.resolution).toBeUndefined();
+      expect(JSON.stringify(result)).not.toContain(resolution.notes);
     });
 
     it('hides the refund amount from the welper', async () => {

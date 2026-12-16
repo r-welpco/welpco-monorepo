@@ -14,6 +14,7 @@ import {
 import type { PromoUsageType } from "./promo.entities";
 
 export class UpdatePromoDto {
+  @IsOptional() @IsUUID() expectedRevision?: string;
   @ValidateIf((_, value) => value !== undefined)
   @IsInt()
   @Min(1)

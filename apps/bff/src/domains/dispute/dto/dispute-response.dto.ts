@@ -37,7 +37,7 @@ export class DisputeResponseDto {
   description?: string | null;
 
   @ApiProperty({
-    enum: ['open', 'in-review', 'resolved', 'closed', 'escalated', 'awaiting-refund', 'awaiting-recovery'],
+    enum: ['open', 'in-review', 'resolved', 'closed', 'escalated', 'awaiting-refund', 'awaiting-recovery', 'withdrawn'],
   })
   status!: DisputeStatusApi;
 

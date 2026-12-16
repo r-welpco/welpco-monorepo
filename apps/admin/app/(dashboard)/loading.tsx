@@ -1,13 +1,13 @@
-import { Flex, Spinner, Text } from "@welpco/ui";
+import { Spinner } from "@welpco/ui";
+import styles from "./loading.module.css";
 
-/** Shown while any admin page loads its data. */
 export default function AdminLoading() {
-  return (
-    <Flex align="center" justify="center" gap="3" py="9" role="status" aria-live="polite">
-      <Spinner size="3" />
-      <Text size="2" color="gray">
-        Loading…
-      </Text>
-    </Flex>
-  );
+  return <div className={styles.loading}>
+    <div role="status"><Spinner /> Loading…</div>
+    <div className="admin-panel" aria-hidden>
+      {[0, 1, 2].map(key => <div className={styles.row} key={key}>
+        <span /><span /><span />
+      </div>)}
+    </div>
+  </div>;
 }

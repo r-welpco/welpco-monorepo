@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { ILike, JsonContains, Repository } from 'typeorm';
 import { AdminAuditLog } from './admin-audit-log.entity';
 
 @Injectable()
@@ -29,6 +29,10 @@ export class AdminAuditService {
   async findPage(
     page = 1,
     limit = 50,
+    targetUserId?: string,
+    record?: { ticketId?: string; disputeId?: string; batchId?: string; promoId?: string; photoId?: string; reviewId?: string; bookingId?: string },
+    action?: string,
+    actorUserId?: string,
   ): Promise<{
     data: Array<{
       id: string;
@@ -44,8 +48,15 @@ export class AdminAuditService {
   }> {
     const safePage = Number.isFinite(page) && page > 0 ? page : 1;
     const take = Math.min(Math.max(limit, 1), 100);
+    const match = Object.fromEntries(Object.entries({ ...record, targetUserId }).filter(([, value]) => !!value));
+    const where = {
+      ...(Object.keys(match).length ? { metadata: JsonContains(match) } : {}),
+      ...(action?.trim() ? { action: ILike(`%${action.trim().replace(/[%_\\]/g, '\\$&')}%`) } : {}),
+      ...(actorUserId ? { actorUserId } : {}),
+    };
     const [rows, total] = await this.repo.findAndCount({
-      order: { createdAt: 'DESC' },
+      where: Object.keys(where).length ? where : undefined,
+      order: { createdAt: 'DESC', id: 'DESC' },
       skip: (safePage - 1) * take,
       take,
     });

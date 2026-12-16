@@ -201,6 +201,7 @@ export class StripeOperationsService {
   async getRefundDecisionSnapshot(
     bookingId: string,
     requestedTargetCents?: number,
+    mode: 'preview' | 'record' = 'record',
   ): Promise<RefundDecisionSnapshot> {
     const stripe = this.requireStripe();
     const rows = await this.bookingPaymentRepo.find({
@@ -222,17 +223,21 @@ export class StripeOperationsService {
           : latestCharge && typeof latestCharge === 'object'
             ? latestCharge
             : null;
-      if (!charge) continue;
+      if (!charge) throw new BadRequestException('Cannot verify all captured payments in Stripe');
+      if (charge.currency !== capturedRows[0].currency.toLowerCase()) {
+        throw new BadRequestException('Cannot combine payments in different currencies');
+      }
       chargeRows.push({
         paymentIntentId: row.stripePaymentIntentId,
         chargeId: charge.id,
-        capturedCents: charge.amount,
+        capturedCents: charge.amount_captured,
         refundedCents: charge.amount_refunded,
-        refundableCents: Math.max(0, charge.amount - charge.amount_refunded),
+        refundableCents: Math.max(0, charge.amount_captured - charge.amount_refunded),
         recommendedRefundCents: 0,
         stripeDashboardUrl: this.paymentDashboardUrl(row.stripePaymentIntentId),
         createdAt: row.createdAt,
       });
+      if (mode === 'preview') continue;
       const refunds = await stripe.refunds.list({ charge: charge.id, limit: 100 });
       for (const refund of refunds.data) {
         await this.syncRefund(refund, { reconcile: false });
@@ -540,10 +545,10 @@ export class StripeOperationsService {
   }
 
   async ensureTaxTransaction(bookingId: string): Promise<boolean> {
-    const stripe = this.requireStripe();
     const receipt = await this.receiptRepo.findOne({ where: { bookingId } });
     if (!receipt?.stripeTaxCalculationId) return false;
     if (receipt.stripeTaxTransactionStatus === 'succeeded' && receipt.stripeTaxTransactionId) return true;
+    const stripe = this.requireStripe();
     receipt.stripeTaxTransactionStatus = 'pending';
     receipt.stripeTaxTransactionError = null;
     await this.receiptRepo.save(receipt);
@@ -665,7 +670,7 @@ export class StripeOperationsService {
       outcome === 'cancelled' ? BookingRequestStatus.CANCELLED : BookingRequestStatus.COMPLETED;
     if (outcome === 'cancelled') {
       booking.cancelledAt ??= new Date();
-      booking.cancellationReason ??= resolution.notes ?? 'Resolved with external Stripe refund';
+      booking.cancellationReason ??= 'Resolved as cancelled (dispute)';
     }
     dispute.status = 'resolved';
     resolution.workflowStatus = 'completed';

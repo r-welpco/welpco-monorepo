@@ -1,5 +1,5 @@
-import { Badge, Button, Card, Flex, Text } from "@welpco/ui";
-import Link from "next/link";
+import { Badge, Card, Flex, Text } from "@welpco/ui";
+import { ReportRetry } from "../../report-navigation";
 import { AdminDateTime } from "@/components/admin-date-time";
 import { AdminErrorCallout } from "@/components/admin-callout";
 import { AdminPageHeader } from "@/components/admin-page-header";
@@ -9,6 +9,8 @@ import {
 } from "@/lib/services/admin-reports-service";
 import { EmailHtmlPreview } from "../email-html-preview";
 import styles from "../page.module.css";
+
+export const metadata = { title: "Email preview" };
 
 export const dynamic = "force-dynamic";
 
@@ -50,13 +52,9 @@ export default async function ResendEmailDetailPage({
         description="HTML preview is sandboxed (no scripts). Content comes from Resend."
       />
 
-      <Flex>
-        <Button asChild variant="soft">
-          <Link href="/reports/emails">Back to sent emails</Link>
-        </Button>
-      </Flex>
 
-      {err ? <AdminErrorCallout message={err} /> : null}
+
+      {err ? <AdminErrorCallout message={<>{err} <ReportRetry /></>} /> : null}
 
       {email ? (
         <>

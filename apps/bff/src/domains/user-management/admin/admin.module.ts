@@ -1,3 +1,4 @@
+import { AdminRecordsService } from './admin-records.service';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AdminController } from './admin.controller';
@@ -77,6 +78,7 @@ import { AdminOperationsReportsService } from './admin-operations-reports.servic
   ],
   controllers: [AdminController, AdminReportsController],
   providers: [
+    AdminRecordsService,
     AdminWelperAnnualReportService,
     AdminOperationsReportsService,
     AdminService,

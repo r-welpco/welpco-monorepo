@@ -1,6 +1,6 @@
 import { Injectable, Logger, Optional, Inject, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { EntityManager, Repository } from 'typeorm';
 import {
   getDisputeNotificationCopy,
   getJobLifecycleNotificationCopy,
@@ -274,7 +274,13 @@ export class NotificationService {
     }
   }
 
-  async send(params: SendNotificationParams): Promise<Notification | null> {
+  /** Only in-app delivery can participate in a database transaction. */
+  async send(params: SendNotificationParams, manager?: EntityManager): Promise<Notification | null> {
+    if (manager && (params.channels?.length !== 1 || params.channels[0] !== NotificationChannel.IN_APP)) {
+      throw new Error('Transactional delivery requires the in-app channel only');
+    }
+    const preferences = manager?.getRepository(NotificationPreference) ?? this.preferenceRepo;
+    const notifications = manager?.getRepository(Notification) ?? this.notificationRepo;
     const {
       userId,
       category,
@@ -309,7 +315,7 @@ export class NotificationService {
       return null;
     }
 
-    const prefs = await this.preferenceRepo.findOne({ where: { userId, category } });
+    const prefs = await preferences.findOne({ where: { userId, category } });
     const pushEnabled = (prefs?.pushEnabled ?? true) && allowed(NotificationChannel.PUSH);
 
     if (duplicate) {
@@ -323,7 +329,7 @@ export class NotificationService {
 
     let notification: Notification | null = null;
     if (inAppEnabled) {
-      notification = this.notificationRepo.create({
+      notification = notifications.create({
         userId,
         channel: NotificationChannel.IN_APP,
         category,
@@ -331,7 +337,7 @@ export class NotificationService {
         body,
         metadata: metadata ?? null,
       });
-      notification = await this.notificationRepo.save(notification);
+      notification = await notifications.save(notification);
     }
 
     const emailEnabled = (prefs?.emailEnabled ?? true) && allowed(NotificationChannel.EMAIL);

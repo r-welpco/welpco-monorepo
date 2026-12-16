@@ -2,6 +2,7 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   Post,
   Param,
   Body,
@@ -34,7 +35,7 @@ function disputeStatusQueryToDb(q: string): string | undefined {
   if (v === 'in-review' || v === 'in_review') return 'in_review';
   if (v === 'awaiting-refund' || v === 'awaiting_refund') return 'awaiting_refund';
   if (v === 'awaiting-recovery' || v === 'awaiting_recovery') return 'awaiting_recovery';
-  const allowed = ['open', 'resolved', 'closed', 'escalated'];
+  const allowed = ['open', 'resolved', 'closed', 'escalated', 'withdrawn'];
   if (allowed.includes(v)) return v;
   return undefined;
 }
@@ -203,6 +204,15 @@ export class DisputeController {
     return this.disputeService.withdraw(id, user.userId);
   }
 
+  @Get('disputes/:id/refund-preview')
+  @UseGuards(RolesGuard)
+  @Roles(AccountType.ADMIN)
+  @Header('Cache-Control', 'private, no-store')
+  @ApiOperation({ summary: 'Review current Stripe funds before recording a refund decision' })
+  refundPreview(@Param('id', ParseUUIDPipe) id: string) {
+    return this.disputeService.refundPreview(id);
+  }
+
   @Post('disputes/:id/resolution')
   @UseGuards(RolesGuard)
   @Roles(AccountType.ADMIN)
@@ -210,7 +220,7 @@ export class DisputeController {
   @ApiOperation({
     summary: 'Create resolution for a dispute (admin/support)',
     description:
-      'Marks dispute resolved and transitions booking from disputed to completed (default) or cancelled (bookingOutcome).',
+      'Refunds require the reviewed balance and currency. They remain pending until Stripe confirmation.',
   })
   @ApiParam({ name: 'id', description: 'Dispute ID' })
   @ApiResponse({

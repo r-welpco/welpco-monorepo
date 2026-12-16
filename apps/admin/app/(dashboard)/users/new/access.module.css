@@ -1,0 +1,11 @@
+.layout { display: grid; align-items: start; grid-template-columns: minmax(0, 600px) minmax(240px, 340px); gap: 20px; }
+.layout h2:focus { outline: none; }
+.layout aside { padding: 20px; gap: 12px; }
+.rules { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(175px,100%), 1fr)); gap: 6px; margin: -4px 0 0; padding: 0; font-size: 13px; color: var(--secondary); }
+.rules li { display: flex; gap: 6px; align-items: center; }
+.rules li[data-met=true] { color: var(--action); }
+.rules span { width: 16px; text-align: center; }
+@media (max-width: 740px) {
+  .layout { grid-template-columns: minmax(0,1fr); gap: 12px; }
+  .layout aside { padding: 16px; }
+}

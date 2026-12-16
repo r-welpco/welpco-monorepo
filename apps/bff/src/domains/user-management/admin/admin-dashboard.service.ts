@@ -57,6 +57,12 @@ export interface AdminDashboardSnapshot {
     inReview: number;
     escalated: number;
     resolved: number;
+    oldestFiledAt: {
+      open: Date | null;
+      inReview: Date | null;
+      escalated: Date | null;
+      awaitingRefund: Date | null;
+    };
   };
   supportTickets: {
     open: number;
@@ -111,7 +117,30 @@ export class AdminDashboardService {
     private readonly bookingRefundRepository: Repository<BookingRefund>,
   ) {}
 
-  async getSnapshot(): Promise<AdminDashboardSnapshot> {
+  private payoutExceptions() {
+    return this.payoutLedgerRepository
+      .createQueryBuilder('ledger')
+      .where('ledger.status = :failed', { failed: WelperPayoutLedgerStatus.FAILED })
+      .orWhere('(ledger.status = :excluded AND ledger.exclusion_reason IN (:...reasons))', {
+        excluded: WelperPayoutLedgerStatus.EXCLUDED,
+        reasons: ['stripe_fee_pending', 'stripe_tax_pending'],
+      });
+  }
+
+  async listPayoutExceptions(page: number) {
+    const limit = 25;
+    const [data, total] = await this.payoutExceptions()
+      .select(['ledger.id', 'ledger.bookingId', 'ledger.status', 'ledger.exclusionReason',
+        'ledger.payoutBatchId', 'ledger.updatedAt'])
+      .orderBy('ledger.updatedAt', 'ASC')
+      .addOrderBy('ledger.id', 'ASC')
+      .skip((Math.max(1, page) - 1) * limit)
+      .take(limit)
+      .getManyAndCount();
+    return { data, total, totalPages: Math.max(1, Math.ceil(total / limit)) };
+  }
+
+  async getSnapshot(includeCategories = true): Promise<AdminDashboardSnapshot> {
     const now = Date.now();
     const since24h = new Date(now - 24 * 60 * 60 * 1000);
     const since7d = new Date(now - 7 * 24 * 60 * 60 * 1000);
@@ -129,10 +158,7 @@ export class AdminDashboardService {
       welpersDiscoverable,
       welpersBgInProgress,
       welpersBgFailed,
-      disputesOpen,
-      disputesInReview,
-      disputesEscalated,
-      disputesResolved,
+      disputeRows,
       ticketsOpen,
       ticketsInProgress,
       ticketsClosed,
@@ -141,7 +167,6 @@ export class AdminDashboardService {
       paymentAgg,
       welpersPerCategory,
       authorizationFailures,
-      awaitingRefunds,
       transferRecoveries,
       taxFailures,
       payoutExceptions,
@@ -179,10 +204,13 @@ export class AdminDashboardService {
           failed: BackgroundCheckStatus.FAILED,
         })
         .getCount(),
-      this.disputeRepository.count({ where: { status: 'open' } }),
-      this.disputeRepository.count({ where: { status: 'in_review' } }),
-      this.disputeRepository.count({ where: { status: 'escalated' } }),
-      this.disputeRepository.count({ where: { status: 'resolved' } }),
+      this.disputeRepository
+        .createQueryBuilder('d')
+        .select('d.status', 'status')
+        .addSelect('COUNT(*)', 'count')
+        .addSelect('MIN(d.createdAt)', 'oldest')
+        .groupBy('d.status')
+        .getRawMany<{ status: string; count: string; oldest: Date }>(),
       this.supportTicketRepository.count({ where: { status: 'open' } }),
       this.supportTicketRepository.count({ where: { status: 'in_progress' } }),
       this.supportTicketRepository.count({ where: { status: 'closed' } }),
@@ -199,7 +227,7 @@ export class AdminDashboardService {
         .where('bp.captured_at IS NOT NULL')
         .andWhere('bp.captured_at >= :since', { since: since7d })
         .getRawOne<{ total: string; currency: string | null }>(),
-      this.getWelpersPerCategory(),
+      includeCategories ? this.getWelpersPerCategory() : [],
       this.bookingRepository
         .createQueryBuilder('booking')
         .where('booking.status = :accepted', { accepted: BookingRequestStatus.ACCEPTED })
@@ -211,22 +239,15 @@ export class AdminDashboardService {
           { statuses: ['failed', 'requires_action', 'canceled'] },
         )
         .getCount(),
-      this.disputeRepository.count({ where: { status: 'awaiting_refund' } }),
       this.recoveryTaskRepository.count({ where: { status: In(['open', 'partial']) } }),
       Promise.all([
         this.receiptRepository.count({ where: { stripeTaxTransactionStatus: 'failed' } }),
         this.bookingRefundRepository.count({ where: { taxReversalStatus: 'failed' } }),
       ]).then(([transactionFailures, reversalFailures]) => transactionFailures + reversalFailures),
-      this.payoutLedgerRepository
-        .createQueryBuilder('ledger')
-        .where('ledger.status = :failed', { failed: WelperPayoutLedgerStatus.FAILED })
-        .orWhere('(ledger.status = :excluded AND ledger.exclusion_reason IN (:...reasons))', {
-          excluded: WelperPayoutLedgerStatus.EXCLUDED,
-          reasons: ['stripe_fee_pending', 'stripe_tax_pending'],
-        })
-        .getCount(),
+      this.payoutExceptions().getCount(),
     ]);
 
+    const disputes = new Map(disputeRows.map((row) => [row.status, row]));
     const totalCents = paymentAgg?.total != null ? parseInt(String(paymentAgg.total), 10) : 0;
     const currency = (paymentAgg?.currency ?? 'cad').toLowerCase();
 
@@ -247,10 +268,16 @@ export class AdminDashboardService {
         welpersBgFailed,
       },
       disputes: {
-        open: disputesOpen,
-        inReview: disputesInReview,
-        escalated: disputesEscalated,
-        resolved: disputesResolved,
+        open: Number(disputes.get('open')?.count ?? 0),
+        inReview: Number(disputes.get('in_review')?.count ?? 0),
+        escalated: Number(disputes.get('escalated')?.count ?? 0),
+        resolved: Number(disputes.get('resolved')?.count ?? 0),
+        oldestFiledAt: {
+          open: disputes.get('open')?.oldest ?? null,
+          inReview: disputes.get('in_review')?.oldest ?? null,
+          escalated: disputes.get('escalated')?.oldest ?? null,
+          awaitingRefund: disputes.get('awaiting_refund')?.oldest ?? null,
+        },
       },
       supportTickets: {
         open: ticketsOpen,
@@ -267,7 +294,7 @@ export class AdminDashboardService {
       },
       paymentOperations: {
         authorizationFailures,
-        awaitingRefunds,
+        awaitingRefunds: Number(disputes.get('awaiting_refund')?.count ?? 0),
         transferRecoveries,
         taxFailures,
         payoutExceptions,

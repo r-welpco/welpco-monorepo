@@ -81,7 +81,7 @@ export function ServiceCategoryFilter({
             setSubcategoryId("");
           }}
         >
-          <SelectTrigger style={CONTROL_STYLE} />
+          <SelectTrigger aria-label="Service category" style={CONTROL_STYLE} />
           <SelectContent>
             <SelectItem value={ALL_FILTER_VALUE}>All categories</SelectItem>
             {rootCategories.map((category) => (
@@ -101,7 +101,7 @@ export function ServiceCategoryFilter({
           }
           disabled={!categoryId || subcategories.length === 0}
         >
-          <SelectTrigger style={CONTROL_STYLE} />
+          <SelectTrigger aria-label="Subcategory" style={CONTROL_STYLE} />
           <SelectContent>
             <SelectItem value={ALL_FILTER_VALUE}>
               {categoryId ? "All subcategories" : "Select category first"}

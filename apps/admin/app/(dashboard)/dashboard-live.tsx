@@ -1,460 +1,273 @@
 "use client";
 
-import {
-  Badge,
-  Button,
-  Card,
-  Flex,
-  Grid,
-  Heading,
-  Table,
-  TableBody,
-  TableCell,
-  TableColumnHeaderCell,
-  TableHeader,
-  TableRow,
-  Text,
-} from "@welpco/ui";
-import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { useCallback, useState, Fragment } from "react";
-import { AdminErrorCallout } from "@/components/admin-callout";
-import { AdminDateTime } from "@/components/admin-date-time";
-import { formatAdminMoneyCents } from "@/lib/admin-format";
+import {
+  ArrowRight, CalendarCheck, ChevronRight, CircleAlert, CircleCheck, Clock3, CreditCard, FileWarning,
+  Headset, Landmark, MessagesSquare, PauseCircle, RefreshCw, RotateCcw, ShieldAlert, UserCheck, UserPen, Wallet,
+  type LucideIcon,
+} from "lucide-react";
+import Link from "next/link";
+import { signOut } from "next-auth/react";
+import { AdminPageHeader } from "@/components/admin-page-header";
+import { Contours } from "@/components/contours";
+import { useAdminTimeZone } from "@/components/providers/admin-time-zone-provider";
+import { ApiClientError } from "@/lib/api/client";
+import { formatPayoutDate } from "@/lib/payout-dates";
 import { getAdminDashboardSnapshot, type AdminDashboardSnapshot } from "@/lib/services/admin-dashboard-service";
-import { listAdminAuditLogs, type AdminAuditEntry } from "@/lib/services/admin-audit-service";
 import { getPayoutUpcoming } from "@/lib/services/admin-payouts-service";
 import styles from "./dashboard.module.css";
 
-/** A headline number that links to the records behind it. */
-function StatLink({ href, label, value, hint }: { href: string; label: string; value: string | number; hint?: string }) {
-  return (
-    <Link href={href} className={styles.statLink}>
-      <Card size="2" className={styles.statCard}>
-        <Flex direction="column" gap="1">
-          <Text size="2" color="gray">
-            {label}
-          </Text>
-          <Heading size="7" weight="bold" style={{ fontVariantNumeric: "tabular-nums" }}>
-            {value}
-          </Heading>
-          {hint ? (
-            <Text size="1" color="gray">
-              {hint}
-            </Text>
-          ) : null}
-        </Flex>
-      </Card>
-    </Link>
-  );
+function money(cents: number, currency = "CAD") {
+  return new Intl.NumberFormat("en-CA", { style: "currency", currency }).format(cents / 100);
 }
 
-interface QueueRow {
+type Queue = {
   href: string;
   label: string;
-  hint?: string;
-  value: number;
-  /** Needs action today, as opposed to ordinary work in progress. */
-  urgent?: boolean;
+  count: number;
+  reason: string;
+  action: string;
+  Icon: LucideIcon;
+  filed?: string | null;
+};
+
+function queues({ users, bookings, paymentOperations: ops, disputes, supportTickets }: AdminDashboardSnapshot) {
+  const oldest = disputes.oldestFiledAt;
+  const groups: { title: string; tone: string; rows: Queue[] }[] = [
+    {
+      title: "Needs attention", tone: "urgent",
+      rows: [
+        { label: "Escalated disputes", count: disputes.escalated, filed: oldest?.escalated, Icon: CircleAlert,
+          reason: "Specialist review required", action: "Check escalation", href: "/disputes?status=escalated" },
+        { label: "Open support tickets", count: supportTickets.open, Icon: Headset,
+          reason: "Review new requests and reports", action: "Open inbox", href: "/support-tickets?status=open" },
+        { label: "Open disputes", count: disputes.open, filed: oldest?.open, Icon: MessagesSquare,
+          reason: "A decision is needed", action: "Review cases", href: "/disputes?status=open" },
+        { label: "Refunds to issue in Stripe", count: ops.awaitingRefunds, filed: oldest?.awaitingRefund, Icon: RotateCcw,
+          reason: "Check refund progress before issuing funds", action: "Check refunds", href: "/disputes?status=awaiting-refund" },
+        { label: "Transfers to reverse", count: ops.transferRecoveries, Icon: Landmark,
+          reason: "Outstanding balance after a refund", action: "Review transfers", href: "/payouts#recoveries" },
+        { label: "Payout exceptions", count: ops.payoutExceptions, Icon: Wallet,
+          reason: "Failed transfers or missing Stripe data", action: "Inspect payouts", href: "/payouts/exceptions" },
+        { label: "Failed background checks", count: users.welpersBgFailed, Icon: ShieldAlert,
+          reason: "Account eligibility needs review", action: "Review accounts", href: "/users?accountType=Welper&backgroundCheckStatus=Failed" },
+      ],
+    },
+    {
+      title: "Waiting on others", tone: "waiting",
+      rows: [
+        { label: "Card authorization failures", count: ops.authorizationFailures, Icon: CreditCard,
+          reason: "Payment needs customer or bank action", action: "Check bookings", href: "/bookings?paymentIssue=true" },
+        { label: "Tax calculation failures", count: ops.taxFailures, Icon: FileWarning,
+          reason: "Stripe tax processing is incomplete", action: "Inspect failures", href: "/payouts#tax-failures" },
+        { label: "Background checks in progress", count: users.welpersBgInProgress, Icon: Clock3,
+          reason: "Waiting for verification results", action: "View checks", href: "/users?accountType=Welper&backgroundCheckStatus=In+Progress" },
+        { label: "Incomplete signups", count: users.welpersSignupIncomplete, Icon: UserPen,
+          reason: "Welpers still need to finish setup", action: "View signups", href: "/users?accountType=Welper&signupCompleted=false" },
+      ],
+    },
+    {
+      title: "Follow-up", tone: "routine",
+      rows: [
+        { label: "Support in progress", count: supportTickets.inProgress, Icon: Headset,
+          reason: "Follow up on existing tickets", action: "Follow up", href: "/support-tickets?status=in_progress" },
+        { label: "Disputes in review", count: disputes.inReview, filed: oldest?.inReview, Icon: MessagesSquare,
+          reason: "Investigation in progress", action: "Continue review", href: "/disputes?status=in-review" },
+        { label: "Bookings on hold for a dispute", count: bookings.currentlyDisputed, Icon: PauseCircle,
+          reason: "A dispute is blocking completion", action: "View bookings", href: "/bookings?status=disputed" },
+        { label: "Pending activation", count: users.welpersPending, Icon: UserCheck,
+          reason: "Welper accounts awaiting activation", action: "Check readiness", href: "/users?accountType=Welper&status=Pending" },
+      ],
+    },
+  ];
+  return groups;
 }
 
-/** One line per queue: count, what it is, and a link to the records. */
-function QueueList({ rows }: { rows: QueueRow[] }) {
-  return (
-    <Flex direction="column">
-      {rows.map((row) => (
-        <Link key={row.label} href={row.href} className={styles.row}>
-          <Badge color={row.urgent ? "red" : "gray"} variant="soft" size="2" className={styles.count}>
-            {row.value.toLocaleString("en-CA")}
-          </Badge>
-          <span className={styles.rowText}>
-            <Text size="2" weight="medium">
-              {row.label}
-            </Text>
-            {row.hint ? (
-              <Text size="1" color="gray">
-                {row.hint}
-              </Text>
-            ) : null}
-          </span>
-          <Text size="2" color="gray" aria-hidden>
-            →
-          </Text>
-        </Link>
-      ))}
-    </Flex>
-  );
+// Measure from filing, not from the last update or a presumed change of status.
+function filedAge(start: string, asOf: string) {
+  const minutes = Math.floor((Date.parse(asOf) - Date.parse(start)) / 60000);
+  if (!Number.isFinite(minutes) || minutes < 0) return null;
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes}m ago`;
+  return minutes < 1440 ? `${Math.floor(minutes / 60)}h ago` : `${Math.floor(minutes / 1440)}d ago`;
 }
 
-function SectionTitle({ children }: { children: React.ReactNode }) {
-  return (
-    <Heading as="h2" size="3" mt="4">
-      {children}
-    </Heading>
-  );
-}
-
-function AuditTable({ rows }: { rows: AdminAuditEntry[] }) {
-  if (rows.length === 0) {
+function Worklist({ groups, asOf }: { groups: ReturnType<typeof queues>; asOf: string }) {
+  return groups.map(({ title, tone, rows }) => {
+    const active = rows.filter(({ count }) => count > 0);
+    if (tone !== "urgent" && !active.length) return null;
     return (
-      <Text size="2" color="gray">
-        No recent entries.
-      </Text>
-    );
-  }
-  return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableColumnHeaderCell>When</TableColumnHeaderCell>
-          <TableColumnHeaderCell>Action</TableColumnHeaderCell>
-          <TableColumnHeaderCell>Actor</TableColumnHeaderCell>
-          <TableColumnHeaderCell>Details</TableColumnHeaderCell>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {rows.map((r) => (
-          <TableRow key={r.id}>
-            <TableCell style={{ whiteSpace: "nowrap" }}>
-              <Text size="1"><AdminDateTime value={r.createdAt} /></Text>
-            </TableCell>
-            <TableCell>
-              <Badge variant="soft" size="1">
-                {r.action}
-              </Badge>
-            </TableCell>
-            <TableCell>
-              <Link href={`/users/${r.actorUserId}`}>
-                <Text size="1" style={{ fontFamily: "ui-monospace, monospace" }}>
-                  {r.actorUserId.slice(0, 8)}…
-                </Text>
-              </Link>
-            </TableCell>
-            <TableCell style={{ maxWidth: 280, wordBreak: "break-word" }}>
-              <Text size="1">{r.metadata ? JSON.stringify(r.metadata) : "—"}</Text>
-            </TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
-  );
-}
-
-function WelpersPerCategoryTable({
-  rows,
-  totalWelpers,
-}: {
-  rows: AdminDashboardSnapshot["welpersPerCategory"];
-  totalWelpers: number;
-}) {
-  const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
-
-  const toggleRow = useCallback((categoryId: string) => {
-    setExpandedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(categoryId)) next.delete(categoryId);
-      else next.add(categoryId);
-      return next;
-    });
-  }, []);
-
-  if (rows.length === 0) {
-    return (
-      <Text size="2" color="gray">
-        No service categories configured yet.
-      </Text>
-    );
-  }
-
-  return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableColumnHeaderCell>Category</TableColumnHeaderCell>
-          <TableColumnHeaderCell style={{ width: 120 }}>Welpers</TableColumnHeaderCell>
-          <TableColumnHeaderCell style={{ width: 100 }}>Share</TableColumnHeaderCell>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {rows.map((row) => {
-          const share =
-            totalWelpers > 0 ? `${Math.round((row.welperCount / totalWelpers) * 100)}%` : "—";
-          const isExpanded = expandedIds.has(row.categoryId);
-          const hasSubcategories = (row.subcategories ?? []).length > 0;
-
+      <section key={tone} className={`admin-panel ${styles.panel}`} data-tone={tone}>
+        <h2>{title}</h2>
+        {!active.length && (
+          <div className={styles.clear}>
+            <CircleCheck size={24} /> No urgent work in this update.
+          </div>
+        )}
+        {active.map(({ label, count, reason, filed, Icon, href, action }, index) => {
+          const age = filed && filedAge(filed, asOf);
           return (
-            <Fragment key={row.categoryId}>
-              <TableRow
-                onClick={hasSubcategories ? () => toggleRow(row.categoryId) : undefined}
-                style={{ cursor: hasSubcategories ? "pointer" : undefined }}
-              >
-                <TableCell>
-                  <Flex align="center" gap="2">
-                    {hasSubcategories ? (
-                      <Text size="1" color="gray" aria-hidden="true">
-                        {isExpanded ? "▼" : "▶"}
-                      </Text>
-                    ) : null}
-                    <Text size="2" weight="medium">
-                      {row.categoryName}
-                    </Text>
-                  </Flex>
-                </TableCell>
-                <TableCell>
-                  <Text size="2" weight="medium">
-                    {row.welperCount}
-                  </Text>
-                </TableCell>
-                <TableCell>
-                  <Text size="1" color="gray">
-                    {share}
-                  </Text>
-                </TableCell>
-              </TableRow>
-              {isExpanded
-                ? (row.subcategories ?? []).map((sub) => {
-                    const subShare =
-                      totalWelpers > 0
-                        ? `${Math.round((sub.welperCount / totalWelpers) * 100)}%`
-                        : "—";
-                    return (
-                      <TableRow key={`${row.categoryId}-${sub.subcategoryId}`}>
-                        <TableCell style={{ paddingLeft: "1.75rem" }}>
-                          <Text size="1" color="gray">
-                            {sub.subcategoryName}
-                          </Text>
-                        </TableCell>
-                        <TableCell>
-                          <Text size="1">{sub.welperCount}</Text>
-                        </TableCell>
-                        <TableCell>
-                          <Text size="1" color="gray">
-                            {subShare}
-                          </Text>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })
-                : null}
-            </Fragment>
+            <Link prefetch={tone === "urgent" && index === 0 ? null : false} key={href} href={href} className={styles.row}>
+              <span className={styles.tile}><Icon size={19} /></span>
+              <span className={styles.copy}>
+                <strong>{label} <b>{count.toLocaleString("en-CA")}</b></strong>
+                <small>{reason}</small>
+              </span>
+              {age && <span className={styles.age} title={filed ?? undefined}>Oldest case filed {age}</span>}
+              <span className={styles.action}>{action} <ArrowRight size={15} /></span>
+            </Link>
           );
         })}
-      </TableBody>
-    </Table>
+      </section>
+    );
+  });
+}
+
+function Marketplace({ snapshot }: { snapshot: AdminDashboardSnapshot }) {
+  const { users, bookings, payments } = snapshot;
+  return (
+    <section className={`admin-panel ${styles.panel}`}>
+      <h2>Marketplace</h2>
+      <div className={styles.metrics}>
+        <Link prefetch={false} href="/bookings"><span>New bookings</span><strong>{bookings.createdLast24h.toLocaleString("en-CA")}</strong>Last 24 hours</Link>
+        <Link prefetch={false} href="/reports/operations/revenue"><span>Captured · {payments.currency.toUpperCase()}</span>
+          <strong>{money(payments.capturedCentsLast7d, payments.currency)}</strong>Last 7 days</Link>
+        <Link prefetch={false} href="/users?accountType=Welper&discoverable=true"><span>Ready for jobs</span>
+          <strong>{users.welpersDiscoverable.toLocaleString("en-CA")}</strong>Of {users.welpers.toLocaleString("en-CA")} welpers</Link>
+        <Link prefetch={false} href="/users?accountType=Customer"><span>Customers</span><strong>{users.customers.toLocaleString("en-CA")}</strong>Total accounts</Link>
+      </div>
+      <details className={styles.accounts}>
+        <summary>Account status</summary>
+        {Object.entries({
+          Active: users.activeUsers, Pending: users.pendingUsers,
+          Suspended: users.suspendedUsers, Deactivated: users.deactivatedUsers,
+        }).map(([status, count]) => (
+          <Link prefetch={false} key={status} href={`/users?status=${status}`}>{status} <b>{count.toLocaleString("en-CA")}</b></Link>
+        ))}
+      </details>
+    </section>
+  );
+}
+
+function Updated({ at }: { at: number | string }) {
+  const timeZone = useAdminTimeZone() ?? "UTC";
+  const date = new Date(at);
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone });
+  const today = day.format(date) === day.format(new Date());
+  return <time dateTime={date.toISOString()} className={styles.updated}>
+    Updated {new Intl.DateTimeFormat("en-CA", {
+      timeZone, hour: "numeric", minute: "2-digit", timeZoneName: "short",
+      ...(!today && { month: "short", day: "numeric" }),
+    }).format(date)}
+  </time>;
+}
+
+function FailedSection({ label, retry, busy, cached }: {
+  label: string; retry: () => void; busy: boolean; cached: boolean;
+}) {
+  return (
+    <div className={styles.failure} role="alert">
+      <strong>{label} {cached ? "could not refresh. Showing earlier data." : "unavailable."}</strong>
+      <button type="button" disabled={busy} onClick={retry}>{busy ? "Retrying…" : "Retry"}</button>
+    </div>
   );
 }
 
 export function DashboardLive() {
-  const dashboardQuery = useQuery({
+  const zone = useAdminTimeZone();
+  const dashboard = useQuery({
     queryKey: ["adminDashboard"],
-    queryFn: getAdminDashboardSnapshot,
-    staleTime: 60_000,
+    queryFn: async () => {
+      const data = await getAdminDashboardSnapshot();
+      // A missing count must never clear an operator's queue.
+      if (!data?.payments || !Number.isFinite(Date.parse(data.generatedAt)) ||
+          queues(data).some(({ rows }) => rows.some(({ count }) => !Number.isInteger(count) || count < 0))) {
+        throw new Error("Incomplete work queues");
+      }
+      return data;
+    },
+    retry: false,
+    refetchOnWindowFocus: false, refetchOnMount: "always",
   });
-
-  const auditQuery = useQuery({
-    queryKey: ["adminAuditRecent"],
-    queryFn: () => listAdminAuditLogs({ page: 1, limit: 12 }),
-    staleTime: 60_000,
-  });
-
-  const payoutQuery = useQuery({
+  const upcoming = useQuery({
     queryKey: ["adminPayoutUpcoming"],
-    queryFn: () => getPayoutUpcoming(),
-    staleTime: 60_000,
+    queryFn: async () => {
+      const data = await getPayoutUpcoming();
+      if (!data || !Number.isFinite(Date.parse(data.payoutDate)) || !Number.isInteger(data.eligibleWelperNetCents)) {
+        throw new Error("Incomplete payout preview");
+      }
+      return data;
+    },
+    retry: false,
+    refetchOnWindowFocus: false, refetchOnMount: "always",
   });
-
-  const snap = dashboardQuery.data;
-  const payout = payoutQuery.data;
-  const attention: QueueRow[] = snap
-    ? [
-        { href: "/disputes?status=escalated", label: "Escalated disputes", hint: "Highest-priority cases", value: snap.disputes.escalated, urgent: true },
-        { href: "/disputes?status=open", label: "Open disputes", hint: "New cases awaiting review", value: snap.disputes.open, urgent: true },
-        { href: "/disputes?status=awaiting-refund", label: "Refunds to issue in Stripe", hint: "Issue the refund, then refresh the dispute", value: snap.paymentOperations.awaitingRefunds, urgent: true },
-        { href: "/bookings?paymentIssue=true", label: "Card authorization failures", hint: "Customer action or follow-up needed", value: snap.paymentOperations.authorizationFailures, urgent: true },
-        { href: "/payouts", label: "Transfers to reverse", hint: "Reverse the listed amounts in Stripe", value: snap.paymentOperations.transferRecoveries, urgent: true },
-        { href: "/payouts", label: "Payout exceptions", hint: "Stripe fee, tax or transfer state needs review", value: snap.paymentOperations.payoutExceptions, urgent: true },
-        { href: "/bookings", label: "Tax calculation failures", hint: "Payout stays blocked while Stripe Tax retries", value: snap.paymentOperations.taxFailures, urgent: true },
-        { href: "/users?accountType=Welper&backgroundCheckStatus=Failed", label: "Failed background checks", hint: "Review and decide on the account", value: snap.users.welpersBgFailed, urgent: true },
-        { href: "/disputes?status=in-review", label: "Disputes in review", hint: "Being investigated", value: snap.disputes.inReview },
-        { href: "/bookings?status=disputed", label: "Bookings on hold for a dispute", value: snap.bookings.currentlyDisputed },
-      ].filter((row) => row.value > 0)
-    : [];
-  const err = dashboardQuery.error instanceof Error ? dashboardQuery.error.message : null;
+  const snapshot = dashboard.data;
+  const groups = snapshot ? queues(snapshot) : [];
+  const hasWork = groups.some(({ rows }) => rows.some(({ count }) => count > 0));
+  const payout = upcoming.data;
+  const refreshing = dashboard.isFetching || upcoming.isFetching;
+  const expired = [dashboard.error, upcoming.error].some(
+    (error) => error instanceof ApiClientError && (error.statusCode === 401 || error.statusCode === 403),
+  );
+  if (expired) return (
+    <div className={styles.failure} role="alert">
+      <strong>Admin access could not be verified. Sign in again.</strong>
+      <button type="button" onClick={() => void signOut({ redirectTo: "/login" })}>Sign in</button>
+    </div>
+  );
 
   return (
-    <Flex direction="column" gap="4">
-      <Flex align="center" gap="4" wrap="wrap">
-        <Button
-          type="button"
-          size="1"
-          variant="soft"
-          color="gray"
-          onClick={() => {
-            void dashboardQuery.refetch();
-            void auditQuery.refetch();
-            void payoutQuery.refetch();
-          }}
-          disabled={dashboardQuery.isFetching}
-        >
-          {dashboardQuery.isFetching ? "Refreshing…" : "Refresh"}
-        </Button>
-        {snap ? (
-          <Text size="1" color="gray">
-            Updated <AdminDateTime value={snap.generatedAt} />
-          </Text>
-        ) : null}
-      </Flex>
-
-      {err ? <AdminErrorCallout message={err} /> : null}
-
-      {dashboardQuery.isLoading && !snap ? (
-        <Text color="gray">Loading metrics…</Text>
-      ) : null}
-
-      {snap ? (
-        <>
-          <Card size="2">
-            <Flex direction="column" gap="2">
-              <Flex align="center" gap="2">
-                <Heading as="h2" size="3">
-                  Needs attention
-                </Heading>
-                {attention.length > 0 ? <Badge color="red">{attention.filter((row) => row.urgent).length || attention.length}</Badge> : null}
-              </Flex>
-              {attention.length === 0 ? (
-                <Text size="2" color="green">
-                  Nothing is waiting on you: no open disputes, payment problems or failed checks.
-                </Text>
-              ) : (
-                <QueueList rows={attention} />
-              )}
-            </Flex>
-          </Card>
-
-          <Grid columns={{ initial: "1", xs: "2", md: "4" }} gap="3">
-            <StatLink
-              href="/bookings"
-              label="New bookings, last 24 hours"
-              value={snap.bookings.createdLast24h.toLocaleString("en-CA")}
-            />
-            <StatLink
-              href="/reports/operations/revenue"
-              label="Customer payments, last 7 days"
-              value={formatAdminMoneyCents(snap.payments.capturedCentsLast7d, snap.payments.currency)}
-            />
-            <StatLink
-              href="/users?accountType=Welper&discoverable=true"
-              label="Welpers ready for jobs"
-              value={snap.users.welpersDiscoverable.toLocaleString("en-CA")}
-              hint={`of ${snap.users.welpers.toLocaleString("en-CA")} welpers`}
-            />
-            <StatLink
-              href="/users?accountType=Customer"
-              label="Customers"
-              value={snap.users.customers.toLocaleString("en-CA")}
-            />
-          </Grid>
-
-          <Grid columns={{ initial: "1", md: "2" }} gap="3">
-            <Card size="2">
-              <Flex direction="column" gap="2">
-                <Heading as="h2" size="3">
-                  Welper pipeline
-                </Heading>
-                <QueueList
-                  rows={[
-                    { href: "/users?accountType=Welper&signupCompleted=false", label: "Signup not finished", value: snap.users.welpersSignupIncomplete },
-                    { href: "/users?accountType=Welper&status=Pending", label: "Pending activation", value: snap.users.welpersPending },
-                    { href: "/users?accountType=Welper&backgroundCheckStatus=In+Progress", label: "Background check in progress", value: snap.users.welpersBgInProgress },
-                    { href: "/users?accountType=Welper&discoverable=true", label: "Ready for jobs", value: snap.users.welpersDiscoverable },
-                  ]}
-                />
-                <Text size="2">
-                  <Link href="/reports/operations/welper-onboarding">Onboarding report →</Link>
-                </Text>
-              </Flex>
-            </Card>
-
-            <Card size="2">
-              <Flex direction="column" gap="2">
-                <Heading as="h2" size="3">
-                  Next payout
-                </Heading>
-                {payoutQuery.error instanceof Error ? (
-                  <AdminErrorCallout message={payoutQuery.error.message} />
-                ) : payout ? (
-                  <>
-                    <Heading size="7" weight="bold" style={{ fontVariantNumeric: "tabular-nums" }}>
-                      {formatAdminMoneyCents(payout.eligibleWelperNetCents, "CAD")}
-                    </Heading>
-                    <Text size="2" color="gray">
-                      {payout.eligiblePendingCount.toLocaleString("en-CA")} bookings for{" "}
-                      {payout.eligibleWelperCount.toLocaleString("en-CA")} welpers, on Monday {payout.payoutDate}.
-                    </Text>
-                    <Flex align="center" gap="2">
-                      <Badge color={payout.existingBatchStatus ? "blue" : "gray"}>
-                        {payout.existingBatchStatus ? `Batch: ${payout.existingBatchStatus}` : "No batch built yet"}
-                      </Badge>
-                    </Flex>
-                    <Text size="2">
-                      <Link href="/payouts">Open payouts →</Link>
-                    </Text>
-                  </>
-                ) : (
-                  <Text size="2" color="gray">
-                    Loading…
-                  </Text>
-                )}
-              </Flex>
-            </Card>
-          </Grid>
-
-          <Card size="2">
-            <Flex direction="column" gap="2">
-              <Heading as="h2" size="3">
-                Accounts
-              </Heading>
-              <Grid columns={{ initial: "1", sm: "2", md: "4" }} gap="1">
-                <QueueList rows={[{ href: "/users?status=Active", label: "Active", value: snap.users.activeUsers }]} />
-                <QueueList rows={[{ href: "/users?status=Pending", label: "Pending", value: snap.users.pendingUsers }]} />
-                <QueueList rows={[{ href: "/users?status=Suspended", label: "Suspended", value: snap.users.suspendedUsers }]} />
-                <QueueList rows={[{ href: "/users?status=Deactivated", label: "Deactivated", value: snap.users.deactivatedUsers }]} />
-              </Grid>
-            </Flex>
-          </Card>
-
-          <SectionTitle>Welpers by service category</SectionTitle>
-          <Card size="2">
-            <Flex direction="column" gap="3">
-              <Text size="2" color="gray">
-                Distinct welpers with at least one active offering in each top-level category.
-                Click a category row to see subcategory breakdown. Welpers in multiple categories
-                appear in each relevant row.
-              </Text>
-              <WelpersPerCategoryTable
-                rows={snap.welpersPerCategory}
-                totalWelpers={snap.users.welpers}
-              />
-            </Flex>
-          </Card>
-        </>
-      ) : null}
-
-      <SectionTitle>Recent admin actions</SectionTitle>
-      <Card size="2">
-        <Flex direction="column" gap="3">
-          {auditQuery.isLoading ? (
-            <Text color="gray">Loading audit…</Text>
-          ) : auditQuery.error instanceof Error ? (
-            <AdminErrorCallout message={auditQuery.error.message} />
-          ) : (
-            <AuditTable rows={auditQuery.data?.data ?? []} />
+    <div className={styles.home}>
+      <AdminPageHeader title="Today"
+        description={zone ? new Intl.DateTimeFormat("en-CA", { timeZone: zone, dateStyle: "full" }).format(new Date()) : undefined}
+        actions={<>
+          <span role="status">{snapshot && <Updated at={snapshot.generatedAt} />}</span>
+          <button type="button" className={styles.refresh} onClick={() => {
+            void dashboard.refetch();
+            void upcoming.refetch();
+          }} disabled={refreshing}><RefreshCw size={15} />{refreshing ? "Refreshing…" : "Refresh"}</button>
+        </>}
+      />
+      <div className={styles.columns}>
+        <div className={styles.stack}>
+          {dashboard.isError && <FailedSection label="Queues and marketplace" busy={dashboard.isFetching}
+            retry={() => void dashboard.refetch()} cached={!!snapshot} />}
+          {dashboard.isPending && <div className={`admin-panel ${styles.loading}`} role="status">Loading work queues…</div>}
+          {snapshot && <Worklist groups={groups} asOf={snapshot.generatedAt} />}
+          {!hasWork && snapshot && <Marketplace snapshot={snapshot} />}
+          {!snapshot && dashboard.isError && (
+            <section className={`admin-panel ${styles.panel} ${styles.reports}`}>
+              <h2>Check queues directly</h2>
+              <Link prefetch={false} href="/disputes?status=escalated">Escalated disputes <ChevronRight size={16} /></Link>
+              <Link prefetch={false} href="/disputes?status=open">Open disputes <ChevronRight size={16} /></Link>
+              <Link prefetch={false} href="/bookings?paymentIssue=true">Card authorization failures <ChevronRight size={16} /></Link>
+            </section>
           )}
-          <Text size="2">
-            <Link href="/audit-logs">View all audit logs →</Link>
-          </Text>
-        </Flex>
-      </Card>
-    </Flex>
+        </div>
+        <div className={styles.stack}>
+          {upcoming.isError && <FailedSection label="Next payout" busy={upcoming.isFetching}
+            retry={() => void upcoming.refetch()} cached={!!payout} />}
+          {upcoming.isPending && <div className={`admin-panel ${styles.loading}`} role="status">Loading next payout…</div>}
+          {payout && (
+            <section className={styles.payout}>
+              <Contours />
+              <h2><CalendarCheck size={18} /> Next payout · CAD</h2>
+              <strong>{money(payout.eligibleWelperNetCents)}</strong>
+              <small>{formatPayoutDate(payout.payoutDate)} · {payout.eligibleWelperCount} {payout.eligibleWelperCount === 1 ? "welper" : "welpers"}</small>
+              <small>{payout.eligiblePendingCount} {payout.eligiblePendingCount === 1 ? "booking" : "bookings"} · {payout.existingBatchStatus ?? "No batch yet"}</small>
+              <div><Link prefetch={false} href="/payouts">Open payouts <ArrowRight size={16} /></Link>
+                <Updated at={upcoming.dataUpdatedAt} /></div>
+            </section>
+          )}
+          {snapshot && hasWork && <Marketplace snapshot={snapshot} />}
+          <section className={`admin-panel ${styles.panel} ${styles.reports}`}>
+            <h2>Reports and activity</h2>
+            <Link prefetch={false} href="/reports/welper-categories">Welpers by service category <ChevronRight size={16} /></Link>
+            <Link prefetch={false} href="/reports/operations/welper-onboarding">Onboarding report <ChevronRight size={16} /></Link>
+            <Link prefetch={false} href="/audit-logs">Audit log <ChevronRight size={16} /></Link>
+          </section>
+        </div>
+      </div>
+    </div>
   );
 }

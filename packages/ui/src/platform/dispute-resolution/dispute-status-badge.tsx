@@ -7,6 +7,8 @@ import { SEMANTIC_COLOR, type SemanticColor } from "@welpco/ui/tokens";
 export type DisputeStatus =
   | "open"
   | "in-review"
+  | "awaiting-refund"
+  | "awaiting-recovery"
   | "resolved"
   | "closed"
   | "escalated"
@@ -24,6 +26,8 @@ export type DisputeStatus =
 const statusMap: Record<DisputeStatus, { color: SemanticColor | "neutral"; label: string }> = {
   open: { color: "warning", label: "Open" },
   "in-review": { color: "info", label: "In review" },
+  "awaiting-refund": { color: "warning", label: "Awaiting refund" },
+  "awaiting-recovery": { color: "warning", label: "Awaiting recovery" },
   resolved: { color: "success", label: "Resolved" },
   closed: { color: "neutral", label: "Closed" },
   escalated: { color: "danger", label: "Escalated" },
@@ -37,11 +41,10 @@ export interface DisputeStatusBadgeProps {
 }
 
 export function DisputeStatusBadge({ status, label }: DisputeStatusBadgeProps) {
-  const token = statusMap[status];
+  const token = statusMap[status] ?? { color: "neutral", label: status };
   return (
     <Badge color={SEMANTIC_COLOR[token.color]} variant="soft" highContrast>
       {label ?? token.label}
     </Badge>
   );
 }
-

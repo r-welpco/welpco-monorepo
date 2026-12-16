@@ -139,7 +139,7 @@ export function NotificationsInboxScreen() {
                 title={item.title}
                 titleWeight={item.isRead ? "medium" : "semibold"}
                 subtitle={subtitle}
-                subtitleLines={context ? 6 : 3}
+                subtitleLines={item.metadata?.kind === "support_reply" ? 0 : context ? 6 : 3}
                 value={when}
                 chevron={false}
                 trailing={

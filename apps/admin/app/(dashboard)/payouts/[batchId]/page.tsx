@@ -1,218 +1,123 @@
-import {
-  Badge,
-  Card,
-  Flex,
-  Table,
-  TableBody,
-  TableCell,
-  TableColumnHeaderCell,
-  TableHeader,
-  TableRow,
-  Text,
-} from "@welpco/ui";
+import { LoadFailure } from "@/components/collection";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { QueueBackLink, RelatedLink } from "@/components/queue-navigation";
 import { AdminDateTime } from "@/components/admin-date-time";
-import { AdminErrorCallout, AdminWarningCallout } from "@/components/admin-callout";
-import { AdminPageHeader } from "@/components/admin-page-header";
-import { formatAdminMoneyCents, formatAdminStatusLabel, shortId } from "@/lib/admin-format";
+import { AdminErrorCallout } from "@/components/admin-callout";
+import { ApiClientError } from "@/lib/api/client";
+import { formatAdminStatusLabel, shortId } from "@/lib/admin-format";
 import { getPayoutBatch } from "@/lib/services/admin-payouts-service";
-import { PayoutApproveAction, PayoutResumeAction } from "../payout-batch-actions";
+import { formatPayoutDate, payoutDateOptions } from "@/lib/payout-dates";
+import ui from "@/components/detail.module.css";
+import styles from "../payouts.module.css";
+import { PayoutDecision } from "../payout-batch-actions";
 import { PayoutChangeDateAction } from "../payout-date-controls";
-import { payoutDateOptions } from "@/lib/payout-dates";
-import { PayoutLineDetailsButton, PayoutWelperDetailsButton } from "../payout-computation-details-modal";
+import { money, PayoutRecipients } from "../payout-welpers-table";
 import { PayoutBatchExportClient } from "./payout-batch-export-client";
 
 export const dynamic = "force-dynamic";
 
+export async function generateMetadata({ params }: { params: Promise<{ batchId: string }> }) {
+  return { title: "Payout batch #" + (await params).batchId.slice(0, 8) };
+}
+
 export default async function PayoutBatchPage({ params }: { params: Promise<{ batchId: string }> }) {
   const { batchId } = await params;
   let batch;
-  let err: string | null = null;
-
   try {
     batch = await getPayoutBatch(batchId);
   } catch (e) {
-    if (e instanceof Error && e.message.toLowerCase().includes("not found")) {
-      notFound();
-    }
-    err = e instanceof Error ? e.message : "Failed to load batch";
-    return (
-      <Flex direction="column" gap="4">
-        <AdminPageHeader title="Payout batch" description={`Batch ${batchId}`} />
-        <AdminErrorCallout message={err} />
-        <Link href="/payouts">← Back to payouts</Link>
-      </Flex>
-    );
+    if (e instanceof ApiClientError && e.statusCode === 404) notFound();
+    return <section className={ui.page}>
+      <QueueBackLink href="/payouts">← Back to payouts</QueueBackLink>
+      <h1>Payout batch</h1>
+      {e instanceof ApiClientError && (e.statusCode === 401 || e.statusCode === 403) ?
+        <LoadFailure label="this payout batch" retry="" error={e} /> : <>
+      <AdminErrorCallout message="Batch unavailable. Check its status before sending funds." />
+      <a href={`/payouts/${batchId}`}>Retry</a></>}
+    </section>;
   }
-
-  // Welpers whose Stripe account cannot receive payouts are left out on approval.
-  const blocked = batch.welpers.filter((w) => w.welperNetCents > 0 && !w.connectReady);
-  const blockedWelpers = blocked.length;
-  const payableWelpers = batch.welpers.filter((w) => w.welperNetCents > 0 && w.connectReady).length;
-  const leftOut = (batch.executionSummary as { leftOut?: unknown[] } | null)?.leftOut;
-  const leftOutCount = Array.isArray(leftOut) ? leftOut.length : 0;
-  const payableNetCents = batch.totalWelperNetCents - blocked.reduce((sum, w) => sum + w.welperNetCents, 0);
   const dates = payoutDateOptions();
-
-  return (
-    <Flex direction="column" gap="4">
-      <AdminPageHeader
-        title={`Payout batch — ${batch.payoutDate}`}
-        description="Per-welper rollup and booking drill-down. Platform net = service fee spread minus Stripe processing fees."
-      />
-
-      <Link href="/payouts">← Back to payouts</Link>
-
-      {["executing", "partial", "failed"].includes(batch.status) ? (
-        <AdminWarningCallout
-          message={
-            <>
-              <Text weight="bold">Verify this batch in Stripe Dashboard before any retry.</Text> Transfers with an ID
-              must not be submitted again. Only rows with no transfer ID are eligible for a future batch.
-              {batch.status === "executing"
-                ? " A batch left in executing by an interrupted run can be resumed here; rows already paid are skipped."
-                : null}
-            </>
-          }
-        />
-      ) : null}
-
-      <Card style={{ padding: "1.25rem" }}>
-        <Flex justify="between" align="start" wrap="wrap" gap="3">
-          <Flex direction="column" gap="1">
-            <Text size="2" color="gray">
-              Batch {shortId(batch.id)}
-            </Text>
-            <Badge
-              color={
-                batch.status === "completed"
-                  ? "green"
-                  : batch.status === "failed"
-                    ? "red"
-                    : batch.status === "partial"
-                      ? "orange"
-                      : "gray"
-              }
-            >
-              {formatAdminStatusLabel(batch.status)}
-            </Badge>
-            {batch.executedAt ? (
-              <Text size="2" color="gray">
-                Executed <AdminDateTime value={batch.executedAt} />
-              </Text>
-            ) : null}
-            {leftOutCount > 0 ? (
-              <Text size="2" color="gray">
-                {leftOutCount} welper{leftOutCount === 1 ? " was" : "s were"} left out (Stripe payouts not enabled); their
-                bookings stay pending for the next batch.
-              </Text>
-            ) : null}
-          </Flex>
-          <Flex direction="column" gap="2" align="end">
-            {batch.status === "executing" ? (
-              <PayoutResumeAction batchId={batch.id} resumable={batch.resumable === true} />
-            ) : (
-              <PayoutApproveAction
-                key={`${batch.payoutDate}-${batch.status}`}
-                batchId={batch.id}
-                payoutDate={batch.payoutDate}
-                initialToday={dates.today}
-                status={batch.status}
-                totalWelperNetCents={payableNetCents}
-                welperCount={payableWelpers}
-                blockedWelpers={blockedWelpers}
-              />
-            )}
-            <PayoutBatchExportClient batchId={batch.id} />
-          </Flex>
-        </Flex>
-
-        <Flex gap="3" wrap="wrap" style={{ marginTop: "1rem" }}>
-          {[
-            ["Customer captured", formatAdminMoneyCents(batch.totalCustomerCapturedCents, "CAD")],
-            ["Welper net", formatAdminMoneyCents(batch.totalWelperNetCents, "CAD")],
-            ["Platform gross", formatAdminMoneyCents(batch.totalPlatformGrossCents, "CAD")],
-            ["Stripe fees", formatAdminMoneyCents(batch.totalStripeFeeCents, "CAD")],
-            ["Platform net", formatAdminMoneyCents(batch.totalPlatformNetCents, "CAD")],
-          ].map(([label, value]) => (
-            <Card key={label} style={{ padding: "0.75rem 1rem", minWidth: 140 }}>
-              <Text size="1" color="gray">
-                {label}
-              </Text>
-              <Text weight="medium">{value}</Text>
-            </Card>
-          ))}
-        </Flex>
-      </Card>
-
-      {batch.status === "review" && !batch.approvedAt && !batch.executedAt && !batch.executionSummary ? (
-        <Card style={{ padding: "1.25rem" }}>
-          <PayoutChangeDateAction
-            batchId={batch.id}
-            payoutDate={batch.payoutDate}
-            upcomingMonday={dates.upcomingMonday}
-          />
-        </Card>
-      ) : null}
-
-      {batch.welpers.map((welper) => (
-        <Card key={welper.welperId} style={{ padding: "1.25rem" }}>
-          <Flex justify="between" align="start" wrap="wrap" gap="2" style={{ marginBottom: "0.75rem" }}>
-            <div>
-              <Link href={`/users/${welper.welperId}`}>
-                <Text weight="medium">{welper.welperEmail ?? welper.welperId}</Text>
-              </Link>
-              <Text size="2" color="gray">
-                {welper.bookingCount} booking
-                {welper.bookingCount === 1 ? "" : "s"} · Transfer {formatAdminMoneyCents(welper.welperNetCents, "CAD")}
-              </Text>
-            </div>
-            <Badge color={welper.connectReady ? "green" : "red"}>
-              {welper.connectReady ? "Connect ready" : "Payouts not enabled"}
-            </Badge>
-            <PayoutWelperDetailsButton welper={welper} />
-          </Flex>
-
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableColumnHeaderCell>Booking</TableColumnHeaderCell>
-                <TableColumnHeaderCell>Released</TableColumnHeaderCell>
-                <TableColumnHeaderCell>Welper net</TableColumnHeaderCell>
-                <TableColumnHeaderCell>Platform net</TableColumnHeaderCell>
-                <TableColumnHeaderCell>Status</TableColumnHeaderCell>
-                <TableColumnHeaderCell>Stripe transfer</TableColumnHeaderCell>
-                <TableColumnHeaderCell>Details</TableColumnHeaderCell>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {welper.lines.map((line) => (
-                <TableRow key={line.ledgerId}>
-                  <TableCell>
-                    <Link href={`/bookings/${line.bookingId}`}>{shortId(line.bookingId)}</Link>
-                  </TableCell>
-                  <TableCell><AdminDateTime value={line.paymentReleasedAt} /></TableCell>
-                  <TableCell>{formatAdminMoneyCents(line.welperNetCents, "CAD")}</TableCell>
-                  <TableCell>{formatAdminMoneyCents(line.platformNetCents, "CAD")}</TableCell>
-                  <TableCell>
-                    {formatAdminStatusLabel(line.status)}
-                    {line.exclusionReason ? ` (${line.exclusionReason})` : ""}
-                  </TableCell>
-                  <TableCell>
-                    <Text size="1" style={{ fontFamily: "ui-monospace, monospace" }}>
-                      {line.stripeTransferId ?? "—"}
-                    </Text>
-                  </TableCell>
-                  <TableCell>
-                    <PayoutLineDetailsButton line={line} welperLabel={welper.welperEmail ?? welper.welperId} />
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Card>
-      ))}
-    </Flex>
-  );
+  const review = batch.status === "review";
+  const leftOut = batch.executionSummary?.leftOut ?? [];
+  const blocked = batch.welpers.filter(w => !w.connectReady);
+  const ready = batch.welpers.filter(w => w.connectReady);
+  const transfers = batch.executionSummary?.transfers ?? [];
+  const attached = new Set(batch.welpers.map(w => w.welperId));
+  const previous = transfers.filter(t => !attached.has(t.welperId));
+  const warning = ["partial", "failed", "executing"].includes(batch.status) || transfers.some(t => t.note || t.error);
+  return <div className={`${ui.page} ${styles.stack}`}>
+    <div className={ui.back}>
+      <QueueBackLink href="/payouts">← Back to payouts</QueueBackLink>
+      <Link href={`/audit-logs?batchId=${batch.id}`}>Batch audit log</Link>
+      <a href={`/payouts/${batch.id}`}>Refresh status</a>
+    </div>
+    <section className={`${ui.panel} ${styles.stack}`}>
+      <div className={styles.head}>
+        <div>
+          <span className={ui.eyebrow}>Payout batch · {shortId(batch.id)}</span>
+          <h1>{formatPayoutDate(batch.payoutDate)}</h1>
+          <small>Toronto · {batch.bookingCount} bookings · {batch.welperCount} welpers</small>
+        </div>
+        <span className={styles.badge} data-warning={warning}>{review ? "Needs approval" : formatAdminStatusLabel(batch.status)}</span>
+        <PayoutBatchExportClient batchId={batch.id} />
+      </div>
+      <div className={styles.amounts}>
+        {review ? <>
+          <div><small>Ready to send · {ready.length}</small><strong>{money(batch.readyCents)}</strong></div>
+          <div data-warning={!!blocked.length}><small>Excluded · {blocked.length}</small><strong>{money(batch.blockedCents)}</strong></div>
+        </> : <>
+          <div><small>Transferred · {transfers.filter(t => t.transferId && !t.error && !t.note).length}</small><strong>{money(batch.transferredCents)}</strong></div>
+          <div data-warning={!!leftOut.length}><small>Excluded at approval</small><strong>{leftOut.length}</strong></div>
+        </>}
+        <div><small>Batch net</small><strong>{money(batch.totalWelperNetCents)}</strong></div>
+      </div>
+      <details className={styles.details}>
+        <summary>Captured payments, fees and platform net</summary>
+        <div className={styles.item}>
+          <span>Captured {money(batch.totalCustomerCapturedCents)}</span>
+          <span>Platform gross {money(batch.totalPlatformGrossCents)}</span>
+          <span>Stripe fees {money(batch.totalStripeFeeCents)}</span>
+          <span>Platform net {money(batch.totalPlatformNetCents)}</span>
+        </div>
+      </details>
+      {batch.approvedAt && <small>Approved <AdminDateTime value={batch.approvedAt} />
+        {batch.approvedBy && <> by <RelatedLink href={`/users/${batch.approvedBy}`}>{shortId(batch.approvedBy)}</RelatedLink></>}
+        {batch.executedAt && <> · Run ended <AdminDateTime value={batch.executedAt} /></>}
+      </small>}
+      {warning && <div className={ui.notice} data-warning="true" role="status">
+        {batch.status === "executing" ? "Transfers are still pending. Refresh status to check progress." : "Check individual results in Stripe."}
+        {" "}Never resend a payment with a transfer ID.
+      </div>}
+      {(review || (batch.status === "executing" && batch.resumable)) && <div className={styles.decision}>
+        {review && <span>{blocked.length ? "Blocked payments stay pending for a later batch." : "Stripe readiness checked."}</span>}
+        <PayoutDecision key={batch.reviewKey + batch.resumable} batch={batch} initialToday={dates.today} />
+      </div>}
+      {review && !batch.approvedAt && !batch.executedAt && !batch.executionSummary && <details className={styles.details}>
+        <summary>Change payout date</summary>
+        <PayoutChangeDateAction key={batch.payoutDate} batchId={batch.id} payoutDate={batch.payoutDate} upcomingMonday={dates.upcomingMonday} />
+      </details>}
+    </section>
+    {review && !!blocked.length && <section className={ui.panel}>
+      <h2>Blocked · {blocked.length}</h2>
+      <PayoutRecipients batch={batch} welpers={blocked} />
+    </section>}
+    {!!leftOut.length && <section className={ui.panel}>
+      <h2>Left pending at approval</h2>
+      {leftOut.map(t => <div key={t.welperId} className={styles.row}>
+        <RelatedLink href={`/users/${t.welperId}`}>Welper {shortId(t.welperId)}</RelatedLink>
+        <span>{formatAdminStatusLabel(t.reason)}</span><strong>{money(t.amountCents)}</strong>
+      </div>)}
+    </section>}
+    <section className={ui.panel}>
+      <h2>{review ? "Ready to transfer" : "Transfer results"}</h2>
+      <PayoutRecipients batch={batch} welpers={review ? ready : batch.welpers} />
+      {previous.map(t => <div key={t.welperId} className={styles.row}>
+        <RelatedLink href={`/users/${t.welperId}`}>Welper {shortId(t.welperId)}</RelatedLink>
+        <span>{t.transferId} {formatAdminStatusLabel(t.error ?? t.note ?? "Check Stripe")}</span>
+        <strong>{money(t.amountCents)}</strong>
+      </div>)}
+      {!previous.length && !(review ? ready : batch.welpers).length && <p>No payments here.</p>}
+    </section>
+  </div>;
 }

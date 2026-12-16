@@ -1,4 +1,6 @@
+import { isUUID } from 'class-validator';
 import {
+  BadRequestException,
   Body,
   Controller,
   DefaultValuePipe,
@@ -59,16 +61,20 @@ export class PortfolioAdminController {
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'limit', required: false, type: Number })
   @ApiResponse({ status: 200, description: 'Paginated photos with welper name, caption, url, createdAt' })
+  @ApiQuery({ name: 'photoId', required: false })
   async list(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit: number,
     @Query('status') status?: string,
+    @Query('photoId') photoId?: string,
   ): Promise<AdminPortfolioPhotoListResult> {
+    if (photoId && !isUUID(photoId)) throw new BadRequestException('Invalid photo ID');
     const statusFilter = status === 'all' ? undefined : (parseStatusFilter(status) ?? PortfolioPhotoStatus.PENDING);
     return this.portfolioService.listForAdmin(
       statusFilter,
       Math.max(1, page),
       Math.min(100, Math.max(1, limit)),
+      photoId,
     );
   }
 

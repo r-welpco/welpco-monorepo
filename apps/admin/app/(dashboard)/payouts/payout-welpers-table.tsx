@@ -1,82 +1,51 @@
-"use client";
+import { RelatedLink } from "@/components/queue-navigation";
+import { AdminDateTime } from "@/components/admin-date-time";
+import { formatAdminMoneyCents, formatAdminStatusLabel, shortId } from "@/lib/admin-format";
+import type { PayoutBatchReview, PayoutWelperRollup } from "@/lib/services/admin-payouts-service";
+import { PayoutLineDetailsButton, PayoutWelperDetailsButton } from "./payout-computation-details-modal";
+import styles from "./payouts.module.css";
 
-import {
-  Badge,
-  Card,
-  Flex,
-  Table,
-  TableBody,
-  TableCell,
-  TableColumnHeaderCell,
-  TableHeader,
-  TableRow,
-  Text,
-} from "@welpco/ui";
-import Link from "next/link";
-import { formatAdminMoneyCents } from "@/lib/admin-format";
-import type { PayoutWelperRollup } from "@/lib/services/admin-payouts-service";
-import { PayoutWelperDetailsButton } from "./payout-computation-details-modal";
+export function money(cents: number) {
+  return formatAdminMoneyCents(cents, "CAD");
+}
 
-export function PayoutWelpersTable({
-  welpers,
-  batchId,
-  title,
-  emptyMessage,
-}: {
-  welpers: PayoutWelperRollup[];
-  batchId?: string | null;
-  title: string;
-  emptyMessage: string;
-}) {
-  return (
-    <Card style={{ padding: "1.25rem" }}>
-      <Flex justify="between" align="center" wrap="wrap" gap="2" style={{ marginBottom: "0.75rem" }}>
-        <Text size="3" weight="medium">
-          {title}
-        </Text>
-        {batchId ? (
-          <Link href={`/payouts/${batchId}`}>Open batch review →</Link>
-        ) : null}
-      </Flex>
-
-      {welpers.length === 0 ? (
-        <Text color="gray">{emptyMessage}</Text>
-      ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableColumnHeaderCell>Welper</TableColumnHeaderCell>
-              <TableColumnHeaderCell>Bookings</TableColumnHeaderCell>
-              <TableColumnHeaderCell>Welper net</TableColumnHeaderCell>
-              <TableColumnHeaderCell>Platform net</TableColumnHeaderCell>
-              <TableColumnHeaderCell>Connect</TableColumnHeaderCell>
-              <TableColumnHeaderCell>Details</TableColumnHeaderCell>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {welpers.map((welper) => (
-              <TableRow key={welper.welperId}>
-                <TableCell>
-                  <Link href={`/users/${welper.welperId}`}>
-                    {welper.welperEmail ?? welper.welperId}
-                  </Link>
-                </TableCell>
-                <TableCell>{welper.bookingCount}</TableCell>
-                <TableCell>{formatAdminMoneyCents(welper.welperNetCents, "CAD")}</TableCell>
-                <TableCell>{formatAdminMoneyCents(welper.platformNetCents, "CAD")}</TableCell>
-                <TableCell>
-                  <Badge color={welper.connectReady ? "green" : "red"}>
-                    {welper.connectReady ? "Ready" : "Missing"}
-                  </Badge>
-                </TableCell>
-                <TableCell>
-                  <PayoutWelperDetailsButton welper={welper} />
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      )}
-    </Card>
-  );
+export function PayoutRecipients({ welpers, batch }: { welpers: PayoutWelperRollup[]; batch?: PayoutBatchReview }) {
+  const review = batch?.status === "review";
+  const outcomes = new Map(batch?.executionSummary?.transfers?.map(t => [t.welperId, t]));
+  return welpers.map(w => {
+    const transfer = outcomes.get(w.welperId);
+    const destination = batch?.executionSummary?.destinations?.[w.welperId];
+    const issue = transfer?.error || transfer?.note;
+    const failed = w.lines.some(l => l.status === "failed") || transfer?.error;
+    const transferred = transfer?.transferId || (w.lines.length > 0 && w.lines.every(l => l.stripeTransferId));
+    const label = w.welperEmail ?? w.welperName ?? shortId(w.welperId);
+    const status = !batch || review
+      ? !w.connectReady ? "Blocked" : review ? "Ready" : "Setup on file"
+      : issue && transferred ? "Verify in Stripe" : failed ? "Failed" : transferred ? "Transferred" : "Pending";
+    return <article className={styles.row} key={w.welperId}>
+      <div className={styles.person}>
+        <RelatedLink href={`/users/${w.welperId}`}>{label}</RelatedLink>
+        {review || !batch ? <small>{w.blockedReason || (w.connectReady
+          ? (review ? "Stripe payouts enabled" : "Live check at review") : "Stripe setup incomplete")}
+          {w.stripeConnectAccountId && ` · ${w.stripeConnectAccountId}`}</small> :
+          <small>{transfer?.transferId ?? "See booking status below"}{destination && ` · ${destination}`}</small>}
+        {issue && <small>{formatAdminStatusLabel(issue)}</small>}
+      </div>
+      <span className={styles.badge} data-warning={!!issue || !!failed || status === "Blocked"}>{status}</span>
+      <strong>{money(w.welperNetCents)}</strong>
+      <PayoutWelperDetailsButton welper={w} />
+      <details className={styles.details}>
+        <summary>{w.bookingCount} {w.bookingCount === 1 ? "booking" : "bookings"} · View payments</summary>
+        {w.lines.map(line => <div className={styles.item} key={line.ledgerId}>
+          <div>
+            <RelatedLink href={`/bookings/${line.bookingId}`}>Booking {shortId(line.bookingId)}</RelatedLink>
+            <small>Released <AdminDateTime value={line.paymentReleasedAt} /></small>
+            <small>{formatAdminStatusLabel(line.status)} · {line.stripeTransferId ?? line.exclusionReason ?? "No transfer ID"}</small>
+          </div>
+          <div><strong>{money(line.welperNetCents)}</strong><small>Captured {money(line.customerTotalCents)}</small></div>
+          <PayoutLineDetailsButton line={line} welperLabel={label} />
+        </div>)}
+      </details>
+    </article>;
+  });
 }

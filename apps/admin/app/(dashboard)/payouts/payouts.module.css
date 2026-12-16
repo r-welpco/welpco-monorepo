@@ -1,0 +1,51 @@
+.stack { display: grid; gap: 14px; grid-template-columns: minmax(0,1fr); }
+.row, .head, .amounts, .item, .decision {
+  display: flex; gap: 10px 18px; flex-wrap: wrap; align-items: center; justify-content: space-between;
+}
+.head h2 { margin-bottom: 0; }
+.row { padding: 16px 0; border-top: 1px solid var(--line); }
+.row:last-child { padding-bottom: 0; }
+.row > div, .head > div, .amounts > div { min-width: 0; }
+.amounts { align-items: stretch; gap: 12px; }
+.amounts > div {
+  flex: 1 1 140px; padding: 16px; display: grid; align-content: start; gap: 6px;
+  background: var(--canvas); border-radius: 12px;
+}
+.amounts > div:first-child, .decision { background: var(--tint); }
+.amounts strong { font-size: clamp(18px, 1.6vw, 24px); letter-spacing: -.035em; }
+.badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 20px; color: var(--action); background: var(--tint); font-weight: 580; font-size: 13px; }
+.badge::before { content: ""; width: 6px; height: 6px; background: currentColor; border-radius: 50%; }
+.badge[data-warning=true] { color: var(--amber-12); background: var(--amber-3); }
+.amounts > div[data-warning=true] { background: var(--amber-3); color: var(--amber-12); }
+.amounts > div[data-warning=true] small { color: inherit; }
+.decision { padding: 16px; border-radius: 12px; gap: 8px; }
+.decision p { margin: 6px 0 0; color: var(--ink); }
+.head a, .row a, .item a { font-weight: 550; color: var(--action); }
+.item { padding: 12px 0; border-top: 1px solid var(--line); }
+.row .person { flex: 1 1 210px; }
+.person strong { font-size: 16px; }
+.person small { margin-top: 3px; }
+.details { width: 100%; }
+.details summary { width: fit-content; cursor: pointer; font-weight: 550; padding-block: 9px; color: var(--action); }
+.details[open] summary { margin-bottom: 8px; }
+.stack :global(.rt-Button) { max-width: 100%; min-height: 38px; height: auto; white-space: normal; padding-block: 7px; }
+@media (max-width: 700px) {
+  .amounts { gap: 8px; }
+  .amounts > div { flex-basis: 115px; padding: 12px; }
+  .amounts > div:first-child { flex-basis: 100%; }
+  .amounts strong { font-size: 16px; }
+  .amounts > div:first-child strong { font-size: 22px; }
+  .stack :global(.rt-Button) { min-height: 44px; }
+  .row .person { flex-basis: 100%; }
+  .row { gap: 10px; }
+}
+
+.stack :global(.rt-Button.rt-variant-soft) { color: var(--action); }
+.stack :global(.rt-CalloutText) { color: var(--ink); }
+.stack small a { text-decoration: underline; }
+.stack .head h2 { margin: 4px 0 0; }
+.badge { text-transform: capitalize; }
+
+.computation { overflow-wrap: anywhere; }
+.computation .details summary, .computation :global(.rt-Button.rt-variant-soft) { color: var(--accent-12); }
+.computation a { text-decoration: underline; }

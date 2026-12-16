@@ -85,6 +85,7 @@ export function BookingActions({ bookingId, status }: { bookingId: string; statu
               Cancel reason
             </Text>
             <TextArea
+              aria-label="Cancel reason"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               rows={3}

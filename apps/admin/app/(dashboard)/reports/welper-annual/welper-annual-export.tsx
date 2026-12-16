@@ -6,9 +6,9 @@ import { AdminErrorCallout, AdminInfoCallout, AdminWarningCallout } from '@/comp
 import { nativeInputProps } from '@/components/native-form-field';
 import { getAccessToken } from '@/lib/api/get-token';
 
-export function WelperAnnualExport({ currentYear }: { currentYear: number }) {
-  const [year, setYear] = useState(currentYear);
-  const [activeOnly, setActiveOnly] = useState(false);
+export function WelperAnnualExport({ currentYear, initialYear, initialActive }: { currentYear: number; initialYear: number; initialActive: boolean }) {
+  const [year, setYear] = useState(initialYear);
+  const [activeOnly, setActiveOnly] = useState(initialActive);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   async function download() {
@@ -17,6 +17,7 @@ export function WelperAnnualExport({ currentYear }: { currentYear: number }) {
       const token = await getAccessToken();
       if (!token) throw new Error('Not authenticated. Please sign in again.');
       const params = new URLSearchParams({ year: String(year), activeOnly: String(activeOnly) });
+      window.history.replaceState(null, "", "?" + params);
       const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'}/api/admin/reports/welper-annual/export?${params}`, {
         headers: { Authorization: `Bearer ${token}` }, cache: 'no-store',
       });

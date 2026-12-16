@@ -76,8 +76,11 @@ describe('Payout batch with an unpayable welper (e2e)', () => {
     return { batch, lines };
   }
 
-  const approve = (batchId: string) =>
-    http().post(`/api/admin/payouts/batches/${batchId}/approve`).set('Authorization', bearer(admin));
+  async function approve(batchId: string, expected: number) {
+    const url = '/api/admin/payouts/batches/' + batchId;
+    const { body } = await http().get(url).set('Authorization', bearer(admin)).expect(200);
+    return http().post(url + '/approve').set('Authorization', bearer(admin)).send({ reviewKey: body.reviewKey }).expect(expected);
+  }
 
   beforeAll(async () => {
     ({ app, dataSource } = await createE2EApp());
@@ -159,14 +162,22 @@ describe('Payout batch with an unpayable welper (e2e)', () => {
   it('pays the payable welper and leaves the other one pending for the next batch', async () => {
     const { batch, lines } = await reviewBatch('2001-03-05', [payable, unpayable]);
 
-    const res = await approve(batch.id).expect(200);
+    const res = await approve(batch.id, 200);
 
     expect(res.body.status).toBe('completed');
     expect(res.body.welperCount).toBe(1);
+    expect(res.body.transferredCents).toBe(4000);
     expect(res.body.totalWelperNetCents).toBe(4000);
     expect(res.body.executionSummary.leftOut).toEqual([
       { welperId: unpayable.id, amountCents: 4000, reason: 'payouts_not_enabled' },
     ]);
+
+    const audit = await http().get('/api/admin/audit-logs').query({ batchId: batch.id })
+      .set('Authorization', bearer(admin)).expect(200);
+    expect(audit.body.data).toEqual([expect.objectContaining({
+      action: 'admin.payout_batch.approve', actorUserId: admin.id,
+      metadata: expect.objectContaining({ batchId: batch.id, status: 'completed' }),
+    })]);
 
     const paid = await ledger().findOneByOrFail({ id: lines[payable.id].id });
     expect(paid.status).toBe(WelperPayoutLedgerStatus.TRANSFERRED);
@@ -183,10 +194,21 @@ describe('Payout batch with an unpayable welper (e2e)', () => {
     expect(stored.totalWelperNetCents).toBe(4000);
   });
 
+  it('refuses missing or stale reviews before any transfer', async () => {
+    const { batch, lines } = await reviewBatch('2001-03-19', [payable]);
+    const url = '/api/admin/payouts/batches/' + batch.id;
+    const { body } = await http().get(url).set('Authorization', bearer(admin)).expect(200);
+    await http().post(url + '/approve').set('Authorization', bearer(admin)).send({}).expect(400);
+    await ledger().update(lines[payable.id].id, { welperNetCents: 3500 });
+    await http().post(url + '/approve').set('Authorization', bearer(admin))
+      .send({ reviewKey: body.reviewKey }).expect(409);
+    expect((await ledger().findOneByOrFail({ id: lines[payable.id].id })).stripeTransferId).toBeNull();
+  });
+
   it('refuses a batch in which nobody can be paid and changes nothing', async () => {
     const { batch, lines } = await reviewBatch('2001-03-12', [unpayable]);
 
-    const res = await approve(batch.id).expect(400);
+    const res = await approve(batch.id, 400);
     expect(res.body.message).toMatch(/None of the 1 welper/);
 
     const line = await ledger().findOneByOrFail({ id: lines[unpayable.id].id });

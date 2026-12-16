@@ -28,15 +28,6 @@ export class SupportTicketResponseDto {
   @ApiProperty()
   updatedAt!: string;
 
-  @ApiPropertyOptional({ nullable: true })
-  assignedToUserId?: string | null;
-
-  @ApiPropertyOptional({ nullable: true })
-  internalNote?: string | null;
-
-  @ApiPropertyOptional({ nullable: true, description: 'On a user report: the person reported' })
-  reportedUserId?: string | null;
-
-  @ApiPropertyOptional({ nullable: true, description: 'On a user report: the booking it came from' })
-  bookingId?: string | null;
+  @ApiPropertyOptional()
+  replies?: { body: string; createdAt: string }[];
 }

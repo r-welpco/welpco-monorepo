@@ -97,7 +97,7 @@ describe('AdminService', () => {
         },
         {
           provide: BackgroundCheckService,
-          useValue: {},
+          useValue: { getPaymentSummaryByUserIds: jest.fn().mockResolvedValue(new Map()) },
         },
         {
           provide: SignupOrchestratorService,
@@ -110,6 +110,20 @@ describe('AdminService', () => {
     userRepository = module.get(getRepositoryToken(UserAccount));
     verificationRepository = module.get(getRepositoryToken(VerificationStatus));
     usersService = module.get(UsersService);
+  });
+
+  it('treats email wildcard characters literally and keeps tied rows in a stable order', async () => {
+    const qb = {
+      ...createQueryBuilderMock(), getCount: jest.fn().mockResolvedValue(0),
+      addOrderBy: jest.fn().mockReturnThis(), offset: jest.fn(), limit: jest.fn(),
+      getMany: jest.fn().mockResolvedValue([]),
+    };
+    userRepository.createQueryBuilder.mockReturnValue(qb as unknown as ReturnType<typeof userRepository.createQueryBuilder>);
+    await service.findAll({ search: 'mia_50%@example.test', sortBy: 'status', sortDir: 'asc' });
+    expect(qb.andWhere).toHaveBeenCalledWith('LOWER(user.email) LIKE LOWER(:like)', {
+      like: '%mia\\_50\\%@example.test%',
+    });
+    expect(qb.addOrderBy).toHaveBeenCalledWith('user.id', 'ASC');
   });
 
   describe('deleteReview', () => {

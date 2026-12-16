@@ -71,7 +71,21 @@ export interface AdminBookingDetail {
   disputeReportDeadlineAt?: string | null;
   serviceReceipt?: ServiceReceiptSummary | null;
   customerFirstName?: string | null;
+  welperDisplayName?: string | null;
+  offeringLabel?: string | null;
   customerPhotoUrl?: string | null;
+}
+
+export interface BookingLinks {
+  jobs: { id: string; title: string; status: string }[];
+  disputes: {
+    id: string; subject: string; status: string; createdAt: string; respondedAt: string | null;
+    evidenceCount: number; responseEvidenceCount: number;
+  }[];
+}
+
+export function getBookingLinks(id: string) {
+  return apiClient.get<BookingLinks>("/api/admin/bookings/" + encodeURIComponent(id) + "/links");
 }
 
 export async function getAdminBooking(bookingId: string): Promise<AdminBookingDetail> {
@@ -97,8 +111,12 @@ export async function searchAdminBookings(params: {
   dateFrom?: string;
   dateTo?: string;
   paymentIssue?: boolean;
-}): Promise<AdminBookingsListResponse> {
+  reference?: string;
+  sortBy?: "createdAt" | "updatedAt" | "scheduledDate";
+  sortDir?: "asc" | "desc";
+}, signal?: AbortSignal): Promise<AdminBookingsListResponse> {
   return apiClient.get<AdminBookingsListResponse>("/api/admin/bookings", {
+    signal,
     params: {
       page: params.page,
       limit: params.limit,
@@ -108,6 +126,10 @@ export async function searchAdminBookings(params: {
       dateFrom: params.dateFrom?.trim() || undefined,
       dateTo: params.dateTo?.trim() || undefined,
       paymentIssue: params.paymentIssue || undefined,
+      reference: params.reference,
+      sortBy: params.sortBy,
+      sortDir: params.sortDir,
+      includeDisplay: true,
     },
   });
 }

@@ -1,20 +1,11 @@
-import {
-  Badge,
-  Card,
-  Flex,
-  Table,
-  TableBody,
-  TableCell,
-  TableColumnHeaderCell,
-  TableHeader,
-  TableRow,
-  Text,
-} from "@welpco/ui";
+import { LoadFailure } from "@/components/collection";
+import { ApiClientError } from "@/lib/api/client";
+import { QueueRecordLink, QueueRestore } from "@/components/queue-navigation";
 import Link from "next/link";
 import { AdminDateTime } from "@/components/admin-date-time";
-import { AdminErrorCallout, AdminWarningCallout } from "@/components/admin-callout";
+import { AdminErrorCallout } from "@/components/admin-callout";
 import { AdminPageHeader } from "@/components/admin-page-header";
-import { formatAdminMoneyCents, formatAdminStatusLabel, shortId } from "@/lib/admin-format";
+import { formatAdminStatusLabel, shortId } from "@/lib/admin-format";
 import {
   getPayoutUpcoming,
   listPayoutTaxFailures,
@@ -27,24 +18,16 @@ import {
   PayoutRecoveryRefreshAction,
   PayoutTaxRetryAction,
 } from "./payout-batch-actions";
-import { PayoutWelpersTable } from "./payout-welpers-table";
+import { PayoutRecipients, money } from "./payout-welpers-table";
 import { PayoutDateSelection } from "./payout-date-controls";
-import { payoutDateOptions } from "@/lib/payout-dates";
+import { formatPayoutDate, payoutDateOptions } from "@/lib/payout-dates";
+
+import ui from "@/components/detail.module.css";
+import styles from "./payouts.module.css";
+
+export const metadata = { title: "Payouts" };
 
 export const dynamic = "force-dynamic";
-
-function SummaryCard({ label, value }: { label: string; value: string }) {
-  return (
-    <Card style={{ padding: "1rem", minWidth: 160 }}>
-      <Text size="1" color="gray" style={{ display: "block", marginBottom: 4 }}>
-        {label}
-      </Text>
-      <Text size="4" weight="medium">
-        {value}
-      </Text>
-    </Card>
-  );
-}
 
 export default async function PayoutsPage({ searchParams }: {
   searchParams: Promise<{ payoutDate?: string | string[] }>;
@@ -52,266 +35,107 @@ export default async function PayoutsPage({ searchParams }: {
   const query = await searchParams;
   const selectedDate = typeof query.payoutDate === "string" ? query.payoutDate : undefined;
   const dates = payoutDateOptions();
-  let upcoming;
-  let batches: Awaited<ReturnType<typeof listPayoutBatches>>["data"] = [];
-  let recoveries: Awaited<ReturnType<typeof listPaymentRecoveries>>["data"] = [];
-  let taxFailures: Awaited<ReturnType<typeof listPayoutTaxFailures>>["data"] = [];
-  let err: string | null = null;
-
-  try {
-    const [upcomingResult, list, recoveryList, taxFailureList] = await Promise.all([
-      getPayoutUpcoming(selectedDate),
-      listPayoutBatches({ limit: 12 }),
-      listPaymentRecoveries(),
-      listPayoutTaxFailures({ limit: 25 }),
-    ]);
-    upcoming = upcomingResult;
-    batches = list.data;
-    recoveries = recoveryList.data;
-    taxFailures = taxFailureList.data;
-  } catch (e) {
-    err = e instanceof Error ? e.message : "Failed to load payouts";
-    upcoming = {
-      payoutDate: "—",
-      eligiblePendingCount: 0,
-      eligibleWelperCount: 0,
-      eligibleWelperNetCents: 0,
-      existingBatchId: null,
-      existingBatchStatus: null,
-      welpers: [],
-    };
+  const [preview, list, recovery, tax] = await Promise.allSettled([
+    getPayoutUpcoming(selectedDate),
+    listPayoutBatches({ limit: 12 }),
+    listPaymentRecoveries(),
+    listPayoutTaxFailures({ limit: 25 }),
+  ]);
+  for (const result of [preview, list, recovery, tax]) {
+    if (result.status === "rejected" && result.reason instanceof ApiClientError && result.reason.statusCode === 401) {
+      return <><AdminPageHeader title="Payouts" /><LoadFailure label="payouts" retry="" error={result.reason} /></>;
+    }
   }
-
-  const blockedWelpers = upcoming.welpers.filter(
-    (welper) => welper.welperNetCents > 0 && !welper.connectReady,
-  ).length;
-
-  return (
-    <Flex direction="column" gap="4">
-      <AdminPageHeader
-        title="Payouts"
-        description="Review Monday welper payout batches. Build a batch from eligible payments after the 24-hour hold, verify Connect readiness, then approve Stripe transfers. Missed batches can be processed after their payout date."
-      />
-
-      {err ? <AdminErrorCallout message={err} /> : null}
-      {blockedWelpers > 0 ? (
-        <AdminWarningCallout
-          message={`${blockedWelpers} eligible welper${blockedWelpers === 1 ? "" : "s"} cannot be paid until Stripe Connect setup is complete.`}
-        />
-      ) : null}
-
-      <Flex gap="2" wrap="wrap" align="start">
-        <PayoutFeeRefreshAction />
-        <PayoutTaxRetryAction />
-      </Flex>
-
-      {recoveries.length > 0 ? (
-        <Card style={{ padding: "1.25rem" }}>
-          <Flex direction="column" gap="3">
-            <div>
-              <Text size="3" weight="medium">
-                Transfer recoveries
-              </Text>
-              <Text size="2" color="gray" style={{ display: "block" }}>
-                Reverse the exact outstanding amount in Stripe. Welpco closes the dispute after the webhook confirms it.
-              </Text>
-            </div>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableColumnHeaderCell>Booking</TableColumnHeaderCell>
-                  <TableColumnHeaderCell>Transfer</TableColumnHeaderCell>
-                  <TableColumnHeaderCell>Required</TableColumnHeaderCell>
-                  <TableColumnHeaderCell>Recovered</TableColumnHeaderCell>
-                  <TableColumnHeaderCell>Outstanding</TableColumnHeaderCell>
-                  <TableColumnHeaderCell>Opened</TableColumnHeaderCell>
-                  <TableColumnHeaderCell>Refresh</TableColumnHeaderCell>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {recoveries.map((task) => (
-                  <TableRow key={task.id}>
-                    <TableCell>
-                      <Link href={`/bookings/${task.bookingId}`}>{shortId(task.bookingId)}</Link>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={task.stripeDashboardUrl} target="_blank" rel="noopener noreferrer">
-                        Reverse {shortId(task.stripeTransferId)}
-                      </Link>
-                    </TableCell>
-                    <TableCell>{formatAdminMoneyCents(task.requiredReversalCents, "CAD")}</TableCell>
-                    <TableCell>{formatAdminMoneyCents(task.recoveredCents, "CAD")}</TableCell>
-                    <TableCell>
-                      <Text weight="bold">{formatAdminMoneyCents(task.outstandingCents, "CAD")}</Text>
-                    </TableCell>
-                    <TableCell><AdminDateTime value={task.createdAt} /></TableCell>
-                    <TableCell>
-                      <PayoutRecoveryRefreshAction stripeTransferId={task.stripeTransferId} />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </Flex>
-        </Card>
-      ) : null}
-
-      {taxFailures.length > 0 ? (
-        <Card style={{ padding: "1.25rem" }}>
-          <Flex direction="column" gap="3">
-            <div>
-              <Text size="3" weight="medium">
-                Stripe Tax failures
-              </Text>
-              <Text size="2" color="gray" style={{ display: "block" }}>
-                Payout ledger rows remain blocked while Stripe Tax transactions or refund reversals are failed.
-              </Text>
-            </div>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableColumnHeaderCell>Type</TableColumnHeaderCell>
-                  <TableColumnHeaderCell>Booking</TableColumnHeaderCell>
-                  <TableColumnHeaderCell>Stripe ID</TableColumnHeaderCell>
-                  <TableColumnHeaderCell>Status</TableColumnHeaderCell>
-                  <TableColumnHeaderCell>Error</TableColumnHeaderCell>
-                  <TableColumnHeaderCell>Updated</TableColumnHeaderCell>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {taxFailures.map((failure) => (
-                  <TableRow key={`${failure.kind}:${failure.id}`}>
-                    <TableCell>{failure.kind === "transaction" ? "Tax transaction" : "Refund reversal"}</TableCell>
-                    <TableCell>
-                      <Link href={`/bookings/${failure.bookingId}`}>{shortId(failure.bookingId)}</Link>
-                    </TableCell>
-                    <TableCell>
-                      <Text size="1" style={{ fontFamily: "ui-monospace, monospace" }}>
-                        {failure.stripeTaxReversalId ??
-                          failure.stripeTaxTransactionId ??
-                          failure.stripeTaxCalculationId ??
-                          failure.refundId ??
-                          "—"}
-                      </Text>
-                    </TableCell>
-                    <TableCell>{formatAdminStatusLabel(failure.status ?? "unknown")}</TableCell>
-                    <TableCell>
-                      <Text size="1" color="red">
-                        {failure.error ?? "No error details"}
-                      </Text>
-                    </TableCell>
-                    <TableCell><AdminDateTime value={failure.updatedAt} /></TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </Flex>
-        </Card>
-      ) : null}
-
-      <Card style={{ padding: "1.25rem" }}>
-        <Flex direction="column" gap="3">
-          <PayoutDateSelection
-            key={upcoming.payoutDate}
-            payoutDate={err ? dates.upcomingMonday : upcoming.payoutDate}
-            upcomingMonday={dates.upcomingMonday}
-            recentMonday={dates.recentMonday}
-          />
-          <Flex justify="between" align="center" wrap="wrap" gap="2">
-            <div>
-              <Text size="2" color="gray">
-                Selected payout Monday (Toronto)
-              </Text>
-              <Text size="5" weight="medium" style={{ display: "block" }}>
-                {upcoming.payoutDate}
-              </Text>
-            </div>
-            {!err ? <PayoutBuildAction
-              key={upcoming.payoutDate}
-              payoutDate={upcoming.payoutDate}
-              existingBatchId={upcoming.existingBatchId}
-              existingBatchStatus={upcoming.existingBatchStatus}
-            /> : null}
-          </Flex>
-
-          <Flex gap="3" wrap="wrap">
-            <SummaryCard label="Eligible bookings" value={String(upcoming.eligiblePendingCount)} />
-            <SummaryCard label="Eligible welpers" value={String(upcoming.eligibleWelperCount)} />
-            <SummaryCard
-              label="Welper net to transfer"
-              value={formatAdminMoneyCents(upcoming.eligibleWelperNetCents, "CAD")}
-            />
-            <SummaryCard label="Connect blocked" value={String(blockedWelpers)} />
-          </Flex>
-        </Flex>
-      </Card>
-
-      <PayoutWelpersTable
-        welpers={upcoming.welpers}
-        batchId={upcoming.existingBatchStatus === "review" ? upcoming.existingBatchId : null}
-        title={
-          upcoming.existingBatchStatus === "review"
-            ? "Welpers in current batch (review)"
-            : "Eligible welpers (selected Monday)"
-        }
-        emptyMessage={
-          upcoming.existingBatchStatus === "review"
-            ? "No welpers in this batch."
-            : "No eligible payout lines for this date. Payments must be released, past the 24-hour hold, and not already assigned to another batch."
-        }
-      />
-
-      <Card style={{ padding: "1.25rem" }}>
-        <Text size="3" weight="medium" style={{ display: "block", marginBottom: "0.75rem" }}>
-          Recent batches
-        </Text>
-        {batches.length === 0 ? (
-          <Text color="gray">No payout batches yet.</Text>
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableColumnHeaderCell>Payout date</TableColumnHeaderCell>
-                <TableColumnHeaderCell>Status</TableColumnHeaderCell>
-                <TableColumnHeaderCell>Bookings</TableColumnHeaderCell>
-                <TableColumnHeaderCell>Welpers</TableColumnHeaderCell>
-                <TableColumnHeaderCell>Welper net</TableColumnHeaderCell>
-                <TableColumnHeaderCell>Platform net</TableColumnHeaderCell>
-                <TableColumnHeaderCell />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {batches.map((b) => (
-                <TableRow key={b.id}>
-                  <TableCell>{b.payoutDate}</TableCell>
-                  <TableCell>
-                    <Badge
-                      color={
-                        b.status === "completed"
-                          ? "green"
-                          : b.status === "failed"
-                            ? "red"
-                            : b.status === "partial"
-                              ? "orange"
-                              : "gray"
-                      }
-                    >
-                      {formatAdminStatusLabel(b.status)}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>{b.bookingCount}</TableCell>
-                  <TableCell>{b.welperCount}</TableCell>
-                  <TableCell>{formatAdminMoneyCents(b.totalWelperNetCents, "CAD")}</TableCell>
-                  <TableCell>{formatAdminMoneyCents(b.totalPlatformNetCents, "CAD")}</TableCell>
-                  <TableCell>
-                    <Link href={`/payouts/${b.id}`}>Review {shortId(b.id)}</Link>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
-      </Card>
-    </Flex>
-  );
+  const upcoming = preview.status === "fulfilled" ? preview.value : null;
+  const batches = list.status === "fulfilled" ? list.value.data : null;
+  const recoveries = recovery.status === "fulfilled" ? recovery.value.data : null;
+  const failures = tax.status === "fulfilled" ? tax.value.data : null;
+  const blocked = upcoming?.welpers.filter(w => !w.connectReady) ?? [];
+  const existing = upcoming?.existingBatchId;
+  return <div className={`${ui.page} ${styles.stack}`}>
+    <QueueRestore />
+    <AdminPageHeader title="Payouts" description="Review Monday transfers, follow the money and clear payment holds." />
+    <nav aria-label="Payout work" className={ui.back}>
+      <a href="#batches">Batches {batches && `· ${batches.filter(b => b.status === "review").length} to review`}</a>
+      <Link href="/payouts/exceptions">Payment exceptions</Link>
+      <a href="#recoveries">Recoveries {recoveries && `· ${recoveries.length}`}</a>
+      <a href="#tax-failures">Tax issues {failures && `· ${failures.length}`}</a>
+    </nav>
+    <section className={`${ui.panel} ${styles.stack}`}>
+      {upcoming ? <>
+        <div className={styles.head}>
+          <div>
+            <span className={ui.eyebrow}>Monday preview · Toronto</span>
+            <h2>{formatPayoutDate(upcoming.payoutDate)}</h2>
+          </div>
+          {existing ? <QueueRecordLink href={`/payouts/${existing}`}>Open {upcoming.existingBatchStatus} batch →</QueueRecordLink>
+            : upcoming.eligiblePendingCount > 0 && <PayoutBuildAction payoutDate={upcoming.payoutDate} existingBatchId={null} existingBatchStatus={null} />}
+        </div>
+        <div className={styles.amounts}>
+          <div><small>Eligible before Stripe checks</small><strong>{money(upcoming.eligibleWelperNetCents)}</strong></div>
+          <div><small>Bookings · Welpers</small><strong>{upcoming.eligiblePendingCount} · {upcoming.eligibleWelperCount}</strong></div>
+          <div data-warning={!!blocked.length}><small>Setup blocked</small><strong>{blocked.length}</strong></div>
+        </div>
+        <small>Bookings must clear a 24-hour hold. Building a batch sends no money. Review checks each Stripe destination.</small>
+        {upcoming.welpers.length > 0 && <details className={styles.details}>
+          <summary>View eligible payments and setup issues</summary>
+          <PayoutRecipients welpers={[...blocked, ...upcoming.welpers.filter(w => w.connectReady)]} />
+        </details>}
+        {existing && upcoming.existingBatchStatus === "review" && <details className={styles.details}>
+          <summary>Rebuild from current eligibility</summary>
+          <p>Review the updated list again before approving.</p>
+          <PayoutBuildAction payoutDate={upcoming.payoutDate} existingBatchId={existing} existingBatchStatus="review" />
+        </details>}
+      </> : <AdminErrorCallout message="Preview unavailable. Check the Monday date or reload the page." />}
+      <details className={styles.details} open={!upcoming}>
+        <summary>Choose another Monday</summary>
+        <PayoutDateSelection key={upcoming?.payoutDate} payoutDate={upcoming?.payoutDate ?? dates.upcomingMonday}
+          upcomingMonday={dates.upcomingMonday} recentMonday={dates.recentMonday} />
+      </details>
+    </section>
+    <section className={ui.panel} id="batches" tabIndex={-1}>
+      <h2>Recent batches</h2>
+      {!batches ? <AdminErrorCallout message="Recent batches unavailable." /> : !batches.length ? <p>No batches yet.</p> :
+        batches.map(b => <div key={b.id} className={styles.row}>
+          <div className={styles.person}>
+            <strong>{formatPayoutDate(b.payoutDate)}</strong>
+            <small>{b.bookingCount} bookings · {b.welperCount} welpers</small>
+          </div>
+          <span className={styles.badge} data-warning={["failed", "partial"].includes(b.status)}>
+            {b.status === "review" ? "Needs approval" : formatAdminStatusLabel(b.status)}
+          </span>
+          <strong>{money(b.totalWelperNetCents)}</strong>
+          <QueueRecordLink href={`/payouts/${b.id}`}>{b.status === "review" ? "Review" : "Open"} {shortId(b.id)}</QueueRecordLink>
+        </div>)}
+    </section>
+    <section className={ui.panel} id="recoveries" tabIndex={-1}>
+      <h2>Transfer recoveries</h2>
+      {!recoveries ? <AdminErrorCallout message="Recoveries unavailable." /> : !recoveries.length ? <p>No outstanding recoveries.</p> :
+        recoveries.map(task => <article key={task.id} className={styles.row}>
+          <div className={styles.person}>
+            <Link href={`/bookings/${task.bookingId}`}>Booking {shortId(task.bookingId)}</Link>
+            <small>{formatAdminStatusLabel(task.status)} · {money(task.recoveredCents)} of {money(task.requiredReversalCents)} recovered</small>
+            <small>Opened <AdminDateTime value={task.createdAt} /></small>
+            {task.exceptionMessage && <p>{task.exceptionMessage}</p>}
+          </div>
+          <strong>{money(task.outstandingCents)} outstanding</strong>
+          <a href={task.stripeDashboardUrl} target="_blank" rel="noopener noreferrer">{task.stripeTransferId} ↗</a>
+          <PayoutRecoveryRefreshAction stripeTransferId={task.stripeTransferId} />
+        </article>)}
+    </section>
+    <section className={ui.panel} id="tax-failures" tabIndex={-1}>
+      <div className={styles.head}><h2>Stripe tax issues</h2><PayoutTaxRetryAction /></div>
+      {!failures ? <AdminErrorCallout message="Tax issues unavailable." /> : !failures.length ? <p>No tax issues.</p> :
+        failures.map(f => <article key={f.kind + f.id} className={styles.row}>
+          <div className={styles.person}>
+            <Link href={`/bookings/${f.bookingId}`}>Booking {shortId(f.bookingId)}</Link>
+            <small>{f.kind === "transaction" ? "Tax transaction" : "Refund reversal"} · {formatAdminStatusLabel(f.status ?? "unknown")}</small>
+            <small>{f.stripeTaxReversalId ?? f.stripeTaxTransactionId ?? f.stripeTaxCalculationId ?? f.refundId}</small>
+          </div>
+          <strong>{f.error ?? "No error details"}</strong>
+          <AdminDateTime value={f.updatedAt} />
+        </article>)}
+    </section>
+    <div className={ui.back}><PayoutFeeRefreshAction /><Link href="/payouts/exceptions">Review failed payments and fee holds →</Link></div>
+  </div>;
 }

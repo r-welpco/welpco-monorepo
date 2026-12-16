@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
@@ -175,6 +176,9 @@ export class PromotionsService {
         lock: { mode: "pessimistic_write" },
       });
       if (!promo) throw new NotFoundException("Promo code not found");
+      if (dto.expectedRevision && promo.revision !== dto.expectedRevision) {
+        throw new ConflictException("This promo changed while you were editing. Reload the latest settings.");
+      }
       if (dto.percentage !== undefined) promo.percentage = dto.percentage;
       if (dto.usageType !== undefined) promo.usageType = dto.usageType;
       if (dto.active !== undefined) promo.active = dto.active;

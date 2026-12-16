@@ -1,4 +1,5 @@
-import { Button, Card, Flex, Grid, Text } from "@welpco/ui";
+import styles from "@/components/detail.module.css";
+import { Card, Flex, Grid, Text } from "@welpco/ui";
 import {
   buildShareCardUrl,
   shareCardFilename,
@@ -34,8 +35,7 @@ export function WelperShareCards({ welperId, personalized }: WelperShareCardsPro
         </Text>
         {personalized ? null : (
           <Text size="2" color="gray">
-            This welper is not marketplace-public, so the download will be the
-            branded fallback card rather than a personalized one.
+            This profile is private. Downloads use the standard Welpco card.
           </Text>
         )}
         <Grid columns={{ initial: "1", sm: "3" }} gap="3">
@@ -50,15 +50,13 @@ export function WelperShareCards({ welperId, personalized }: WelperShareCardsPro
                 </Text>
                 <Flex gap="2" wrap="wrap">
                   {CARD_LANGS.map(({ lang, label: langLabel }) => (
-                    <Button key={lang} size="2" variant="soft" asChild>
-                      <a
+                    <a key={lang} className={styles.softLink}
                         href={buildShareCardUrl(welperId, format, lang)}
                         download={shareCardFilename(slug, format, lang)}
                         aria-label={`Download ${label} card in ${langLabel}`}
                       >
                         {langLabel}
-                      </a>
-                    </Button>
+                    </a>
                   ))}
                 </Flex>
               </Flex>

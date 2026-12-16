@@ -1,0 +1,39 @@
+.admin-auth {
+  min-height: 100dvh; display: grid; grid-template-columns: 46% minmax(0,1fr);
+  background: var(--paper); position: relative;
+}
+.login-art {
+  position: relative; isolation: isolate; overflow: hidden;
+  background: linear-gradient(158deg,#083f32 20%,#06543f 82%);
+  color: #adeabd; padding: 42px;
+}
+.login-sun {
+  position: absolute; left: 27%; top: 24%; width: 45%; aspect-ratio: 1;
+  border-radius: 50%; background: linear-gradient(#edf9bd,#bbefb0 54%,#b9f7c900 96%);
+}
+.login-art .contours { position: absolute; left: -26%; bottom: 0; width: 130%; height: 93%; opacity: .75; }
+.login-art::after {
+  position: absolute; bottom: -42%; left: -10%; border-radius: 48%;
+  content: ""; width: 126%; height: 68%; transform: rotate(22deg);
+  background: linear-gradient(155deg,#073c30,#0a2b24); border: 1px solid #9fe5b1;
+}
+.login-side { display: grid; place-items: center; padding: 32px; }
+.login-side .appearance-trigger { position: absolute; top: 25px; right: 25px; }
+.login-form { width: min(100%,380px); display: grid; gap: 12px; min-width: 0; }
+.login-form p { margin: 0 0 18px; color: var(--secondary); font-size: 15px; }
+.login-form label { font-size: 14px; font-weight: 550; }
+.login-form input { width: 100%; --admin-control-height: 48px; margin-bottom: 6px; }
+.login-form .secret { position: relative; }
+.login-form .secret input { padding-right: 50px; }
+.login-form .admin-icon { position: absolute; top: 2px; right: 3px; height: 44px; color: var(--secondary); }
+.login-form .rt-Button { margin-top: 9px; min-height: 48px; border-radius: 10px; }
+@media (max-width: 740px) {
+  .admin-auth { grid-template-columns: minmax(0,1fr); grid-template-rows: 92px 1fr; }
+  .login-art { padding: 20px; }
+  .login-sun,.login-art::after { display: none; }
+  .login-art .contours { left: auto; right: 0; width: 45%; opacity: .25; }
+  .login-side { align-items: start; padding: 12dvh 22px 32px; }
+  .login-side .appearance-trigger { color: white; right: 16px; --action: #b7efca; }
+  .login-side .appearance-trigger:hover { background: #ffffff24; }
+  .login-form input { font-size: 16px; }
+}

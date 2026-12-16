@@ -1,213 +1,94 @@
-import {
-  Badge,
-  Button,
-  Card,
-  Flex,
-  Table,
-  TableBody,
-  TableCell,
-  TableColumnHeaderCell,
-  TableHeader,
-  TableRow,
-  Text,
-} from "@welpco/ui";
 import Link from "next/link";
-import { AdminErrorCallout } from "@/components/admin-callout";
+import Form from "next/form";
+import { redirect } from "next/navigation";
 import { AdminDateTime } from "@/components/admin-date-time";
 import { AdminPageHeader } from "@/components/admin-page-header";
 import { ExportCsvButton } from "@/components/export-csv-button";
-import { NativeFormField, nativeInputProps, nativeSelectProps } from "@/components/native-form-field";
-import {
-  listAdminReviews,
-  type AdminReviewParty,
-  type AdminReviewsResponse,
-} from "@/lib/services/admin-reviews-service";
+import { Paging, LoadFailure, listHref, pageNumber, readQuery, type Query } from "@/components/collection";
+import { QueueRecordLink, QueueRestore } from "@/components/queue-navigation";
+import { shortId } from "@/lib/admin-format";
+import { listAdminReviews, type AdminReviewParty } from "@/lib/services/admin-reviews-service";
 import { DeleteReviewButton } from "./delete-review-button";
+import s from "@/components/collection.module.css";
+
+export const metadata = { title: "Reviews" };
 
 export const dynamic = "force-dynamic";
 
-const PAGE_SIZE = 25;
-
-type ReviewSearchParams = {
-  page?: string;
-  search?: string;
-  revieweeId?: string;
-  reviewerType?: string;
-  minRating?: string;
-  maxRating?: string;
-};
-
-function Party({ party }: { party: AdminReviewParty }) {
-  return (
-    <Flex direction="column">
-      <Link href={`/users/${party.id}`}>{party.name || party.email || party.id.slice(0, 8)}</Link>
-      {party.name && party.email ? (
-        <Text size="1" color="gray">
-          {party.email}
-        </Text>
-      ) : null}
-    </Flex>
-  );
+function Party({ party, label }: { party: AdminReviewParty; label: string }) {
+  return <div>
+    <small>{label}</small>
+    <QueueRecordLink href={`/users/${party.id}`}>{party.name || party.email || shortId(party.id)}</QueueRecordLink>
+    {party.email && party.name && <small>{party.email}</small>}
+  </div>;
 }
 
-export default async function ReviewsPage({ searchParams }: { searchParams: Promise<ReviewSearchParams> }) {
-  const sp = await searchParams;
-  const page = Math.max(1, parseInt(sp.page ?? "1", 10) || 1);
-  const rating = (value?: string) => {
-    const parsed = parseInt(value ?? "", 10);
-    return parsed >= 1 && parsed <= 5 ? parsed : undefined;
+export default async function ReviewsPage({ searchParams }: { searchParams: Promise<Query> }) {
+  const query = await searchParams;
+  const page = pageNumber(query);
+  const rating = (key: string) => /^[1-5]$/.test(readQuery(query, key)) ? readQuery(query, key) : "";
+  const type = readQuery(query, "reviewerType");
+  const filters = {
+    search: readQuery(query, "search"), revieweeId: readQuery(query, "revieweeId"),
+    reviewerType: ["customer", "welper"].includes(type) ? type : "",
+    minRating: rating("minRating"), maxRating: rating("maxRating"),
   };
-
-  let data: AdminReviewsResponse = { items: [], total: 0, page: 1, limit: PAGE_SIZE, totalPages: 0 };
-  let err: string | null = null;
+  const href = (p: number) => listHref("/reviews", filters, p);
+  let data, error;
   try {
     data = await listAdminReviews({
-      page,
-      limit: PAGE_SIZE,
-      search: sp.search?.trim() || undefined,
-      revieweeId: sp.revieweeId?.trim() || undefined,
-      reviewerType: sp.reviewerType || undefined,
-      minRating: rating(sp.minRating),
-      maxRating: rating(sp.maxRating),
+      page, limit: 25, search: filters.search || undefined, reviewerType: filters.reviewerType || undefined,
+      revieweeId: filters.revieweeId || undefined, minRating: Number(filters.minRating) || undefined,
+      maxRating: Number(filters.maxRating) || undefined,
     });
-  } catch (e) {
-    err = e instanceof Error ? e.message : "Failed to load reviews";
-  }
+  } catch (e) { error = e; }
+  const pages = Math.max(1, data?.totalPages ?? 1);
+  if (data && page > pages) redirect(href(pages));
 
-  const hrefFor = (target: number) => {
-    const query = new URLSearchParams();
-    for (const [key, value] of Object.entries(sp)) {
-      if (value && key !== "page") query.set(key, value);
-    }
-    if (target > 1) query.set("page", String(target));
-    const qs = query.toString();
-    return qs ? `/reviews?${qs}` : "/reviews";
-  };
-
-  return (
-    <Flex direction="column" gap="4">
-      <AdminPageHeader title="Reviews" description="Ratings and comments left after bookings. Remove a review only when it breaks the rules." />
-
-      <Card size="2">
-        <form method="get">
-          {sp.revieweeId ? <input type="hidden" name="revieweeId" value={sp.revieweeId} /> : null}
-          <Flex gap="3" align="end" wrap="wrap">
-            <NativeFormField label="Search">
-              <input
-                {...nativeInputProps()}
-                type="search"
-                name="search"
-                placeholder="Comment text or email"
-                defaultValue={sp.search ?? ""}
-              />
-            </NativeFormField>
-            <NativeFormField label="Written by">
-              <select {...nativeSelectProps()} name="reviewerType" defaultValue={sp.reviewerType ?? ""}>
-                <option value="">Anyone</option>
-                <option value="customer">Customers</option>
-                <option value="welper">Welpers</option>
-              </select>
-            </NativeFormField>
-            <NativeFormField label="Rating">
-              <select {...nativeSelectProps()} name="maxRating" defaultValue={sp.maxRating ?? ""}>
-                <option value="">Any rating</option>
-                <option value="2">2 stars or less</option>
-                <option value="3">3 stars or less</option>
-                <option value="4">4 stars or less</option>
-              </select>
-            </NativeFormField>
-            <Button type="submit" variant="soft">
-              Apply filters
-            </Button>
-            <ExportCsvButton endpoint="/api/admin/reviews" params={sp} filename="welpco-reviews" />
-            <Button asChild variant="ghost">
-              <Link href="/reviews">Clear</Link>
-            </Button>
-          </Flex>
-        </form>
-      </Card>
-
-      {err ? <AdminErrorCallout message={err} /> : null}
-      {sp.revieweeId ? (
-        <Text size="2" color="gray">
-          Showing reviews about one user. <Link href="/reviews">Show all</Link>
-        </Text>
-      ) : null}
-
-      <Card size="2" style={{ overflowX: "auto" }}>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableColumnHeaderCell>Rating</TableColumnHeaderCell>
-              <TableColumnHeaderCell>From</TableColumnHeaderCell>
-              <TableColumnHeaderCell>About</TableColumnHeaderCell>
-              <TableColumnHeaderCell>Comment</TableColumnHeaderCell>
-              <TableColumnHeaderCell>Booking</TableColumnHeaderCell>
-              <TableColumnHeaderCell>Date</TableColumnHeaderCell>
-              <TableColumnHeaderCell />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {data.items.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={7}>
-                  <Text color="gray">No reviews match.</Text>
-                </TableCell>
-              </TableRow>
-            ) : (
-              data.items.map((review) => (
-                <TableRow key={review.id}>
-                  <TableCell>
-                    <Flex direction="column" gap="1">
-                      <Badge color={review.rating <= 2 ? "red" : review.rating === 3 ? "amber" : "green"}>
-                        <span aria-label={`${review.rating} out of 5`}>{review.rating} ★</span>
-                      </Badge>
-                      <Text size="1" color="gray">
-                        by {review.reviewerType}
-                      </Text>
-                    </Flex>
-                  </TableCell>
-                  <TableCell>
-                    <Party party={review.reviewer} />
-                  </TableCell>
-                  <TableCell>
-                    <Party party={review.reviewee} />
-                  </TableCell>
-                  <TableCell style={{ maxWidth: 420, whiteSpace: "pre-wrap" }}>
-                    {review.comment || <Text color="gray">No comment</Text>}
-                  </TableCell>
-                  <TableCell>
-                    <Link href={`/bookings/${review.bookingId}`}>{review.bookingId.slice(0, 8)}</Link>
-                  </TableCell>
-                  <TableCell>
-                    <AdminDateTime value={review.createdAt} dateOnly />
-                  </TableCell>
-                  <TableCell>
-                    <DeleteReviewButton reviewId={review.id} />
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </Card>
-
-      <Flex gap="3" align="center">
-        <Text size="2" color="gray">
-          {data.total.toLocaleString("en-CA")} reviews
-          {data.totalPages > 1 ? ` · page ${data.page} of ${data.totalPages}` : ""}
-        </Text>
-        {page > 1 ? (
-          <Button asChild variant="soft">
-            <Link href={hrefFor(page - 1)}>Previous</Link>
-          </Button>
-        ) : null}
-        {page < data.totalPages ? (
-          <Button asChild variant="soft">
-            <Link href={hrefFor(page + 1)}>Next</Link>
-          </Button>
-        ) : null}
-      </Flex>
-    </Flex>
-  );
+  return <div className={s.page}>
+    <QueueRestore />
+    <AdminPageHeader title="Reviews" description="Check ratings, comments and the related booking."
+      actions={!!data?.total && <ExportCsvButton endpoint="/api/admin/reviews" params={filters} filename="welpco-reviews" />} />
+    <Form key={href(page)} action="/reviews" className={`${s.filters} ${s.reviewFilters}`}>
+      {filters.revieweeId && <input type="hidden" name="revieweeId" value={filters.revieweeId} />}
+      <label>Find a review<input className="admin-input" type="search" name="search" placeholder="Comment or email" defaultValue={filters.search} /></label>
+      <label>Written by<select className="admin-input" name="reviewerType" defaultValue={filters.reviewerType}>
+        <option value="">Anyone</option><option value="customer">Customers</option><option value="welper">Welpers</option>
+      </select></label>
+      {(["minRating","maxRating"] as const).map(key => <label key={key}>{key === "minRating" ? "At least" : "At most"}
+        <select className="admin-input" name={key} defaultValue={filters[key]}>
+          <option value="">Any</option>
+          {[1,2,3,4,5].map(n => <option key={n} value={n}>{n} ★</option>)}
+        </select></label>)}
+      <div className={s.actions}><button className={s.primary}>Apply filters</button><Link href="/reviews">Reset</Link></div>
+    </Form>
+    <div className={s.spread}>
+      <div className={s.actions}>
+        <Link className={s.soft} href={listHref("/reviews", { ...filters, minRating: "", maxRating: "2" })}>1–2 stars</Link>
+        {filters.revieweeId && <Link href={listHref("/reviews", { ...filters, revieweeId: "" })}>About {shortId(filters.revieweeId)} ×</Link>}
+      </div>
+      {data && <small role="status">{data.total} {data.total === 1 ? "review" : "reviews"} · Newest first</small>}
+    </div>
+    {!data ? <LoadFailure error={error} label="reviews" retry={href(page)} /> :
+      !data.items.length ? <div className={s.empty}><strong>No matching reviews</strong><Link href="/reviews">Clear filters</Link></div> :
+      <section className={s.list} aria-label="Reviews">
+        {data.items.map(review => <article id={review.id} key={review.id} className={s.entry}>
+          <div className={s.stack}>
+            <div className={s.spread}>
+              <div className={s.actions}>
+                <span className={s.pill} data-tone={review.rating <= 2 ? "warn" : ""}>{review.rating} ★ / 5</span>
+                <strong>By {review.reviewerType}</strong><small><AdminDateTime value={review.createdAt} /></small>
+              </div>
+              <QueueRecordLink href={`/bookings/${review.bookingId}`}>Booking {shortId(review.bookingId)} ↗</QueueRecordLink>
+            </div>
+            <p className={s.prose}>{review.comment?.trim() || "Rating only. No comment provided."}</p>
+            <div className={s.spread}>
+              <div className={s.facts}><Party label="From" party={review.reviewer} /><Party label="About" party={review.reviewee} /></div>
+              <DeleteReviewButton review={review} />
+            </div>
+          </div>
+        </article>)}
+      </section>}
+    <Paging page={page} pages={pages} href={href} />
+  </div>;
 }

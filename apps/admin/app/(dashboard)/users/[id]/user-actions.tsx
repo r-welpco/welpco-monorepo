@@ -1,20 +1,10 @@
 "use client";
 
-import {
-  Button,
-  Card,
-  Checkbox,
-  Flex,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  Text,
-  TextArea,
-} from "@welpco/ui";
+import { useQueryClient } from "@tanstack/react-query";
+import { Settings2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
-import { AdminErrorCallout, AdminSuccessCallout } from "@/components/admin-callout";
+import { useRef, useState } from "react";
+import styles from "@/components/detail.module.css";
 import {
   setAdminUserBackgroundCheck,
   setAdminUserProfileFlags,
@@ -47,17 +37,9 @@ function needsModerationReason(status: string): boolean {
   return status === "Suspended" || status === "Deactivated";
 }
 
-export function UserActions({
-  userId,
-  accountType,
-  currentStatus,
-  currentBackgroundCheck,
-  signupCompleted,
-  profileType,
-  currentProfileComplete,
-  currentOnboardingCompleted,
-}: {
+type Props = {
   userId: string;
+  email: string;
   accountType: string;
   currentStatus: string;
   currentBackgroundCheck?: string | null;
@@ -65,255 +47,132 @@ export function UserActions({
   profileType: "customer" | "welper" | null;
   currentProfileComplete: boolean;
   currentOnboardingCompleted: boolean;
-}) {
+};
+
+const options = { status: "Account status", bg: "Background check", profile: "Profile flags", unlock: "Unlock account" };
+type Action = keyof typeof options;
+const flags = (complete: boolean, onboarded: boolean) =>
+  (complete ? "Profile complete" : "Profile incomplete") + " · " + (onboarded ? "Onboarded" : "Onboarding incomplete");
+
+export function UserActions(props: Props) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  return <>
+    <button type="button" className={styles.primary} aria-haspopup="dialog"
+      onClick={() => { setOpen(true); ref.current?.showModal(); }}><Settings2 size={17} /> Manage account</button>
+    <dialog ref={ref} className={styles.dialog} aria-label="Manage account"
+      onCancel={(e) => { if (busy) e.preventDefault(); }} onClose={() => setOpen(false)}>
+      <div className={styles.heading}><h2>Manage account</h2>
+        <button type="button" className="admin-icon" aria-label="Close" disabled={busy} onClick={() => ref.current?.close()}><X size={20} /></button>
+      </div>
+      {open && <ChangeForm {...props} busy={busy} setBusy={setBusy} close={() => ref.current?.close()} />}
+    </dialog>
+  </>;
+}
+
+function ChangeForm({ userId, email, accountType, currentStatus, currentBackgroundCheck, signupCompleted,
+  profileType, currentProfileComplete, currentOnboardingCompleted, busy, setBusy, close,
+}: Props & { busy: boolean; setBusy: (value: boolean) => void; close: () => void }) {
   const router = useRouter();
-  const isWelper = accountType === "Welper";
-  const hasProfile = profileType === "customer" || profileType === "welper";
-
+  const client = useQueryClient();
+  const [action, choose] = useState<Action>("status");
   const [status, setStatus] = useState(currentStatus);
-  const [reasonCode, setReasonCode] = useState<StatusChangeReasonCode>("tos_violation");
-  const [reasonDetail, setReasonDetail] = useState("");
+  const [reason, setReason] = useState<StatusChangeReasonCode | "">("");
+  const [detail, setDetail] = useState("");
+  const [bg, setBg] = useState(currentBackgroundCheck ?? "");
+  const [complete, setComplete] = useState(currentProfileComplete);
+  const [onboarded, setOnboarded] = useState(currentOnboardingCompleted);
+  const [review, setReview] = useState(false);
+  const [result, setResult] = useState("");
+  const [error, setError] = useState("");
+  const moderate = action === "status" && needsModerationReason(status);
+  const invalid = moderate && (!reason || (reason === "other" && !detail.trim()));
+  const before = { status: currentStatus, bg: currentBackgroundCheck || "Not recorded",
+    profile: flags(currentProfileComplete, currentOnboardingCompleted), unlock: "Failed login attempts" }[action];
+  const after = { status, bg, profile: flags(complete, onboarded), unlock: "Clear login lockout" }[action];
+  const pending = useRef(false);
 
-  const [bgStatus, setBgStatus] = useState(
-    currentBackgroundCheck && BG_STATUSES.includes(currentBackgroundCheck as (typeof BG_STATUSES)[number])
-      ? currentBackgroundCheck
-      : "Pending",
-  );
-
-  const [profileComplete, setProfileComplete] = useState(currentProfileComplete);
-  const [onboardingCompleted, setOnboardingCompleted] = useState(currentOnboardingCompleted);
-
-  const [loading, setLoading] = useState<null | "status" | "bg" | "unlock" | "profile">(null);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
-
-  const showReason = useMemo(() => needsModerationReason(status), [status]);
-
-  async function onStatusSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setSuccess(null);
-
-    if (needsModerationReason(status)) {
-      if (reasonCode === "other" && !reasonDetail.trim()) {
-        setError("Please enter a reason when “Other” is selected.");
-        return;
+  async function apply() {
+    if (!review || invalid || pending.current || !after || after === before) return;
+    pending.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      if (action === "status") {
+        const saved = await updateAdminUserStatus(userId, { status, ...(moderate && reason ? {
+          reasonCode: reason, reasonDetail: detail.trim() || undefined,
+        } : {}) });
+        setResult("Account status · " + saved.status + (saved.statusChangeReasonCode ? " · " + saved.statusChangeReasonCode.replaceAll("_", " ") : ""));
+      } else if (action === "bg") {
+        const saved = await setAdminUserBackgroundCheck(userId, bg);
+        setResult("Background check · " + (saved.backgroundCheckStatus ?? "Result unavailable"));
+      } else if (action === "profile") {
+        const saved = await setAdminUserProfileFlags(userId, {
+          ...(complete !== currentProfileComplete && { profileComplete: complete }),
+          ...(onboarded !== currentOnboardingCompleted && { onboardingCompleted: onboarded }),
+        });
+        setResult("Profile · " + saved.profileCompletionStatus + " · " + (saved.onboardingCompleted ? "Onboarded" : "Onboarding incomplete"));
+      } else {
+        const saved = await unlockAdminUser(userId);
+        setResult(saved.message);
       }
-    }
-
-    setLoading("status");
-    try {
-      const body: Parameters<typeof updateAdminUserStatus>[1] = { status };
-      if (needsModerationReason(status)) {
-        body.reasonCode = reasonCode;
-        if (reasonCode === "other" || reasonDetail.trim()) {
-          body.reasonDetail = reasonDetail.trim();
-        }
-      }
-      await updateAdminUserStatus(userId, body);
-      setSuccess("Account status updated.");
+      void client.invalidateQueries({ queryKey: ["user-history", userId] });
       router.refresh();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Update failed");
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Unable to confirm this change. Check the account before retrying.");
     } finally {
-      setLoading(null);
+      pending.current = false;
+      setBusy(false);
     }
   }
 
-  async function onBgSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setSuccess(null);
-    setLoading("bg");
-    try {
-      await setAdminUserBackgroundCheck(userId, bgStatus);
-      setSuccess("Background check status updated.");
-      router.refresh();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Update failed");
-    } finally {
-      setLoading(null);
-    }
-  }
-
-  async function onUnlock() {
-    setError(null);
-    setSuccess(null);
-    setLoading("unlock");
-    try {
-      await unlockAdminUser(userId);
-      setSuccess("Lockout cleared for this email.");
-      router.refresh();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Unlock failed");
-    } finally {
-      setLoading(null);
-    }
-  }
-
-  async function onProfileFlagsSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setSuccess(null);
-    setLoading("profile");
-    try {
-      await setAdminUserProfileFlags(userId, {
-        profileComplete,
-        onboardingCompleted,
-      });
-      setSuccess("Profile flags updated.");
-      router.refresh();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Update failed");
-    } finally {
-      setLoading(null);
-    }
-  }
-
-  return (
-    <Flex direction="column" gap="4" mt="4">
-      {error ? <AdminErrorCallout message={error} /> : null}
-      {success ? <AdminSuccessCallout message={success} /> : null}
-
-      <Card size="2" title="Account status">
-        <form onSubmit={(e) => void onStatusSubmit(e)}>
-          <Flex direction="column" gap="3" style={{ maxWidth: 480 }}>
-            <Flex direction="column" gap="1">
-              <Text size="1" weight="medium">
-                Status
-              </Text>
-              <Select value={status} onValueChange={setStatus}>
-                <SelectTrigger />
-                <SelectContent>
-                  {STATUSES.map((s) => (
-                    <SelectItem key={s} value={s}>
-                      {s}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Flex>
-            {showReason ? (
-              <>
-                <Flex direction="column" gap="1">
-                  <Text size="1" weight="medium">
-                    Reason (required for suspend / deactivate)
-                  </Text>
-                  <Select
-                    value={reasonCode}
-                    onValueChange={(v) => setReasonCode(v as StatusChangeReasonCode)}
-                  >
-                    <SelectTrigger />
-                    <SelectContent>
-                      {REASON_OPTIONS.map((o) => (
-                        <SelectItem key={o.value} value={o.value}>
-                          {o.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </Flex>
-                <Flex direction="column" gap="1">
-                  <Text size="1" weight="medium">
-                    {reasonCode === "other" ? "Details (required)" : "Additional notes (optional)"}
-                  </Text>
-                  <TextArea
-                    rows={3}
-                    value={reasonDetail}
-                    onChange={(e) => setReasonDetail(e.target.value)}
-                    placeholder={
-                      reasonCode === "other"
-                        ? "Describe the reason…"
-                        : "Optional context for the audit log…"
-                    }
-                  />
-                </Flex>
-              </>
-            ) : null}
-            <Button type="submit" disabled={loading !== null}>
-              {loading === "status" ? "Saving…" : "Save status"}
-            </Button>
-          </Flex>
-        </form>
-      </Card>
-
-      {hasProfile ? (
-        <Card size="2" title="Profile flags">
-          <Flex direction="column" gap="3">
-            <Text size="2" color="gray">
-              Override profile completion status and onboarding flag for this user.
-            </Text>
-            {!signupCompleted ? (
-              <Text size="2" color="amber">
-                Signup is not complete — prefer letting the user finish the wizard before overriding flags.
-              </Text>
-            ) : null}
-            <form onSubmit={(e) => void onProfileFlagsSubmit(e)}>
-              <Flex direction="column" gap="3" style={{ maxWidth: 480 }}>
-                <Text as="label" size="2">
-                  <Flex gap="2" align="center">
-                    <Checkbox
-                      checked={profileComplete}
-                      onCheckedChange={(c) => setProfileComplete(c === true)}
-                    />
-                    Profile complete
-                  </Flex>
-                </Text>
-                <Text as="label" size="2">
-                  <Flex gap="2" align="center">
-                    <Checkbox
-                      checked={onboardingCompleted}
-                      onCheckedChange={(c) => setOnboardingCompleted(c === true)}
-                    />
-                    Onboarding completed
-                  </Flex>
-                </Text>
-                <Button type="submit" disabled={loading !== null}>
-                  {loading === "profile" ? "Saving…" : "Save profile flags"}
-                </Button>
-              </Flex>
-            </form>
-          </Flex>
-        </Card>
-      ) : null}
-
-      {isWelper ? (
-        <Card size="2" title="Background check">
-          <Flex direction="column" gap="3">
-            <Text size="2" color="gray">
-              Current: {currentBackgroundCheck ?? "—"}
-            </Text>
-            <form onSubmit={(e) => void onBgSubmit(e)}>
-              <Flex gap="3" wrap="wrap" align="center">
-                <Select value={bgStatus} onValueChange={setBgStatus}>
-                  <SelectTrigger aria-label="Background check status" />
-                  <SelectContent>
-                    {BG_STATUSES.map((s) => (
-                      <SelectItem key={s} value={s}>
-                        {s}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Button type="submit" disabled={loading !== null}>
-                  {loading === "bg" ? "Saving…" : "Save background check"}
-                </Button>
-              </Flex>
-            </form>
-          </Flex>
-        </Card>
-      ) : null}
-
-      <Card size="2" title="Login lockout">
-        <Flex direction="column" gap="3">
-          <Text size="2" color="gray">
-            Clear failed-attempt lockout for this user&apos;s email (after too many wrong passwords).
-          </Text>
-          <Button type="button" variant="soft" disabled={loading !== null} onClick={() => void onUnlock()}>
-            {loading === "unlock" ? "Working…" : "Unlock account"}
-          </Button>
-        </Flex>
-      </Card>
-    </Flex>
-  );
+  return <div className={styles.form}>
+    <div className={styles.target}><strong>{email}</strong><small>{accountType} · {userId}</small></div>
+    {result ? <>
+      <div role="status" className={styles.notice}><strong>Recorded result</strong><span>{result}</span></div>
+      <button type="button" className={styles.primary} onClick={close}>Done</button>
+    </> : review ? <>
+      <div role="status"><h3>Review change</h3>
+        <p>{options[action]}</p><strong>{before} → {after}</strong>
+        {moderate && <p>{REASON_OPTIONS.find((option) => option.value === reason)?.label} {detail}</p>}
+        {action === "status" && <p>Changing account status invalidates this user’s current sessions.</p>}
+        {action === "unlock" && <p>This clears failed login attempts and keeps the account status unchanged.</p>}
+      </div>
+      {error && <p role="alert">{error}</p>}
+      <div className={styles.paging}>
+        <button type="button" disabled={busy} onClick={() => { setError(""); setReview(false); }}>Edit</button>
+        <button type="button" className={styles.primary} disabled={busy} onClick={() => void apply()}>{busy ? "Saving…" : "Confirm change"}</button>
+      </div>
+    </> : <>
+      <label>Action<select aria-label="Action" value={action} onChange={(e) => choose(e.target.value as Action)}>
+        <option value="status">{options.status}</option>
+        {accountType === "Welper" && <option value="bg">{options.bg}</option>}
+        {profileType && <option value="profile">{options.profile}</option>}
+        <option value="unlock">{options.unlock}</option>
+      </select></label>
+      {action === "status" && <label>New status<select value={status} onChange={(e) => setStatus(e.target.value)}>
+        {STATUSES.map((s) => <option key={s}>{s}</option>)}
+      </select></label>}
+      {moderate && <>
+        <label>Reason<select aria-label="Reason" required value={reason} onChange={(e) => setReason(e.target.value as StatusChangeReasonCode)}>
+          <option disabled value="">Choose a reason</option>
+          {REASON_OPTIONS.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+        </select></label>
+        <label>{reason === "other" ? "Details (required)" : "Details (optional)"}
+          <textarea required={reason === "other"} rows={3} maxLength={2000} value={detail} onChange={(e) => setDetail(e.target.value)} />
+        </label>
+      </>}
+      {action === "bg" && <label>Background check status<select value={bg} onChange={(e) => setBg(e.target.value)}>
+        <option disabled value="">Choose a result</option>{BG_STATUSES.map((s) => <option key={s}>{s}</option>)}
+      </select></label>}
+      {action === "profile" && <>
+        {!signupCompleted && <p>Signup is incomplete. Check the remaining steps before overriding these flags.</p>}
+        <label><input type="checkbox" checked={complete} onChange={(e) => setComplete(e.target.checked)} /> Profile complete</label>
+        <label><input type="checkbox" checked={onboarded} onChange={(e) => setOnboarded(e.target.checked)} /> Onboarding completed</label>
+      </>}
+      <button key="review" type="button" className={styles.primary} disabled={!after || before === after || invalid}
+        onClick={() => setReview(true)}>Review change</button>
+    </>}
+  </div>;
 }

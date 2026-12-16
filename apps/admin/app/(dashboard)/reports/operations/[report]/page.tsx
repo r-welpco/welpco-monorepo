@@ -2,15 +2,10 @@ import {
   Button,
   Card,
   Flex,
-  Table,
-  TableBody,
-  TableCell,
-  TableColumnHeaderCell,
-  TableHeader,
-  TableRow,
   Text,
 } from "@welpco/ui";
-import Link from "next/link";
+import styles from "../../reports.module.css";
+import { ReportRetry } from "../../report-navigation";
 import { notFound } from "next/navigation";
 import { AdminDateTime } from "@/components/admin-date-time";
 import { AdminErrorCallout } from "@/components/admin-callout";
@@ -47,31 +42,31 @@ function ReportTableView({ table }: { table: ReportTable }) {
         {table.rows.length === 0 ? (
           <Text color="gray">Nothing in this period.</Text>
         ) : (
-          <div style={{ overflowX: "auto" }}>
-            <Table>
-              <TableHeader>
-                <TableRow>
+          <div className={styles.results} role="region" tabIndex={0} aria-label={table.title}>
+            <table aria-label={table.title}>
+              <thead>
+                <tr>
                   {table.columns.map((column) => (
-                    <TableColumnHeaderCell key={column.key} justify={isNumeric(column) ? "end" : "start"}>
+                    <th scope="col" key={column.key} data-numeric={isNumeric(column)}>
                       {column.label}
-                    </TableColumnHeaderCell>
+                    </th>
                   ))}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+                </tr>
+              </thead>
+              <tbody>
                 {table.rows.map((row, index) => (
-                  <TableRow key={index}>
+                  <tr key={index}>
                     {table.columns.map((column) => (
-                      <TableCell key={column.key} justify={isNumeric(column) ? "end" : "start"}>
+                      <td data-label={column.label} key={column.key} data-numeric={isNumeric(column)}>
                         {formatReportCell(row[column.key], column.format)}
-                      </TableCell>
+                      </td>
                     ))}
-                  </TableRow>
+                  </tr>
                 ))}
                 {table.totals ? (
-                  <TableRow>
+                  <tr>
                     {table.columns.map((column, index) => (
-                      <TableCell key={column.key} justify={isNumeric(column) ? "end" : "start"}>
+                      <td data-label={column.label} key={column.key} data-numeric={isNumeric(column)}>
                         <Text weight="bold">
                           {index === 0
                             ? "Total"
@@ -79,17 +74,22 @@ function ReportTableView({ table }: { table: ReportTable }) {
                               ? formatReportCell(table.totals![column.key], column.format)
                               : ""}
                         </Text>
-                      </TableCell>
+                      </td>
                     ))}
-                  </TableRow>
+                  </tr>
                 ) : null}
-              </TableBody>
-            </Table>
+              </tbody>
+            </table>
           </div>
         )}
       </Flex>
     </Card>
   );
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ report: string }> }) {
+  const { report } = await params;
+  return { title: OPERATIONS_REPORTS.find(item => item.key === report)?.title ?? "Reports" };
 }
 
 export default async function OperationsReportPage({
@@ -111,6 +111,9 @@ export default async function OperationsReportPage({
   let report: OperationsReport | null = null;
   let err: string | null = null;
   try {
+    if ((sp.from && !from) || (sp.to && !to) || (from && to && from > to)) {
+      throw new Error("Choose valid dates with From on or before To.");
+    }
     report = await getOperationsReport(definition.key, { from, to, groupBy });
   } catch (e) {
     err = e instanceof Error ? e.message : "Failed to load the report";
@@ -121,17 +124,17 @@ export default async function OperationsReportPage({
       <AdminPageHeader title={definition.title} description={definition.description} />
 
       <Card size="3">
-        <form method="get">
+        <form method="get" className={styles.dates}>
           <Flex gap="3" align="end" wrap="wrap">
             <NativeFormField label="From">
-              <input {...nativeInputProps()} type="date" name="from" defaultValue={report?.from ?? from ?? ""} />
+              <input aria-label="From" {...nativeInputProps()} type="date" name="from" defaultValue={report?.from ?? from ?? ""} />
             </NativeFormField>
             <NativeFormField label="To">
-              <input {...nativeInputProps()} type="date" name="to" defaultValue={report?.to ?? to ?? ""} />
+              <input aria-label="To" {...nativeInputProps()} type="date" name="to" defaultValue={report?.to ?? to ?? ""} />
             </NativeFormField>
             {definition.key === "booking-funnel" ? (
               <NativeFormField label="Group by">
-                <select {...nativeSelectProps()} name="groupBy" defaultValue={groupBy ?? "week"}>
+                <select aria-label="Group by" {...nativeSelectProps()} name="groupBy" defaultValue={groupBy ?? "week"}>
                   <option value="week">Week</option>
                   <option value="category">Category</option>
                   <option value="city">City</option>
@@ -140,14 +143,12 @@ export default async function OperationsReportPage({
             ) : null}
             <Button type="submit">Apply</Button>
             {report ? <DownloadCsvButton report={report} /> : null}
-            <Button asChild variant="ghost">
-              <Link href="/reports">All reports</Link>
-            </Button>
+
           </Flex>
         </form>
       </Card>
 
-      {err ? <AdminErrorCallout message={err} /> : null}
+      {err ? <AdminErrorCallout message={<>{err} <ReportRetry /></>} /> : null}
 
       {report ? (
         <>
@@ -164,6 +165,7 @@ export default async function OperationsReportPage({
               </Text>
             </Flex>
           </Card>
+          {!report.tables.length && <p>No data for this period. Try a wider date range.</p>}
           {report.tables.map((table) => (
             <ReportTableView key={table.title} table={table} />
           ))}

@@ -1,8 +1,9 @@
 "use client";
 
+import { SignInAgain } from "./sign-in-again";
 import { Button } from "@welpco/ui";
-import { useState } from "react";
-import { apiClient } from "@/lib/api/client";
+import { useEffect, useRef, useState } from "react";
+import { apiClient, ApiClientError } from "@/lib/api/client";
 
 const PAGE_SIZE = 100;
 const MAX_ROWS = 5000;
@@ -40,6 +41,7 @@ export function ExportCsvButton({
   params,
   filename,
   paging = "page",
+  showScope = false,
 }: {
   endpoint: string;
   /** Current filters; paging parameters are added here. */
@@ -47,12 +49,21 @@ export function ExportCsvButton({
   filename: string;
   /** Whether the endpoint pages with `page` or with `offset`. */
   paging?: "page" | "offset";
+  showScope?: boolean;
 }) {
-  const [busy, setBusy] = useState(false);
+  const current = useRef<AbortController | null>(null);
+  const [progress, setProgress] = useState<number | null>(null);
+  const [expired, setExpired] = useState(false);
+  const busy = progress !== null;
+  const filterKey = JSON.stringify(params);
+  useEffect(() => () => current.current?.abort(), [endpoint, filterKey]);
   const [note, setNote] = useState<string | null>(null);
 
   async function download() {
-    setBusy(true);
+    if (current.current) return;
+    const controller = new AbortController();
+    current.current = controller;
+    setProgress(0);
     setNote(null);
     try {
       const filters = Object.fromEntries(
@@ -61,18 +72,22 @@ export function ExportCsvButton({
       const rows: Row[] = [];
       for (let page = 1; rows.length < MAX_ROWS; page += 1) {
         const response = await apiClient.get<Row | Row[]>(endpoint, {
+          signal: controller.signal,
           params: {
             ...filters,
             limit: PAGE_SIZE,
-            ...(paging === "page" ? { page } : { offset: (page - 1) * PAGE_SIZE }),
+            ...(paging === "page" ? { page } : { offset: rows.length }),
           },
         });
+        controller.signal.throwIfAborted();
         const batch = (Array.isArray(response) ? response : Object.values(response).find(Array.isArray)) as
           | Row[]
           | undefined;
         if (!batch?.length) break;
         rows.push(...batch);
-        if (batch.length < PAGE_SIZE || Array.isArray(response)) break;
+        setProgress(rows.length);
+        if (Array.isArray(response)) break;
+        if (typeof response.total === "number" ? rows.length >= response.total : batch.length < PAGE_SIZE) break;
       }
       if (rows.length === 0) {
         setNote("Nothing to export.");
@@ -92,17 +107,21 @@ export function ExportCsvButton({
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       setNote(rows.length >= MAX_ROWS ? `Exported the first ${MAX_ROWS.toLocaleString("en-CA")} rows.` : null);
     } catch (e) {
-      setNote(e instanceof Error ? e.message : "Export failed");
+      if (e instanceof ApiClientError && e.statusCode === 401) setExpired(true);
+      setNote(controller.signal.aborted ? "Export cancelled." : "Export failed. No file was saved.");
     } finally {
-      setBusy(false);
+      current.current = null;
+      setProgress(null);
     }
   }
 
   return (
     <>
-      <Button type="button" variant="soft" color="gray" onClick={download} disabled={busy}>
-        {busy ? "Preparing…" : "Export CSV"}
-      </Button>
+      {expired ? <SignInAgain /> : busy ? <>
+        <Button type="button" variant="soft" color="gray" onClick={() => current.current?.abort()}>Cancel export</Button>
+        <small role="status">{progress ? progress.toLocaleString("en-CA") + " rows prepared" : "Preparing…"}</small>
+      </> : <Button type="button" variant="soft" color="gray" onClick={download}>Export CSV</Button>}
+      {showScope && !busy && !note && <small>All matches · up to {MAX_ROWS.toLocaleString("en-CA")}</small>}
       {note ? (
         <span role="status" className="badge">
           {note}

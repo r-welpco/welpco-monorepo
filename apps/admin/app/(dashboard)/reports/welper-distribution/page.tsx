@@ -1,14 +1,9 @@
+import { ReportRetry } from "../report-navigation";
 import {
   Badge,
   Button,
   Card,
   Flex,
-  Table,
-  TableBody,
-  TableCell,
-  TableColumnHeaderCell,
-  TableHeader,
-  TableRow,
   Text,
 } from "@welpco/ui";
 import {
@@ -37,6 +32,9 @@ import { BACKGROUND_CHECK_STATUSES } from "@/lib/services/admin-users-service";
 import { ServiceCategoryFilter } from "./service-category-filter";
 import { WelperDistributionMap } from "./welper-distribution-map";
 import styles from "./page.module.css";
+import reports from "../reports.module.css";
+
+export const metadata = { title: "Welper distribution" };
 
 export const dynamic = "force-dynamic";
 
@@ -229,140 +227,129 @@ export default async function WelperDistributionReportPage({
   return (
     <Flex direction="column" gap="4">
       <AdminPageHeader
-        title="Welper Distribution"
-        description="Operational view of welper supply by aggregate service area. Map markers are city/province buckets only."
-        actions={
-          <Button asChild variant="soft">
-            <Link href="/reports">All reports</Link>
-          </Button>
-        }
+        title="Welper distribution"
+        description="See how many welpers serve each area. The map shows cities and provinces only."
       />
 
       <div className={styles.reportShell}>
-        <aside className={styles.filterSidebar}>
-          <Card size="2">
-            <Flex direction="column" gap="3">
-              <Flex direction="column" gap="1">
-                <Text weight="bold">Filters</Text>
-                <Text size="1" color="gray">
-                  Narrow the operational supply view.
-                </Text>
-              </Flex>
-              <form method="get" className={styles.filterForm}>
-                <input type="hidden" name="mapStyle" value={mapStyle} />
-                <NativeFormField label="Scope">
-                  <Select name="scope" defaultValue={scope}>
-                    <SelectTrigger style={CONTROL_STYLE} />
-                    <SelectContent>
-                      <SelectItem value="discoverable">Discoverable / ready</SelectItem>
-                      <SelectItem value="active">Active accounts</SelectItem>
-                      <SelectItem value="all">All welpers</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </NativeFormField>
-                <ServiceCategoryFilter
-                  categories={categories}
-                  selectedCategoryId={query.serviceCategoryId}
-                  selectedSubcategoryId={query.serviceSubcategoryId}
-                />
-                <NativeFormField label="Province">
-                  <input
-                    name="provinceCode"
-                    defaultValue={query.provinceCode ?? ""}
-                    placeholder="ON"
-                    maxLength={8}
-                    {...filterInputProps()}
-                  />
-                </NativeFormField>
-                <NativeFormField label="City">
-                  <input
-                    name="city"
-                    defaultValue={query.city ?? ""}
-                    placeholder="Toronto"
-                    {...filterInputProps()}
-                  />
-                </NativeFormField>
-                <NativeFormField label="Account status">
-                  <Select name="status" defaultValue={status ?? ALL_FILTER_VALUE}>
-                    <SelectTrigger style={CONTROL_STYLE} />
-                    <SelectContent>
-                      <SelectItem value={ALL_FILTER_VALUE}>All</SelectItem>
-                      {STATUSES.filter(Boolean).map((option) => (
-                        <SelectItem key={option} value={option}>
-                          {option}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </NativeFormField>
-                <NativeFormField label="Signup complete">
-                  <Select
-                    name="signupCompleted"
-                    defaultValue={
-                      typeof query.signupCompleted === "boolean"
-                        ? String(query.signupCompleted)
-                        : ALL_FILTER_VALUE
-                    }
-                  >
-                    <SelectTrigger style={CONTROL_STYLE} />
-                    <SelectContent>
-                      <SelectItem value={ALL_FILTER_VALUE}>All</SelectItem>
-                      <SelectItem value="true">Yes</SelectItem>
-                      <SelectItem value="false">No</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </NativeFormField>
-                <NativeFormField label="Email verified">
-                  <Select
-                    name="emailVerified"
-                    defaultValue={
-                      typeof query.emailVerified === "boolean"
-                        ? String(query.emailVerified)
-                        : ALL_FILTER_VALUE
-                    }
-                  >
-                    <SelectTrigger style={CONTROL_STYLE} />
-                    <SelectContent>
-                      <SelectItem value={ALL_FILTER_VALUE}>All</SelectItem>
-                      <SelectItem value="true">Yes</SelectItem>
-                      <SelectItem value="false">No</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </NativeFormField>
-                <NativeFormField label="Background check">
-                  <Select
-                    name="backgroundCheckStatus"
-                    defaultValue={backgroundCheckStatus ?? ALL_FILTER_VALUE}
-                  >
-                    <SelectTrigger style={CONTROL_STYLE} />
-                    <SelectContent>
-                      <SelectItem value={ALL_FILTER_VALUE}>All</SelectItem>
-                      {BACKGROUND_CHECK_STATUSES.map((option) => (
-                        <SelectItem key={option} value={option}>
-                          {option}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </NativeFormField>
-                <div className={styles.filterActions}>
-                  <Button type="submit" variant="soft">
-                    Apply
-                  </Button>
-                  <Button asChild type="button" variant="ghost">
-                    <Link href="/reports/welper-distribution">Clear</Link>
-                  </Button>
-                </div>
-              </form>
-            </Flex>
-          </Card>
-        </aside>
+        <details className={styles.filters}>
+          <summary>
+            <strong>Filters</strong> · {{ discoverable: "Discoverable", active: "Active accounts", all: "All welpers" }[scope]}
+            {hiddenInputs.length > 1 && " · " + (hiddenInputs.length - 1) + " more"}
+          </summary>
+          <form method="get" className={styles.filterForm}>
+            <input type="hidden" name="mapStyle" value={mapStyle} />
+            <NativeFormField label="Scope">
+              <Select name="scope" defaultValue={scope}>
+                <SelectTrigger aria-label="Scope" style={CONTROL_STYLE} />
+                <SelectContent>
+                  <SelectItem value="discoverable">Discoverable / ready</SelectItem>
+                  <SelectItem value="active">Active accounts</SelectItem>
+                  <SelectItem value="all">All welpers</SelectItem>
+                </SelectContent>
+              </Select>
+            </NativeFormField>
+            <ServiceCategoryFilter
+              categories={categories}
+              selectedCategoryId={query.serviceCategoryId}
+              selectedSubcategoryId={query.serviceSubcategoryId}
+            />
+            <NativeFormField label="Province">
+              <input aria-label="Province"
+                name="provinceCode"
+                defaultValue={query.provinceCode ?? ""}
+                placeholder="ON"
+                maxLength={8}
+                {...filterInputProps()}
+              />
+            </NativeFormField>
+            <NativeFormField label="City">
+              <input aria-label="City"
+                name="city"
+                defaultValue={query.city ?? ""}
+                placeholder="Toronto"
+                {...filterInputProps()}
+              />
+            </NativeFormField>
+            <NativeFormField label="Account status">
+              <Select name="status" defaultValue={status ?? ALL_FILTER_VALUE}>
+                <SelectTrigger aria-label="Account status" style={CONTROL_STYLE} />
+                <SelectContent>
+                  <SelectItem value={ALL_FILTER_VALUE}>All</SelectItem>
+                  {STATUSES.filter(Boolean).map((option) => (
+                    <SelectItem key={option} value={option}>
+                      {option}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </NativeFormField>
+            <NativeFormField label="Signup complete">
+              <Select
+                name="signupCompleted"
+                defaultValue={
+                  typeof query.signupCompleted === "boolean"
+                    ? String(query.signupCompleted)
+                    : ALL_FILTER_VALUE
+                }
+              >
+                <SelectTrigger aria-label="Signup complete" style={CONTROL_STYLE} />
+                <SelectContent>
+                  <SelectItem value={ALL_FILTER_VALUE}>All</SelectItem>
+                  <SelectItem value="true">Yes</SelectItem>
+                  <SelectItem value="false">No</SelectItem>
+                </SelectContent>
+              </Select>
+            </NativeFormField>
+            <NativeFormField label="Email verified">
+              <Select
+                name="emailVerified"
+                defaultValue={
+                  typeof query.emailVerified === "boolean"
+                    ? String(query.emailVerified)
+                    : ALL_FILTER_VALUE
+                }
+              >
+                <SelectTrigger aria-label="Email verified" style={CONTROL_STYLE} />
+                <SelectContent>
+                  <SelectItem value={ALL_FILTER_VALUE}>All</SelectItem>
+                  <SelectItem value="true">Yes</SelectItem>
+                  <SelectItem value="false">No</SelectItem>
+                </SelectContent>
+              </Select>
+            </NativeFormField>
+            <NativeFormField label="Background check">
+              <Select
+                name="backgroundCheckStatus"
+                defaultValue={backgroundCheckStatus ?? ALL_FILTER_VALUE}
+              >
+                <SelectTrigger aria-label="Background check" style={CONTROL_STYLE} />
+                <SelectContent>
+                  <SelectItem value={ALL_FILTER_VALUE}>All</SelectItem>
+                  {BACKGROUND_CHECK_STATUSES.map((option) => (
+                    <SelectItem key={option} value={option}>
+                      {option}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </NativeFormField>
+            <div className={styles.filterActions}>
+              <Button type="submit" variant="soft">
+                Apply
+              </Button>
+              <Button asChild type="button" variant="ghost">
+                <Link href="/reports/welper-distribution">Clear</Link>
+              </Button>
+            </div>
+          </form>
+        </details>
 
         <div className={styles.reportContent}>
           <Flex direction="column" gap="4">
-            {err ? <AdminErrorCallout message={err} /> : null}
+            {err ? <AdminErrorCallout message={<>{err} <ReportRetry /></>} /> : null}
 
-            <div className={styles.summaryGrid}>
+            {!err && <><div className={styles.summaryGrid}>
               {summaryCard("Total in scope", report.summary.total, "Welpers matching filters")}
               {summaryCard("Discoverable", report.summary.discoverable, "Ready for public supply")}
               {summaryCard("Active", report.summary.active, "Active account status")}
@@ -372,7 +359,7 @@ export default async function WelperDistributionReportPage({
                 "Need onboarding follow-up",
               )}
               {summaryCard(
-                "Pending BG",
+                "Background checks",
                 report.summary.pendingBackgroundCheck,
                 "Pending or in progress",
               )}
@@ -388,7 +375,7 @@ export default async function WelperDistributionReportPage({
                 <Flex justify="between" gap="3" wrap="wrap">
                   <Text weight="bold">Map</Text>
                   <Text size="2" color="gray">
-                    {mappableCount} mapped area buckets · generated{" "}
+                    {mappableCount} mapped areas · generated{" "}
                     {report.generatedAt === EMPTY_REPORT.generatedAt
                       ? "after load failure"
                       : <AdminDateTime value={report.generatedAt} />}
@@ -401,7 +388,7 @@ export default async function WelperDistributionReportPage({
                   <Flex gap="3" wrap="wrap" align="end">
                     <NativeFormField label="Map style">
                       <Select name="mapStyle" defaultValue={mapStyle}>
-                        <SelectTrigger style={{ minWidth: 220 }} />
+                        <SelectTrigger aria-label="Map style" style={{ minWidth: 220 }} />
                         <SelectContent>
                           <SelectItem value="light">Light muted (recommended)</SelectItem>
                           <SelectItem value="standard">Standard</SelectItem>
@@ -424,63 +411,46 @@ export default async function WelperDistributionReportPage({
               </Flex>
             </Card>
 
-            <Card size="2" style={{ overflow: "auto" }}>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableColumnHeaderCell>Area</TableColumnHeaderCell>
-                    <TableColumnHeaderCell>Welpers</TableColumnHeaderCell>
-                    <TableColumnHeaderCell>Discoverable</TableColumnHeaderCell>
-                    <TableColumnHeaderCell>Active</TableColumnHeaderCell>
-                    <TableColumnHeaderCell>Signup incomplete</TableColumnHeaderCell>
-                    <TableColumnHeaderCell>BG pending</TableColumnHeaderCell>
-                    <TableColumnHeaderCell>Missing coords</TableColumnHeaderCell>
-                    <TableColumnHeaderCell>Status mix</TableColumnHeaderCell>
-                    <TableColumnHeaderCell />
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {report.buckets.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={9}>
-                        <Text color="gray">No welper area buckets match these filters.</Text>
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    report.buckets.map((bucket) => (
-                      <TableRow key={`${bucket.countryCode}:${bucket.provinceCode}:${bucket.city}`}>
-                        <TableCell>
-                          <Text weight="medium">{bucket.city}</Text>
-                          <Text size="1" color="gray" as="div">
-                            {bucket.provinceCode}, {bucket.countryCode}
-                          </Text>
-                        </TableCell>
-                        <TableCell>{formatNumber(bucket.welperCount)}</TableCell>
-                        <TableCell>{formatNumber(bucket.discoverableCount)}</TableCell>
-                        <TableCell>{formatNumber(bucket.activeCount)}</TableCell>
-                        <TableCell>{formatNumber(bucket.signupIncompleteCount)}</TableCell>
-                        <TableCell>{formatNumber(bucket.pendingBackgroundCheckCount)}</TableCell>
-                        <TableCell>{formatNumber(bucket.missingCoordinateCount)}</TableCell>
-                        <TableCell>
-                          <Flex gap="1" wrap="wrap">
-                            {Object.entries(bucket.statusBreakdown)
-                              .filter(([, count]) => count > 0)
-                              .map(([statusName, count]) => (
-                                <Badge key={statusName} variant="soft" color="gray">
-                                  {statusName}: {formatNumber(count)}
-                                </Badge>
+            <Card size="2">
+              {report.buckets.length === 0 ? (
+                <Text color="gray">No areas match these filters.</Text>
+              ) : (
+                <div className={reports.results} tabIndex={0} role="region" aria-label="Welpers by area">
+                  <table aria-label="Welpers by area">
+                    <thead>
+                      <tr>
+                        <th>Area</th><th>Welpers</th><th>Discoverable</th><th>Active</th>
+                        <th>Signup incomplete</th><th>Checks pending</th><th>Missing coordinates</th>
+                        <th>Status mix</th><th>Accounts</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {report.buckets.map(bucket => (
+                        <tr key={`${bucket.countryCode}:${bucket.provinceCode}:${bucket.city}`}>
+                          <td data-label="Area">{bucket.city}, {bucket.provinceCode}, {bucket.countryCode}</td>
+                          <td data-label="Welpers">{formatNumber(bucket.welperCount)}</td>
+                          <td data-label="Discoverable">{formatNumber(bucket.discoverableCount)}</td>
+                          <td data-label="Active">{formatNumber(bucket.activeCount)}</td>
+                          <td data-label="Signup incomplete">{formatNumber(bucket.signupIncompleteCount)}</td>
+                          <td data-label="Checks pending">{formatNumber(bucket.pendingBackgroundCheckCount)}</td>
+                          <td data-label="Missing coordinates">{formatNumber(bucket.missingCoordinateCount)}</td>
+                          <td data-label="Status mix">
+                            <Flex gap="1" wrap="wrap">
+                              {Object.entries(bucket.statusBreakdown).filter(([, count]) => count > 0).map(([name, count]) => (
+                                <Badge key={name} variant="soft" color="gray">{name}: {formatNumber(count)}</Badge>
                               ))}
-                          </Flex>
-                        </TableCell>
-                        <TableCell>
-                          <Link href={buildUsersHref(bucket, query)}>View users</Link>
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            </Card>
+                            </Flex>
+                          </td>
+                          <td data-label="Accounts">
+                            <Link href={buildUsersHref(bucket, query)}>View users</Link>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </Card></>}
           </Flex>
         </div>
       </div>

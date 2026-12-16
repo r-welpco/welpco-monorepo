@@ -52,6 +52,7 @@ export function PayoutChangeDateAction({
 }: { batchId: string; payoutDate: string; upcomingMonday: string }) {
   const router = useRouter();
   const [selected, setSelected] = useState(payoutDate);
+  const [unknown, setUnknown] = useState(false);
   const [saving, setSaving] = useState(false);
   const [refreshing, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -67,7 +68,8 @@ export function PayoutChangeDateAction({
       setSuccess(`Payout date changed to ${formatPayoutDate(batch.payoutDate)}. Review the batch, then approve the transfer.`);
       startTransition(() => router.refresh());
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to change payout date");
+      setUnknown(true);
+      setError((err instanceof Error ? err.message : "Payout date unavailable.") + " Reload the recorded date before trying again.");
     } finally {
       setSaving(false);
     }
@@ -77,6 +79,7 @@ export function PayoutChangeDateAction({
     <Flex direction="column" gap="2">
       {error ? <AdminErrorCallout message={error} /> : null}
       {success ? <AdminSuccessCallout message={success} /> : null}
+      {unknown ? <a href={`/payouts/${batchId}`}>Reload recorded date</a> :
       <form onSubmit={(event) => { event.preventDefault(); void save(); }}>
         <Flex gap="2" align="end" wrap="wrap">
           <Flex direction="column" gap="1">
@@ -89,10 +92,10 @@ export function PayoutChangeDateAction({
             {busy ? "Saving…" : "Change payout date"}
           </Button>
         </Flex>
-      </form>
+      </form>}
       <Text size="2" color="gray">
         Choose a missed Monday to process this batch now. All bookings must qualify for that date and have completed the 24-hour hold.
-        Changing the date keeps the bookings and amounts in this batch; it does not send a transfer.
+        Changing the date keeps the bookings and amounts in this batch. It sends no money.
       </Text>
     </Flex>
   );

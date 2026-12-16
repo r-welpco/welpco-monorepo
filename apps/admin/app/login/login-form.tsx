@@ -1,17 +1,21 @@
 "use client";
 
-import { Button, Card, Flex, Heading, Text } from "@welpco/ui";
-import { Input } from "@welpco/ui/input";
+import { Button } from "@welpco/ui";
+import { ArrowRight, Eye, EyeOff } from "lucide-react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { use, useState } from "react";
+import { use, useState, useSyncExternalStore } from "react";
 import { AdminErrorCallout } from "@/components/admin-callout";
+
+const noSubscription = () => () => undefined;
 
 export function LoginForm({
   searchParams,
 }: {
   searchParams: Promise<{ error?: string }>;
 }) {
+  // A native submission before hydration must never put credentials in the URL.
+  const ready = useSyncExternalStore(noSubscription, () => true, () => false);
   const params = use(searchParams);
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -21,6 +25,7 @@ export function LoginForm({
     if (params.error === "AccountInactive") return "This admin account is not active.";
     return null;
   });
+  const [reveal, setReveal] = useState(false);
   const [loading, setLoading] = useState(false);
 
   async function onSubmit(e: React.FormEvent) {
@@ -48,43 +53,23 @@ export function LoginForm({
   }
 
   return (
-    <Card size="3" style={{ width: "100%", maxWidth: 400 }}>
-      <Flex direction="column" gap="4">
-        <Flex direction="column" gap="1">
-          <Heading size="5">Staff sign in</Heading>
-          <Text size="2" color="gray">
-            Welpco platform administrators only.
-          </Text>
-        </Flex>
-        <form onSubmit={onSubmit}>
-          <Flex direction="column" gap="3">
-            <Input
-              label="Email"
-              id="email"
-              name="email"
-              type="email"
-              autoComplete="username"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-            <Input
-              label="Password"
-              id="password"
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
-            {error ? <AdminErrorCallout message={error} /> : null}
-            <Button type="submit" loading={loading} style={{ width: "100%" }}>
-              Sign in
-            </Button>
-          </Flex>
-        </form>
-      </Flex>
-    </Card>
+    <form className="login-form" method="post" onSubmit={onSubmit}>
+      <h1>Staff sign in</h1>
+      <p>Use your Welpco administrator account.</p>
+      <label htmlFor="email">Email address</label>
+      <input type="email" id="email" name="email" autoComplete="username" required
+        value={email} onChange={(e) => setEmail(e.target.value)} />
+      <label htmlFor="password">Password</label>
+      <div className="secret">
+        <input type={reveal ? "text" : "password"} id="password" name="password" autoComplete="current-password"
+          required value={password} onChange={(e) => setPassword(e.target.value)} />
+        <button type="button" className="admin-icon" aria-label={reveal ? "Hide password" : "Show password"}
+          onClick={() => setReveal(!reveal)}>
+          {reveal ? <EyeOff size={18} /> : <Eye size={18} />}
+        </button>
+      </div>
+      {error && <AdminErrorCallout message={error} />}
+      <Button type="submit" disabled={!ready || loading} loading={loading} size="3">Sign in <ArrowRight size={18} /></Button>
+    </form>
   );
 }

@@ -22,7 +22,7 @@ html,
 body {
   margin: 0;
   min-height: 100%;
-  background: #111113;
+  background: var(--canvas);
   line-height: 1.5;
 }
 
@@ -44,133 +44,6 @@ textarea {
   font: inherit;
 }
 
-/* ─── Layout: sidebar + content ─────────────────────────────────────────── */
-
-.admin-layout {
-  display: grid;
-  grid-template-columns: 232px minmax(0, 1fr);
-  min-height: 100vh;
-}
-
-.admin-sidebar {
-  position: sticky;
-  top: 0;
-  align-self: start;
-  height: 100vh;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  padding: var(--space-4) var(--space-3);
-  border-right: 1px solid var(--gray-a5);
-  background: var(--gray-2);
-  overflow-y: auto;
-}
-
-.admin-brand {
-  padding: 0 var(--space-2);
-  font-size: var(--font-size-3);
-  font-weight: 700;
-  color: var(--gray-12);
-  text-decoration: none;
-}
-
-.admin-side-nav {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  flex: 1;
-}
-
-.admin-side-group {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.admin-side-label {
-  padding: 0 var(--space-2) var(--space-1);
-  font-size: var(--font-size-1);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--gray-10);
-}
-
-.admin-side-link {
-  display: block;
-  padding: 6px var(--space-2);
-  border-radius: var(--radius-2);
-  font-size: var(--font-size-2);
-  color: var(--gray-11);
-  text-decoration: none;
-  transition: background-color 120ms ease, color 120ms ease;
-}
-
-.admin-side-link:hover {
-  background: var(--gray-a3);
-  color: var(--gray-12);
-}
-
-.admin-side-link[aria-current="page"] {
-  background: var(--accent-a4);
-  color: var(--accent-12);
-  font-weight: 500;
-}
-
-.admin-side-link:focus-visible,
-.admin-brand:focus-visible {
-  outline: 2px solid var(--focus-8);
-  outline-offset: 1px;
-}
-
-.admin-side-footer {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-2) 0;
-  border-top: 1px solid var(--gray-a5);
-  min-width: 0;
-}
-
-.admin-main {
-  min-width: 0;
-  padding: var(--space-5) var(--space-6);
-}
-
-@media (max-width: 900px) {
-  .admin-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .admin-sidebar {
-    position: static;
-    height: auto;
-    border-right: 0;
-    border-bottom: 1px solid var(--gray-a5);
-  }
-
-  .admin-side-nav,
-  .admin-side-group {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-  }
-
-  .admin-side-label {
-    display: none;
-  }
-
-  .admin-side-footer {
-    flex-direction: row;
-    align-items: center;
-    flex-wrap: wrap;
-  }
-
-  .admin-main {
-    padding: var(--space-4);
-  }
-}
-
 /* ─── Form controls ─────────────────────────────────────────────────────────
    One look for every native input, select and textarea in the admin area,
    whether it uses .admin-input, a .field wrapper, or no class at all. Radix
@@ -188,7 +61,7 @@ textarea {
   color: var(--gray-12);
   font-size: var(--font-size-2);
   line-height: 1.4;
-  color-scheme: dark;
+  color-scheme: inherit;
   transition: border-color 120ms ease, box-shadow 120ms ease;
 }
 
@@ -355,5 +228,7 @@ textarea {
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
+    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

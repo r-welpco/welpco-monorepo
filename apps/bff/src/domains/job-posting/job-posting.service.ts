@@ -808,7 +808,8 @@ export class JobPostingService {
         return { ...dto, welperDisplayName: dto.welperDisplayName ?? app.welperId };
       }),
     );
-    return { ...owner, applications: applicationDtos };
+    const customer = await this.customerProfileService.findDisplayInfoByCustomerId(job.customerId);
+    return { ...owner, customerDisplayName: customer?.displayName ?? null, applications: applicationDtos };
   }
 
   // ─── Helpers ──────────────────────────────────────────────────────────

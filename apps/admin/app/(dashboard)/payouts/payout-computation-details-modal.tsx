@@ -5,14 +5,9 @@ import {
   Dialog,
   DialogContent,
   Flex,
-  Table,
-  TableBody,
-  TableCell,
-  TableColumnHeaderCell,
-  TableHeader,
-  TableRow,
   Text,
 } from "@welpco/ui";
+import styles from "./payouts.module.css";
 import Link from "next/link";
 import { useState } from "react";
 import { AdminDateTime } from "@/components/admin-date-time";
@@ -60,10 +55,10 @@ export function PayoutComputationDetailsModal({
       <DialogContent
         title="Payout computation"
         description={welper.welperEmail ?? welper.welperId}
-        style={{ maxWidth: 720 }}
+        className={styles.computation} style={{ maxWidth: 720 }}
       >
         <Text size="2" color="gray">
-          Welper earnings use the original service subtotal before promo discounts. Welpco funds discounts; platform gross is the discounted subtotal minus Welper earnings and may be negative. Tax is
+          Welper earnings use the original service subtotal before promo discounts. Welpco funds discounts. Platform gross is the discounted subtotal minus welper earnings and may be negative. Tax is
           collected from the customer and is not part of the welper transfer. Stripe fees reduce
           platform net only.
         </Text>
@@ -125,60 +120,22 @@ export function PayoutComputationDetailsModal({
           <Text size="2" weight="medium">
             By booking ({welper.bookingCount})
           </Text>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableColumnHeaderCell>Booking</TableColumnHeaderCell>
-                <TableColumnHeaderCell>Subtotal</TableColumnHeaderCell>
-                <TableColumnHeaderCell>Welper net</TableColumnHeaderCell>
-                <TableColumnHeaderCell>Platform net</TableColumnHeaderCell>
-                <TableColumnHeaderCell>Status</TableColumnHeaderCell>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {welper.lines.map((line) => (
-                <TableRow key={line.ledgerId}>
-                  <TableCell>
-                    <Link href={`/bookings/${line.bookingId}`}>{shortId(line.bookingId)}</Link>
-                    <Text size="1" color="gray" style={{ display: "block" }}>
-                      <AdminDateTime value={line.paymentReleasedAt} />
-                    </Text>
-                  </TableCell>
-                  <TableCell>
-                    <Text size="2">{formatAdminMoneyCents(line.customerSubtotalCents, "CAD")}</Text>
-                    <Text size="1" color="gray" style={{ display: "block" }}>
-                      tax {formatAdminMoneyCents(line.customerTaxCents, "CAD")} · total{" "}
-                      {formatAdminMoneyCents(line.customerTotalCents, "CAD")}
-                    </Text>
-                  </TableCell>
-                  <TableCell>
-                    <Text size="2">{formatAdminMoneyCents(line.welperNetCents, "CAD")}</Text>
-                    <Text size="1" color="gray" style={{ display: "block" }}>
-                      gross {formatAdminMoneyCents(line.welperGrossCents, "CAD")}
-                      {line.welperRefundCents > 0
-                        ? ` − refund ${formatAdminMoneyCents(line.welperRefundCents, "CAD")}`
-                        : ""}
-                    </Text>
-                  </TableCell>
-                  <TableCell>
-                    <Text size="2">{formatAdminMoneyCents(line.platformNetCents, "CAD")}</Text>
-                    <Text size="1" color="gray" style={{ display: "block" }}>
-                      fee {formatAdminMoneyCents(line.platformGrossCents, "CAD")} − Stripe{" "}
-                      {formatAdminMoneyCents(line.stripeFeeCents, "CAD")}
-                    </Text>
-                  </TableCell>
-                  <TableCell>
-                    {formatAdminStatusLabel(line.status)}
-                    {line.exclusionReason ? (
-                      <Text size="1" color="gray" style={{ display: "block" }}>
-                        {line.exclusionReason}
-                      </Text>
-                    ) : null}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          {welper.lines.map(line => (
+            <details key={line.ledgerId} className={styles.details}>
+              <summary>Booking {shortId(line.bookingId)} · {formatAdminMoneyCents(line.welperNetCents, "CAD")}</summary>
+              <Text size="2">{formatAdminStatusLabel(line.status)} · <AdminDateTime value={line.paymentReleasedAt} /></Text>
+              {line.exclusionReason && <p>{formatAdminStatusLabel(line.exclusionReason)}</p>}
+              <SummaryRow label="Subtotal" value={formatAdminMoneyCents(line.customerSubtotalCents, "CAD")} />
+              <SummaryRow label="Tax" value={formatAdminMoneyCents(line.customerTaxCents, "CAD")} />
+              <SummaryRow label="Captured" value={formatAdminMoneyCents(line.customerTotalCents, "CAD")} />
+              <SummaryRow label="Welper gross" value={formatAdminMoneyCents(line.welperGrossCents, "CAD")} />
+              <SummaryRow label="Refunds" value={formatAdminMoneyCents(line.welperRefundCents, "CAD")} />
+              <SummaryRow label="Platform gross" value={formatAdminMoneyCents(line.platformGrossCents, "CAD")} />
+              <SummaryRow label="Stripe fee" value={formatAdminMoneyCents(line.stripeFeeCents, "CAD")} />
+              <SummaryRow label="Platform net" value={formatAdminMoneyCents(line.platformNetCents, "CAD")} />
+              <Link href={`/bookings/${line.bookingId}`}>Open booking</Link>
+            </details>
+          ))}
         </Flex>
 
         <Flex justify="end">
@@ -202,14 +159,14 @@ export function PayoutLineDetailsButton({
 
   return (
     <>
-      <Button type="button" variant="soft" size="1" onClick={() => setOpen(true)}>
+      <Button type="button" variant="soft" size="1" aria-label={`Details for booking ${shortId(line.bookingId)}`} onClick={() => setOpen(true)}>
         Details
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
           title="Booking payout computation"
           description={welperLabel ?? undefined}
-          style={{ maxWidth: 520 }}
+          className={styles.computation} style={{ maxWidth: 520 }}
         >
           <Text size="2" color="gray">
             Welper transfer uses 80% of the original service subtotal, minus refunds. Promo discounts reduce platform earnings. Stripe fees also reduce platform earnings.
@@ -285,7 +242,7 @@ export function PayoutWelperDetailsButton({ welper }: { welper: PayoutWelperRoll
 
   return (
     <>
-      <Button type="button" variant="soft" size="1" onClick={() => setOpen(true)}>
+      <Button type="button" variant="soft" size="1" aria-label={`Details for ${welper.welperEmail ?? welper.welperId}`} onClick={() => setOpen(true)}>
         Details
       </Button>
       <PayoutComputationDetailsModal welper={welper} open={open} onOpenChange={setOpen} />

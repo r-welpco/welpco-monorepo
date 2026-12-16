@@ -36,6 +36,7 @@ describe('PortfolioService', () => {
     findOne: jest.fn(),
     create: jest.fn((v: Partial<WelperPortfolioPhoto>) => v),
     save: jest.fn(),
+    update: jest.fn(),
     remove: jest.fn(),
     createQueryBuilder: jest.fn(),
   };
@@ -178,6 +179,17 @@ describe('PortfolioService', () => {
         rejectionReason: null,
         createdAt: new Date(),
       }) as WelperPortfolioPhoto;
+
+    beforeEach(() => { mockPhotoRepo.update.mockResolvedValue({ affected: 1 }); });
+
+    it('does not send a second decision when another moderator wins', async () => {
+      mockPhotoRepo.findOne.mockResolvedValue(pendingPhoto());
+      mockPhotoRepo.update.mockResolvedValueOnce({ affected: 0 });
+      await expect(service.moderate('photo-1', {
+        status: PortfolioPhotoStatus.REJECTED, expectedStatus: PortfolioPhotoStatus.PENDING,
+      })).rejects.toThrow(/changed during review/);
+      expect(mockNotificationService.send).not.toHaveBeenCalled();
+    });
 
     it('approves a pending photo and clears any rejection reason', async () => {
       const photo = { ...pendingPhoto(), rejectionReason: 'old reason' };

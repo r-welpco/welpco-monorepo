@@ -40,6 +40,6 @@ export async function listAdminReviews(params?: {
   return apiClient.get<AdminReviewsResponse>("/api/admin/reviews", { params: { ...params } });
 }
 
-export async function deleteAdminReview(id: string): Promise<void> {
-  await apiClient.delete(`/api/admin/reviews/${encodeURIComponent(id)}`);
+export async function deleteAdminReview(id: string, reason: string): Promise<void> {
+  await apiClient.delete(`/api/admin/reviews/${encodeURIComponent(id)}`, { params: { reason } });
 }

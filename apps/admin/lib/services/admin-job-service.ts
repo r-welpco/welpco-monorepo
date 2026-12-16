@@ -24,6 +24,9 @@ export interface AdminJobListItem {
 export interface AdminJobDetail extends AdminJobListItem {
   customerId: string;
   description: string;
+  customerDisplayName?: string | null;
+  budgetCents?: number | null;
+  budgetUnit?: "hourly" | "total" | null;
   locationAddress?: string | null;
   answers: Record<string, string | number | boolean>;
   scheduledDate: string;

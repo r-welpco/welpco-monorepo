@@ -116,6 +116,10 @@ export interface CreateDisputeResolutionParams {
   resolutionType: DisputeResolutionType;
   notes?: string;
   refundAmount?: number;
+  expectedRefundableCents?: number;
+  expectedUpdatedAt: string;
+  expectedBookingStatus?: string;
+  expectedCurrency?: string;
   bookingOutcome?: "completed" | "cancelled";
 }
 
@@ -163,4 +167,13 @@ export async function reconcileDisputeRefund(disputeId: string): Promise<Dispute
   return apiClient.post<DisputeResolutionSummary>(
     `/api/disputes/${encodeURIComponent(disputeId)}/resolution/refund/reconcile`,
   );
+}
+
+export interface RefundPreview {
+  refundableCents: number;
+  currency: string;
+}
+
+export function getRefundPreview(disputeId: string) {
+  return apiClient.get<RefundPreview>(`/api/disputes/${encodeURIComponent(disputeId)}/refund-preview`);
 }

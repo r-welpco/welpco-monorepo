@@ -93,6 +93,7 @@ export interface DisputesListParams {
 }
 
 export interface SupportTicketItem {
+  replies?: { body: string; createdAt: string }[];
   id: string;
   userId: string;
   subject: string;

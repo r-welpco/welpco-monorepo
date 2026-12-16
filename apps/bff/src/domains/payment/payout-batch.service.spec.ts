@@ -93,6 +93,7 @@ describe('PayoutBatchService', () => {
       id: 'b1',
       status: BookingRequestStatus.PAYMENT_RELEASED,
     },
+    reviewLines = lines,
   ) {
     mockDataSource.transaction.mockImplementation(async (fn) =>
       fn({
@@ -109,7 +110,7 @@ describe('PayoutBatchService', () => {
           }
           if (entity === WelperPayoutLedger) {
             return {
-              find: jest.fn().mockResolvedValue(lines),
+              find: jest.fn().mockResolvedValue(reviewLines),
               findOne: jest.fn(),
               save: jest.fn(async (line) => line),
               update: txLedgerUpdate,
@@ -207,7 +208,33 @@ describe('PayoutBatchService', () => {
     jest.restoreAllMocks();
   });
 
+  async function approveReviewedBatch() {
+    const review = await service.getBatchReview('batch-1', { liveConnectCheck: true });
+    return service.approveAndExecute('batch-1', 'admin-1', review.reviewKey);
+  }
+
   describe('approveAndExecute', () => {
+    it('rejects changes to a reviewed destination even with the same total', async () => {
+      mockBatchRepo.findOne.mockResolvedValue({ id: 'batch-1', status: PayoutBatchStatus.REVIEW, payoutDate: '2026-06-08' });
+      mockLedgerRepo.find.mockResolvedValue([scheduledLine]);
+      const review = await service.getBatchReview('batch-1', { liveConnectCheck: true });
+      mockWelperProfileRepo.find.mockResolvedValue([{
+        welperId: 'w1', stripeConnectAccountId: 'acct_other', payoutMethodChoice: PayoutMethodChoice.STRIPE,
+      }]);
+      await expect(service.approveAndExecute('batch-1', 'admin-1', review.reviewKey)).rejects.toThrow(/destinations changed/);
+      expect(transfersCreate).not.toHaveBeenCalled();
+    });
+
+    it('rejects a ledger amount changed under the approval lock', async () => {
+      mockBatchRepo.findOne.mockResolvedValue({ id: 'batch-1', status: PayoutBatchStatus.REVIEW, payoutDate: '2026-06-08' });
+      mockLedgerRepo.find.mockResolvedValue([scheduledLine]);
+      const review = await service.getBatchReview('batch-1', { liveConnectCheck: true });
+      expect(review.readyCents).toBe(10000);
+      mockApproveTransaction([{ ...scheduledLine, welperNetCents: 9999 }]);
+      await expect(service.approveAndExecute('batch-1', 'admin-1', review.reviewKey)).rejects.toThrow(/lines changed/);
+      expect(transfersCreate).not.toHaveBeenCalled();
+    });
+
     it('rechecks the date under lock if another admin moves the batch into the future', async () => {
       jest.spyOn(payoutEligibility, 'isPayoutDateReached')
         .mockReturnValueOnce(true).mockReturnValueOnce(false);
@@ -217,7 +244,7 @@ describe('PayoutBatchService', () => {
       mockApproveTransaction([scheduledLine], '2026-10-19');
       mockLedgerRepo.find.mockResolvedValue([scheduledLine]);
 
-      await expect(service.approveAndExecute('batch-1', 'admin-1')).rejects.toThrow(/2026-10-19/);
+      await expect(approveReviewedBatch()).rejects.toThrow(/2026-10-19/);
       expect(transfersCreate).not.toHaveBeenCalled();
     });
 
@@ -228,8 +255,9 @@ describe('PayoutBatchService', () => {
         status: PayoutBatchStatus.REVIEW,
         payoutDate: payoutEligibility.getUpcomingPayoutDate(),
       });
+      mockLedgerRepo.find.mockResolvedValue([scheduledLine]);
 
-      await expect(service.approveAndExecute('batch-1', 'admin-1')).rejects.toBeInstanceOf(BadRequestException);
+      await expect(approveReviewedBatch()).rejects.toBeInstanceOf(BadRequestException);
       expect(transfersCreate).not.toHaveBeenCalled();
     });
 
@@ -247,7 +275,7 @@ describe('PayoutBatchService', () => {
       mockApproveTransaction([recentLine], payoutDate);
       mockLedgerRepo.find.mockResolvedValue([recentLine]);
 
-      await expect(service.approveAndExecute('batch-1', 'admin-1')).rejects.toThrow(/24-hour hold/);
+      await expect(approveReviewedBatch()).rejects.toThrow(/24-hour hold/);
       expect(transfersCreate).not.toHaveBeenCalled();
     });
 
@@ -258,15 +286,16 @@ describe('PayoutBatchService', () => {
         bookingId: 'b2',
         welperId: 'w2',
         welperNetCents: 4000,
-      } as WelperPayoutLedger;
+      };
       mockBatchRepo.findOne.mockResolvedValue({
         id: 'batch-1',
         status: PayoutBatchStatus.REVIEW,
         payoutDate: '2026-06-08',
       });
       // The review sees both welpers; after the blocked one is detached only w1's line is left.
-      mockLedgerRepo.find.mockResolvedValueOnce([scheduledLine, blockedLine]).mockResolvedValue([scheduledLine]);
-      mockApproveTransaction([scheduledLine]);
+      mockLedgerRepo.find.mockResolvedValueOnce([scheduledLine, blockedLine])
+        .mockResolvedValueOnce([scheduledLine, blockedLine]).mockResolvedValue([scheduledLine]);
+      mockApproveTransaction([scheduledLine], undefined, undefined, [scheduledLine, blockedLine]);
       mockUserRepo.find.mockResolvedValue([
         { id: 'w1', email: 'welper@test.com' },
         { id: 'w2', email: 'blocked@test.com' },
@@ -283,7 +312,7 @@ describe('PayoutBatchService', () => {
         payoutsEnabled: welperId !== 'w2',
       }));
 
-      await service.approveAndExecute('batch-1', 'admin-1');
+      await approveReviewedBatch();
 
       expect(txLedgerUpdate).toHaveBeenCalledWith(
         expect.objectContaining({ payoutBatchId: 'batch-1', status: WelperPayoutLedgerStatus.SCHEDULED }),
@@ -331,7 +360,7 @@ describe('PayoutBatchService', () => {
         payoutsEnabled: false,
       });
 
-      await expect(service.approveAndExecute('batch-1', 'admin-1')).rejects.toBeInstanceOf(BadRequestException);
+      await expect(approveReviewedBatch()).rejects.toBeInstanceOf(BadRequestException);
       expect(transfersCreate).not.toHaveBeenCalled();
     });
 
@@ -343,12 +372,12 @@ describe('PayoutBatchService', () => {
       });
       mockApproveTransaction();
       mockLedgerRepo.find.mockResolvedValue([scheduledLine]);
-      mockStripeConnect.getStatus.mockResolvedValueOnce({
+      mockStripeConnect.getStatus.mockResolvedValue({
         onboardingComplete: true,
         payoutsEnabled: false,
       });
 
-      await expect(service.approveAndExecute('batch-1', 'admin-1')).rejects.toThrow(/None of the 1 welper/);
+      await expect(approveReviewedBatch()).rejects.toThrow(/None of the 1 welper/);
       expect(txLedgerUpdate).not.toHaveBeenCalled();
     });
 
@@ -367,7 +396,9 @@ describe('PayoutBatchService', () => {
       });
       mockBookingRepo.count.mockResolvedValue(0);
 
-      const result = await service.approveAndExecute('batch-1', 'admin-1');
+      const review = await service.getBatchReview('batch-1', { liveConnectCheck: true });
+      expect(review.readyCents).toBe(10000);
+      const result = await service.approveAndExecute('batch-1', 'admin-1', review.reviewKey);
 
       expect(transfersCreate).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -386,12 +417,16 @@ describe('PayoutBatchService', () => {
       expect(mockBatchRepo.update).toHaveBeenCalledWith(
         'batch-1',
         expect.objectContaining({
-          executionSummary: { transfers: [{ welperId: 'w1', amountCents: 10000, transferId: 'tr_test_1' }] },
+          executionSummary: {
+            destinations: { w1: 'acct_real_123' },
+            approvedCents: { w1: 10000 },
+            transfers: [{ welperId: 'w1', amountCents: 10000, transferId: 'tr_test_1' }],
+          },
         }),
       );
     });
 
-    it('executes a missed Monday on Tuesday and preserves the date read under lock', async () => {
+    it('requires a fresh review after the date changes, even for a missed Monday', async () => {
       jest.useFakeTimers().setSystemTime(new Date('2026-10-13T16:00:00Z'));
       jest.spyOn(payoutEligibility, 'isPayoutDateReached').mockRestore();
       try {
@@ -401,9 +436,16 @@ describe('PayoutBatchService', () => {
         });
         mockApproveTransaction([scheduledLine], '2026-10-12');
         mockLedgerRepo.find.mockResolvedValue([scheduledLine]);
-        mockWelperProfileRepo.findOne.mockResolvedValue({ stripeConnectAccountId: 'acct_real_123' });
+        mockWelperProfileRepo.findOne.mockResolvedValue({ stripeConnectAccountId: 'acct_real_123', payoutMethodChoice: PayoutMethodChoice.STRIPE });
 
-        await service.approveAndExecute('batch-1', 'admin-1');
+        await expect(approveReviewedBatch()).rejects.toThrow(/changed during approval/);
+        expect(transfersCreate).not.toHaveBeenCalled();
+
+        // The new date is eligible once the operator has explicitly reviewed it.
+        mockBatchRepo.findOne.mockResolvedValue({
+          id: 'batch-1', status: PayoutBatchStatus.REVIEW, payoutDate: '2026-10-12',
+        });
+        await approveReviewedBatch();
 
         expect(transfersCreate).toHaveBeenCalledTimes(1);
         expect(mockBatchRepo.save).toHaveBeenCalledWith(expect.objectContaining({
@@ -462,7 +504,7 @@ describe('PayoutBatchService', () => {
         });
       });
 
-      const result = await service.approveAndExecute('batch-1', 'admin-1');
+      const result = await approveReviewedBatch();
 
       expect(transfersCreate).not.toHaveBeenCalled();
       expect(result.status).toBeDefined();
@@ -481,7 +523,7 @@ describe('PayoutBatchService', () => {
         payoutDate: '2026-06-08',
       });
       mockLedgerRepo.find.mockResolvedValue([scheduledLine]);
-      mockWelperProfileRepo.findOne.mockResolvedValue({ welperId: 'w1', stripeConnectAccountId: 'acct_real_123' });
+      mockWelperProfileRepo.findOne.mockResolvedValue({ welperId: 'w1', stripeConnectAccountId: 'acct_real_123', payoutMethodChoice: PayoutMethodChoice.STRIPE });
     });
 
     it('transfers the welper share of a captured late fee on a cancelled booking', async () => {
@@ -491,7 +533,7 @@ describe('PayoutBatchService', () => {
         cancellationFeeCents: 5650,
       });
 
-      await service.approveAndExecute('batch-1', 'admin-1');
+      await approveReviewedBatch();
 
       expect(transfersCreate).toHaveBeenCalledTimes(1);
       expect(scheduledLine.status).toBe(WelperPayoutLedgerStatus.TRANSFERRED);
@@ -504,7 +546,7 @@ describe('PayoutBatchService', () => {
         cancellationFeeCents: 0,
       });
 
-      await service.approveAndExecute('batch-1', 'admin-1');
+      await approveReviewedBatch();
 
       expect(transfersCreate).not.toHaveBeenCalled();
       expect(mockLedgerRepo.update).toHaveBeenCalledWith(
@@ -594,8 +636,20 @@ describe('PayoutBatchService', () => {
       (service as unknown as { stripe: unknown }).stripe = {
         transfers: { create: transfersCreate, list: transfersList },
       };
-      mockWelperProfileRepo.findOne.mockResolvedValue({ welperId: 'w1', stripeConnectAccountId: 'acct_real_123' });
+      mockWelperProfileRepo.findOne.mockResolvedValue({ welperId: 'w1', stripeConnectAccountId: 'acct_real_123', payoutMethodChoice: PayoutMethodChoice.STRIPE });
       mockLedgerRepo.find.mockResolvedValue([paidLine, scheduledLine]);
+    });
+
+    it.each([
+      { amount: 9000, account: 'acct_real_123', error: 'amount_changed' },
+      { amount: 10000, account: 'acct_other', error: 'destination_changed' },
+    ])('blocks a changed payment on resume ($error)', async ({ amount, account, error }) => {
+      const batch = stuckBatch({ executionSummary: { approvedCents: { w1: amount }, destinations: { w1: account } } });
+      mockBatchRepo.findOne.mockResolvedValue(batch);
+      mockResumeTransaction(batch);
+      await service.resumeExecution('batch-1', 'admin-1');
+      expect(transfersCreate).not.toHaveBeenCalled();
+      expect(savedTransfers()).toContainEqual(expect.objectContaining({ welperId: 'w1', error }));
     });
 
     it('refuses a batch that is not executing', async () => {

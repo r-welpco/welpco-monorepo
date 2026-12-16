@@ -249,11 +249,12 @@ export class PortfolioService {
     status: PortfolioPhotoStatus | undefined,
     page: number,
     limit: number,
+    photoId?: string,
   ): Promise<AdminPortfolioPhotoListResult> {
-    const where = status ? { status } : {};
+    const where = { ...(status && { status }), ...(photoId && { id: photoId }) };
     const [photos, total] = await this.photoRepo.findAndCount({
       where,
-      order: { createdAt: 'ASC' },
+      order: { createdAt: 'ASC', id: 'ASC' },
       skip: (page - 1) * limit,
       take: limit,
     });
@@ -296,14 +297,15 @@ export class PortfolioService {
       throw new NotFoundException('Portfolio photo not found');
     }
 
-    if (dto.status === PortfolioPhotoStatus.APPROVED) {
-      photo.status = PortfolioPhotoStatus.APPROVED;
-      photo.rejectionReason = null;
-    } else {
-      photo.status = PortfolioPhotoStatus.REJECTED;
-      photo.rejectionReason = dto.rejectionReason?.trim() || null;
+    const rejectionReason = dto.status === PortfolioPhotoStatus.REJECTED ? dto.rejectionReason?.trim() || null : null;
+    const expected = dto.expectedStatus ?? photo.status;
+    if (expected === dto.status || expected !== photo.status) {
+      throw new ConflictException('This photo was already reviewed. Refresh the queue before deciding.');
     }
-    const saved = await this.photoRepo.save(photo);
+    const change = { status: dto.status, rejectionReason };
+    const result = await this.photoRepo.update({ id: photoId, status: expected }, change);
+    if (!result.affected) throw new ConflictException('The photo changed during review. Refresh the queue.');
+    const saved = Object.assign(photo, change);
 
     if (saved.status === PortfolioPhotoStatus.REJECTED) {
       await this.notifyRejection(saved);

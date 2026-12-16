@@ -1,14 +1,11 @@
+import { ReportRetry } from "../report-navigation";
+import { QueueRecordLink, QueueRestore } from "@/components/queue-navigation";
+import s from "@/components/collection.module.css";
 import {
   Badge,
   Button,
   Card,
   Flex,
-  Table,
-  TableBody,
-  TableCell,
-  TableColumnHeaderCell,
-  TableHeader,
-  TableRow,
   Text,
 } from "@welpco/ui";
 import {
@@ -29,6 +26,8 @@ import {
   type ResendEmailsReport,
 } from "@/lib/services/admin-reports-service";
 import styles from "./page.module.css";
+
+export const metadata = { title: "Sent emails" };
 
 export const dynamic = "force-dynamic";
 
@@ -146,14 +145,15 @@ export default async function ResendEmailsReportPage({
 
   return (
     <Flex direction="column" gap="4">
+      <QueueRestore />
       <AdminPageHeader
         title="Sent emails"
-        description="Transactional emails from Resend. Stats are computed from the latest 100 sends."
+        description="Transactional emails from Resend. Statistics cover the latest 100 sends. Filters apply to the current page only."
       />
 
-      {err ? <AdminErrorCallout message={err} /> : null}
+      {err ? <AdminErrorCallout message={<>{err} <ReportRetry /></>} /> : null}
 
-      <div className={styles.summaryGrid}>
+      {!err && <div className={styles.summaryGrid}>
         {summaryCard(
           "Sample size",
           report.stats.sampleSize,
@@ -174,7 +174,7 @@ export default async function ResendEmailsReportPage({
           report.stats.bouncedOrFailed,
           "bounced + failed + suppressed",
         )}
-      </div>
+      </div>}
 
       <Card size="3">
         <form method="get">
@@ -185,7 +185,7 @@ export default async function ResendEmailsReportPage({
             wrap="wrap"
           >
             <NativeFormField label="Recipient contains">
-              <input
+              <input aria-label="Recipient contains"
                 name="to"
                 defaultValue={filterTo ?? ""}
                 placeholder="user@example.com"
@@ -198,7 +198,7 @@ export default async function ResendEmailsReportPage({
                 name="lastEvent"
                 defaultValue={filterLastEvent ?? ALL_FILTER_VALUE}
               >
-                <SelectTrigger style={CONTROL_STYLE} />
+                <SelectTrigger aria-label="Last event" style={CONTROL_STYLE} />
                 <SelectContent>
                   <SelectItem value={ALL_FILTER_VALUE}>Any</SelectItem>
                   {RESEND_EMAIL_LAST_EVENTS.map((event) => (
@@ -217,7 +217,7 @@ export default async function ResendEmailsReportPage({
         </form>
       </Card>
 
-      <Card size="3">
+      {!err && <Card size="3">
         <Flex direction="column" gap="3">
           <Text size="4" weight="bold">
             Recent emails
@@ -225,40 +225,19 @@ export default async function ResendEmailsReportPage({
           {report.emails.length === 0 ? (
             <Text color="gray">No emails match these filters.</Text>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableColumnHeaderCell>Sent</TableColumnHeaderCell>
-                  <TableColumnHeaderCell>To</TableColumnHeaderCell>
-                  <TableColumnHeaderCell>Subject</TableColumnHeaderCell>
-                  <TableColumnHeaderCell>Status</TableColumnHeaderCell>
-                  <TableColumnHeaderCell />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {report.emails.map((email) => (
-                  <TableRow key={email.id}>
-                    <TableCell><AdminDateTime value={email.createdAt} /></TableCell>
-                    <TableCell>
-                      <Text className={styles.mono} size="2">
-                        {email.to.join(", ")}
-                      </Text>
-                    </TableCell>
-                    <TableCell>
-                      <Text weight="medium">{email.subject || "(no subject)"}</Text>
-                    </TableCell>
-                    <TableCell>
-                      <Badge color={eventColor(email.lastEvent)}>
-                        {email.lastEvent}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={`/reports/emails/${email.id}`}>Preview</Link>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <div className={s.list}>
+              {report.emails.map(email => <article key={email.id} className={s.entry}>
+                <div className={s.stack}>
+                  <div className={s.spread}><strong>{email.subject || "(no subject)"}</strong>
+                    <Badge color={eventColor(email.lastEvent)}>{email.lastEvent}</Badge>
+                  </div>
+                  <div className={s.spread}>
+                    <div>{email.to.join(", ")} · <AdminDateTime value={email.createdAt} /></div>
+                    <QueueRecordLink href={`/reports/emails/${email.id}`}>Preview</QueueRecordLink>
+                  </div>
+                </div>
+              </article>)}
+            </div>
           )}
 
           <Flex gap="2" wrap="wrap">
@@ -302,7 +281,7 @@ export default async function ResendEmailsReportPage({
             ) : null}
           </Flex>
         </Flex>
-      </Card>
+      </Card>}
 
       {report.generatedAt !== EMPTY_REPORT.generatedAt ? (
         <Text size="1" color="gray">

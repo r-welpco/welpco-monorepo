@@ -2,11 +2,12 @@
 
 import { Button, Flex } from "@welpco/ui";
 import { useRouter } from "next/navigation";
+import { formatAdminMoneyCents } from "@/lib/admin-format";
 import { useState } from "react";
-import { AdminErrorCallout, AdminSuccessCallout } from "@/components/admin-callout";
+import { AdminErrorCallout, AdminInfoCallout } from "@/components/admin-callout";
 import { reconcileDisputeRefund } from "@/lib/services/dispute-service";
 
-export function RefundReconcileAction({ disputeId }: { disputeId: string }) {
+export function RefundReconcileAction({ disputeId, currency }: { disputeId: string; currency: string }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -18,9 +19,10 @@ export function RefundReconcileAction({ disputeId }: { disputeId: string }) {
     setSuccess(null);
     try {
       const result = await reconcileDisputeRefund(disputeId);
-      setSuccess(
-        `Stripe refreshed. Confirmed ${result.refundConfirmedCents ?? 0} of ${result.refundTargetCents ?? 0} cents.`,
-      );
+      const confirmed = formatAdminMoneyCents(result.refundConfirmedCents ?? 0, currency);
+      setSuccess(result.refundException || (result.refundTargetCents != null
+        ? `Stripe refreshed. Confirmed ${confirmed} of ${formatAdminMoneyCents(result.refundTargetCents, currency)}.`
+        : "Stripe refreshed. Check the case status."));
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Stripe refresh failed");
@@ -32,7 +34,7 @@ export function RefundReconcileAction({ disputeId }: { disputeId: string }) {
   return (
     <Flex direction="column" gap="2" align="start">
       {error ? <AdminErrorCallout message={error} /> : null}
-      {success ? <AdminSuccessCallout message={success} /> : null}
+      {success ? <AdminInfoCallout message={success} /> : null}
       <Button type="button" variant="soft" disabled={loading} onClick={() => void reconcile()}>
         {loading ? "Refreshing..." : "Refresh from Stripe"}
       </Button>

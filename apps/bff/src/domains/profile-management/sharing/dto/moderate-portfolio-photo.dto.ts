@@ -9,6 +9,11 @@ export const MODERATION_TARGET_STATUSES = [
 ] as const;
 
 export class ModeratePortfolioPhotoDto {
+  @ApiPropertyOptional({ enum: PortfolioPhotoStatus })
+  @IsOptional()
+  @IsIn(Object.values(PortfolioPhotoStatus))
+  expectedStatus?: PortfolioPhotoStatus;
+
   @ApiProperty({
     description: 'Moderation outcome',
     enum: MODERATION_TARGET_STATUSES,

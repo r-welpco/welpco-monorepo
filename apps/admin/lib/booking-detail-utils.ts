@@ -1,7 +1,7 @@
 import type { AdminTimelineEvent } from "@/components/admin-timeline";
-import type { AdminBookingDetail } from "@/lib/services/admin-booking-service";
+import type { AdminBookingDetail, BookingLinks } from "@/lib/services/admin-booking-service";
 
-export function buildBookingTimeline(booking: AdminBookingDetail): AdminTimelineEvent[] {
+export function buildBookingTimeline(booking: AdminBookingDetail, links?: BookingLinks): AdminTimelineEvent[] {
   const events: AdminTimelineEvent[] = [
     { id: "created", label: "Created", timestamp: booking.createdAt ?? null },
   ];
@@ -15,10 +15,21 @@ export function buildBookingTimeline(booking: AdminBookingDetail): AdminTimeline
   if (booking.checkedOutAt) {
     events.push({ id: "checkedOut", label: "Checked out", timestamp: booking.checkedOutAt });
   }
-  if (booking.serviceReceipt) {
-    const receiptAt =
-      booking.serviceReceipt.sentToCustomerAt ?? booking.serviceReceipt.confirmedAt ?? null;
-    events.push({ id: "receiptSent", label: "Receipt sent", timestamp: receiptAt });
+  const receipt = booking.serviceReceipt;
+  if (receipt?.confirmedAt) {
+    events.push({ id: "receipt", label: "Receipt confirmed" + evidence(receipt.evidenceFiles?.length), timestamp: receipt.confirmedAt });
+  }
+  if (receipt?.sentToCustomerAt) {
+    events.push({ id: "receiptSent", label: "Receipt sent to customer", timestamp: receipt.sentToCustomerAt });
+  }
+  if (booking.paymentAuthorizationLastAttemptAt) {
+    events.push({ id: "auth", label: "Last authorization attempt", timestamp: booking.paymentAuthorizationLastAttemptAt });
+  }
+  for (const d of links?.disputes ?? []) {
+    events.push({ id: d.id, label: "Dispute filed · " + d.subject + evidence(d.evidenceCount), timestamp: d.createdAt, tone: "danger" });
+    if (d.respondedAt) events.push({
+      id: d.id + "-reply", label: "Dispute response" + evidence(d.responseEvidenceCount), timestamp: d.respondedAt,
+    });
   }
   if (booking.completedAt) {
     events.push({
@@ -45,11 +56,20 @@ export function buildBookingTimeline(booking: AdminBookingDetail): AdminTimeline
     });
   }
 
-  return events.sort((a, b) => {
+  return events.filter((event) => event.timestamp).sort((a, b) => {
     const ta = a.timestamp ? new Date(a.timestamp).getTime() : 0;
     const tb = b.timestamp ? new Date(b.timestamp).getTime() : 0;
     return ta - tb;
   });
+}
+
+function evidence(count?: number) {
+  return count ? " · " + count + (count === 1 ? " evidence item" : " evidence items") : "";
+}
+
+export function paymentIssue(booking: AdminBookingDetail) {
+  if (["cancelled", "declined"].includes(booking.status) && booking.paymentAuthorizationStatus === "canceled") return false;
+  return !!booking.paymentAuthorizationRiskCode || ["failed", "requires_action", "canceled"].includes(booking.paymentAuthorizationStatus ?? "");
 }
 
 export function formatScheduleWindow(booking: AdminBookingDetail): string {

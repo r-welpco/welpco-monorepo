@@ -24,11 +24,14 @@ export default auth((req): NextResponse => {
     return NextResponse.next();
   }
 
+  // An inactive or non-admin session must be able to reach the login form.
   if (session.user.accountType?.toLowerCase() !== "admin") {
+    if (isLogin) return NextResponse.next();
     return NextResponse.redirect(new URL("/login?error=Forbidden", req.url));
   }
 
   if (session.user.status && session.user.status !== "Active") {
+    if (isLogin) return NextResponse.next();
     return NextResponse.redirect(new URL("/login?error=AccountInactive", req.url));
   }
 

@@ -1,10 +1,13 @@
-import { Column, Entity, Index } from 'typeorm';
+import { Column, Entity, Index, VersionColumn } from 'typeorm';
 import { BaseEntity } from '../../../common/base-entity';
 
 @Entity('support_tickets')
 @Index(['userId'])
 @Index(['status'])
 export class SupportTicket extends BaseEntity {
+  @VersionColumn({ default: 1 })
+  revision!: number;
+
   @Column({ name: 'user_id', type: 'uuid' })
   userId!: string;
 

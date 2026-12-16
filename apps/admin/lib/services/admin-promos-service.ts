@@ -25,9 +25,9 @@ export function createAdminPromo(code: string, settings: PromoSettings) {
     ...settings,
   });
 }
-export function updateAdminPromo(id: string, settings: PromoSettings) {
+export function updateAdminPromo(id: string, settings: PromoSettings, expectedRevision: string) {
   return apiClient.patch<AdminPromo>(
     `/api/admin/promo-codes/${encodeURIComponent(id)}`,
-    settings,
+    { ...settings, expectedRevision },
   );
 }

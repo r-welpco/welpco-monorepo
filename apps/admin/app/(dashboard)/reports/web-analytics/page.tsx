@@ -1,3 +1,4 @@
+import { ReportRetry } from "../report-navigation";
 import {
   Button,
   Card,
@@ -30,6 +31,8 @@ import {
   type WebAnalyticsReport,
 } from "@/lib/services/admin-reports-service";
 import styles from "./page.module.css";
+
+export const metadata = { title: "Web analytics" };
 
 export const dynamic = "force-dynamic";
 
@@ -255,7 +258,7 @@ export default async function WebAnalyticsReportPage({
         description="Production marketing traffic from Vercel Web Analytics (same data as the Vercel dashboard)."
       />
 
-      {err ? <AdminErrorCallout message={err} /> : null}
+      {err ? <AdminErrorCallout message={<>{err} <ReportRetry /></>} /> : null}
 
       <Card size="3">
         <form method="get">
@@ -266,7 +269,7 @@ export default async function WebAnalyticsReportPage({
             wrap="wrap"
           >
             <NativeFormField label="From">
-              <input
+              <input aria-label="From"
                 type="date"
                 name="since"
                 defaultValue={since}
@@ -275,7 +278,7 @@ export default async function WebAnalyticsReportPage({
               />
             </NativeFormField>
             <NativeFormField label="To">
-              <input
+              <input aria-label="To"
                 type="date"
                 name="until"
                 defaultValue={until}
@@ -285,7 +288,7 @@ export default async function WebAnalyticsReportPage({
             </NativeFormField>
             <NativeFormField label="Environment">
               <Select name="environment" defaultValue={environment}>
-                <SelectTrigger style={CONTROL_STYLE} />
+                <SelectTrigger aria-label="Environment" style={CONTROL_STYLE} />
                 <SelectContent>
                   {WEB_ANALYTICS_ENVIRONMENTS.map((env) => (
                     <SelectItem key={env} value={env}>
@@ -300,7 +303,7 @@ export default async function WebAnalyticsReportPage({
         </form>
       </Card>
 
-      <div className={styles.summaryGrid}>
+      {!err && <><div className={styles.summaryGrid}>
         {summaryCard(
           "Visitors",
           report.summary.visitors,
@@ -344,6 +347,7 @@ export default async function WebAnalyticsReportPage({
           environment {report.environment}
         </Text>
       ) : null}
+      </>}
     </Flex>
   );
 }

@@ -635,12 +635,11 @@ export class AdminService {
       if (uuidRe.test(rawSearch)) {
         queryBuilder.andWhere('user.id = :searchId', { searchId: rawSearch });
       } else {
-        const safe = rawSearch.replace(/[%_\\]/g, '').trim();
-        if (safe.length > 0) {
-          queryBuilder.andWhere('LOWER(user.email) LIKE LOWER(:like)', {
-            like: `%${safe}%`,
-          });
-        }
+        // Match literal email characters, including underscores and percent signs.
+        const escaped = rawSearch.replace(/[%_\\]/g, '\\$&');
+        queryBuilder.andWhere('LOWER(user.email) LIKE LOWER(:like)', {
+          like: `%${escaped}%`,
+        });
       }
     }
 
@@ -732,7 +731,7 @@ export class AdminService {
       enriched.sort((a, b) => {
         const ac = a.signupStepsCompleted ?? -1;
         const bc = b.signupStepsCompleted ?? -1;
-        return sortDir === 'ASC' ? ac - bc : bc - ac;
+        return (sortDir === 'ASC' ? ac - bc : bc - ac) || a.id.localeCompare(b.id);
       });
       const offset =
         Number.isFinite(filters?.offset) && (filters?.offset ?? 0) > 0
@@ -754,7 +753,7 @@ export class AdminService {
       status: 'user.status',
       lastLoginAt: 'user.lastLoginAt',
     };
-    queryBuilder.orderBy(sortColumn[sortBy], sortDir);
+    queryBuilder.orderBy(sortColumn[sortBy], sortDir, 'NULLS LAST').addOrderBy('user.id', 'ASC');
 
     const limit =
       Number.isFinite(filters?.limit) && (filters?.limit ?? 0) > 0
@@ -1123,7 +1122,7 @@ export class AdminService {
         { q: `%${search.replace(/[%_\\]/g, '\\$&')}%` },
       );
     }
-    qb.orderBy('r.createdAt', 'DESC');
+    qb.orderBy('r.createdAt', 'DESC').addOrderBy('r.id', 'DESC');
     const total = await qb.getCount();
     const limit = Math.min(filters.limit, 100);
     qb.skip((filters.page - 1) * limit).take(limit);
@@ -1148,12 +1147,13 @@ export class AdminService {
     return { items, total, page: filters.page, limit, totalPages: Math.ceil(total / limit) };
   }
 
-  async deleteReview(id: string): Promise<void> {
+  async deleteReview(id: string) {
     const review = await this.reviewRepository.findOne({ where: { id } });
     if (!review) throw new NotFoundException('Review not found');
     const { revieweeId } = review;
     await this.reviewRepository.remove(review);
     await this.refreshWelperRating(revieweeId);
+    return { bookingId: review.bookingId, reviewerId: review.reviewerId, revieweeId };
   }
 
   /** Same rule as ReviewService: the stored score counts customer reviews only. */

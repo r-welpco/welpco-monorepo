@@ -1,17 +1,19 @@
+import { BriefcaseBusiness, MessageSquareWarning, UserRound, HardHat, CalendarDays } from "lucide-react";
+import { RelatedLink } from "@/components/queue-navigation";
+import { RecordBack, RecordError, Connection } from "@/components/record-detail";
+import styles from "@/components/detail.module.css";
+import { ApiClientError } from "@/lib/api/client";
 import {
   Badge,
-  Button,
   Card,
   Flex,
   Grid,
-  Heading,
   Text,
 } from "@welpco/ui";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AdminDateTime } from "@/components/admin-date-time";
 import { AdminTimeline } from "@/components/admin-timeline";
-import { AdminWarningCallout } from "@/components/admin-callout";
 import { DetailRow, DetailTable } from "@/components/detail-rows";
 import {
   formatAdminAddress,
@@ -20,79 +22,91 @@ import {
   formatAdminStatusLabel,
 } from "@/lib/admin-format";
 import { buildBookingAnswerRows } from "@/lib/booking-answers-utils";
-import { buildBookingTimeline, formatScheduleWindow } from "@/lib/booking-detail-utils";
+import { buildBookingTimeline, formatScheduleWindow, paymentIssue } from "@/lib/booking-detail-utils";
 import { listQuestions } from "@/lib/services/admin-questions-service";
-import { getAdminBooking } from "@/lib/services/admin-booking-service";
+import { getAdminBooking, getBookingLinks } from "@/lib/services/admin-booking-service";
 import { BookingActions, PaymentRefreshAction } from "./booking-actions";
 
 export const dynamic = "force-dynamic";
 
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  return { title: "Booking #" + (await params).id.slice(0, 8) };
+}
+
 export default async function AdminBookingDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  let booking;
-  try {
-    booking = await getAdminBooking(id);
-  } catch {
-    notFound();
+  const [result, linked, questions] = await Promise.allSettled([
+    getAdminBooking(id), getBookingLinks(id), listQuestions(),
+  ]);
+  if (result.status === "rejected") {
+    if (result.reason instanceof ApiClientError && result.reason.statusCode === 404) notFound();
+    return <RecordError list="Bookings" error={result.reason} />;
   }
-
-  const timelineEvents = buildBookingTimeline(booking);
-  let answerRows;
-  try {
-    const questions = await listQuestions();
-    answerRows = buildBookingAnswerRows(booking.answers ?? {}, questions);
-  } catch {
-    answerRows = Object.entries(booking.answers ?? {}).map(([questionId, value]) => ({
-      key: questionId,
-      label: questionId,
-      displayValue: typeof value === "boolean" ? (value ? "Yes" : "No") : String(value),
-    }));
-  }
+  const booking = result.value;
+  const links = linked.status === "fulfilled" ? linked.value : undefined;
+  const timelineEvents = buildBookingTimeline(booking, links);
+  const answerRows = buildBookingAnswerRows(booking.answers ?? {}, questions.status === "fulfilled" ? questions.value : []);
   const receipt = booking.serviceReceipt ?? null;
   const receiptCurrency = receipt?.currency ?? "CAD";
 
+  const issue = paymentIssue(booking);
+  const activeCase = links?.disputes.find((d) => !["closed", "resolved", "withdrawn"].includes(d.status));
+  const phase = booking.paymentPhase;
+  const authorization = booking.paymentAuthorizationStatus;
+  const service = booking.offeringLabel || "Service booking";
+  const payment = phase || authorization;
   return (
-    <Flex direction="column" gap="4">
-      <Text size="2">
-        <Link href="/bookings">← Bookings</Link>
-      </Text>
-
-      <Flex direction="column" gap="2">
-        <Flex gap="2" wrap="wrap" align="center">
-          <Heading size="6">Booking</Heading>
-          <Badge variant="soft">{formatAdminStatusLabel(booking.status)}</Badge>
-          {booking.paymentPhase ? (
-            <Badge variant="soft" color="gray">
-              Payment: {booking.paymentPhase.replace(/_/g, " ")}
-            </Badge>
-          ) : null}
-        </Flex>
-        <Text size="2" color="gray" style={{ fontFamily: "ui-monospace, monospace" }}>
-          {booking.id}
-        </Text>
-        <Flex gap="2" wrap="wrap">
-          <Button asChild size="1" variant="soft">
-            <Link href={`/users/${booking.customerId}`}>Customer profile</Link>
-          </Button>
-          <Button asChild size="1" variant="soft">
-            <Link href={`/users/${booking.welperId}`}>Welper profile</Link>
-          </Button>
-          <Button asChild size="1" variant="soft">
-            <Link href="/disputes">View disputes</Link>
-          </Button>
-        </Flex>
-      </Flex>
-
-      <Card size="2" title="Timeline">
-        <AdminTimeline events={timelineEvents} />
-      </Card>
-
-      {booking.paymentAuthorizationFailureMessage ? (
-        <AdminWarningCallout
-          message={`Payment authorization needs attention: ${booking.paymentAuthorizationFailureMessage}`}
-        />
-      ) : null}
-
+    <div className={styles.page}>
+      <RecordBack list="Bookings" support={"/support-tickets?bookingId=" + booking.id} />
+      <section className={styles.panel}>
+        <div className={styles.heading}>
+          <div><span className={styles.eyebrow}>Booking #{id.slice(0, 8)}</span>
+            <h1>{service}</h1></div>
+          <Badge highContrast size="2" color={booking.status === "disputed" ? "amber" : "gray"}>{formatAdminStatusLabel(booking.status)}</Badge>
+        </div>
+        <div className={styles.facts}>
+          <div><small><CalendarDays size={15} /> Scheduled</small><strong>{formatScheduleWindow(booking)}</strong>
+            {booking.timezoneName && <small>{booking.timezoneName}</small>}</div>
+          <div><small>{receipt ? "Receipt total" : "Quoted total"}</small><strong>
+            {receipt ? formatAdminMoneyCents(receipt.totalCents, receiptCurrency) : formatAdminMoneyMajor(booking.totalPrice, receiptCurrency)}
+          </strong></div>
+          <div><small>Payment</small><strong style={issue ? { color: "var(--red-11)" } : undefined}>{payment ? formatAdminStatusLabel(payment) : "Not recorded"}</strong>
+            {authorization && phase && <small>Authorization · {formatAdminStatusLabel(authorization)}</small>}</div>
+        </div>
+        <div className={styles.people}>
+          {booking.customerId && <Connection href={"/users/" + booking.customerId} icon={UserRound}
+            title={booking.customerFirstName || "#" + booking.customerId.slice(0, 8)} caption="Customer" />}
+          {booking.welperId && <Connection href={"/users/" + booking.welperId} icon={HardHat}
+            title={booking.welperDisplayName || "#" + booking.welperId.slice(0, 8)} caption="Welper" />}
+        </div>
+        <div className={styles.notice} data-warning={issue || !!activeCase || !links}>
+          <div><strong>{issue ? "Review payment authorization" : activeCase ? "Review the dispute" :
+            booking.status === "pending" ? "Awaiting a response from the welper" :
+            booking.status === "accepted" ? "Awaiting check-in" : booking.status === "in_progress" ? "Service in progress" : "Review booking activity"}</strong>
+            {issue && <p>{booking.paymentAuthorizationFailureMessage || formatAdminStatusLabel(booking.paymentAuthorizationRiskCode || authorization || "Check the payment details.")}</p>}
+            {booking.status === "accepted" && booking.paymentAuthorizationDeadlineAt && <p>Auto-cancel cutoff · <AdminDateTime value={booking.paymentAuthorizationDeadlineAt} /></p>}
+          </div>
+          {issue && <a href="#payment">View payment</a>}
+          {activeCase && <RelatedLink href={"/disputes/" + activeCase.id}>Open dispute</RelatedLink>}
+          {!issue && !activeCase && <a href="#activity">View timeline</a>}
+        </div>
+      </section>
+      <div className={styles.split}>
+        <section className={styles.panel}><h2>Related records</h2>
+          {!links ? <p role="alert">Could not load linked records. <a href="">Retry</a></p> :
+            <>
+              {links.jobs.map((job) => <Connection key={job.id} href={"/jobs/" + job.id} icon={BriefcaseBusiness}
+                caption={"Job · " + formatAdminStatusLabel(job.status)} title={job.title} />)}
+              {links.disputes.map((d) => <Connection key={d.id} href={"/disputes/" + d.id} icon={MessageSquareWarning}
+                caption={"Dispute · " + formatAdminStatusLabel(d.status)} title={d.subject} />)}
+              {!links.jobs.length && !links.disputes.length && <p>No linked jobs or disputes.</p>}
+            </>}
+          <div className={styles.reference}>Booking ID · {booking.id}</div>
+        </section>
+        <section className={styles.panel} id="activity"><h2>Timeline</h2>
+          <AdminTimeline events={timelineEvents} />
+        </section>
+      </div>
       <Grid columns={{ initial: "1", md: "2" }} gap="4">
         <Card size="2" title="Schedule & pricing">
           <DetailTable>
@@ -108,11 +122,11 @@ export default async function AdminBookingDetailPage({ params }: { params: Promi
               {formatAdminMoneyMajor(booking.totalPrice, receiptCurrency)}
             </DetailRow>
             <DetailRow label="Service offering">
-              <Link href={`/users/${booking.welperId}`}>
+              <RelatedLink href={`/users/${booking.welperId}`}>
                 <Text size="1" style={{ fontFamily: "ui-monospace, monospace" }}>
                   {booking.serviceOfferingId}
                 </Text>
-              </Link>
+              </RelatedLink>
             </DetailRow>
           </DetailTable>
         </Card>
@@ -124,19 +138,19 @@ export default async function AdminBookingDetailPage({ params }: { params: Promi
                 {booking.customerFirstName ? (
                   <Text size="2">{booking.customerFirstName}</Text>
                 ) : null}
-                <Link href={`/users/${booking.customerId}`}>
+                <RelatedLink href={`/users/${booking.customerId}`}>
                   <Text size="1" style={{ fontFamily: "ui-monospace, monospace" }}>
                     {booking.customerId}
                   </Text>
-                </Link>
+                </RelatedLink>
               </Flex>
             </DetailRow>
             <DetailRow label="Welper">
-              <Link href={`/users/${booking.welperId}`}>
+              <RelatedLink href={`/users/${booking.welperId}`}>
                 <Text size="1" style={{ fontFamily: "ui-monospace, monospace" }}>
                   {booking.welperId}
                 </Text>
-              </Link>
+              </RelatedLink>
             </DetailRow>
             <DetailRow label="Created"><AdminDateTime value={booking.createdAt} /></DetailRow>
             <DetailRow label="Last updated"><AdminDateTime value={booking.updatedAt} /></DetailRow>
@@ -160,7 +174,7 @@ export default async function AdminBookingDetailPage({ params }: { params: Promi
           </DetailTable>
         </Card>
 
-        <Card size="2" title="Payment">
+        <Card size="2" id="payment" title="Payment">
           <DetailTable>
             <DetailRow label="Payment phase">
               {booking.paymentPhase ? formatAdminStatusLabel(booking.paymentPhase) : "—"}
@@ -378,6 +392,6 @@ export default async function AdminBookingDetailPage({ params }: { params: Promi
           </pre>
         </Card>
       </details>
-    </Flex>
+    </div>
   );
 }

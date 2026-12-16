@@ -1205,6 +1205,62 @@ describe('BookingService', () => {
       expect(mockServiceReceiptRepo.find).not.toHaveBeenCalled();
     });
   });
+  describe('admin record search', () => {
+    function query(rows: unknown[] = []) {
+      const qb = {
+        andWhere: jest.fn().mockReturnThis(),
+        orderBy: jest.fn().mockReturnThis(),
+        addOrderBy: jest.fn().mockReturnThis(),
+        skip: jest.fn().mockReturnThis(),
+        take: jest.fn().mockReturnThis(),
+        getManyAndCount: jest.fn().mockResolvedValue([rows, rows.length]),
+      };
+      mockBookingRepo.createQueryBuilder.mockReturnValueOnce(qb);
+      return qb;
+    }
+
+    it('combines a short reference with payment filters and a stable date order', async () => {
+      const qb = query();
+      await service.findAllForAdmin({
+        reference: 'ac209de3', paymentIssue: true, page: 2, limit: 25,
+        sortBy: 'scheduledDate', sortDir: 'asc',
+      });
+      expect(qb.andWhere).toHaveBeenCalledWith('b.id BETWEEN :first AND :last', {
+        first: 'ac209de3-0000-0000-0000-000000000000',
+        last: 'ac209de3-ffff-ffff-ffff-ffffffffffff',
+      });
+      expect(qb.andWhere).toHaveBeenCalledWith('b.status = :paymentIssueBookingStatus', {
+        paymentIssueBookingStatus: BookingRequestStatus.ACCEPTED,
+      });
+      expect(qb.orderBy).toHaveBeenCalledWith('b.scheduled_date', 'ASC', 'NULLS LAST');
+      expect(qb.addOrderBy).toHaveBeenCalledWith('b.id', 'ASC');
+      expect(qb.skip).toHaveBeenCalledWith(25);
+    });
+
+    it('matches the full reference exactly and only loads names for the interactive list', async () => {
+      const reference = 'ac209de3-1234-4a67-9230-1d5b4aecc325';
+      const row = { id: reference, status: BookingRequestStatus.PENDING, customerId: 'c', welperId: 'w', serviceOfferingId: 's' };
+      const qb = query([row]);
+      const csv = await service.findAllForAdmin({ reference });
+      expect(qb.andWhere).toHaveBeenCalledWith('b.id = :reference', { reference });
+      expect(csv.data[0].offeringLabel).toBeUndefined();
+      expect(mockCustomerProfileService.findDisplayInfoByCustomerIds).not.toHaveBeenCalled();
+      mockCustomerProfileService.findDisplayInfoByCustomerIds.mockResolvedValueOnce(new Map([['c', { displayName: 'Mia' }]]));
+      mockWelperProfileService.findDisplayInfoByWelperIds.mockResolvedValueOnce(new Map([['w', { displayName: 'Jay L.' }]]));
+      mockServiceOfferingService.findCategoryLabelsByIds.mockResolvedValueOnce(new Map([['s', 'Cleaning']]));
+      query([row, row]);
+      const list = await service.findAllForAdmin({ reference, includeDisplay: true });
+      expect(mockCustomerProfileService.findDisplayInfoByCustomerIds).toHaveBeenCalledTimes(1);
+      expect(list.data[0]).toMatchObject({ customerFirstName: 'Mia', welperDisplayName: 'Jay L.', offeringLabel: 'Cleaning' });
+    });
+
+    it('rejects malformed references rather than returning an unfiltered list', async () => {
+      const qb = query();
+      await expect(service.findAllForAdmin({ reference: 'abcdefg%' })).rejects.toThrow(BadRequestException);
+      expect(qb.getManyAndCount).not.toHaveBeenCalled();
+    });
+  });
+
   describe('welper and offering display info (customer views)', () => {
     const baseBooking = {
       id: 'b1',

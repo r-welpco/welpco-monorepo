@@ -1,28 +1,21 @@
-import {
-  Badge,
-  Button,
-  Card,
-  Flex,
-  Table,
-  TableBody,
-  TableCell,
-  TableColumnHeaderCell,
-  TableHeader,
-  TableRow,
-  Text,
-} from "@welpco/ui";
-import Link from "next/link";
+import { Badge } from "@welpco/ui";
+import { CalendarDays, UserRound } from "lucide-react";
 import { notFound } from "next/navigation";
-import { AdminErrorCallout } from "@/components/admin-callout";
-import { AdminPageHeader } from "@/components/admin-page-header";
-import { AdminTimeline } from "@/components/admin-timeline";
-import { DetailRow, DetailTable } from "@/components/detail-rows";
-import { formatAdminStatusLabel, shortId } from "@/lib/admin-format";
+import { AdminDateTime } from "@/components/admin-date-time";
+import { RecordBack, RecordError, Connection } from "@/components/record-detail";
+import { RelatedLink } from "@/components/queue-navigation";
+import styles from "@/components/detail.module.css";
+import { ApiClientError } from "@/lib/api/client";
+import { formatAdminMoneyCents, formatAdminMoneyMajor, formatAdminStatusLabel as label, shortId } from "@/lib/admin-format";
 import { buildBookingAnswerRows } from "@/lib/booking-answers-utils";
 import { getAdminJob } from "@/lib/services/admin-job-service";
 import { listQuestions } from "@/lib/services/admin-questions-service";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  return { title: "Job #" + (await params).id.slice(0, 8) };
+}
 
 export default async function AdminJobDetailPage({
   params,
@@ -31,160 +24,59 @@ export default async function AdminJobDetailPage({
 }) {
   const { id } = await params;
 
-  let job;
-  let err: string | null = null;
-  try {
-    job = await getAdminJob(id);
-  } catch (e) {
-    err = e instanceof Error ? e.message : "Failed to load job";
+  const [result, questions] = await Promise.allSettled([getAdminJob(id), listQuestions()]);
+  if (result.status === "rejected") {
+    if (result.reason instanceof ApiClientError && result.reason.statusCode === 404) notFound();
+    return <RecordError list="Jobs" error={result.reason} />;
   }
-
-  if (err?.includes("404") || err?.toLowerCase().includes("not found")) {
-    notFound();
-  }
-
-  if (!job && err) {
-    return (
-      <Flex direction="column" gap="4">
-        <AdminPageHeader title="Job detail" />
-        <AdminErrorCallout message={err} />
-      </Flex>
-    );
-  }
-
-  if (!job) notFound();
-
-  let answerRows;
-  try {
-    const questions = await listQuestions();
-    answerRows = buildBookingAnswerRows(job.answers ?? {}, questions);
-  } catch {
-    answerRows = Object.entries(job.answers ?? {}).map(([questionId, value]) => ({
-      key: questionId,
-      label: questionId,
-      displayValue: typeof value === "boolean" ? (value ? "Yes" : "No") : String(value),
-    }));
-  }
-
-  const timelineEvents = [
-    { id: "published", label: "Published", timestamp: job.publishedAt },
-    {
-      id: "applications",
-      label: `${job.applicationCount} application(s)`,
-      timestamp: job.applicationCount > 0 ? job.createdAt : null,
-    },
-    {
-      id: "converted",
-      label: "Converted to booking",
-      timestamp: job.bookingId ? job.publishedAt : null,
-      tone: job.bookingId ? ("success" as const) : undefined,
-    },
-  ];
-
+  const job = result.value;
+  const answers = buildBookingAnswerRows(job.answers ?? {}, questions.status === "fulfilled" ? questions.value : []);
   return (
-    <Flex direction="column" gap="5">
-      <AdminPageHeader
-        title={job.title}
-        description={`Job ${job.id}`}
-        actions={
-          <Button asChild variant="soft">
-            <Link href="/jobs">Back to jobs</Link>
-          </Button>
-        }
-      />
-
-      <AdminTimeline events={timelineEvents} />
-
-      <Card size="2">
-        <Flex direction="column" gap="3">
-          <Text weight="bold">Job details</Text>
-          <Text size="2">
-            Status: <Badge variant="soft">{formatAdminStatusLabel(job.status)}</Badge>
-          </Text>
-          <Text size="2">
-            Customer: <Link href={`/users/${job.customerId}`}>{job.customerId}</Link>
-          </Text>
-          <Text size="2">
-            Category: {job.subcategoryLabel ?? job.categoryLabel ?? `${job.categoryId} / ${job.subcategoryId}`}
-          </Text>
-          <Text size="2">
-            Schedule: {job.scheduledDate} {job.scheduledStartTime}–{job.scheduledEndTime} ({job.durationMinutes} min)
-          </Text>
-          <Text size="2">Location: {job.locationAddress ?? "—"}</Text>
-          <Text size="2">{job.description}</Text>
-          {job.bookingId && (
-            <Button asChild size="2" variant="soft">
-              <Link href={`/bookings/${job.bookingId}`}>View booking {job.bookingId.slice(0, 8)}…</Link>
-            </Button>
-          )}
-        </Flex>
-      </Card>
-
-      {answerRows.length > 0 ? (
-        <Card size="2" title={`Job answers (${answerRows.length})`}>
-          <DetailTable>
-            {answerRows.map((row) => (
-              <DetailRow key={row.key} label={row.label}>
-                <Text size="2" style={{ whiteSpace: "pre-wrap" }}>
-                  {row.displayValue}
-                </Text>
-              </DetailRow>
-            ))}
-          </DetailTable>
-        </Card>
-      ) : null}
-
-      <Card size="2">
-        <Text weight="bold" mb="3">
-          Applications ({job.applications.length})
-        </Text>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableColumnHeaderCell>Welper</TableColumnHeaderCell>
-              <TableColumnHeaderCell>Offering</TableColumnHeaderCell>
-              <TableColumnHeaderCell>Rate</TableColumnHeaderCell>
-              <TableColumnHeaderCell>Status</TableColumnHeaderCell>
-              <TableColumnHeaderCell>Proposal</TableColumnHeaderCell>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {job.applications.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={5}>
-                  <Text color="gray">No applications.</Text>
-                </TableCell>
-              </TableRow>
-            ) : (
-              job.applications.map((app) => (
-                <TableRow key={app.id}>
-                  <TableCell>
-                    <Flex direction="column" gap="1">
-                      <Link href={`/users/${app.welperId}`}>
-                        {app.welperDisplayName ?? shortId(app.welperId)}
-                      </Link>
-                      <Text size="1" color="gray">
-                        {shortId(app.welperId)}
-                        {app.welperVerified ? " · verified" : ""}
-                      </Text>
-                    </Flex>
-                  </TableCell>
-                  <TableCell>{shortId(app.offeringId)}</TableCell>
-                  <TableCell>
-                    {app.hourlyRateSnapshot != null ? `$${app.hourlyRateSnapshot}/hr` : "—"}
-                  </TableCell>
-                  <TableCell>{formatAdminStatusLabel(app.status)}</TableCell>
-                  <TableCell>
-                    <Text size="2" style={{ maxWidth: 320 }}>
-                      {app.proposalMessage}
-                    </Text>
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </Card>
-    </Flex>
+    <div className={styles.page}>
+      <RecordBack list="Jobs" />
+      <section className={styles.panel}>
+        <div className={styles.heading}>
+          <div><span className={styles.eyebrow}>Job #{id.slice(0, 8)} · {job.subcategoryLabel || job.categoryLabel || shortId(job.categoryId)}</span>
+            <h1>{job.title}</h1></div>
+          <Badge highContrast size="2" color={job.bookingId ? "green" : "gray"}>{label(job.status)}</Badge>
+        </div>
+        <div className={styles.facts}>
+          <div><small>Scheduled</small><strong>{job.scheduledDate}</strong>
+            <small>{job.scheduledStartTime}–{job.scheduledEndTime} · {job.durationMinutes} min</small></div>
+          <div><small>Location</small><strong>{[job.locationCity, job.locationRegion].filter(Boolean).join(", ") || "—"}</strong></div>
+          <div><small>Budget</small><strong>{job.budgetCents == null ? "Not set" : formatAdminMoneyCents(job.budgetCents, "CAD") + (job.budgetUnit === "hourly" ? "/hr" : "")}</strong></div>
+          <div><small>Applications</small><strong>{job.applicationCount}</strong></div>
+        </div>
+        <div className={styles.people}>
+          <Connection icon={UserRound} caption="Customer" title={job.customerDisplayName || shortId(job.customerId)} href={"/users/" + job.customerId} />
+          {job.bookingId ? <Connection icon={CalendarDays} caption="Linked booking" title={"Booking #" + job.bookingId.slice(0, 8)} href={"/bookings/" + job.bookingId} />
+            : <p>No linked booking.</p>}
+        </div>
+      </section>
+      <div className={styles.split}>
+        <section className={styles.panel}><h2>Applications · {job.applications.length}</h2>
+          {!job.applications.length && <p>No applications yet.</p>}
+          {job.applications.map((app) => <div className={styles.application} key={app.id}>
+            <RelatedLink href={"/users/" + app.welperId} className={styles.row}>
+              <span><strong>{app.welperDisplayName || shortId(app.welperId)}</strong>
+                <small>{shortId(app.welperId)}{app.welperVerified && " · Verified"}</small></span>
+              <span>{label(app.status)}<small>{app.hourlyRateSnapshot != null && formatAdminMoneyMajor(Number(app.hourlyRateSnapshot)) + "/hr"}</small></span>
+            </RelatedLink>
+            <p>{app.proposalMessage}</p>
+            <small>Applied <AdminDateTime value={app.createdAt} /> · Offering {shortId(app.offeringId)}</small>
+          </div>)}
+        </section>
+        <section className={styles.panel}><h2>Job details</h2>
+          <p>{job.description}</p>
+          <p>{job.locationAddress || "No street address recorded"}</p>
+          <div className={styles.reference}>Published · <AdminDateTime value={job.publishedAt} /></div>
+          <div className={styles.reference}>Expiry · <AdminDateTime value={job.expiresAt} /></div>
+          <div className={styles.reference}>Job ID · {id}</div>
+          {answers.map((answer) => <div className={styles.reference} key={answer.key}>
+            <strong>{answer.label}</strong><p>{answer.displayValue}</p>
+          </div>)}
+        </section>
+      </div>
+    </div>
   );
 }

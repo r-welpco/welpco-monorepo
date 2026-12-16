@@ -1,19 +1,24 @@
-import { Badge, Button, Card, Flex, Grid, Heading, Text } from "@welpco/ui";
-import type { ReactNode } from "react";
+import { LoadFailure } from "@/components/collection";
+import { QueueBackLink, RelatedLink, RecordTrail } from "@/components/queue-navigation";
+import { DisputeStatusBadge, Card, Flex, Grid, Heading, Text } from "@welpco/ui";
 import Link from "next/link";
+import styles from "../disputes.module.css";
+import { ApiClientError } from "@/lib/api/client";
 import { notFound } from "next/navigation";
 import { AdminDateTime } from "@/components/admin-date-time";
 import { AdminInfoCallout, AdminSuccessCallout, AdminWarningCallout } from "@/components/admin-callout";
 import { AdminTimeline } from "@/components/admin-timeline";
 import { DetailRow, DetailTable } from "@/components/detail-rows";
 import { formatAdminMoneyCents, formatAdminStatusLabel } from "@/lib/admin-format";
-import { buildDisputeTimeline } from "@/lib/dispute-detail-utils";
+import { buildDisputeTimeline, disputeParties, disputeStates } from "@/lib/dispute-detail-utils";
 import {
   getDisputeById,
   type DisputeEvidenceItem,
   type DisputeItem,
   type DisputeParticipantSummary,
 } from "@/lib/services/dispute-service";
+import { CaseWorkspace } from "./case-workspace";
+import { CaseFooter } from "./case-footer";
 import { ResolutionForm } from "./resolution-form";
 import { RefundReconcileAction } from "./refund-retry-action";
 
@@ -29,11 +34,11 @@ function ParticipantCard({ title, participant }: { title: string; participant: D
       <DetailTable>
         <DetailRow label="Name">{participantName(participant)}</DetailRow>
         <DetailRow label="User ID">
-          <Link href={`/users/${participant.userId}`}>
+          <RelatedLink href={`/users/${participant.userId}`}>
             <Text size="1" style={{ fontFamily: "ui-monospace, monospace" }}>
               {participant.userId}
             </Text>
-          </Link>
+          </RelatedLink>
         </DetailRow>
         <DetailRow label="Email">
           {participant.email ? (
@@ -51,76 +56,73 @@ function ParticipantCard({ title, participant }: { title: string; participant: D
   );
 }
 
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  return { title: "Case #" + (await params).id.slice(0, 8) };
+}
+
 export default async function DisputeDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   let dispute: DisputeItem;
   try {
     dispute = await getDisputeById(id);
-  } catch {
-    notFound();
+  } catch (error) {
+    if (error instanceof ApiClientError && error.statusCode === 404) notFound();
+    return <section className={styles.detail}>
+      <QueueBackLink href="/disputes">← Disputes</QueueBackLink>
+      <h1>Dispute</h1>
+      <LoadFailure label="this case" error={error} retry="" />
+    </section>;
   }
 
-  const canResolve = dispute.status === "open" || dispute.status === "in-review";
+  const { filer, other } = disputeParties(dispute);
+  const state = disputeStates[dispute.status];
+  const canResolve = state?.canResolve && !dispute.resolution;
+  const currency = dispute.capturedPayment?.currency ?? "CAD";
   const timelineEvents = buildDisputeTimeline(dispute);
   const evidence = dispute.evidence ?? [];
+  const allocations = dispute.resolution?.recommendedRefundAllocation?.filter(
+    (item) => item.recommendedRefundCents > 0,
+  ) ?? [];
+  const showRefundInstructions = dispute.status === "awaiting-refund" &&
+    !dispute.resolution?.refundException && !dispute.resolution?.refundConfirmedCents;
 
-  return (
-    <Flex direction="column" gap="4">
-      <Text size="2">
-        <Link href="/disputes">← Disputes</Link>
-      </Text>
-
-      <Flex direction="column" gap="2">
-        <Heading size="6">{dispute.subject}</Heading>
-        <Flex gap="2" wrap="wrap" align="center">
-          <Badge variant="soft">{dispute.status}</Badge>
-          <Badge variant="soft" color="gray">
-            {dispute.category}
-          </Badge>
-          {dispute.bookingStatus ? (
-            <Badge variant="soft" color="gray">
-              Booking: {formatAdminStatusLabel(dispute.bookingStatus)}
-            </Badge>
-          ) : null}
-        </Flex>
-        <Flex gap="2" wrap="wrap">
-          <Button asChild size="1" variant="soft">
-            <Link href={`/bookings/${dispute.bookingId}`}>Open booking</Link>
-          </Button>
-          <Button asChild size="1" variant="soft">
-            <Link href={`/users/${dispute.filerId}`}>View filer</Link>
-          </Button>
-        </Flex>
-      </Flex>
-
-      {dispute.bookingCancelledWithOpenDispute ? (
-        <AdminWarningCallout
-          message={
-            <>
-              <Text weight="bold">Cancelled while disputed.</Text> This booking was cancelled before the dispute was
-              closed. Record a resolution to close the dispute.
-            </>
-          }
-        />
-      ) : null}
-
-      {dispute.capturedPayment ? (
-        <AdminInfoCallout
-          message={
-            <>
-              <Text weight="bold">Captured payments on file:</Text>{" "}
-              {formatAdminMoneyCents(dispute.capturedPayment.totalCents, dispute.capturedPayment.currency)}. Partial
-              refunds apply to the latest capture first.
-            </>
-          }
-        />
-      ) : null}
+  const captured = (
+    <span>{dispute.capturedPayment ? <>Captured <strong>{formatAdminMoneyCents(dispute.capturedPayment.totalCents, currency)}</strong></> : "Capture unavailable"}</span>
+  );
+  const investigation = (
+    <>
+      <div className={styles.accounts}>
+        <section>
+          <div className={styles.byline}>
+            <span>Filed by {dispute.filerType}</span>
+            <AdminDateTime value={dispute.createdAt} />
+          </div>
+          {filer && <h2><RelatedLink href={`/users/${filer.userId}`}>{participantName(filer)}</RelatedLink></h2>}
+          <p>{dispute.description?.trim() || "No description provided."}</p>
+          {evidence.length > 0 && <><Heading size="2">Evidence ({evidence.length})</Heading><EvidenceRows items={evidence} /></>}
+        </section>
+        <section>
+          <div className={styles.byline}>
+            <span>{other ? `Response from ${other.role}` : "Other party’s response"}</span>
+            {dispute.response && <AdminDateTime value={dispute.response.respondedAt} />}
+          </div>
+          {other && <h2><RelatedLink href={`/users/${other.userId}`}>{participantName(other)}</RelatedLink></h2>}
+          <p>{dispute.response?.message ?? (canResolve
+            ? "No answer yet. The other party can answer while the dispute is open."
+            : "The other party did not answer.")}</p>
+          {!!dispute.response?.evidence?.length && <>
+            <Heading size="2">Evidence ({dispute.response.evidence.length})</Heading>
+            <EvidenceRows items={dispute.response.evidence} />
+          </>}
+        </section>
+      </div>
 
       <Card size="2" title="Timeline">
         <AdminTimeline events={timelineEvents} />
       </Card>
 
-      <Card size="2" title="Dispute details">
+      <details className={styles.references}>
+        <summary>Case references and contact details</summary>
         <DetailTable>
           <DetailRow label="Dispute ID">
             <Text size="1" style={{ fontFamily: "ui-monospace, monospace" }}>
@@ -128,60 +130,59 @@ export default async function DisputeDetailPage({ params }: { params: Promise<{ 
             </Text>
           </DetailRow>
           <DetailRow label="Booking">
-            <Link href={`/bookings/${dispute.bookingId}`}>
+            <RelatedLink href={`/bookings/${dispute.bookingId}`}>
               <Text size="1" style={{ fontFamily: "ui-monospace, monospace" }}>
                 {dispute.bookingId}
               </Text>
-            </Link>
+            </RelatedLink>
           </DetailRow>
           <DetailRow label="Category">{dispute.category}</DetailRow>
           <DetailRow label="Filer">
             {dispute.filerType} ·{" "}
-            <Link href={`/users/${dispute.filerId}`}>
+            <RelatedLink href={`/users/${dispute.filerId}`}>
               <Text size="1" style={{ fontFamily: "ui-monospace, monospace" }}>
                 {dispute.filerId}
               </Text>
-            </Link>
+            </RelatedLink>
           </DetailRow>
           <DetailRow label="Filed"><AdminDateTime value={dispute.createdAt} /></DetailRow>
           <DetailRow label="Last updated"><AdminDateTime value={dispute.updatedAt} /></DetailRow>
-          <DetailRow label="Description">
-            <PreText>{dispute.description?.trim() || "—"}</PreText>
-          </DetailRow>
         </DetailTable>
-      </Card>
 
-      <Grid columns={{ initial: "1", md: "2" }} gap="4">
-        {dispute.customer ? <ParticipantCard title="Customer" participant={dispute.customer} /> : null}
-        {dispute.welper ? <ParticipantCard title="Welper" participant={dispute.welper} /> : null}
-      </Grid>
-
-      {evidence.length > 0 ? (
-        <Card size="2" title={`Evidence (${evidence.length})`}>
-          <EvidenceRows items={evidence} />
+        <Grid columns={{ initial: "1", md: "2" }} gap="4">
+          {dispute.customer ? <ParticipantCard title="Customer" participant={dispute.customer} /> : null}
+          {dispute.welper ? <ParticipantCard title="Welper" participant={dispute.welper} /> : null}
+        </Grid>
+      </details>
+    </>
+  );
+  const recorded = (
+    <>
+      {dispute.status === "awaiting-recovery" && dispute.recoveryTask ? (
+        <Card size="2" title="Transfer recovery">
+          <RefundReconcileAction currency={currency} disputeId={dispute.id} />
+          <AdminWarningCallout
+            message={dispute.recoveryTask.exceptionMessage || (dispute.recoveryTask.outstandingCents > 0
+              ? "Check existing reversals in Stripe first. Recover only the outstanding balance. The case updates after Stripe confirms."
+              : "Reversal covered. Refresh to verify the final outcome.")}
+          />
+          <DetailTable>
+            <DetailRow label="Still to recover">{formatAdminMoneyCents(dispute.recoveryTask.outstandingCents, currency)}</DetailRow>
+            <DetailRow label="Required reversal">
+              {formatAdminMoneyCents(dispute.recoveryTask.requiredReversalCents, currency)}
+            </DetailRow>
+            <DetailRow label="Recovered">
+              {formatAdminMoneyCents(dispute.recoveryTask.recoveredCents, currency)}
+            </DetailRow>
+            <DetailRow label="Status">{formatAdminStatusLabel(dispute.recoveryTask.status)}</DetailRow>
+            <DetailRow label="Stripe transfer">
+              <Link href={dispute.recoveryTask.stripeDashboardUrl} target="_blank" rel="noopener noreferrer">
+                {dispute.recoveryTask.stripeTransferId} ↗
+              </Link>
+            </DetailRow>
+          </DetailTable>
         </Card>
       ) : null}
-
-      <Card size="2" title="Answer from the other party">
-        {dispute.response ? (
-          <Flex direction="column" gap="3">
-            <DetailTable>
-              <DetailRow label="Answered"><AdminDateTime value={dispute.response.respondedAt} /></DetailRow>
-              <DetailRow label="Message">
-                <PreText>{dispute.response.message}</PreText>
-              </DetailRow>
-            </DetailTable>
-            {dispute.response.evidence?.length ? <EvidenceRows items={dispute.response.evidence} /> : null}
-          </Flex>
-        ) : (
-          <Text size="2" color="gray">
-            {canResolve
-              ? "No answer yet. The other party can answer while the dispute is open."
-              : "The other party did not answer."}
-          </Text>
-        )}
-      </Card>
-
       {dispute.resolution ? (
         <Card size="2" title="Resolution on file">
           {dispute.resolution.refundException ? (
@@ -195,20 +196,22 @@ export default async function DisputeDetailPage({ params }: { params: Promise<{ 
           ) : null}
           <DetailTable>
             <DetailRow label="Type">{formatAdminStatusLabel(dispute.resolution.resolutionType)}</DetailRow>
-            <DetailRow label="Resolved at">
+            <DetailRow label="Decision recorded">
               <AdminDateTime value={dispute.resolution.resolvedAt} />
             </DetailRow>
             {dispute.resolution.resolvedById ? (
-              <DetailRow label="Resolved by">
-                <Link href={`/users/${dispute.resolution.resolvedById}`}>
+              <DetailRow label="Recorded by">
+                <RelatedLink href={`/users/${dispute.resolution.resolvedById}`}>
                   <Text size="1" style={{ fontFamily: "ui-monospace, monospace" }}>
                     {dispute.resolution.resolvedById}
                   </Text>
-                </Link>
+                </RelatedLink>
               </DetailRow>
             ) : null}
             {dispute.resolution.refundAmount != null ? (
-              <DetailRow label="Refund amount (recorded)">{dispute.resolution.refundAmount}</DetailRow>
+              <DetailRow label="Refund amount (recorded)">
+                {formatAdminMoneyCents(Math.round(dispute.resolution.refundAmount * 100), currency)}
+              </DetailRow>
             ) : null}
             {dispute.resolution.refundStatus ? (
               <DetailRow label="Stripe refund">{formatAdminStatusLabel(dispute.resolution.refundStatus)}</DetailRow>
@@ -218,17 +221,17 @@ export default async function DisputeDetailPage({ params }: { params: Promise<{ 
             ) : null}
             {dispute.resolution.refundTargetCents != null ? (
               <DetailRow label="Additional refund target">
-                {formatAdminMoneyCents(dispute.resolution.refundTargetCents, "CAD")}
+                {formatAdminMoneyCents(dispute.resolution.refundTargetCents, currency)}
               </DetailRow>
             ) : null}
             {dispute.resolution.refundConfirmedCents != null ? (
               <DetailRow label="Confirmed after decision">
-                {formatAdminMoneyCents(dispute.resolution.refundConfirmedCents, "CAD")}
+                {formatAdminMoneyCents(dispute.resolution.refundConfirmedCents, currency)}
               </DetailRow>
             ) : null}
             {dispute.resolution.refundBaselineCents != null ? (
               <DetailRow label="Already refunded at decision">
-                {formatAdminMoneyCents(dispute.resolution.refundBaselineCents, "CAD")}
+                {formatAdminMoneyCents(dispute.resolution.refundBaselineCents, currency)}
               </DetailRow>
             ) : null}
             {dispute.resolution.pendingBookingOutcome ? (
@@ -242,28 +245,31 @@ export default async function DisputeDetailPage({ params }: { params: Promise<{ 
               </DetailRow>
             ) : null}
             {dispute.resolution.notes ? (
-              <DetailRow label="Notes">
+              <DetailRow label="Internal notes">
                 <Text size="2" style={{ whiteSpace: "pre-wrap" }}>
                   {dispute.resolution.notes}
                 </Text>
               </DetailRow>
             ) : null}
           </DetailTable>
-          {(dispute.resolution.recommendedRefundAllocation?.length ?? 0) > 0 ? (
+          {dispute.status === "awaiting-refund" && !!dispute.resolution.refundConfirmedCents && (
+            <AdminWarningCallout message="Some funds are already confirmed. Refresh Stripe and check pending refunds before issuing any remaining amount." />
+          )}
+          {showRefundInstructions && allocations.length > 0 ? (
             <Flex direction="column" gap="2" mt="3">
               <Text size="2" weight="bold">
-                Refund in Stripe Dashboard
+                Check pending refunds in Stripe before issuing funds
               </Text>
-              {dispute.resolution.recommendedRefundAllocation?.map((allocation) => (
+              {allocations.map((allocation) => (
                 <Card key={allocation.chargeId} size="1">
                   <Flex direction="column" gap="1">
                     <Text size="2">
-                      Refund {formatAdminMoneyCents(allocation.recommendedRefundCents, "CAD")} on charge{" "}
+                      Planned {formatAdminMoneyCents(allocation.recommendedRefundCents, currency)} on charge{" "}
                       <Text style={{ fontFamily: "ui-monospace, monospace" }}>{allocation.chargeId}</Text>
                     </Text>
                     <Text size="1" color="gray">
-                      Captured {formatAdminMoneyCents(allocation.capturedCents, "CAD")}; already refunded{" "}
-                      {formatAdminMoneyCents(allocation.refundedCents, "CAD")}
+                      Captured {formatAdminMoneyCents(allocation.capturedCents, currency)}; already refunded{" "}
+                      {formatAdminMoneyCents(allocation.refundedCents, currency)}
                     </Text>
                     <Link href={allocation.stripeDashboardUrl} target="_blank" rel="noopener noreferrer">
                       Open payment in Stripe
@@ -273,56 +279,71 @@ export default async function DisputeDetailPage({ params }: { params: Promise<{ 
               ))}
             </Flex>
           ) : null}
-          {dispute.resolution.refundStatus !== "not_applicable" ? (
+          {dispute.status === "awaiting-refund" || (dispute.status === "awaiting-recovery" && !dispute.recoveryTask) ? (
             <Flex mt="3">
-              <RefundReconcileAction disputeId={dispute.id} />
+              <RefundReconcileAction currency={currency} disputeId={dispute.id} />
             </Flex>
           ) : null}
         </Card>
       ) : null}
+      <CaseFooter />
+    </>
+  );
 
-      {dispute.recoveryTask ? (
-        <Card size="2" title="Transfer recovery">
-          <AdminWarningCallout
-            message={`Reverse exactly ${formatAdminMoneyCents(
-              dispute.recoveryTask.outstandingCents,
-              "CAD",
-            )} on transfer ${dispute.recoveryTask.stripeTransferId} in Stripe. Do not close this dispute manually; Welpco will reconcile the reversal webhook.`}
-          />
-          <DetailTable>
-            <DetailRow label="Required reversal">
-              {formatAdminMoneyCents(dispute.recoveryTask.requiredReversalCents, "CAD")}
-            </DetailRow>
-            <DetailRow label="Recovered">
-              {formatAdminMoneyCents(dispute.recoveryTask.recoveredCents, "CAD")}
-            </DetailRow>
-            <DetailRow label="Status">{formatAdminStatusLabel(dispute.recoveryTask.status)}</DetailRow>
-            <DetailRow label="Stripe transfer">
-              <Link href={dispute.recoveryTask.stripeDashboardUrl} target="_blank" rel="noopener noreferrer">
-                Open transfer in Stripe
-              </Link>
-            </DetailRow>
-          </DetailTable>
-        </Card>
+  return (
+    <Flex direction="column" gap="4" className={styles.detail}>
+      <nav className={styles.actions} aria-label="Return to records">
+        <RecordTrail /><QueueBackLink href="/disputes">← Disputes</QueueBackLink>
+      </nav>
+
+      <header className={styles.caseHeader}>
+        <div className={styles.tags}>
+          <DisputeStatusBadge status={dispute.status} />
+          {formatAdminStatusLabel(dispute.category)}
+          {dispute.bookingStatus && <span>Booking · {formatAdminStatusLabel(dispute.bookingStatus)}</span>}
+        </div>
+        <h1>{dispute.subject}</h1>
+        <div className={styles.actions}>
+          <Link className={styles.related} href={`/audit-logs?disputeId=${dispute.id}`}>Case audit log</Link>
+          <RelatedLink className={styles.related} href={`/bookings/${dispute.bookingId}`}>Open booking</RelatedLink>
+          <RelatedLink className={styles.related} href={`/users/${dispute.filerId}`}>View filer</RelatedLink>
+        </div>
+      </header>
+
+      {canResolve ? null : dispute.status === "resolved" ? (
+        <AdminSuccessCallout message={state.message} />
+      ) : dispute.resolution?.refundException ? (
+        <AdminWarningCallout message="Ask finance to review the exception before any further Stripe action." />
+      ) : (
+        <AdminInfoCallout message={state?.message ?? "Unknown dispute status. Check with support before acting."} />
+      )}
+
+      {dispute.bookingCancelledWithOpenDispute ? (
+        <AdminWarningCallout
+          message={
+            <>
+              <Text weight="bold">Cancelled while disputed.</Text> This booking was cancelled before the dispute was
+              closed. The booking will stay cancelled.
+            </>
+          }
+        />
       ) : null}
 
       {canResolve ? (
-        <ResolutionForm disputeId={dispute.id} dispute={dispute} />
-      ) : dispute.status === "awaiting-refund" || dispute.status === "awaiting-recovery" ? (
-        <AdminInfoCallout message="Decision recorded. This dispute stays open until Stripe confirms the required financial actions." />
+        <ResolutionForm key={`${dispute.id}:${dispute.updatedAt}:${dispute.bookingStatus}:${dispute.status}`}
+          dispute={dispute} captured={captured}>{investigation}</ResolutionForm>
       ) : (
-        <AdminSuccessCallout message="This dispute is already resolved." />
+        <CaseWorkspace decision={recorded} summary={<>
+          {captured}
+          {dispute.status === "awaiting-recovery" && dispute.recoveryTask ? (
+            <span>Outstanding <strong>{formatAdminMoneyCents(dispute.recoveryTask.outstandingCents, currency)}</strong></span>
+          ) : dispute.resolution?.refundTargetCents != null ? (
+            <span>Confirmed <strong>{formatAdminMoneyCents(dispute.resolution.refundConfirmedCents ?? 0, currency)} of {formatAdminMoneyCents(dispute.resolution.refundTargetCents, currency)}</strong></span>
+          ) : <strong>{state?.label}</strong>}
+          {(dispute.resolution || dispute.recoveryTask) && <a href="#decision">View outcome ↓</a>}
+        </>}>{investigation}</CaseWorkspace>
       )}
     </Flex>
-  );
-}
-
-/** Free text from a participant, with its line breaks kept. */
-function PreText({ children }: { children: ReactNode }) {
-  return (
-    <Text size="2" style={{ whiteSpace: "pre-wrap" }}>
-      {children}
-    </Text>
   );
 }
 
@@ -335,8 +356,8 @@ function EvidenceRows({ items }: { items: DisputeEvidenceItem[] }) {
           {item.type === "file" && item.key ? (
             item.signedUrl ? (
               <Link href={item.signedUrl} target="_blank" rel="noopener noreferrer">
-                <Text size="1" style={{ fontFamily: "ui-monospace, monospace" }}>
-                  {item.key}
+                <Text size="2">
+                  Open file {index + 1} ↗
                 </Text>
               </Link>
             ) : (

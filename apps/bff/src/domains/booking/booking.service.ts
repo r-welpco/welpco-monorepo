@@ -593,9 +593,9 @@ export class BookingService {
 
   private async attachCustomerDisplayInfoForList(
     dtos: BookingResponseDto[],
-    role: 'customer' | 'welper',
+    role: 'customer' | 'welper' | 'admin',
   ): Promise<void> {
-    if (role !== 'welper' || dtos.length === 0) return;
+    if (role === 'customer' || dtos.length === 0) return;
     const displayByCustomerId = await this.customerProfileService.findDisplayInfoByCustomerIds(
       dtos.map((d) => d.customerId),
     );
@@ -936,7 +936,11 @@ export class BookingService {
     }
     const dto = this.toResponse(booking, booking.customerId, 'customer');
     dto.availableActions = [];
-    await this.attachPaymentAndReceipt(dto, bookingId);
+    await Promise.all([
+      this.attachPaymentAndReceipt(dto, bookingId),
+      this.attachCustomerDisplayInfoForList([dto], 'admin'),
+      this.attachWelperAndOfferingDisplay([dto]),
+    ]);
     const evidence = await this.paymentService.getAdminAuthorizationEvidence(bookingId);
     dto.stripePaymentIntentId = evidence.stripePaymentIntentId;
     dto.stripeDashboardUrl = evidence.stripeDashboardUrl;
@@ -1054,6 +1058,10 @@ export class BookingService {
     dateFrom?: string;
     dateTo?: string;
     paymentIssue?: boolean;
+    reference?: string;
+    sortBy?: 'createdAt' | 'updatedAt' | 'scheduledDate';
+    sortDir?: 'asc' | 'desc';
+    includeDisplay?: boolean;
   }): Promise<{ data: BookingResponseDto[]; total: number; page: number; limit: number; totalPages: number }> {
     const page = Number.isFinite(query.page) && (query.page ?? 0) > 0 ? query.page! : 1;
     const limit =
@@ -1064,6 +1072,20 @@ export class BookingService {
 
     const qb = this.bookingRepo.createQueryBuilder('b');
 
+    if (query.reference) {
+      const ref = query.reference.trim();
+      if (/^[\da-f]{8}$/i.test(ref)) {
+        // Keep the indexed UUID column uncast for short references.
+        qb.andWhere('b.id BETWEEN :first AND :last', {
+          first: ref + '-0000-0000-0000-000000000000',
+          last: ref + '-ffff-ffff-ffff-ffffffffffff',
+        });
+      } else if (/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(ref)) {
+        qb.andWhere('b.id = :reference', { reference: ref });
+      } else {
+        throw new BadRequestException('Enter the full booking ID or its first eight characters.');
+      }
+    }
     if (query.customerId?.trim()) {
       qb.andWhere('b.customer_id = :cid', { cid: query.customerId.trim() });
     }
@@ -1092,17 +1114,30 @@ export class BookingService {
       );
     }
 
-    qb.orderBy('b.created_at', 'DESC');
-    qb.skip(skip).take(limit);
+    const direction = query.sortDir === 'asc' ? 'ASC' : 'DESC';
+    if (query.sortBy === 'scheduledDate') {
+      qb.orderBy('b.scheduled_date', direction, 'NULLS LAST')
+        .addOrderBy('b.scheduled_start_time', direction, 'NULLS LAST');
+    } else {
+      qb.orderBy(query.sortBy === 'updatedAt' ? 'b.updated_at' : 'b.created_at', direction);
+    }
+    qb.addOrderBy('b.id', direction).skip(skip).take(limit);
 
-    const [data, total] = await qb.getManyAndCount();
+    const [rows, total] = await qb.getManyAndCount();
+    const data = rows.map((b) => {
+      const dto = this.toResponse(b, b.customerId, 'customer');
+      dto.availableActions = [];
+      return dto;
+    });
+    if (query.includeDisplay) {
+      await Promise.all([
+        this.attachCustomerDisplayInfoForList(data, 'admin'),
+        this.attachWelperAndOfferingDisplay(data),
+      ]);
+    }
 
     return {
-      data: data.map((b) => {
-        const dto = this.toResponse(b, b.customerId, 'customer');
-        dto.availableActions = [];
-        return dto;
-      }),
+      data,
       total,
       page,
       limit,

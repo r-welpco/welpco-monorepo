@@ -37,6 +37,12 @@ export interface AdminDashboardSnapshot {
     inReview: number;
     escalated: number;
     resolved: number;
+    oldestFiledAt?: {
+      open: string | null;
+      inReview: string | null;
+      escalated: string | null;
+      awaitingRefund: string | null;
+    };
   };
   supportTickets: {
     open: number;
@@ -60,6 +66,6 @@ export interface AdminDashboardSnapshot {
   };
 }
 
-export async function getAdminDashboardSnapshot(): Promise<AdminDashboardSnapshot> {
-  return apiClient.get<AdminDashboardSnapshot>("/api/admin/dashboard");
+export async function getAdminDashboardSnapshot(includeCategories = false): Promise<AdminDashboardSnapshot> {
+  return apiClient.get<AdminDashboardSnapshot>("/api/admin/dashboard", { params: { includeCategories } });
 }

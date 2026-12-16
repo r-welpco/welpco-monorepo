@@ -17,6 +17,9 @@ export const AllStatuses: Story = {
     <Flex direction="column" gap="3">
       <DisputeStatusBadge status="open" />
       <DisputeStatusBadge status="in-review" />
+      <DisputeStatusBadge status="awaiting-refund" />
+      <DisputeStatusBadge status="awaiting-recovery" />
+      <DisputeStatusBadge status="withdrawn" />
       <DisputeStatusBadge status="resolved" />
       <DisputeStatusBadge status="closed" />
       <DisputeStatusBadge status="escalated" />
@@ -35,4 +38,3 @@ export const Resolved: Story = {
     status: 'resolved',
   },
 };
-

@@ -1,0 +1,6 @@
+.loading [role=status] { display: flex; align-items: center; gap: 10px; min-height: 42px; margin-bottom: 18px; color: var(--secondary); font-size: 14px; }
+.row { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12%; align-items: center; padding: 26px 20px; }
+.row + .row { border-top: 1px solid var(--line); }
+.row span { height: 12px; border-radius: 6px; background: var(--underlay); }
+.row span:last-child { height: 32px; background: var(--tint); }
+.row:nth-child(2) span:first-child { width: 70%; }

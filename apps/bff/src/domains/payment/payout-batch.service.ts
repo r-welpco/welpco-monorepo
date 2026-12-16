@@ -1,4 +1,5 @@
-import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { createHash } from 'node:crypto';
+import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, In, IsNull, Not, Repository } from 'typeorm';
 import Stripe from 'stripe';
@@ -60,6 +61,7 @@ export type PayoutWelperRollupDto = {
   welperName: string | null;
   stripeConnectAccountId: string | null;
   connectReady: boolean;
+  blockedReason?: string;
   bookingCount: number;
   welperNetCents: number;
   platformGrossCents: number;
@@ -88,6 +90,10 @@ export type PayoutBatchSummaryDto = {
 };
 
 export type PayoutBatchReviewDto = PayoutBatchSummaryDto & {
+  reviewKey: string;
+  transferredCents: number;
+  readyCents: number;
+  blockedCents: number;
   executionSummary: Record<string, unknown> | null;
   welpers: PayoutWelperRollupDto[];
 };
@@ -101,6 +107,18 @@ export type PayoutUpcomingPreviewDto = {
   existingBatchStatus: PayoutBatchStatus | null;
   welpers: PayoutWelperRollupDto[];
 };
+
+// Compare the same decision inputs at review and under the batch lock, regardless of row order.
+function reviewKey(batch: PayoutBatch, lines: WelperPayoutLedger[], welpers: PayoutWelperRollupDto[]) {
+  const ledger = lines.map((l) => [
+    l.id, l.bookingId, l.welperId, l.status, l.paymentReleasedAt, l.welperNetCents, l.welperRefundCents,
+    l.platformGrossCents, l.stripeFeeCents, l.customerTotalCents, l.stripeTransferId, l.exclusionReason,
+  ]).sort();
+  const destinations = welpers.map((w) => [w.welperId, w.stripeConnectAccountId, w.connectReady, w.blockedReason]).sort();
+  return createHash('sha256').update(JSON.stringify([
+    batch.id, batch.payoutDate, batch.status, ledger, destinations,
+  ])).digest('hex');
+}
 
 type TransferResult = {
   welperId: string;
@@ -452,10 +470,16 @@ export class PayoutBatchService {
     });
 
     const welpers = await this.rollupWelpersFromLedgerLines(lines, liveConnectCheck);
-    const totals = computeTotalsFromLines(lines);
+    // Failed lines can be assigned to a later batch. Keep the original approved totals on the historical run.
+    const totals = batch.approvedAt ? batch : computeTotalsFromLines(lines);
+    const recorded = this.recordedTransferResults(batch);
 
     return {
       ...this.toBatchSummaryDto(batch),
+      reviewKey: reviewKey(batch, lines, welpers),
+      transferredCents: recorded.filter(t => t.transferId && !t.error && !t.note).reduce((sum, t) => sum + t.amountCents, 0),
+      readyCents: welpers.filter((w) => w.connectReady).reduce((sum, w) => sum + w.welperNetCents, 0),
+      blockedCents: welpers.filter((w) => !w.connectReady).reduce((sum, w) => sum + w.welperNetCents, 0),
       bookingCount: totals.bookingCount,
       welperCount: totals.welperCount,
       totalWelperNetCents: totals.totalWelperNetCents,
@@ -490,14 +514,8 @@ export class PayoutBatchService {
             try {
               connectStatusByWelper.set(welperId, await this.stripeConnect.getStatus(welperId));
             } catch {
-              connectStatusByWelper.set(welperId, {
-                hasAccount: false,
-                onboardingComplete: false,
-                chargesEnabled: false,
-                payoutsEnabled: false,
-                detailsSubmitted: false,
-                bankAccount: null,
-              });
+              // An unavailable Stripe check is distinct from incomplete onboarding.
+              connectStatusByWelper.delete(welperId);
             }
           }),
         );
@@ -512,17 +530,19 @@ export class PayoutBatchService {
         const profile = profileByWelperId.get(line.welperId);
         const connectId = profile?.stripeConnectAccountId ?? null;
         const connectStatus = liveConnectCheck ? connectStatusByWelper.get(line.welperId) : null;
+        const blockedReason = !connectId ? 'No Stripe account linked'
+          : profile?.payoutMethodChoice !== PayoutMethodChoice.STRIPE ? 'Stripe payouts not selected'
+          : !liveConnectCheck ? undefined
+          : !connectStatus ? 'Stripe readiness unavailable'
+          : !connectStatus.onboardingComplete ? 'Stripe onboarding incomplete'
+          : !connectStatus.payoutsEnabled ? 'Stripe payouts disabled' : undefined;
         rollup = {
           welperId: line.welperId,
           welperEmail: user?.email ?? null,
           welperName: user?.email?.split('@')[0] ?? null,
           stripeConnectAccountId: connectId,
-          connectReady: liveConnectCheck
-            ? profile?.payoutMethodChoice === PayoutMethodChoice.STRIPE &&
-              !!connectId &&
-              (connectStatus?.onboardingComplete ?? false) &&
-              (connectStatus?.payoutsEnabled ?? false)
-            : profile?.payoutMethodChoice === PayoutMethodChoice.STRIPE && !!connectId,
+          connectReady: !blockedReason,
+          blockedReason,
           bookingCount: 0,
           welperNetCents: 0,
           platformGrossCents: 0,
@@ -565,7 +585,7 @@ export class PayoutBatchService {
     return [...welperMap.values()].sort((a, b) => b.welperNetCents - a.welperNetCents);
   }
 
-  async approveAndExecute(batchId: string, adminUserId: string): Promise<PayoutBatchReviewDto> {
+  async approveAndExecute(batchId: string, adminUserId: string, expectedReviewKey: string): Promise<PayoutBatchReviewDto> {
     if (!this.stripe) {
       throw new BadRequestException('Stripe is not configured');
     }
@@ -584,6 +604,12 @@ export class PayoutBatchService {
     const review = await this.getBatchReview(batchId, {
       liveConnectCheck: true,
     });
+    if (review.reviewKey !== expectedReviewKey) {
+      throw new ConflictException('The batch, amounts or destinations changed. Review the latest batch before approving.');
+    }
+    if (!review.welpers.some((w) => w.welperNetCents > 0)) {
+      throw new BadRequestException('No payable lines remain in this batch');
+    }
     // A welper whose Stripe account cannot receive payouts must not hold up
     // everyone else: their lines go back to pending for the next batch.
     const owed = review.welpers.filter((w) => w.welperNetCents > 0);
@@ -613,6 +639,20 @@ export class PayoutBatchService {
         );
       }
 
+      const current = await ledgerRepo.find({
+        where: { payoutBatchId: batchId }, lock: { mode: 'pessimistic_write' },
+      });
+      if (current.some((l) => l.status !== WelperPayoutLedgerStatus.SCHEDULED) ||
+          reviewKey(lockedBatch, current, review.welpers) !== expectedReviewKey) {
+        throw new ConflictException('Payout lines changed during approval. Review the batch again.');
+      }
+      const ready = owed.filter((w) => w.connectReady);
+      lockedBatch.executionSummary = {
+        ...lockedBatch.executionSummary,
+        destinations: Object.fromEntries(ready.map((w) => [w.welperId, w.stripeConnectAccountId])),
+        approvedCents: Object.fromEntries(ready.map((w) => [w.welperId, w.welperNetCents])),
+      };
+
       if (notReady.length > 0) {
         await ledgerRepo.update(
           {
@@ -635,14 +675,9 @@ export class PayoutBatchService {
         );
       }
 
-      const lines = await ledgerRepo.find({
-        where: {
-          payoutBatchId: batchId,
-          status: WelperPayoutLedgerStatus.SCHEDULED,
-        },
-        lock: { mode: 'pessimistic_write' },
-      });
-      if (notReady.length > 0) Object.assign(lockedBatch, computeTotalsFromLines(lines));
+      const excluded = new Set(notReady.map(w => w.welperId));
+      const lines = current.filter(l => !excluded.has(l.welperId));
+      Object.assign(lockedBatch, computeTotalsFromLines(lines));
 
       for (const line of lines) {
         if (line.welperNetCents <= 0) {
@@ -856,10 +891,22 @@ export class PayoutBatchService {
       }
     }
 
+    // A resumed run reloads the ledger, so compare with the original approval as well.
+    const approvedCents = batch.executionSummary?.approvedCents as Record<string, number> | undefined;
+    if (approvedCents && approvedCents[welperId] !== welperNetCents) {
+      await this.markWelperLinesFailed(batch.id, welperId);
+      return { welperId, amountCents: welperNetCents, error: 'amount_changed' };
+    }
+
     const profile = await this.welperProfileRepo.findOne({
       where: { welperId },
     });
     const accountId = profile?.stripeConnectAccountId;
+    const destinations = batch.executionSummary?.destinations as Record<string, string> | undefined;
+    if (destinations && (destinations[welperId] !== accountId || profile?.payoutMethodChoice !== PayoutMethodChoice.STRIPE)) {
+      await this.markWelperLinesFailed(batch.id, welperId);
+      return { welperId, amountCents: welperNetCents, error: 'destination_changed' };
+    }
     if (!accountId) {
       await this.markWelperLinesFailed(batch.id, welperId);
       return { welperId, amountCents: welperNetCents, error: 'missing_connect_account' };
@@ -1052,6 +1099,9 @@ export class PayoutBatchService {
       }
 
       const amountCents = lines.reduce((sum, line) => sum + line.welperNetCents, 0);
+      if (amountCents !== expectedLines.reduce((sum, line) => sum + line.welperNetCents, 0)) {
+        throw new ConflictException('The transfer amount changed after approval');
+      }
       if (amountCents <= 0) {
         throw new BadRequestException('Payout amount must be positive');
       }

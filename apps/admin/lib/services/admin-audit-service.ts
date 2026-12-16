@@ -17,10 +17,19 @@ export interface AdminAuditListResponse {
 }
 
 export async function listAdminAuditLogs(params?: {
+  action?: string;
+  actorUserId?: string;
+  ticketId?: string;
+  reviewId?: string;
+  photoId?: string;
+  promoId?: string;
+  bookingId?: string;
+  disputeId?: string;
+  batchId?: string;
   page?: number;
   limit?: number;
 }): Promise<AdminAuditListResponse> {
   return apiClient.get<AdminAuditListResponse>("/api/admin/audit-logs", {
-    params: { page: params?.page, limit: params?.limit },
+    params: { ...params },
   });
 }

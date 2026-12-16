@@ -1,7 +1,13 @@
-import { Badge, Card, Flex, Grid, Heading, Text } from "@welpco/ui";
+import { ArrowUpRight, Banknote, CalendarDays, ChartColumn, Mail, MapPin, Users, type LucideIcon } from "lucide-react";
+import Form from "next/form";
 import Link from "next/link";
+import { readQuery, type Query } from "@/components/collection";
+import { QueueRestore, QueueRecordLink } from "@/components/queue-navigation";
+import s from "@/components/collection.module.css";
 import { AdminPageHeader } from "@/components/admin-page-header";
 import styles from "./reports.module.css";
+
+export const metadata = { title: "Reports" };
 
 export const dynamic = "force-dynamic";
 
@@ -68,6 +74,12 @@ const SECTIONS: { title: string; description: string; reports: ReportLink[] }[] 
         output: "Table + CSV",
       },
       {
+        title: "Welpers by service category",
+        description: "Active offerings by category and subcategory, with each group's share of all welpers.",
+        href: "/reports/welper-categories",
+        output: "Table",
+      },
+      {
         title: "Welper distribution",
         description: "Where ready and in-progress welpers are, by city and province.",
         href: "/reports/welper-distribution",
@@ -95,49 +107,48 @@ const SECTIONS: { title: string; description: string; reports: ReportLink[] }[] 
   },
 ];
 
-export default function AdminReportsPage() {
-  return (
-    <Flex direction="column" gap="6">
-      <AdminPageHeader title="Reports" description="Pick a report by the question you need answered." />
 
-      {SECTIONS.map((section) => (
-        <Flex asChild direction="column" gap="3" key={section.title}>
-          <section aria-labelledby={`reports-${section.title}`}>
-            <Flex direction="column" gap="1">
-              <Heading as="h2" size="4" id={`reports-${section.title}`}>
-                {section.title}
-              </Heading>
-              <Text size="2" color="gray">
-                {section.description}
-              </Text>
-            </Flex>
-            <Grid columns={{ initial: "1", sm: "2", lg: "3" }} gap="3">
-              {section.reports.map((report) => (
-                <Link key={report.href} href={report.href} className={styles.cardLink}>
-                  <Card size="2" className={styles.card}>
-                    <Flex direction="column" gap="2">
-                      <Text size="3" weight="bold">
-                        {report.title}
-                      </Text>
-                      <Text size="2" color="gray">
-                        {report.description}
-                      </Text>
-                    </Flex>
-                    <Flex justify="between" align="center" gap="2">
-                      <Badge color="gray" variant="soft">
-                        {report.output}
-                      </Badge>
-                      <Text size="2" weight="medium" className={styles.open} aria-hidden>
-                        Open →
-                      </Text>
-                    </Flex>
-                  </Card>
-                </Link>
-              ))}
-            </Grid>
-          </section>
-        </Flex>
-      ))}
-    </Flex>
-  );
+function iconFor(path: string): LucideIcon {
+  if (path.endsWith("emails")) return Mail;
+  if (path.endsWith("welper-distribution")) return MapPin;
+  if (path.endsWith("welper-annual")) return CalendarDays;
+  if (path.endsWith("revenue")) return Banknote;
+  return path.includes("welper") ? Users : ChartColumn;
+}
+
+export default async function AdminReportsPage({ searchParams }: { searchParams: Promise<Query> }) {
+  const search = readQuery(await searchParams, "search");
+  const terms = search.toLowerCase().split(/\s+/);
+  const sections = SECTIONS.map(section => ({
+    ...section, reports: section.reports.filter(report => {
+      const text = [section.title, report.title, report.description, report.output].join(" ").toLowerCase();
+      return terms.every(term => text.includes(term));
+    }),
+  })).filter(section => section.reports.length);
+  const total = sections.reduce((sum, section) => sum + section.reports.length, 0);
+  const anchor = (title: string) => title.toLowerCase().replaceAll(" ", "-");
+  return <div className={s.page}>
+    <QueueRestore />
+    <AdminPageHeader title="Reports" description="Pick a report by the question you need answered." />
+    <Form action="/reports" className={s.filters} key={search}>
+      <label>Find a report<input className="admin-input" type="search" name="search" defaultValue={search} placeholder="Try tax, cancellations, city or CSV" /></label>
+      <div className={s.actions}><button className={s.primary}>Search reports</button>{search && <Link href="/reports">Clear</Link>}</div>
+    </Form>
+    <div className={s.spread}>
+      <nav className={s.actions} aria-label="Report topics">{sections.map(group => <a key={group.title} href={"#" + anchor(group.title)}>{group.title}</a>)}</nav>
+      <small role="status">{total} {total === 1 ? "report" : "reports"}</small>
+    </div>
+    {!total && <div className={s.empty}><strong>No matching reports</strong><Link href="/reports">Browse all reports</Link></div>}
+    {sections.map(group => <section className={styles.group} key={group.title} id={anchor(group.title)} tabIndex={-1}>
+      <div><h2>{group.title}</h2><small>{group.description}</small></div>
+      <div className={styles.tiles}>{group.reports.map(report => {
+        const Icon = iconFor(report.href);
+        return <QueueRecordLink className={styles.tile} href={report.href} key={report.href}>
+          <Icon aria-hidden />
+          <div><b>{report.title}</b><small>{report.description}</small><span>{report.output}</span></div>
+          <ArrowUpRight aria-hidden size={18} />
+        </QueueRecordLink>;
+      })}</div>
+    </section>)}
+  </div>;
 }

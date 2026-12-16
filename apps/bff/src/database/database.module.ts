@@ -40,6 +40,7 @@ import { ChatThread } from '../domains/communication/entities/chat-thread.entity
 import { Message } from '../domains/communication/entities/message.entity';
 import { Review } from '../domains/review/entities/review.entity';
 import { Dispute } from '../domains/dispute/entities/dispute.entity';
+import { SupportTicketReply } from '../domains/dispute/entities/support-ticket-reply.entity';
 import { SupportTicket } from '../domains/dispute/entities/support-ticket.entity';
 import { Resolution } from '../domains/dispute/entities/resolution.entity';
 import {
@@ -92,6 +93,7 @@ export const allEntities = [
   Review,
   Dispute,
   SupportTicket,
+  SupportTicketReply,
   Resolution,
   ApplicationSetting,
   BookingPayment,

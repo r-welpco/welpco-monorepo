@@ -1925,6 +1925,14 @@ export class PaymentService {
     return { totalCents, currency };
   }
 
+  async getRefundPreview(bookingId: string) {
+    const snapshot = await this.stripeOperationsService.getRefundDecisionSnapshot(bookingId, undefined, 'preview');
+    return {
+      refundableCents: snapshot.additionalRefundTargetCents,
+      currency: snapshot.currency.toUpperCase(),
+    };
+  }
+
   async getRefundDecisionSnapshot(
     bookingId: string,
     requestedTargetCents?: number,

@@ -1,5 +1,5 @@
-import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEnum, IsOptional, IsString, MaxLength } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsInt, Min, ValidateIf, Matches, IsEnum, IsOptional, IsString, MaxLength } from 'class-validator';
 
 export enum SupportTicketAdminStatus {
   OPEN = 'open',
@@ -14,20 +14,35 @@ export enum SupportTicketAdminPriority {
   HIGH = 'high',
 }
 
+export class ReplyToTicketDto {
+  @ApiProperty({ minimum: 1 })
+  @IsInt() @Min(1)
+  expectedRevision!: number;
+
+  @ApiProperty({ maxLength: 2000 })
+  @IsString() @Matches(/\S/) @MaxLength(2000)
+  body!: string;
+}
+
 export class UpdateSupportTicketAdminDto {
+  @ApiProperty({ minimum: 1 })
+  @IsInt() @Min(1)
+  expectedRevision!: number;
+
   @ApiPropertyOptional({ enum: SupportTicketAdminStatus })
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsEnum(SupportTicketAdminStatus)
   status?: SupportTicketAdminStatus;
 
   @ApiPropertyOptional({ enum: SupportTicketAdminPriority })
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsEnum(SupportTicketAdminPriority)
   priority?: SupportTicketAdminPriority;
 
   /** Omit to leave unchanged; `null` or `""` clears assignment (validated in service). */
   @ApiPropertyOptional({ description: 'Admin user UUID; null or empty string unassigns' })
   @IsOptional()
+  @IsString()
   assignedToUserId?: string | null;
 
   @ApiPropertyOptional({ maxLength: 4000 })

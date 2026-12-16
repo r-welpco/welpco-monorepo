@@ -31,6 +31,7 @@ export interface PayoutWelperRollup {
   welperName: string | null;
   stripeConnectAccountId: string | null;
   connectReady: boolean;
+  blockedReason?: string;
   bookingCount: number;
   welperNetCents: number;
   platformGrossCents: number;
@@ -59,7 +60,15 @@ export interface PayoutBatchSummary {
 }
 
 export interface PayoutBatchReview extends PayoutBatchSummary {
-  executionSummary: Record<string, unknown> | null;
+  reviewKey: string;
+  transferredCents: number;
+  readyCents: number;
+  blockedCents: number;
+  executionSummary: {
+    transfers?: { welperId: string; amountCents: number; transferId?: string; error?: string; note?: string; adopted?: boolean }[];
+    leftOut?: { welperId: string; amountCents: number; reason: string }[];
+    destinations?: Record<string, string>;
+  } | null;
   welpers: PayoutWelperRollup[];
 }
 
@@ -150,8 +159,8 @@ export async function buildPayoutBatch(payoutDate?: string): Promise<PayoutBatch
   });
 }
 
-export async function approvePayoutBatch(id: string): Promise<PayoutBatchReview> {
-  return apiClient.post<PayoutBatchReview>(`/api/admin/payouts/batches/${encodeURIComponent(id)}/approve`);
+export async function approvePayoutBatch(id: string, reviewKey: string): Promise<PayoutBatchReview> {
+  return apiClient.post<PayoutBatchReview>(`/api/admin/payouts/batches/${encodeURIComponent(id)}/approve`, { reviewKey });
 }
 
 /** Continue a batch whose transfer run was interrupted and left it in `executing`. */
@@ -180,4 +189,19 @@ export async function retryPayoutTax(): Promise<{
   reversalRecovered: number;
 }> {
   return apiClient.post("/api/admin/payouts/retry-tax");
+}
+
+interface PayoutException {
+  id: string;
+  bookingId: string;
+  status: "failed" | "excluded";
+  exclusionReason: string | null;
+  payoutBatchId: string | null;
+  updatedAt: string;
+}
+
+export function listPayoutExceptions(page: number) {
+  return apiClient.get<{ data: PayoutException[]; total: number; totalPages: number }>(
+    "/api/admin/payouts/exceptions", { params: { page } },
+  );
 }

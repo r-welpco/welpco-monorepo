@@ -1,3 +1,6 @@
+import { CreateAdminUserDto } from './dto/create-admin-user.dto';
+import { isUUID } from 'class-validator';
+import { AdminRecordsService } from './admin-records.service';
 import {
   Controller,
   Get,
@@ -13,10 +16,12 @@ import {
   HttpStatus,
   Res,
   ParseIntPipe,
+  ParseUUIDPipe,
+  BadRequestException,
   DefaultValuePipe,
 } from '@nestjs/common';
 import type { Response } from 'express';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiParam, ApiQuery } from '@nestjs/swagger';
+import { ApiBody, ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiParam, ApiQuery } from '@nestjs/swagger';
 import {
   AdminService,
 } from './admin.service';
@@ -35,7 +40,8 @@ import { BookingService } from '../../booking/booking.service';
 import { SupportTicketService } from '../../dispute/support-ticket.service';
 import { AdminAuditService } from './admin-audit.service';
 import { BookingRequestStatus } from '../../booking/entities/booking-request.entity';
-import { UpdateSupportTicketAdminDto } from '../../dispute/dto/update-support-ticket-admin.dto';
+import { AdminTicketQueryDto } from '../../dispute/dto/admin-ticket-query.dto';
+import { ReplyToTicketDto, UpdateSupportTicketAdminDto } from '../../dispute/dto/update-support-ticket-admin.dto';
 import { JobPostingService } from '../../job-posting/job-posting.service';
 import { AdminJobPostingListQueryDto } from '../../job-posting/dto/job-posting-query.dto';
 import { PromotionsService } from '../../promotions/promotions.service';
@@ -53,6 +59,7 @@ function sanitizeAdminUser(user: UserAccount): Omit<UserAccount, 'passwordHash'>
 export class AdminController {
   constructor(
     private readonly promotionsService: PromotionsService,
+    private readonly records: AdminRecordsService,
     private readonly adminService: AdminService,
     private readonly adminDashboardService: AdminDashboardService,
     private readonly accountLockoutService: AccountLockoutService,
@@ -192,6 +199,24 @@ export class AdminController {
       ...backgroundCheck,
       profilePhotoUrl,
     };
+  }
+
+  @Get('users/:id/payments')
+  @ApiOperation({ summary: 'Booking payments involving this account' })
+  listUserPayments(@Param('id', ParseUUIDPipe) id: string, @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number) {
+    return this.records.payments(id, page);
+  }
+
+  @Get('users/:id/jobs')
+  @ApiOperation({ summary: 'Jobs posted or applied to by this account' })
+  listUserJobs(@Param('id', ParseUUIDPipe) id: string, @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number) {
+    return this.records.jobs(id, page);
+  }
+
+  @Get('users/:id/audit')
+  @ApiOperation({ summary: 'Admin actions targeting this account' })
+  listUserAudit(@Param('id', ParseUUIDPipe) id: string, @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number) {
+    return this.adminAuditService.findPage(page, 5, id);
   }
 
   @Put('users/:id/status')
@@ -336,10 +361,14 @@ export class AdminController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Delete a review (admin moderation)' })
   @ApiParam({ name: 'id', description: 'Review ID' })
-  async deleteReview(@CurrentUser() actor: CurrentUserData, @Param('id') id: string) {
-    await this.adminService.deleteReview(id);
+  @ApiQuery({ name: 'reason', required: false, enum: ['spam', 'harassment', 'privacy', 'irrelevant'] })
+  async deleteReview(@CurrentUser() actor: CurrentUserData, @Param('id') id: string, @Query('reason') reason?: string) {
+    if (reason && !['spam', 'harassment', 'privacy', 'irrelevant'].includes(reason)) {
+      throw new BadRequestException('Choose a valid moderation reason.');
+    }
+    const context = await this.adminService.deleteReview(id);
     await this.adminAuditService.record(actor.userId, 'admin.review.delete', {
-      reviewId: id,
+      reviewId: id, ...context, reason,
     });
   }
 
@@ -422,7 +451,7 @@ export class AdminController {
   @Post('users')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Create admin user account' })
-  async createAdminUser(@CurrentUser() actor: CurrentUserData, @Body() body: { email: string; password: string }) {
+  async createAdminUser(@CurrentUser() actor: CurrentUserData, @Body() body: CreateAdminUserDto) {
     const user = await this.adminService.createAdminUser(body.email, body.password);
     await this.adminAuditService.record(actor.userId, 'admin.user.create', {
       targetUserId: user.id,
@@ -446,8 +475,17 @@ export class AdminController {
     summary: 'Aggregated dashboard snapshot (users, disputes, tickets, bookings, payments)',
   })
   @ApiResponse({ status: 200, description: 'Dashboard snapshot' })
-  async getDashboard() {
-    return this.adminDashboardService.getSnapshot();
+  @ApiQuery({ name: 'includeCategories', required: false, type: Boolean })
+  async getDashboard(@Query('includeCategories') includeCategories?: string) {
+    return this.adminDashboardService.getSnapshot(includeCategories !== 'false');
+  }
+
+  @Get('payouts/exceptions')
+  @ApiOperation({ summary: 'List the payout exceptions counted on the admin dashboard' })
+  async listPayoutExceptions(
+    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
+  ) {
+    return this.adminDashboardService.listPayoutExceptions(page);
   }
 
   @Get('bookings')
@@ -468,6 +506,10 @@ export class AdminController {
     description: 'YYYY-MM-DD scheduled_date',
   })
   @ApiQuery({ name: 'paymentIssue', required: false, type: Boolean })
+  @ApiQuery({ name: 'reference', required: false, description: 'Full booking UUID or first eight characters' })
+  @ApiQuery({ name: 'sortBy', required: false, enum: ['createdAt', 'updatedAt', 'scheduledDate'] })
+  @ApiQuery({ name: 'sortDir', required: false, enum: ['asc', 'desc'] })
+  @ApiQuery({ name: 'includeDisplay', required: false, type: Boolean })
   async listBookings(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit: number,
@@ -477,6 +519,10 @@ export class AdminController {
     @Query('dateFrom') dateFrom?: string,
     @Query('dateTo') dateTo?: string,
     @Query('paymentIssue') paymentIssue?: string,
+    @Query('reference') reference?: string,
+    @Query('sortBy') sortBy?: string,
+    @Query('sortDir') sortDir?: string,
+    @Query('includeDisplay') includeDisplay?: string,
   ) {
     return this.bookingService.findAllForAdmin({
       page,
@@ -487,7 +533,17 @@ export class AdminController {
       dateFrom,
       dateTo,
       paymentIssue: paymentIssue === 'true',
+      reference,
+      sortBy: sortBy === 'updatedAt' || sortBy === 'scheduledDate' ? sortBy : 'createdAt',
+      sortDir: sortDir === 'asc' ? 'asc' : 'desc',
+      includeDisplay: includeDisplay === 'true',
     });
+  }
+
+  @Get('bookings/:id/links')
+  @ApiOperation({ summary: 'Jobs and disputes explicitly linked to this booking' })
+  getBookingLinks(@Param('id', ParseUUIDPipe) id: string) {
+    return this.records.bookingLinks(id);
   }
 
   @Get('bookings/:id')
@@ -521,51 +577,66 @@ export class AdminController {
   }
 
   @Get('support-tickets')
-  @ApiOperation({ summary: 'List all support tickets (admin)' })
-  @ApiQuery({ name: 'page', required: false, type: Number })
-  @ApiQuery({ name: 'limit', required: false, type: Number })
-  @ApiQuery({ name: 'status', required: false })
-  async listSupportTickets(
-    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
-    @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit: number,
-    @Query('status') status?: string,
-  ) {
-    return this.supportTicketService.findAllForAdmin(page, limit, status);
+  @ApiOperation({ summary: 'Search support tickets by queue, requester or booking' })
+  listSupportTickets(@CurrentUser() actor: CurrentUserData, @Query() query: AdminTicketQueryDto) {
+    return this.supportTicketService.findAllForAdmin(actor.userId, query);
   }
 
   @Get('support-tickets/:id')
-  @ApiOperation({ summary: 'Get support ticket by ID (admin)' })
-  @ApiParam({ name: 'id', description: 'Ticket ID' })
-  async getSupportTicket(@Param('id') id: string) {
+  getSupportTicket(@Param('id', ParseUUIDPipe) id: string) {
     return this.supportTicketService.findByIdForAdmin(id);
   }
 
   @Patch('support-tickets/:id')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Update support ticket triage fields (admin)' })
-  @ApiParam({ name: 'id', description: 'Ticket ID' })
-  async patchSupportTicket(
+  patchSupportTicket(
     @CurrentUser() actor: CurrentUserData,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateSupportTicketAdminDto,
   ) {
-    const { ticket, changes } = await this.supportTicketService.updateForAdmin(id, dto);
-    await this.adminAuditService.record(actor.userId, 'admin.support_ticket.update', {
-      ticketId: id,
-      changes,
-    });
-    return ticket;
+    return this.supportTicketService.updateForAdmin(id, dto, actor.userId);
+  }
+
+  @Post('support-tickets/:id/replies')
+  @ApiOperation({ summary: 'Reply in-app to the original requester only' })
+  replyToTicket(
+    @CurrentUser() actor: CurrentUserData,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ReplyToTicketDto,
+  ) {
+    return this.supportTicketService.replyForAdmin(id, dto, actor.userId);
   }
 
   @Get('audit-logs')
   @ApiOperation({ summary: 'Recent admin audit log entries' })
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'disputeId', required: false })
+  @ApiQuery({ name: 'batchId', required: false })
+  @ApiQuery({ name: 'action', required: false })
+  @ApiQuery({ name: 'actorUserId', required: false })
+  @ApiQuery({ name: 'bookingId', required: false })
+  @ApiQuery({ name: 'reviewId', required: false })
+  @ApiQuery({ name: 'photoId', required: false })
+  @ApiQuery({ name: 'ticketId', required: false })
+  @ApiQuery({ name: 'promoId', required: false })
   async listAuditLogs(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(50), ParseIntPipe) limit: number,
+    @Query('disputeId') disputeId?: string,
+    @Query('batchId') batchId?: string,
+    @Query('bookingId') bookingId?: string,
+    @Query('reviewId') reviewId?: string,
+    @Query('photoId') photoId?: string,
+    @Query('ticketId') ticketId?: string,
+    @Query('promoId') promoId?: string,
+    @Query('action') action?: string,
+    @Query('actorUserId') actorUserId?: string,
   ) {
-    return this.adminAuditService.findPage(page, limit);
+    if (actorUserId && !isUUID(actorUserId)) throw new BadRequestException('Enter a valid actor account ID.');
+    if (action && typeof action !== 'string') throw new BadRequestException('Enter one action.');
+    return this.adminAuditService.findPage(page, limit, undefined, {
+      disputeId, batchId, bookingId, reviewId, photoId, promoId, ticketId,
+    }, action, actorUserId);
   }
 
   @Get('payouts/upcoming')
@@ -688,8 +759,17 @@ export class AdminController {
     summary: 'Approve payout batch and execute Stripe Connect transfers',
   })
   @ApiParam({ name: 'id', description: 'Payout batch ID' })
-  async approvePayoutBatch(@CurrentUser() actor: CurrentUserData, @Param('id') id: string) {
-    const batch = await this.payoutBatchService.approveAndExecute(id, actor.userId);
+  @ApiBody({ schema: {
+    type: 'object', required: ['reviewKey'],
+    properties: { reviewKey: { type: 'string', description: 'Key returned by the latest live batch review' } },
+  } })
+  async approvePayoutBatch(
+    @CurrentUser() actor: CurrentUserData,
+    @Param('id') id: string,
+    @Body('reviewKey') reviewKey?: string,
+  ) {
+    if (!reviewKey || typeof reviewKey !== 'string') throw new BadRequestException('Review the batch before approval');
+    const batch = await this.payoutBatchService.approveAndExecute(id, actor.userId, reviewKey);
     await this.adminAuditService.record(actor.userId, 'admin.payout_batch.approve', {
       batchId: batch.id,
       payoutDate: batch.payoutDate,

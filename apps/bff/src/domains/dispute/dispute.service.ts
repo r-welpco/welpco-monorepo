@@ -576,12 +576,14 @@ export class DisputeService {
   }> {
     page = Math.max(1, page);
     limit = Math.min(Math.max(1, limit), 100);
+    const oldestFirst = accountType.toLowerCase() === 'admin' && statusDb === 'open';
     const qb = this.disputeRepo
       .createQueryBuilder('d')
       // Property name, not column name: with a join plus skip/take TypeORM
       // resolves ORDER BY through entity metadata, and `d.created_at` threw
       // "Cannot read properties of undefined (reading 'databaseName')".
-      .orderBy('d.createdAt', 'DESC')
+      .orderBy('d.createdAt', oldestFirst ? 'ASC' : 'DESC')
+      .addOrderBy('d.id', oldestFirst ? 'ASC' : 'DESC')
       .skip((page - 1) * limit)
       .take(limit);
 
@@ -806,6 +808,15 @@ export class DisputeService {
     }
   }
 
+  async refundPreview(disputeId: string) {
+    const dispute = await this.disputeRepo.findOne({ where: { id: disputeId } });
+    if (!dispute) throw new NotFoundException('Dispute not found');
+    if (!RESOLVABLE_STATUSES.includes(dispute.status)) {
+      throw new ConflictException('This dispute is no longer open for a decision. Refresh the case.');
+    }
+    return this.paymentService.getRefundPreview(dispute.bookingId);
+  }
+
   /** Admin/support: create a resolution, resolve dispute, and transition booking out of disputed. */
   async createResolution(
     disputeId: string,
@@ -857,6 +868,10 @@ export class DisputeService {
       if (!booking) {
         throw new NotFoundException('Booking not found for this dispute');
       }
+      if ((dto.expectedUpdatedAt && dispute.updatedAt.toISOString() !== dto.expectedUpdatedAt) ||
+          (dto.expectedBookingStatus && booking.status !== dto.expectedBookingStatus)) {
+        throw new ConflictException('The case or booking changed. Review the latest evidence and booking status.');
+      }
       const canResolveAfterParticipantCancel =
         booking.status === BookingRequestStatus.CANCELLED && RESOLVABLE_STATUSES.includes(dispute.status);
 
@@ -866,17 +881,33 @@ export class DisputeService {
         );
       }
 
+      if (dto.resolutionType !== 'partial_refund' && dto.refundAmount !== undefined) {
+        throw new BadRequestException('Only partial refunds accept a custom amount');
+      }
       let refundSnapshot: RefundDecisionSnapshot | null = null;
       if (dto.resolutionType === 'refund' || dto.resolutionType === 'partial_refund') {
+        if (!Number.isSafeInteger(dto.expectedRefundableCents) || !dto.expectedCurrency) {
+          throw new BadRequestException('Review the available refund balance first');
+        }
         let requestedTargetCents: number | undefined;
         if (dto.resolutionType === 'partial_refund') {
           try {
             requestedTargetCents = majorCurrencyUnitsToCents(dto.refundAmount!);
+            if (!Number.isSafeInteger(requestedTargetCents) || requestedTargetCents / 100 !== dto.refundAmount) {
+              throw new Error('Invalid precision');
+            }
           } catch {
             throw new BadRequestException('Invalid partial refund amount');
           }
         }
         refundSnapshot = await this.paymentService.getRefundDecisionSnapshot(booking.id, requestedTargetCents);
+        const remaining = refundSnapshot.capturedTotalCents - refundSnapshot.refundedBaselineCents;
+        if (remaining !== dto.expectedRefundableCents || refundSnapshot.currency.toUpperCase() !== dto.expectedCurrency) {
+          throw new ConflictException('The refundable balance changed. Review the current balance before confirming.');
+        }
+        if (canResolveAfterParticipantCancel && dto.bookingOutcome !== 'cancelled') {
+          throw new ConflictException('This booking was cancelled. Refresh the case before confirming.');
+        }
       }
 
       const now = new Date();
@@ -913,7 +944,7 @@ export class DisputeService {
           disputeId,
           bookingId: booking.id,
           resolutionType: dto.resolutionType,
-          bookingOutcome: dto.bookingOutcome ?? 'completed',
+          bookingOutcome: canResolveAfterParticipantCancel ? 'cancelled' : dto.bookingOutcome ?? 'completed',
           refundBaselineCents: refundSnapshot.refundedBaselineCents,
           refundTargetCents: refundSnapshot.additionalRefundTargetCents,
         });
@@ -936,7 +967,7 @@ export class DisputeService {
           refundAmount: saved.refundAmount != null ? Number(saved.refundAmount) : null,
           resolvedAt: saved.resolvedAt!.toISOString(),
           bookingId: booking.id,
-          bookingStatus: 'disputed',
+          bookingStatus: canResolveAfterParticipantCancel ? 'cancelled' : 'disputed',
           stripeRefund: {
             status: 'pending',
             message: saved.refundMessage ?? undefined,
@@ -1003,9 +1034,7 @@ export class DisputeService {
         if (booking.promo) await queryRunner.manager.getRepository(PromoRedemption).update({ bookingId: booking.id, state: 'reserved' }, { state: 'released' });
         booking.cancelledAt = now;
         booking.cancelledBy = adminUserId;
-        const reasonFromNotes = dto.notes?.trim();
-        booking.cancellationReason =
-          reasonFromNotes && reasonFromNotes.length > 0 ? reasonFromNotes : 'Resolved as cancelled (dispute)';
+        booking.cancellationReason = 'Resolved as cancelled (dispute)';
       }
       await bookingRepo.save(booking);
 

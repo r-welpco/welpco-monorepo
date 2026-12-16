@@ -109,8 +109,9 @@ export async function listAdminUsers(params?: {
   search?: string;
   sortBy?: AdminUsersSortBy;
   sortDir?: AdminUsersSortDir;
-}): Promise<AdminUsersListResponse> {
+}, signal?: AbortSignal): Promise<AdminUsersListResponse> {
   return apiClient.get<AdminUsersListResponse>("/api/admin/users", {
+    signal,
     params: {
       limit: params?.limit,
       offset: params?.offset,

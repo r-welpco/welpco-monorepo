@@ -8,7 +8,7 @@ export interface AdminPortfolioPhoto {
   welperName: string;
   offeringId: string | null;
   s3Key: string;
-  url: string;
+  url: string | null;
   caption: string | null;
   sortOrder: number;
   status: AdminPortfolioPhotoStatus;
@@ -24,6 +24,7 @@ export interface AdminPortfolioPhotosResponse {
 }
 
 export async function listAdminPortfolioPhotos(params?: {
+  photoId?: string;
   page?: number;
   limit?: number;
   /** Defaults to `pending` on the BFF when omitted. */
@@ -36,7 +37,7 @@ export async function listAdminPortfolioPhotos(params?: {
 
 export async function moderateAdminPortfolioPhoto(
   id: string,
-  body: { status: "approved" | "rejected"; rejectionReason?: string },
+  body: { expectedStatus: AdminPortfolioPhotoStatus; status: "approved" | "rejected"; rejectionReason?: string },
 ): Promise<AdminPortfolioPhoto> {
   return apiClient.patch<AdminPortfolioPhoto>(
     `/api/admin/portfolio-photos/${encodeURIComponent(id)}`,

@@ -1,21 +1,16 @@
 import { ExportCsvButton } from "@/components/export-csv-button";
-import {
-  Button,
-  Card,
-  Flex,
-  Table,
-  TableBody,
-  TableCell,
-  TableColumnHeaderCell,
-  TableHeader,
-  TableRow,
-  Text,
-} from "@welpco/ui";
+import { Flex, Text } from "@welpco/ui";
+import Form from "next/form";
+import { redirect } from "next/navigation";
+import { QueueRecordLink, QueueBackLink, QueueRestore } from "@/components/queue-navigation";
+import { listHref, pageNumber, readQuery, LoadFailure, Paging, type Query } from "@/components/collection";
+import s from "@/components/collection.module.css";
 import Link from "next/link";
 import { AdminDateTime } from "@/components/admin-date-time";
-import { AdminErrorCallout } from "@/components/admin-callout";
 import { AdminPageHeader } from "@/components/admin-page-header";
 import { listAdminAuditLogs } from "@/lib/services/admin-audit-service";
+
+export const metadata = { title: "Audit log" };
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +23,9 @@ function actionLabel(action: string): string {
 }
 
 function MetadataValue({ name, value }: { name: string; value: unknown }) {
+  if (name === "ticketId" && typeof value === "string") {
+    return <QueueRecordLink href={"/support-tickets/" + encodeURIComponent(value)}>#{value.slice(0, 8)}</QueueRecordLink>;
+  }
   const text =
     value == null
       ? "—"
@@ -35,17 +33,17 @@ function MetadataValue({ name, value }: { name: string; value: unknown }) {
         ? JSON.stringify(value)
         : String(value);
   const href =
-    typeof value === "string" && /userId$/i.test(name)
-      ? `/users/${value}`
+    typeof value === "string" && /(user|reviewer|reviewee|welper)Id$/i.test(name)
+      ? `/users/${encodeURIComponent(value)}`
       : typeof value === "string" && /bookingId$/i.test(name)
-        ? `/bookings/${value}`
+        ? `/bookings/${encodeURIComponent(value)}`
         : typeof value === "string" && /disputeId$/i.test(name)
-          ? `/disputes/${value}`
+          ? `/disputes/${encodeURIComponent(value)}`
           : typeof value === "string" && /batchId$/i.test(name)
-            ? `/payouts/${value}`
+            ? `/payouts/${encodeURIComponent(value)}`
             : null;
 
-  return href ? <Link href={href}>{text}</Link> : <>{text}</>;
+  return href ? <QueueRecordLink href={href}>{text}</QueueRecordLink> : <>{text}</>;
 }
 
 function AuditMetadata({ metadata }: { metadata?: Record<string, unknown> | null }) {
@@ -55,7 +53,7 @@ function AuditMetadata({ metadata }: { metadata?: Record<string, unknown> | null
   return (
     <Flex direction="column" gap="1">
       {Object.entries(metadata).map(([name, value]) => (
-        <Text key={name} size="1" style={{ wordBreak: "break-word" }}>
+        <Text key={name} size="2" style={{ wordBreak: "break-word" }}>
           <Text color="gray">{name.replace(/([a-z])([A-Z])/g, "$1 $2")}: </Text>
           <MetadataValue name={name} value={value} />
         </Text>
@@ -64,102 +62,69 @@ function AuditMetadata({ metadata }: { metadata?: Record<string, unknown> | null
   );
 }
 
-export default async function AuditLogsPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ page?: string }>;
-}) {
-  const sp = await searchParams;
-  const pageRaw = parseInt(sp.page ?? "1", 10);
-  const page = Number.isFinite(pageRaw) && pageRaw >= 1 ? pageRaw : 1;
+const keys = ["batchId", "disputeId", "ticketId", "bookingId", "photoId", "promoId", "reviewId"] as const;
+export default async function AuditLogsPage({ searchParams }: { searchParams: Promise<Query> }) {
+  const q = await searchParams;
+  const page = pageNumber(q);
+  const record = Object.fromEntries(keys.map(key => [key, readQuery(q, key)] as const).filter(([, value]) => value));
+  const filters = { ...record, action: readQuery(q, "action"), actorUserId: readQuery(q, "actorUserId") };
+  const href = (p: number) => listHref("/audit-logs", filters, p);
+  let list, error;
+  try { list = await listAdminAuditLogs({ ...filters, page, limit: 40 }); }
+  catch (e) { error = e; }
+  const pages = Math.max(1, list?.totalPages ?? 1);
+  if (list && page > pages) redirect(href(pages));
 
-  let list;
-  let err: string | null = null;
-  try {
-    list = await listAdminAuditLogs({ page, limit: 40 });
-  } catch (e) {
-    err = e instanceof Error ? e.message : "Failed to load audit log";
-    list = { data: [], total: 0, page: 1, limit: 40, totalPages: 1 };
-  }
-
-  const buildHref = (p: number) => (p > 1 ? `/audit-logs?page=${p}` : "/audit-logs");
-
-  return (
-    <Flex direction="column" gap="4">
-      <AdminPageHeader
-        title="Audit log"
-        description="Trace staff actions and jump directly to affected users, bookings, disputes, or payout batches."
-        actions={<ExportCsvButton endpoint="/api/admin/audit-logs" filename="welpco-audit-log" />}
-      />
-      <Text size="2" color="gray">
-        {list.total} entries · page {list.page} of {list.totalPages}
-      </Text>
-      {err ? <AdminErrorCallout message={err} /> : null}
-
-      <Card size="2" style={{ overflow: "auto" }}>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableColumnHeaderCell>When</TableColumnHeaderCell>
-              <TableColumnHeaderCell>Action</TableColumnHeaderCell>
-              <TableColumnHeaderCell>Actor</TableColumnHeaderCell>
-              <TableColumnHeaderCell>Details</TableColumnHeaderCell>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {list.data.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={4}>
-                  <Text color="gray">No entries yet.</Text>
-                </TableCell>
-              </TableRow>
-            ) : (
-              list.data.map((row) => (
-                <TableRow key={row.id}>
-                  <TableCell style={{ whiteSpace: "nowrap" }}>
-                    <Text size="1" color="gray">
-                      <AdminDateTime value={row.createdAt} />
-                    </Text>
-                  </TableCell>
-                  <TableCell>
-                    <Text size="1" weight="medium">{actionLabel(row.action)}</Text>
-                    <Text
-                      size="1"
-                      color="gray"
-                      style={{ fontFamily: "ui-monospace, monospace" }}
-                    >
-                      {row.action}
-                    </Text>
-                  </TableCell>
-                  <TableCell>
-                    <Link href={`/users/${row.actorUserId}`}>
-                      <Text size="1" style={{ fontFamily: "ui-monospace, monospace" }}>
-                        {row.actorUserId.slice(0, 8)}…
-                      </Text>
-                    </Link>
-                  </TableCell>
-                  <TableCell style={{ maxWidth: 360, wordBreak: "break-word" }}>
-                    <AuditMetadata metadata={row.metadata} />
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </Card>
-
-      <Flex gap="3">
-        {list.page > 1 ? (
-          <Button asChild variant="soft">
-            <Link href={buildHref(list.page - 1)}>Previous</Link>
-          </Button>
-        ) : null}
-        {list.page < list.totalPages ? (
-          <Button asChild variant="soft">
-            <Link href={buildHref(list.page + 1)}>Next</Link>
-          </Button>
-        ) : null}
-      </Flex>
-    </Flex>
-  );
+  return <div className={s.page}>
+    <QueueRestore />
+    {Object.keys(record).length > 0 && <nav className={s.actions} aria-label="Audit scope">
+      {record.ticketId && <Link href={`/support-tickets/${encodeURIComponent(record.ticketId)}`}>← Return to ticket</Link>}
+      {record.disputeId && <Link href={`/disputes/${encodeURIComponent(record.disputeId)}`}>← Return to case</Link>}
+      {record.batchId && <Link href={`/payouts/${encodeURIComponent(record.batchId)}`}>← Return to batch</Link>}
+      {record.bookingId && <Link href={`/bookings/${encodeURIComponent(record.bookingId)}`}>← Return to booking</Link>}
+      {record.photoId && <QueueBackLink href={listHref("/portfolio", { photoId: record.photoId })}>← Portfolio</QueueBackLink>}
+      {record.promoId && <QueueBackLink href={listHref("/promo-codes", { promoId: record.promoId })}>← Promo codes</QueueBackLink>}
+      {record.reviewId && <Link href="/reviews">← Reviews</Link>}
+      <Link href="/audit-logs">Show all entries</Link>
+    </nav>}
+    <AdminPageHeader title="Audit log" description="Trace decisions by action, account and record. Times are shown in Toronto time."
+      actions={!!list?.total && <ExportCsvButton endpoint="/api/admin/audit-logs" filename="welpco-audit-log" params={filters} />} />
+    <Form key={href(page)} className={s.filters} action="/audit-logs">
+      {Object.entries(record).map(([key, value]) => <input key={key} type="hidden" name={key} value={value} />)}
+      <label>Action contains<input className="admin-input" type="search" name="action" placeholder="Try refund, promo or delete" defaultValue={filters.action} /></label>
+      <label>Actor account ID<input name="actorUserId" type="search" pattern="[a-fA-F0-9]{8}(-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}" title="Enter the full account ID including hyphens." className="admin-input" placeholder="Full account ID" defaultValue={filters.actorUserId} /></label>
+      <div className={s.actions}><button className={s.primary}>Apply filters</button><Link href={listHref("/audit-logs", record)}>Reset</Link></div>
+    </Form>
+    <div className={s.spread}>
+      <nav aria-label="Common actions" className={s.tabs}>
+        {Object.entries({ "": "All actions", dispute: "Disputes", support_ticket: "Support", payout: "Payouts", promo: "Promos", portfolio: "Photos", review: "Reviews" }).map(([action, label]) =>
+          <Link key={action} aria-current={action === filters.action ? "page" : undefined} href={listHref("/audit-logs", { ...filters, action })}>{label}</Link>)}
+      </nav>
+      {list && <small role="status">{list.total} entries · Newest first</small>}
+    </div>
+    {!list ? <LoadFailure error={error} label="audit history" retry={href(page)} /> :
+      !list.data.length ? <div className={s.empty}><strong>No entries match this view</strong><Link href="/audit-logs">View all activity</Link></div> :
+      <section aria-label="Activity" className={s.list}>
+        {list.data.map(row => <article key={row.id} className={s.entry}>
+          <div className={s.stack}>
+            <div className={s.spread}>
+              <h3>{actionLabel(row.action)}</h3>
+              <small><AdminDateTime value={row.createdAt} timeZone="America/Toronto" /></small>
+            </div>
+            <div className={s.actions}>
+              <small>Recorded by</small>
+              <QueueRecordLink href={`/users/${row.actorUserId}`}>{row.actorUserId}</QueueRecordLink>
+              <Link href={listHref("/audit-logs", { ...filters, actorUserId: row.actorUserId })}>Filter by actor</Link>
+            </div>
+            <div className={s.metadata}><AuditMetadata metadata={row.metadata} /></div>
+            <div className={s.actions}>
+              <small>{row.action}</small>
+              {!Object.keys(record).length && keys.filter(key => typeof row.metadata?.[key] === "string").slice(0,1).map(key =>
+                <Link key={key} href={listHref("/audit-logs", { [key]: String(row.metadata?.[key]) })}>Related activity →</Link>)}
+            </div>
+          </div>
+        </article>)}
+      </section>}
+    <Paging page={page} pages={pages} href={href} />
+  </div>;
 }

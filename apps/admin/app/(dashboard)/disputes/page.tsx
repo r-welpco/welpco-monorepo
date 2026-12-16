@@ -1,39 +1,23 @@
+import { QueueRecordLink, QueueRestore } from "@/components/queue-navigation";
 import { ExportCsvButton } from "@/components/export-csv-button";
-import {
-  Badge,
-  Button,
-  Card,
-  Flex,
-  Table,
-  TableBody,
-  TableCell,
-  TableColumnHeaderCell,
-  TableHeader,
-  TableRow,
-  Text,
-} from "@welpco/ui";
+import { DisputeStatusBadge, Button, Flex } from "@welpco/ui";
+import { ArrowUpRight } from "lucide-react";
+import styles from "./disputes.module.css";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { AdminDateTime } from "@/components/admin-date-time";
-import { AdminErrorCallout } from "@/components/admin-callout";
+import { LoadFailure } from "@/components/collection";
 import { AdminPageHeader } from "@/components/admin-page-header";
-import { NativeFormField, nativeSelectProps } from "@/components/native-form-field";
-import { formatAdminMoneyCents, formatAdminStatusLabel } from "@/lib/admin-format";
+import { nativeSelectProps } from "@/components/native-form-field";
+import { formatAdminMoneyCents, formatAdminStatusLabel, shortId } from "@/lib/admin-format";
+import { disputeParties, disputeStates } from "@/lib/dispute-detail-utils";
 import { listDisputes } from "@/lib/services/dispute-service";
+
+export const metadata = { title: "Disputes" };
 
 export const dynamic = "force-dynamic";
 
 const LIMIT = 25;
-
-const STATUS_OPTIONS = [
-  "",
-  "open",
-  "in-review",
-  "escalated",
-  "awaiting-refund",
-  "awaiting-recovery",
-  "resolved",
-  "closed",
-] as const;
 
 export default async function DisputesPage({
   searchParams,
@@ -43,17 +27,14 @@ export default async function DisputesPage({
   const sp = await searchParams;
   const pageRaw = parseInt(sp.page ?? "1", 10);
   const page = Number.isFinite(pageRaw) && pageRaw >= 1 ? pageRaw : 1;
-  const status =
-    sp.status && STATUS_OPTIONS.includes(sp.status as (typeof STATUS_OPTIONS)[number]) && sp.status !== ""
-      ? sp.status
-      : undefined;
+  const status = typeof sp.status === "string" && Object.hasOwn(disputeStates, sp.status) ? sp.status : undefined;
 
   let list;
-  let err: string | null = null;
+  let err: unknown;
   try {
     list = await listDisputes(page, LIMIT, status);
   } catch (e) {
-    err = e instanceof Error ? e.message : "Failed to load disputes";
+    err = e;
     list = { data: [], total: 0, page: 1, limit: LIMIT, totalPages: 1 };
   }
 
@@ -65,135 +46,73 @@ export default async function DisputesPage({
     return qs ? `/disputes?${qs}` : "/disputes";
   };
 
+  // Resolving the last matching case can remove the entire last page.
+  if (!err && page > Math.max(1, list.totalPages)) redirect(buildHref(Math.max(1, list.totalPages), status));
+
   return (
     <Flex direction="column" gap="4">
-      <AdminPageHeader
-        title="Disputes"
-        description="Review and resolve booking disputes. Filter by status or open a row for full details and resolution actions."
+      <QueueRestore />
+      <AdminPageHeader title="Disputes"
+        description={status === "open" ? "Open cases · Oldest filed first" : undefined}
+        actions={!!list.total && <ExportCsvButton endpoint="/api/disputes" params={{ status }} filename="welpco-disputes" />}
       />
-
-      <Card size="2">
-        <form method="get">
-          <Flex gap="4" wrap="wrap" align="end">
-            <NativeFormField label="Status">
-              <select name="status" defaultValue={status ?? ""} {...nativeSelectProps()}>
-                <option value="">All</option>
-                {STATUS_OPTIONS.filter(Boolean).map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </select>
-            </NativeFormField>
-            <Button type="submit" variant="soft">
-              Apply filters
-            </Button>
-            <ExportCsvButton endpoint="/api/disputes" params={sp} filename="welpco-disputes" />
-            <Button asChild type="button" variant="ghost">
-              <Link href="/disputes">Clear</Link>
-            </Button>
-          </Flex>
+      <div className={styles.list}>
+        <form method="get" className={styles.filters}>
+          <select name="status" aria-label="Status" defaultValue={status ?? ""} {...nativeSelectProps()}>
+            <option value="">All statuses</option>
+            {Object.entries(disputeStates).map(([s, state]) => (
+              <option key={s} value={s}>{state.label}</option>
+            ))}
+          </select>
+          <Button type="submit">Apply</Button>
+          {status && <Link href="/disputes">Clear</Link>}
+          {!err && <span>{list.total} {list.total === 1 ? "case" : "cases"} · Page {list.page} of {Math.max(1, list.totalPages)}</span>}
         </form>
-      </Card>
-
-      <Text size="2" color="gray">
-        {list.total} total · page {list.page} of {list.totalPages}
-      </Text>
-      {err ? <AdminErrorCallout message={err} /> : null}
-
-      <Card size="2" style={{ overflow: "auto" }}>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableColumnHeaderCell>Status</TableColumnHeaderCell>
-              <TableColumnHeaderCell>Subject</TableColumnHeaderCell>
-              <TableColumnHeaderCell>Filer</TableColumnHeaderCell>
-              <TableColumnHeaderCell>Booking</TableColumnHeaderCell>
-              <TableColumnHeaderCell>Captured</TableColumnHeaderCell>
-              <TableColumnHeaderCell>Alerts</TableColumnHeaderCell>
-              <TableColumnHeaderCell>Category</TableColumnHeaderCell>
-              <TableColumnHeaderCell>Updated</TableColumnHeaderCell>
-              <TableColumnHeaderCell />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {list.data.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={9}>
-                  <Text color="gray">No disputes found.</Text>
-                </TableCell>
-              </TableRow>
-            ) : (
-              list.data.map((d) => (
-                <TableRow key={d.id}>
-                  <TableCell>
-                    <Badge variant="soft">{formatAdminStatusLabel(d.status)}</Badge>
-                  </TableCell>
-                  <TableCell>{d.subject}</TableCell>
-                  <TableCell>
-                    <Link href={`/users/${d.filerId}`}>
-                      <Text size="1">{d.filerType}</Text>
-                    </Link>
-                  </TableCell>
-                  <TableCell>
-                    <Link href={`/bookings/${d.bookingId}`}>
-                      <Text size="1" style={{ fontFamily: "ui-monospace, monospace" }}>
-                        {d.bookingId.slice(0, 8)}…
-                      </Text>
-                    </Link>
-                    {d.bookingStatus ? (
-                      <Text size="1" color="gray" as="div" mt="1">
-                        {formatAdminStatusLabel(d.bookingStatus)}
-                      </Text>
-                    ) : null}
-                  </TableCell>
-                  <TableCell>
-                    {d.capturedPayment
-                      ? formatAdminMoneyCents(
-                          d.capturedPayment.totalCents,
-                          d.capturedPayment.currency,
-                        )
-                      : "—"}
-                  </TableCell>
-                  <TableCell>
-                    {d.bookingCancelledWithOpenDispute ? (
-                      <Badge
-                        variant="soft"
-                        color="red"
-                        title="Participant cancelled the booking while this dispute was still open"
-                      >
-                        Cancelled + open dispute
-                      </Badge>
-                    ) : (
-                      <Text size="1" color="gray">
-                        —
-                      </Text>
-                    )}
-                  </TableCell>
-                  <TableCell>{d.category}</TableCell>
-                  <TableCell>
-                    <Text size="1" color="gray">
-                      <AdminDateTime value={d.updatedAt} />
-                    </Text>
-                  </TableCell>
-                  <TableCell>
-                    <Link href={`/disputes/${d.id}`}>Open</Link>
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </Card>
-
+        {err ? <LoadFailure error={err} retry={buildHref(page, status)} label="disputes" /> : list.data.length === 0 ? (
+          <p className={styles.empty}>{status ? "No disputes with this status." : "No disputes yet."}</p>
+        ) : (
+          <ul>
+            {list.data.map((d) => {
+              const { filer } = disputeParties(d);
+              const name = [filer?.firstName, filer?.lastName].filter(Boolean).join(" ") || d.filerType;
+              return (
+                <li key={d.id} className={styles.row}>
+                  <div className={styles.summary}>
+                    <div className={styles.tags}>
+                      <DisputeStatusBadge status={d.status} />
+                      {formatAdminStatusLabel(d.category)}
+                      {d.bookingCancelledWithOpenDispute && <strong>Cancelled while disputed</strong>}
+                    </div>
+                    <h2>{d.subject}</h2>
+                    <div className={styles.context}>
+                      <QueueRecordLink href={`/users/${d.filerId}`}>Filed by {name}</QueueRecordLink>
+                      <QueueRecordLink href={`/bookings/${d.bookingId}`}>
+                        Booking {shortId(d.bookingId)}{d.bookingStatus && ` · ${formatAdminStatusLabel(d.bookingStatus)}`}
+                      </QueueRecordLink>
+                    </div>
+                  </div>
+                  <div className={styles.updated}>{status === "open" ? "Filed" : "Updated"} <AdminDateTime value={status === "open" ? d.createdAt : d.updatedAt} /></div>
+                  <div className={styles.amount}>
+                    Captured
+                    <strong>{d.capturedPayment
+                      ? formatAdminMoneyCents(d.capturedPayment.totalCents, d.capturedPayment.currency)
+                      : "—"}</strong>
+                  </div>
+                  <QueueRecordLink href={`/disputes/${d.id}`}>Open <ArrowUpRight size={16} aria-hidden /></QueueRecordLink>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
       <Flex gap="3">
         {list.page > 1 ? (
-          <Button asChild variant="soft">
+          <Button asChild highContrast variant="soft">
             <Link href={buildHref(list.page - 1, status)}>Previous</Link>
           </Button>
         ) : null}
         {list.page < list.totalPages ? (
-          <Button asChild variant="soft">
+          <Button asChild highContrast variant="soft">
             <Link href={buildHref(list.page + 1, status)}>Next</Link>
           </Button>
         ) : null}

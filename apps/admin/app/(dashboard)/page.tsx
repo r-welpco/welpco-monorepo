@@ -1,11 +1,7 @@
-import { AdminPageHeader } from "@/components/admin-page-header";
 import { DashboardLive } from "./dashboard-live";
 
+export const metadata = { title: "Today" };
+
 export default function AdminDashboardPage() {
-  return (
-    <>
-      <AdminPageHeader title="Dashboard" />
-      <DashboardLive />
-    </>
-  );
+  return <DashboardLive />;
 }

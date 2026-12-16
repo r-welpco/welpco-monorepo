@@ -72,6 +72,50 @@ describe('StripeOperationsService', () => {
     );
   });
 
+  it.each([null, 'Prior participant reason'])('keeps pending staff notes private on reconciliation (prior reason %s)', async (cancellationReason) => {
+    const notes = 'private-legacy-note-929';
+    const booking = { id: 'b1', customerId: 'c1', welperId: 'w1', cancellationReason };
+    bookingRepo.findOne.mockResolvedValue(booking);
+    disputeRepo.findOne.mockResolvedValue({ id: 'd1', bookingId: 'b1', status: 'awaiting_refund' });
+    resolutionRepo.findOne.mockResolvedValue({
+      id: 'r1', disputeId: 'd1', notes, pendingBookingOutcome: 'cancelled', refundTargetCents: 2500,
+    });
+    bookingRefundRepo.find.mockResolvedValue([{ amountCents: 2500 }]);
+    ledgerRepo.findOne.mockResolvedValue(null);
+    await service.reconcileRefundWorkflow('b1');
+    expect(booking.cancellationReason).toBe(cancellationReason ?? 'Resolved as cancelled (dispute)');
+    expect(resolutionRepo.save).toHaveBeenCalledWith(expect.objectContaining({ notes }));
+    expect(notificationService.emitForUser).toHaveBeenCalledTimes(2);
+    expect(JSON.stringify(notificationService.emitForUser.mock.calls)).not.toContain(notes);
+  });
+
+  it('uses actual captured funds, subtracts prior refunds and never syncs during preview', async () => {
+    const charge = { id: 'ch_1', amount: 12000, amount_captured: 10500, amount_refunded: 2000, currency: 'cad' };
+    const list = jest.fn().mockResolvedValue({ data: [] });
+    Object.assign(service, { stripe: {
+      paymentIntents: { retrieve: jest.fn().mockResolvedValue({ latest_charge: charge }) },
+      refunds: { list },
+    } });
+    bookingPaymentRepo.find.mockResolvedValue([{
+      stripePaymentIntentId: 'pi_1', capturedAt: new Date(), createdAt: new Date(), currency: 'cad',
+    }]);
+    const full = await service.getRefundDecisionSnapshot('b1', undefined, 'preview');
+    expect(full.additionalRefundTargetCents).toBe(8500);
+    expect(list).not.toHaveBeenCalled();
+    const partial = await service.getRefundDecisionSnapshot('b1', 2500);
+    expect(partial.allocation[0].recommendedRefundCents).toBe(2500);
+    expect(list).toHaveBeenCalledTimes(1);
+    await expect(service.getRefundDecisionSnapshot('b1', 8501)).rejects.toThrow('exceeds');
+    charge.amount_refunded = 10500;
+    await expect(service.getRefundDecisionSnapshot('b1')).rejects.toThrow('No refundable balance');
+  });
+
+  it('can complete a dispute with a receipt that has no Stripe Tax calculation', async () => {
+    receiptRepo.findOne.mockResolvedValueOnce({ stripeTaxCalculationId: null });
+    await expect(service.ensureTaxTransaction('b1')).resolves.toBe(false);
+    expect(receiptRepo.save).not.toHaveBeenCalled();
+  });
+
   it('keeps partial refunds open until the decision target is reached', async () => {
     const dispute = { id: 'd1', bookingId: 'b1', status: 'awaiting_refund' };
     const resolution = {
