@@ -1,5 +1,7 @@
 "use client";
 
+import { serviceSelection, matchingOfferings } from "@welpco/domain";
+import { ServiceChoices } from "@/components/features/marketplace/service-choices";
 import { serviceLocality } from "@welpco/domain";
 import { useSearchArea, useRememberArea } from "@/lib/hooks/use-search-area";
 import { jobFromSearch, normalizePostalCode } from "@/lib/search/area";
@@ -160,7 +162,7 @@ type PublicProfileData = {
   responseTimeMinutes?: number | null;
 };
 
-function toDialogProfile(data: PublicProfileData | null): WelperProfileDialogProfile | null {
+function toDialogProfile(data: PublicProfileData | null, scope?: string): WelperProfileDialogProfile | null {
   if (!data) return null;
   return {
     welperId: data.welperId,
@@ -175,7 +177,7 @@ function toDialogProfile(data: PublicProfileData | null): WelperProfileDialogPro
     reviewCount: data.reviewCount,
     completedBookingsCount: data.completedBookingsCount,
     responseTimeMinutes: data.responseTimeMinutes,
-    serviceOfferings: (data.serviceOfferings ?? []).map((o) => ({
+    serviceOfferings: matchingOfferings(data.serviceOfferings ?? [], scope).map((o) => ({
       id: o.id,
       serviceCategoryId: o.serviceCategoryId,
       subcategoryIds: o.subcategoryIds,
@@ -215,6 +217,9 @@ export function SearchScreen() {
   /* ----- URL state (same query-param contract as the classic screen) ----- */
   const q = searchParams.get("q") ?? undefined;
   const categoryId = searchParams.get("categoryId") ?? undefined;
+  const { data: categoriesData } = useDiscoveryCategories(false);
+  const selection = useMemo(() => serviceSelection(categoriesData, categoryId), [categoriesData, categoryId]);
+  const scope = selection.scope;
   const latParam = searchParams.get("latitude");
   const lngParam = searchParams.get("longitude");
   const latitude = latParam != null && latParam !== "" ? parseFloat(latParam) : undefined;
@@ -309,8 +314,8 @@ export function SearchScreen() {
     !!profileDialogWelperId,
   );
   const profileDialogProfile = useMemo(
-    () => localizeWelperDialogProfile(toDialogProfile(profileDialogData ?? null), categoryDisplayName),
-    [profileDialogData, categoryDisplayName],
+    () => localizeWelperDialogProfile(toDialogProfile(profileDialogData ?? null, scope), categoryDisplayName),
+    [profileDialogData, categoryDisplayName, scope],
   );
 
   const [serviceSelectionWelperId, setServiceSelectionWelperId] = useState<string | null>(null);
@@ -318,8 +323,8 @@ export function SearchScreen() {
     usePublicWelperProfile(serviceSelectionWelperId ?? undefined, !!serviceSelectionWelperId);
   const serviceSelectionProfile = useMemo(
     () =>
-      localizeWelperDialogProfile(toDialogProfile(serviceSelectionProfileData ?? null), categoryDisplayName),
-    [serviceSelectionProfileData, categoryDisplayName],
+      localizeWelperDialogProfile(toDialogProfile(serviceSelectionProfileData ?? null, scope), categoryDisplayName),
+    [serviceSelectionProfileData, categoryDisplayName, scope],
   );
 
   /* ----- data ----- */
@@ -360,7 +365,6 @@ export function SearchScreen() {
     params,
     hasSearchCenter && searchAllowed,
   );
-  const { data: categoriesData } = useDiscoveryCategories(false);
 
   const { statusCode: errorStatusCode, code: errorCode } = errorStatus(error);
   const isGeocodingUnavailable =
@@ -556,7 +560,8 @@ export function SearchScreen() {
     const next = new URLSearchParams({ welperId, offeringId: offering.id });
     const ref = rememberProfileOrigin(welperId, postalCode);
     if (ref) next.set("searchRef", ref);
-    if (typeId) next.set("typeId", typeId);
+    const selectedType = typeId ?? (offering.subcategories?.length === 1 ? offering.subcategories[0]?.id : undefined);
+    if (selectedType) next.set("typeId", selectedType);
     bookingGate.requestBookingNavigation("/dashboard/booking/new?" + next);
   };
 
@@ -744,6 +749,7 @@ export function SearchScreen() {
       <Page>
         <WelperPreviewDialog
           welperId={profileDialogWelperId}
+          serviceScope={scope}
           photos={profileDialogData?.portfolioPhotos}
           area={[profileDialogData?.serviceAreaInfo?.city, profileDialogData?.serviceAreaInfo?.province].filter(Boolean).join(", ")}
           open={!!profileDialogWelperId}
@@ -795,7 +801,7 @@ export function SearchScreen() {
           inert={!searchAllowed}
         >
           <SearchEditor compact={active && !postalFieldError} postal={postalCode}
-            category={categoryOptions.find((item) => item.id === validCategoryId)?.name}>
+            category={selection.selected.length > 1 ? selection.selected.map((c) => categoryDisplayName(c.name)).join(", ") : categoryOptions.find((item) => item.id === validCategoryId)?.name}>
             <form className="nx-card nx-search-form" aria-label={t("formAria")} onSubmit={handleSubmit}>
               <FormLine>
                 <Field label={searchLabels.hero.postalAria} flex="1 1 150px">
@@ -828,10 +834,12 @@ export function SearchScreen() {
                       </span>
                       <Select
                         id={id}
+                        key={selection.selected.length > 1 ? validCategoryId : categoryOptions.length}
                         value={validCategoryId ?? ANY}
                         onChange={(next) => handleCategoryChange(next || undefined)}
                       >
                         <option value={ANY}>{searchLabels.filters.anyCategory}</option>
+                        {selection.selected.length > 1 && <option value={validCategoryId}>{selection.selected.map((c) => categoryDisplayName(c.name)).join(", ")}</option>}
                         {categoryOptions.map((c) => (
                           <option key={c.id} value={c.id}>
                             {c.name}
@@ -854,6 +862,7 @@ export function SearchScreen() {
               ) : null}
             </form>
           </SearchEditor>
+          <ServiceChoices selection={selection} onChange={handleCategoryChange} />
 
           <div className="nx-search-head">
             <div className="nx-search-head-text">
@@ -1077,10 +1086,10 @@ export function SearchScreen() {
                       key={category.id}
                       type="button"
                       className="nx-chip"
-                      aria-pressed={validCategoryId === category.id}
+                      aria-pressed={selection.parent?.id === category.id}
                       aria-label={searchLabels.hero.searchInCategoryAria(category.label)}
                       onClick={() =>
-                        handleCategoryChange(validCategoryId === category.id ? undefined : category.id)
+                        handleCategoryChange(selection.parent?.id === category.id ? undefined : category.id)
                       }
                     >
                       <CategoryIcon name={category.name} size={20} />
@@ -1165,8 +1174,12 @@ export function SearchScreen() {
               title={searchLabels.emptyTitle}
               action={
                 <div className="nx-row nx-gap-2" style={{ justifyContent: "center" }}>
-                  <Btn variant="secondary" onClick={handleClearAll}>
-                    {hasEmptyStateFilters ? searchLabels.clearSearchFilters : searchLabels.browseCategories}
+                  <Btn variant="secondary" onClick={selection.selected.length
+                    ? () => handleCategoryChange(selection.parent?.id)
+                    : handleClearAll}>
+                    {selection.selected.length > 0 && selection.parent
+                      ? t("allInCategory", { category: categoryDisplayName(selection.parent.name) })
+                      : hasEmptyStateFilters ? searchLabels.clearSearchFilters : searchLabels.browseCategories}
                   </Btn>
                   <LinkBtn href={jobHref}>{marketplaceLabels.searchEmpty.postJob}</LinkBtn>
                 </div>

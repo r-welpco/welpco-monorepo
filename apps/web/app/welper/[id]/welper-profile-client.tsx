@@ -21,6 +21,7 @@ import { ServiceOfferingCard, ReviewList, VerifiedTrustBadge } from "@welpco/ui/
 import { BriefcaseBusiness, Star, ArrowLeft } from "lucide-react";
 import { hasProfileOrigin, profileSearchRef } from "@/lib/search/profile-return";
 import { WeekStrip } from "@/components/next/ui/week";
+import { matchingOfferings } from "@welpco/domain";
 import { useRouter, useSearchParams } from "next/navigation";
 import { usePublicWelperProfile } from "@/lib/hooks/use-service-discovery";
 import { apiClient } from "@/lib/api/client";
@@ -517,7 +518,11 @@ function PublicWelperProfileContent({ welperId }: { welperId: string }) {
   const router = useRouter();
   const isAuthenticated = useIsAuthenticated();
   const { data, isLoading, isError, error } = usePublicWelperProfile(welperId);
-  const profile = data as PublicWelperProfileWithTrust | undefined;
+  const scope = useSearchParams().get("services") || undefined;
+  const profile = data ? {
+    ...data,
+    serviceOfferings: matchingOfferings(data.serviceOfferings ?? [], scope),
+  } as PublicWelperProfileWithTrust : undefined;
   const availability = useWelperAvailabilityDisplayLabels();
   const searchLabels = useSearchLabels();
   const area = [profile?.serviceAreaInfo?.city, profile?.serviceAreaInfo?.province].filter(Boolean).join(", ");
@@ -544,7 +549,7 @@ function PublicWelperProfileContent({ welperId }: { welperId: string }) {
   }
 
   const displayName = publicWelperDisplayName(profile);
-  const profileHref = `/welper/${profile.welperId}`;
+  const profileHref = `/welper/${profile.welperId}` + (scope ? "?services=" + encodeURIComponent(scope) : "");
   const hasOfferings =
     Array.isArray(profile.serviceOfferings) && profile.serviceOfferings.length > 0;
   const serviceNames = [...new Set(profile.serviceOfferings.flatMap((o) => o.subcategories?.length ? o.subcategories.map((type) => categoryDisplayName(type.name)) : [categoryDisplayName(o.categoryName)]))];
@@ -552,12 +557,15 @@ function PublicWelperProfileContent({ welperId }: { welperId: string }) {
   const singleOffering =
     profile.serviceOfferings.length === 1 ? profile.serviceOfferings[0] : null;
   const ref = nextUi ? profileSearchRef(profile.welperId) : undefined;
-  const searchSuffix = ref ? "&searchRef=" + encodeURIComponent(ref) : "";
-  const bookingPath = singleOffering
-    ? `/dashboard/booking/new?welperId=${encodeURIComponent(
-        profile.welperId
-      )}&offeringId=${encodeURIComponent(singleOffering.id)}${searchSuffix}`
-    : `/dashboard/booking/new?welperId=${encodeURIComponent(profile.welperId)}`;
+  const bookingUrl = (offeringId: string, typeId?: string) => {
+    const types = profile.serviceOfferings.find((item) => item.id === offeringId)?.subcategories;
+    const selectedType = typeId ?? (types?.length === 1 ? types[0]?.id : undefined);
+    const params = new URLSearchParams({ welperId: profile.welperId, offeringId });
+    if (ref) params.set("searchRef", ref);
+    if (selectedType) params.set("typeId", selectedType);
+    return "/dashboard/booking/new?" + params;
+  };
+  const bookingPath = singleOffering ? bookingUrl(singleOffering.id) : profileHref;
   const loginPath = localizedPath("/login", locale);
   const bookHref = isAuthenticated
     ? singleOffering
@@ -573,9 +581,7 @@ function PublicWelperProfileContent({ welperId }: { welperId: string }) {
     : t("signInToBook");
   const needsChoice = !singleOffering || (singleOffering.subcategories?.length ?? 0) > 1;
   const handleBookOffering = (offeringId: string, typeId?: string) => {
-    const next = `/dashboard/booking/new?welperId=${encodeURIComponent(
-      profile.welperId,
-    )}&offeringId=${encodeURIComponent(offeringId)}${searchSuffix}${typeId ? "&typeId=" + encodeURIComponent(typeId) : ""}`;
+    const next = bookingUrl(offeringId, typeId);
     if (isAuthenticated) {
       router.push(next);
     } else {

@@ -1,4 +1,7 @@
 {
+  "clearService": "Effacer le service",
+  "allInCategory": "Tout · {category}",
+  "showMatches": "Voir les résultats",
   "editSearch": "Modifier",
   "currentArea": "Position actuelle",
   "everyDay": "tous les jours",

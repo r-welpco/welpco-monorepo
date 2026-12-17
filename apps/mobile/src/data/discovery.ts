@@ -1,4 +1,4 @@
-import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { ApiClientError, apiClient } from "@welpco/api-client";
 import { getBookings, type BookingListParams } from "@welpco/api-client/services/booking-service";
 import {
@@ -54,8 +54,10 @@ export function useSearchWelpers(params: SearchQueryParams | null) {
     getNextPageParam: nextSearchPage,
     enabled: params !== null,
     staleTime: 2 * MINUTE,
-    // Keep the previous results on screen (dimmed) while a new filter loads.
-    placeholderData: keepPreviousData,
+    // Never open a previous service's card with the new service selection.
+    placeholderData: (previous, query) =>
+      (query?.queryKey[1] as SearchQueryParams | undefined)?.categoryId === params?.categoryId
+        ? previous : undefined,
     // A bad postal code (400) won't fix itself on retry.
     retry: (count, error) =>
       !(error instanceof ApiClientError && (error.statusCode === 400 || error.statusCode === 503)) && count < 2,

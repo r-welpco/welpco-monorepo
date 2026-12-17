@@ -20,7 +20,7 @@ export interface BrowsePaths {
   home: Href;
   search: (params?: { categoryId?: string }) => Href;
   /** `distanceKm` is the distance the search result showed, carried along so the profile can show it too. */
-  welper: (welperId: string, distanceKm?: number | null, search?: BookingSearch) => Href;
+  welper: (welperId: string, distanceKm?: number | null, search?: BookingSearch & { services?: string }) => Href;
 }
 
 export function browsePaths(scope: BrowseScope): BrowsePaths {

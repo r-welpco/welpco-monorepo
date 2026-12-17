@@ -109,7 +109,7 @@ export function validateCategoryId(
   if (!categoryId) return undefined;
   if (!categoryOptions || categoryOptions.length === 0) return categoryId;
   
-  const found = categoryOptions.some((c) => c.id === categoryId);
+  const found = categoryId.split(",").every((id) => categoryOptions.some((c) => c.id === id));
   return found ? categoryId : undefined;
 }
 
@@ -130,4 +130,46 @@ export type CategoryKind = (typeof CATEGORY_RULES)[number][1] | "other";
 export function categoryKind(name: string): CategoryKind {
   const root = name.split("·", 1)[0];
   return CATEGORY_RULES.find(([pattern]) => pattern.test(root))?.[1] ?? "other";
+}
+
+type SearchCategory = { id: string; name: string; parentId?: string | null };
+
+/** One family or an OR selection of sibling services, shared by web and native. */
+export function serviceSelection(catalog: readonly SearchCategory[] = [], value?: string | null) {
+  const ids = new Set(value?.split(","));
+  const first = catalog.find((item) => ids.has(item.id));
+  const parent = first?.parentId ? catalog.find((item) => item.id === first.parentId) : first;
+  const children = parent ? catalog.filter((item) => item.parentId === parent.id) : [];
+  const selected = children.filter((item) => ids.has(item.id));
+  const scope = selected.length ? selected : parent ? [parent, ...children] : [];
+  return {
+    parent, children, selected,
+    scope: scope.map((item) => item.id).join(",") || undefined,
+    toggle(id: string) {
+      return children.filter((item) => ids.has(item.id) !== (item.id === id))
+        .map((item) => item.id).join(",") || parent?.id;
+    },
+  };
+}
+
+/** Narrow a copy for display only. Booking still validates the original offering. */
+export function matchingOfferings<T extends {
+  serviceCategoryId: string;
+  categoryName: string;
+  hourlyRate: number;
+  subcategories?: Array<{ id: string; name: string }> | null;
+}>(offerings: T[], scope?: string): T[] {
+  if (!scope) return offerings;
+  const ids = new Set(scope.split(","));
+  return offerings.flatMap((offering): T[] => {
+    if (!offering.subcategories?.length) return ids.has(offering.serviceCategoryId) ? [offering] : [];
+    const types = offering.subcategories.filter((type) => ids.has(type.id));
+    if (!types.length) return [];
+    return [{
+      ...offering,
+      categoryName: types.length === 1 ? types[0]!.name : offering.categoryName,
+      subcategoryIds: types.map((type) => type.id),
+      subcategories: types,
+    }];
+  }).sort((a, b) => a.hourlyRate - b.hourlyRate);
 }

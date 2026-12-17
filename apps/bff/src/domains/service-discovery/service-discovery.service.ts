@@ -139,7 +139,8 @@ export class ServiceDiscoveryService {
       const name = profile
         ? formatWelperDisplayNameForCustomer(profile.firstName, profile.lastName)
         : 'Welper';
-      const categoryNames = [...new Set(offerings.map((o) => categoryMap.get(o.serviceCategoryId) ?? '').filter(Boolean))].sort();
+      offerings.sort((a, b) => Number(a.hourlyRate) - Number(b.hourlyRate));
+      const categoryNames = [...new Set(offerings.map((o) => categoryMap.get(o.serviceCategoryId) ?? '').filter(Boolean))];
       const title = categoryNames[0] ?? 'Welper';
       const rates = offerings.map((o) =>
         customerHourlyChargeFromWelperRate(Number(o.hourlyRate)),
@@ -179,30 +180,6 @@ export class ServiceDiscoveryService {
     });
   }
 
-  /**
-   * Resolve categoryId to a list of category IDs for filtering offerings.
-   * - Include the requested category so offerings linked to it match.
-   * - If the category is a parent (has children), include all child IDs so offerings under any subcategory match.
-   * - If the category is a subcategory (has a parent), include the parent ID so offerings linked to the parent
-   *   (e.g. legacy or "Care" instead of "Babysitter") still match when the user selects the subcategory.
-   */
-  private async resolveCategoryIds(categoryId: string): Promise<string[]> {
-    try {
-      const category = await this.categoriesService.findOne(categoryId);
-      const ids: string[] = [category.id];
-      if (category.parentId) {
-        ids.push(category.parentId);
-      }
-      const children = await this.categoriesService.findByParentId(categoryId);
-      for (const c of children) {
-        ids.push(c.id);
-      }
-      return [...new Set(ids)];
-    } catch {
-      return [categoryId];
-    }
-  }
-
   async searchServices(dto: SearchServicesQueryDto): Promise<SearchServicesResponseDto> {
     let latitude = dto.latitude;
     let longitude = dto.longitude;
@@ -239,42 +216,42 @@ export class ServiceDiscoveryService {
 
     const availability = resolveAvailabilityFilter(dto);
 
-    const categoryIds = categoryId ? await this.resolveCategoryIds(categoryId) : [];
-    if (categoryId && categoryIds.length === 0) {
-      return { items: [], total: 0, page, limit };
+    // A single id can be a whole family. Multiple ids must be sibling services.
+    const categoryIds = new Set(categoryId?.split(','));
+    if (categoryId) {
+      const catalog = await this.getCachedCategories();
+      const selected = catalog.filter(c => categoryIds.has(c.id));
+      const parent = selected[0]?.parentId;
+      if (selected.length !== categoryIds.size ||
+          (selected.length > 1 && (!parent || selected.some(c => c.parentId !== parent)))) {
+        return { items: [], total: 0, page, limit };
+      }
+      if (!parent) {
+        for (const child of catalog) {
+          if (child.parentId === selected[0].id) categoryIds.add(child.id);
+        }
+      }
     }
 
     const qPattern = q ? `%${q}%` : null;
-    const minRateSubquery =
-      categoryIds.length > 0
-        ? '(SELECT so.welper_id, MIN(so.hourly_rate) as min_rate FROM service_offerings so WHERE so.active = true AND so.service_category_id IN (:...categoryIds) GROUP BY so.welper_id)'
-        : '(SELECT so.welper_id, MIN(so.hourly_rate) as min_rate FROM service_offerings so WHERE so.active = true GROUP BY so.welper_id)';
+    // Booking uses the explicit service types when present. Legacy single-service
+    // offerings use their direct category. Never infer a child from a parent.
+    const match = categoryId ? `AND (
+      so.subcategory_ids ?| ARRAY[:...categoryIds]::text[]
+      OR (COALESCE(so.subcategory_ids, '[]'::jsonb) = '[]'::jsonb
+          AND so.service_category_id IN (:...categoryIds))
+    )` : '';
+    const minRateSubquery = `(SELECT so.welper_id, MIN(so.hourly_rate) as min_rate
+      FROM service_offerings so WHERE so.active = true ${match} GROUP BY so.welper_id)`;
 
     const qb = this.welperProfileRepo
       .createQueryBuilder('p')
-      .leftJoin(
-        minRateSubquery,
-        'min_so',
-        'min_so.welper_id = p.welper_id',
-      )
+      .innerJoin(minRateSubquery, 'min_so', 'min_so.welper_id = p.welper_id',
+        categoryId ? { categoryIds: [...categoryIds] } : {})
       .where('p.profile_completion_status = :status', { status: ProfileCompletionStatus.COMPLETE })
-      .andWhere('p.profile_visibility = :visibility', { visibility: ProfileVisibility.PUBLIC })
-      .andWhere(
-        `EXISTS (
-          SELECT 1 FROM service_offerings so_active
-          WHERE so_active.welper_id = p.welper_id
-          AND so_active.active = true
-        )`,
-      );
+      .andWhere('p.profile_visibility = :visibility', { visibility: ProfileVisibility.PUBLIC });
 
     applyMarketplaceAccountFilters(qb);
-
-    if (categoryIds.length > 0) {
-      qb.andWhere(
-        'p.welper_id IN (SELECT so2.welper_id FROM service_offerings so2 WHERE so2.service_category_id IN (:...categoryIds) AND so2.active = true)',
-        { categoryIds },
-      );
-    }
 
     // TODO: Create GIN indexes for text search (add to migrations):
     // CREATE INDEX idx_welper_profiles_name_trgm ON welper_profiles USING gin (first_name gin_trgm_ops, last_name gin_trgm_ops);
@@ -466,6 +443,7 @@ export class ServiceDiscoveryService {
         select: {
           welperId: true,
           hourlyRate: true,
+          subcategoryIds: true,
           serviceCategoryId: true
         },
       }),
@@ -474,8 +452,11 @@ export class ServiceDiscoveryService {
     const profileByWelperId = new Map(profilesPage.map((p) => [p.welperId, p]));
     const offeringsByWelperId = new Map<string, typeof offeringsPage>();
     for (const o of offeringsPage) {
+      const types = Array.isArray(o.subcategoryIds) && o.subcategoryIds.length ? o.subcategoryIds : [o.serviceCategoryId];
+      const matched = types.filter(id => !categoryId || categoryIds.has(id));
+      if (!matched.length) continue;
       const list = offeringsByWelperId.get(o.welperId) ?? [];
-      list.push(o);
+      for (const id of matched) list.push({ ...o, serviceCategoryId: id });
       offeringsByWelperId.set(o.welperId, list);
     }
 

@@ -36,6 +36,7 @@ type DisplayablePhoto = PublicPortfolioPhoto & { url: string };
  */
 export function WelperPreviewDialog({
   welperId,
+  serviceScope,
   photos,
   area,
   open,
@@ -49,6 +50,7 @@ export function WelperPreviewDialog({
 }: {
   /** Welper whose reviews are listed; null while the dialog is closed. */
   welperId: string | null;
+  serviceScope?: string;
   /** Public (approved) portfolio photos from the public profile payload. */
   photos?: PublicPortfolioPhoto[] | null;
   area?: string;
@@ -227,7 +229,11 @@ export function WelperPreviewDialog({
           <WorkPhotos photos={photos ?? []} />
 
           {welperId ? (
-            <Link onNavigate={() => rememberProfileOrigin(welperId)} className="nx-link nx-search-preview-link" href={`/welper/${encodeURIComponent(welperId)}`}>
+            <Link
+              onNavigate={() => rememberProfileOrigin(welperId)}
+              className="nx-link nx-search-preview-link"
+              href={{ pathname: "/welper/" + encodeURIComponent(welperId), query: serviceScope ? { services: serviceScope } : {} }}
+            >
               {t("seeFullProfile")}
               <ArrowRight size={16} aria-hidden />
             </Link>

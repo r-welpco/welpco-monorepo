@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   categoryKind,
+  matchingOfferings,
+  serviceSelection,
   formatOfferingCategoryLabel,
   localizeCategoryOptionLabel,
   localizeCategoryOptions,
@@ -78,4 +80,33 @@ it("keeps the category artwork stable from discovery to the booked service", () 
   expect(categoryKind("Pet Care · Dog Walks")).toBe("pets");
   expect(categoryKind("Care · Home cleaning")).toBe("care");
   expect(categoryKind("Other")).toBe("other");
+});
+
+describe("service filters", () => {
+  const catalog = [
+    { id: "care", name: "Care" },
+    { id: "baby", name: "Babysitter", parentId: "care" },
+    { id: "elder", name: "Elderly Care", parentId: "care" },
+    { id: "home", name: "Home" },
+  ];
+
+  it("keeps sibling selections in catalog order and restores the family on the last removal", () => {
+    expect(validateCategoryId("baby,elder", catalog)).toBe("baby,elder");
+    expect(serviceSelection(catalog, "elder").toggle("baby")).toBe("baby,elder");
+    expect(serviceSelection(catalog, "baby,elder").toggle("elder")).toBe("baby");
+    expect(serviceSelection(catalog, "baby").toggle("baby")).toBe("care");
+    expect(serviceSelection(catalog, "care").scope).toBe("care,baby,elder");
+    expect(serviceSelection(catalog, "home").scope).toBe("home");
+  });
+
+  it("preserves the bookable type and price without mutating the full profile", () => {
+    const shared = { serviceCategoryId: "baby", categoryName: "Babysitter", hourlyRate: 35,
+      subcategories: catalog.slice(1, 3) };
+    const legacy = { serviceCategoryId: "elder", categoryName: "Elderly Care", hourlyRate: 25 };
+    const other = { serviceCategoryId: "care", categoryName: "Care", hourlyRate: 10 };
+    const filtered = matchingOfferings([other, shared, legacy], "elder");
+    expect(filtered).toEqual([legacy, { ...shared, categoryName: "Elderly Care",
+      subcategoryIds: ["elder"], subcategories: [catalog[2]] }]);
+    expect(shared.subcategories).toHaveLength(2);
+  });
 });

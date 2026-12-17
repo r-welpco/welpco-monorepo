@@ -2,9 +2,11 @@ import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { Pressable, FlatList, Platform, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ApiClientError, type SearchResultItem } from "@welpco/api-client";
-import { bookingSearch, validateCategoryId } from "@welpco/domain";
+import { bookingSearch, serviceSelection, validateCategoryId } from "@welpco/domain";
 import {
   Button,
+  Sheet,
+  BottomBar,
   Chip,
   ChipRow,
   EmptyState,
@@ -76,6 +78,8 @@ export function SearchScreen() {
   const [q, setQ] = useState(initial.q);
   const [categoryId, setCategoryId] = useState<string | null>(initial.categoryId);
   const [filters, setFilters] = useState<SearchFilters>(restored?.filters ?? DEFAULT_FILTERS);
+  const [servicesOpen, setServicesOpen] = useState(false);
+  const filterLabels = useTranslations("mobile.explore.filters");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [locationOpen, setLocationOpen] = useState(false);
   const listRef = useRef<FlatList<SearchResultItem>>(null);
@@ -106,20 +110,25 @@ export function SearchScreen() {
   const narrowed = activeFilters > 0 || !!q || !!validCategoryId;
 
   const topCategories = useMemo(() => (categories.data ?? []).filter((c) => !c.parentId), [categories.data]);
-  // A subcategory picked elsewhere (deep link) gets its own chip, labelled "Parent · Sub".
-  const extraCategory = useMemo(() => {
-    if (!validCategoryId || !categories.data) return null;
-    const match = categories.data.find((c) => c.id === validCategoryId);
-    if (!match?.parentId) return null;
-    const parent = categories.data.find((c) => c.id === match.parentId);
-    return { id: match.id, label: categoryName(parent ? `${parent.name} · ${match.name}` : match.name) };
-  }, [validCategoryId, categories.data, categoryName]);
+  const selection = serviceSelection(categories.data, validCategoryId);
+  const { parent, children, selected } = selection;
 
   const scrollToTop = useCallback(() => listRef.current?.scrollToOffset({ offset: 0, animated: false }), []);
   const pickCategory = (id: string | null) => {
     setCategoryId(id);
     scrollToTop();
   };
+  const serviceChips = parent && children.length ? (
+    <>
+      <Chip label={t("allInCategory", { category: categoryName(parent.name) })}
+        selected={!selected.length} onPress={() => pickCategory(parent.id)} />
+      {children.map((child) => (
+        <Chip key={child.id} label={categoryName(child.name)}
+          selected={selected.some((item) => item.id === child.id)}
+          onPress={() => pickCategory(selection.toggle(child.id) ?? null)} />
+      ))}
+    </>
+  ) : null;
   const submit = (value: string) => {
     setQ(value);
     scrollToTop();
@@ -137,9 +146,9 @@ export function SearchScreen() {
         rememberGuestResults({ welperId, q, categoryId: validCategoryId, filters, offset: offset.current });
       }
       const visit = bookingSearch({ ...filters, postalCode: location?.postalCode });
-      router.push(paths.welper(welperId, distanceKm, visit));
+      router.push(paths.welper(welperId, distanceKm, { ...visit, services: selection.scope }));
     },
-    [filters, location, paths, q, router, scope, validCategoryId],
+    [filters, location, paths, q, router, scope, validCategoryId, selection.scope],
   );
 
   const locale = useLocale();
@@ -224,19 +233,21 @@ export function SearchScreen() {
       </ChipRow>
       <ChipRow accessibilityLabel={ts("filters.serviceCategory")}>
         <Chip label={t("allCategories")} selected={!validCategoryId} onPress={() => pickCategory(null)} />
-        {extraCategory ? (
-          <Chip label={extraCategory.label} selected onPress={() => pickCategory(null)} />
-        ) : null}
+        <Chip label={ts("filters.serviceCategory")} icon="options-outline"
+          count={selected.length || undefined} onPress={() => setServicesOpen(true)} />
         {topCategories.map((category) => (
           <Chip
             key={category.id}
             label={categoryName(category.name)}
             icon={categoryIcon(category.name)}
-            selected={validCategoryId === category.id}
-            onPress={() => pickCategory(validCategoryId === category.id ? null : category.id)}
+            selected={parent?.id === category.id}
+            onPress={() => pickCategory(parent?.id === category.id ? null : category.id)}
           />
         ))}
       </ChipRow>
+      {serviceChips && parent && <ChipRow key={parent.id} accessibilityLabel={categoryName(parent.name)}>
+        {serviceChips}
+      </ChipRow>}
     </>
   );
 
@@ -349,10 +360,14 @@ export function SearchScreen() {
         ListEmptyComponent={
           <EmptyState
             icon="search-outline"
-            title={ts("emptyTitle")}
+            title={selected.length
+              ? t("noServiceMatches", { services: selected.map((item) => categoryName(item.name)).join(", ") })
+              : ts("emptyTitle")}
             message={narrowed ? t("emptyNarrowedMessage") : t("emptyMessage")}
-            actionLabel={narrowed ? t("clearAll") : tl("change")}
-            onAction={narrowed ? clearAll : () => setLocationOpen(true)}
+            actionLabel={parent && selected.length ? t("allInCategory", { category: categoryName(parent.name) })
+              : narrowed ? t("clearAll") : tl("change")}
+            onAction={parent && selected.length ? () => pickCategory(parent.id)
+              : narrowed ? clearAll : () => setLocationOpen(true)}
             secondaryActionLabel={narrowed ? tl("change") : undefined}
             onSecondaryAction={narrowed ? () => setLocationOpen(true) : undefined}
           />
@@ -382,6 +397,23 @@ export function SearchScreen() {
   return (
     <Screen scroll={false} header={header} contentStyle={styles.body} edges={["top", "left", "right"]}>
       {body}
+      <Sheet visible={servicesOpen} onClose={() => setServicesOpen(false)}
+        title={ts("filters.serviceCategory")} closeLabel={tc("close")}>
+        <ScrollView contentContainerStyle={styles.serviceSheet}>
+          <View style={styles.wrap}>
+            <Chip label={t("allCategories")} selected={!parent} onPress={() => pickCategory(null)} />
+            {topCategories.map((item) => (
+              <Chip key={item.id} label={categoryName(item.name)} selected={parent?.id === item.id}
+                onPress={() => pickCategory(item.id)} />
+            ))}
+          </View>
+          {serviceChips && parent && <>
+            <Text weight="semibold">{categoryName(parent.name)}</Text>
+            <View style={styles.wrap}>{serviceChips}</View>
+          </>}
+        </ScrollView>
+        <BottomBar><Button onPress={() => setServicesOpen(false)}>{filterLabels("apply")}</Button></BottomBar>
+      </Sheet>
       <FiltersSheet
         visible={filtersOpen}
         value={filters}
@@ -397,6 +429,8 @@ export function SearchScreen() {
 }
 
 const styles = StyleSheet.create({
+  serviceSheet: { padding: PAGE_GUTTER, gap: SPACE["4"] },
+  wrap: { flexDirection: "row", flexWrap: "wrap", gap: SPACE["2"] },
   flex: { flex: 1 },
   searchRow: { flexDirection: "row", alignItems: "center", gap: SPACE["2"] + 2 },
   body: { paddingHorizontal: 0, paddingVertical: 0 },

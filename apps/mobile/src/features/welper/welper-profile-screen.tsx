@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Animated, Platform, Share, StyleSheet, View, type ScrollViewInstance } from "react-native";
-import { bookingSearch, type BookingSearch } from "@welpco/domain";
+import { matchingOfferings, bookingSearch, type BookingSearch } from "@welpco/domain";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ApiClientError, type PublicWelperProfile } from "@welpco/api-client";
@@ -168,7 +168,8 @@ function TrustStats({ profile }: { profile: PublicWelperProfile }) {
 }
 
 function Profile({ profile, distanceKm }: { profile: PublicWelperProfile; distanceKm: number | null }) {
-  const search = bookingSearch(useLocalSearchParams<BookingSearch>());
+  const params = useLocalSearchParams<BookingSearch & { services?: string }>();
+  const search = bookingSearch(params);
   const t = useTranslations("mobile.welper");
   const tp = useTranslations("publicWelperProfile");
   const locale = useLocale();
@@ -179,7 +180,7 @@ function Profile({ profile, distanceKm }: { profile: PublicWelperProfile; distan
   const offeringsY = useRef(0);
 
   const name = publicWelperDisplayName(profile, t("welperFallback"));
-  const offerings = profile.serviceOfferings ?? [];
+  const offerings = matchingOfferings(profile.serviceOfferings ?? [], params.services);
   const single = offerings.length === 1 && (offerings[0]?.subcategories?.length ?? 0) < 2 ? offerings[0] : null;
   const from = lowestRate(offerings);
   const rated = (profile.averageRating ?? 0) > 0 && profile.reviewCount > 0;
@@ -250,7 +251,7 @@ function Profile({ profile, distanceKm }: { profile: PublicWelperProfile; distan
           <Button
             onPress={() =>
               single
-                ? book(single.id)
+                ? book(single.id, single.subcategories?.[0]?.id)
                 : scrollRef.current?.scrollTo({ y: Math.max(0, offeringsY.current - TOP_BAR), animated: !reducedMotion })
             }
             accessibilityHint={single ? undefined : t("chooseServiceHint")}

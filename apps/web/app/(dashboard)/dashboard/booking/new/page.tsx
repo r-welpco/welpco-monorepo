@@ -7,6 +7,7 @@ export default async function NewBookingPage({
   searchParams: Promise<{
     welperId?: string;
     offeringId?: string;
+    typeId?: string;
     jobId?: string;
     applicationId?: string;
   }>;
@@ -17,6 +18,7 @@ export default async function NewBookingPage({
     <NewBookingPageClient
       welperId={params.welperId}
       offeringId={params.offeringId}
+      typeId={params.typeId}
       jobId={params.jobId}
       applicationId={params.applicationId}
     />

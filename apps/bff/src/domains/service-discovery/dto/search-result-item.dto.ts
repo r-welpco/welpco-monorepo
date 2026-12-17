@@ -14,7 +14,7 @@ export class SearchResultItemDto {
   @ApiProperty({ description: 'Location/service area summary (e.g. "Ontario, Canada")' })
   location!: string;
 
-  @ApiProperty({ description: 'Minimum hourly rate across active offerings' })
+  @ApiProperty({ description: 'Minimum hourly rate across matching active offerings' })
   hourlyRate!: number;
 
   @ApiProperty({ description: 'Category names for display' })

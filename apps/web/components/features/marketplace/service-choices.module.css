@@ -1,0 +1,44 @@
+.services, .row, .wrap { display: flex; min-width: 0; align-items: center; gap: 8px; }
+.services { max-width: 100%; }
+.wrap, .row { flex-wrap: wrap; }
+.services button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex-shrink: 0;
+  border-radius: 24px;
+  padding: 8px 14px;
+  min-height: 42px;
+  background: var(--nx-surface, var(--color-panel-solid));
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 550;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  cursor: pointer;
+}
+.services button:hover { border-color: currentColor; }
+.services [aria-pressed="true"], .services .done { background: #00462f; border-color: #00462f; color: white; }
+.services .more { display: none; }
+.services dialog {
+  background: var(--nx-surface, var(--color-panel-solid));
+  color: inherit;
+  margin: auto 0 0;
+  border: none;
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
+  max-height: 80dvh;
+  padding: 24px 18px calc(20px + env(safe-area-inset-bottom));
+  border-radius: 24px 24px 0 0;
+}
+.services dialog::backdrop { background: #071a1466; }
+.wrap { margin: 18px 0; }
+.services .done { width: 100%; min-height: 48px; }
+@media (max-width: 700px) {
+  .services .more { display: inline-flex; }
+  .row { flex-wrap: nowrap; overflow-x: auto; padding: 4px; scrollbar-width: thin; }
+  .services button { min-height: 44px; }
+  .wrap button { max-width: 100%; overflow-wrap: anywhere; }
+}

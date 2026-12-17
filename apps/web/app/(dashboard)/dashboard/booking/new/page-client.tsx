@@ -93,6 +93,7 @@ function RequiredMarker() {
 interface NewBookingPageClientProps {
   welperId?: string;
   offeringId?: string;
+  typeId?: string;
   jobId?: string;
   applicationId?: string;
 }
@@ -100,6 +101,7 @@ interface NewBookingPageClientProps {
 export default function NewBookingPageClient({
   welperId: welperIdProp,
   offeringId: offeringIdProp,
+  typeId,
   jobId,
   applicationId,
 }: NewBookingPageClientProps) {
@@ -213,7 +215,8 @@ export default function NewBookingPageClient({
     if (selectedQuestionCategoryId && validIds.has(selectedQuestionCategoryId)) return;
 
     const nextCategoryId =
-      questionCategoryOptions.length === 1 ? questionCategoryOptions[0]!.id : "";
+      questionCategoryOptions.length === 1 ? questionCategoryOptions[0]!.id :
+        selectedOffering.id === offeringIdProp && typeId && validIds.has(typeId) ? typeId : "";
 
     if (nextCategoryId !== selectedQuestionCategoryId) {
       setSelectedQuestionCategoryId(nextCategoryId);
@@ -222,6 +225,8 @@ export default function NewBookingPageClient({
   }, [
     isMarketplaceHandoff,
     questionCategoryOptions,
+    typeId,
+    offeringIdProp,
     selectedOffering,
     selectedQuestionCategoryId,
   ]);

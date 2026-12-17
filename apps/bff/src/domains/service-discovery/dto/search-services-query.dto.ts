@@ -15,10 +15,10 @@ export class SearchServicesQueryDto {
   @MaxLength(100)
   q?: string;
 
-  @ApiPropertyOptional({ description: 'Filter by service category ID' })
+  @ApiPropertyOptional({ description: 'Category ID or comma-separated sibling service IDs' })
   @IsOptional()
   @IsString()
-  @MaxLength(64)
+  @MaxLength(2048)
   categoryId?: string;
 
   @ApiPropertyOptional({ description: 'Country code for postal disambiguation only (e.g. CA). Not used for filtering.' })

@@ -1,5 +1,7 @@
 "use client";
 
+import { serviceSelection, matchingOfferings } from "@welpco/domain";
+import { ServiceChoices } from "@/components/features/marketplace/service-choices";
 import { useCallback, useMemo, useState, useEffect, useTransition } from "react";
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -108,7 +110,7 @@ function mapToWelperProfileDialogProfile(
     reviewCount?: number;
     completedBookingsCount?: number;
     responseTimeMinutes?: number | null;
-  } | null
+  } | null, scope?: string
 ): WelperProfileDialogProfile | null {
   if (!data) return null;
   return {
@@ -124,7 +126,7 @@ function mapToWelperProfileDialogProfile(
     reviewCount: data.reviewCount,
     completedBookingsCount: data.completedBookingsCount,
     responseTimeMinutes: data.responseTimeMinutes,
-    serviceOfferings: (data.serviceOfferings ?? []).map((o) => ({
+    serviceOfferings: matchingOfferings(data.serviceOfferings ?? [], scope).map((o) => ({
       id: o.id,
       serviceCategoryId: o.serviceCategoryId,
       subcategoryIds: o.subcategoryIds,
@@ -155,6 +157,9 @@ export default function DashboardSearchPageClient() {
 
   const q = searchParams.get("q") ?? undefined;
   const categoryId = searchParams.get("categoryId") ?? undefined;
+  const { data: categoriesData } = useDiscoveryCategories(false);
+  const selection = useMemo(() => serviceSelection(categoriesData, categoryId), [categoriesData, categoryId]);
+  const scope = selection.scope;
   const postalCode = searchParams.get("postalCode") ?? undefined;
   const latParam = searchParams.get("latitude");
   const lngParam = searchParams.get("longitude");
@@ -208,10 +213,10 @@ export default function DashboardSearchPageClient() {
   const profileDialogProfile = useMemo(
     () =>
       localizeWelperDialogProfile(
-        mapToWelperProfileDialogProfile(profileDialogData ?? null),
+        mapToWelperProfileDialogProfile(profileDialogData ?? null, scope),
         categoryDisplayName,
       ),
-    [profileDialogData, categoryDisplayName],
+    [profileDialogData, categoryDisplayName, scope],
   );
 
   const [serviceSelectionWelperId, setServiceSelectionWelperId] = useState<string | null>(null);
@@ -220,10 +225,10 @@ export default function DashboardSearchPageClient() {
   const serviceSelectionProfile = useMemo(
     () =>
       localizeWelperDialogProfile(
-        mapToWelperProfileDialogProfile(serviceSelectionProfileData ?? null),
+        mapToWelperProfileDialogProfile(serviceSelectionProfileData ?? null, scope),
         categoryDisplayName,
       ),
-    [serviceSelectionProfileData, categoryDisplayName],
+    [serviceSelectionProfileData, categoryDisplayName, scope],
   );
 
   const params = useMemo(
@@ -262,7 +267,6 @@ export default function DashboardSearchPageClient() {
     error &&
     typeof error === "object" &&
     ((error as { statusCode?: number }).statusCode === 400 || isGeocodingUnavailable);
-  const { data: categoriesData } = useDiscoveryCategories(false);
 
   const updateParams = useCallback(
     (updates: Record<string, string | number | boolean | undefined>) => {
@@ -501,9 +505,9 @@ export default function DashboardSearchPageClient() {
   const handleServiceSelect = useCallback(
     (offering: WelperProfileDialogOffering) => {
       if (!serviceSelectionWelperId) return;
-      bookingGate.requestBookingNavigation(
-        `/dashboard/booking/new?welperId=${encodeURIComponent(serviceSelectionWelperId)}&offeringId=${encodeURIComponent(offering.id)}`,
-      );
+      const params = new URLSearchParams({ welperId: serviceSelectionWelperId, offeringId: offering.id });
+      if (offering.subcategories?.length === 1) params.set("typeId", offering.subcategories[0]!.id);
+      bookingGate.requestBookingNavigation("/dashboard/booking/new?" + params);
       setServiceSelectionWelperId(null);
     },
     [bookingGate, serviceSelectionWelperId],
@@ -731,6 +735,7 @@ export default function DashboardSearchPageClient() {
               locationLoading={locationLoading}
             />
 
+            <ServiceChoices selection={selection} onChange={handleCategoryChange} />
             {hasSearchCenter && <SearchWhenFilter value={when} onChange={handleWhenChange} />}
 
             <Flex justify="end" style={{ width: "100%" }}>

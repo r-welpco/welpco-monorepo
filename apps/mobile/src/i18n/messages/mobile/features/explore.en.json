@@ -112,6 +112,8 @@
     "view": "View profile"
   },
   "search": {
+    "noServiceMatches": "No Welpers found for {services}",
+    "allInCategory": "All · {category}",
     "loading": "Loading Welpers",
     "placeholder": "Search services or keywords",
     "clear": "Clear search",

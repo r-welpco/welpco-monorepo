@@ -112,6 +112,8 @@
     "view": "Voir le profil"
   },
   "search": {
+    "noServiceMatches": "Aucun Welper trouvé pour {services}",
+    "allInCategory": "Tout · {category}",
     "loading": "Chargement des Welpers",
     "placeholder": "Services ou mots-clés",
     "clear": "Effacer la recherche",

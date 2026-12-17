@@ -51,7 +51,7 @@ export function OfferingCard({ offering, onBook }: OfferingCardProps) {
       ) : (
       <Button
         variant="soft"
-        onPress={() => onBook(offering.id)}
+        onPress={() => onBook(offering.id, offering.subcategories?.[0]?.id)}
         accessibilityLabel={t("bookService", { service: label })}
       >
         {tp("book")}

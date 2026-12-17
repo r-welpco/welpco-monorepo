@@ -429,6 +429,7 @@ export interface PublicWelperProfile {
 
 export interface SearchServicesParams {
   q?: string;
+  /** One family or a comma-separated list of sibling service IDs. */
   categoryId?: string;
   /** Country code for postal disambiguation only (e.g. CA). Not used for filtering. */
   countryCode?: string;

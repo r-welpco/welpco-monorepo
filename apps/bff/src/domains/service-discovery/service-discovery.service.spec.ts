@@ -193,6 +193,36 @@ describe('ServiceDiscoveryService', () => {
   });
 
   describe('searchServices', () => {
+    it('limits prices and titles to explicit sibling matches, including legacy direct services', async () => {
+      mockCategoriesService.findAll.mockResolvedValue([
+        { id: 'family', name: 'Care' },
+        { id: 'baby', name: 'Babysitter', parentId: 'family' },
+        { id: 'elder', name: 'Elderly Care', parentId: 'family' },
+      ]);
+      mockQueryBuilder.getCount.mockResolvedValue(1);
+      mockQueryBuilder.getRawMany.mockResolvedValue([{ welper_id: 'w1' }]);
+      mockWelperProfileRepo.find.mockResolvedValue([]);
+      mockServiceOfferingRepo.find.mockResolvedValue([
+        { welperId: 'w1', serviceCategoryId: 'family', subcategoryIds: [], hourlyRate: 5 },
+        { welperId: 'w1', serviceCategoryId: 'baby', subcategoryIds: ['other'], hourlyRate: 10 },
+        { welperId: 'w1', serviceCategoryId: 'family', subcategoryIds: ['baby'], hourlyRate: 30 },
+        { welperId: 'w1', serviceCategoryId: 'elder', subcategoryIds: [], hourlyRate: 20 },
+      ]);
+
+      const result = await service.searchServices({ categoryId: 'baby,elder' });
+      expect(result.items[0]).toMatchObject({
+        title: 'Elderly Care', categories: ['Elderly Care', 'Babysitter'], hourlyRate: 25,
+      });
+    });
+
+    it('never combines unrelated services into a wider search', async () => {
+      mockCategoriesService.findAll.mockResolvedValue([
+        { id: 'baby', parentId: 'care' }, { id: 'walk', parentId: 'pets' },
+      ]);
+      expect(await service.searchServices({ categoryId: 'baby,walk' })).toMatchObject({ total: 0, items: [] });
+      expect(mockQueryBuilder.getCount).not.toHaveBeenCalled();
+    });
+
     it('should return paginated items when no filters', async () => {
       mockQueryBuilder.getCount.mockResolvedValue(2);
       mockQueryBuilder.getRawMany.mockResolvedValue([
@@ -278,8 +308,7 @@ describe('ServiceDiscoveryService', () => {
     });
 
     it('should return empty when categoryId has no offerings', async () => {
-      // resolveCategoryIds('no-category'): findOne throws, so we fall back to [categoryId]; query returns no matches
-      mockCategoriesService.findOne.mockRejectedValue(new NotFoundException('Category not found'));
+      mockCategoriesService.findAll.mockResolvedValue([]);
       mockQueryBuilder.getCount.mockResolvedValue(0);
       mockQueryBuilder.getRawMany.mockResolvedValue([]);
 

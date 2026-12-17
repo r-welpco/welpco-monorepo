@@ -1,5 +1,7 @@
 "use client";
 
+import { serviceSelection, transformCategoriesToOptions, localizeCategoryOptions } from "@welpco/domain";
+import { ServiceChoices } from "@/components/features/marketplace/service-choices";
 import { rememberProfileOrigin } from "@/lib/search/profile-return";
 import { serviceLocality } from "@welpco/domain";
 import { useSearchArea, useRememberArea } from "@/lib/hooks/use-search-area";
@@ -94,6 +96,9 @@ function usePublicSearch() {
   const nextUi = useNextDiscovery();
   const q = searchParams.get("q") ?? undefined;
   const categoryId = searchParams.get("categoryId") ?? undefined;
+  const { data: categoriesData } = useDiscoveryCategories(false);
+  const selection = useMemo(() => serviceSelection(categoriesData, categoryId), [categoriesData, categoryId]);
+  const scope = selection.scope;
   const latParam = searchParams.get("latitude");
   const lngParam = searchParams.get("longitude");
   const latitude =
@@ -156,7 +161,6 @@ function usePublicSearch() {
 
   const { data, isLoading, isFetching, isError, error, refetch, isPlaceholderData } =
     useSearchServices(params, hasSearchCenter);
-  const { data: categoriesData } = useDiscoveryCategories(false);
 
   const isGeocodingUnavailable =
     isError &&
@@ -297,12 +301,14 @@ function usePublicSearch() {
       }));
   }, [categoriesData, categoryDisplayName]);
 
-  const selectedCategoryName = useMemo(() => {
-    if (!categoryId || !Array.isArray(categoriesData)) return null;
-    const raw =
-      categoriesData.find((c: { id: string }) => c.id === categoryId)?.name ?? null;
-    return raw ? categoryDisplayName(raw) : null;
-  }, [categoryId, categoriesData, categoryDisplayName]);
+  const categoryOptions = useMemo(
+    () => localizeCategoryOptions(transformCategoriesToOptions(categoriesData), categoryDisplayName),
+    [categoriesData, categoryDisplayName],
+  );
+  const parentLabel = selection.parent ? categoryDisplayName(selection.parent.name) : null;
+  const selectedCategoryName = selection.selected.length
+    ? selection.selected.map((item) => categoryDisplayName(item.name)).join(", ")
+    : parentLabel;
 
   const cardItems = useMemo(() => {
     if (!data?.items) return [];
@@ -326,7 +332,7 @@ function usePublicSearch() {
       isMinor: item.isMinor === true,
       weeklyAvailability: item.weeklyAvailability,
     }));
-  }, [data?.items, categoryDisplayName, locale]);
+  }, [data, categoryDisplayName, locale]);
 
   const total = data?.total ?? 0;
   const pageSize = data?.limit ?? DEFAULT_LIMIT;
@@ -369,9 +375,9 @@ function usePublicSearch() {
   const openProfile = useCallback(
     (welperId: string) => {
       rememberProfileOrigin(welperId, postalCode);
-      router.push(`/welper/${encodeURIComponent(welperId)}`);
+      router.push(`/welper/${encodeURIComponent(welperId)}${scope ? "?services=" + encodeURIComponent(scope) : ""}`);
     },
-    [router, postalCode],
+    [router, postalCode, scope],
   );
 
   return {
@@ -383,12 +389,13 @@ function usePublicSearch() {
     refetch, total, page, pageSize, sort, handleSortChange, isPageTransition,
     showResultCards, cardItems, openProfile, showResultLoading, hasPrev, hasNext,
     updateParams, totalPages, showEmpty, handleResetFilters,
-    postalCode, categoryId,
+    postalCode, categoryId, selection, categoryOptions, parentLabel,
   };
 }
 
 function SearchPageContent() {
   const {
+    selection,
     router, locale, t, searchLabels, availabilityLabels, isAuthenticated, postJobHref,
     localPostalCode, setLocalPostalCode, handlePostalSubmit, handleCategorySelect,
     handleUseMyLocation, heroCategories, isLoading, locationLoading, locationError,
@@ -472,6 +479,7 @@ function SearchPageContent() {
                 locationLoading={locationLoading}
                 labels={searchLabels.hero}
               />
+              <ServiceChoices selection={selection} onChange={handleCategorySelect} />
 
               {selectedCategoryName && (
                 <Flex align="center" gap="2">
@@ -780,16 +788,17 @@ function NextPublicSearch() {
               {({ id }) => (
                 <Select
                   id={id}
+                  key={search.selection.selected.length > 1 ? search.categoryId : search.categoryOptions.length}
                   value={search.categoryId ?? ""}
                   onChange={(id) => search.handleCategorySelect(id || undefined)}
                 >
                   <option value="">{labels.filters.anyCategory}</option>
-                  {selectedCategoryName && !heroCategories.some((c) => c.id === search.categoryId) && (
+                  {selectedCategoryName && search.selection.selected.length > 1 && (
                     <option value={search.categoryId}>{selectedCategoryName}</option>
                   )}
-                  {heroCategories.map((c) => (
+                  {search.categoryOptions.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.label}
+                      {c.name}
                     </option>
                   ))}
                 </Select>
@@ -806,6 +815,7 @@ function NextPublicSearch() {
           )}
         </form>
       </SearchEditor>
+      <ServiceChoices selection={search.selection} onChange={search.handleCategorySelect} />
       <div className={search.showLocationPrompt ? "nx-search-pending" : "nx-search-head"}>
         <div className="nx-search-head-text">
           <h1 hidden={search.showLocationPrompt} className="nx-search-h1" ref={heading} tabIndex={-1} aria-live="polite">
@@ -828,7 +838,7 @@ function NextPublicSearch() {
             onClick={() => search.handleCategorySelect(undefined)}
             aria-label={t("clearCategoryAria", { category: selectedCategoryName })}
           >
-            {selectedCategoryName}
+            {ui("clearService")}
             <X size={16} aria-hidden />
           </button>
         )}
@@ -855,8 +865,8 @@ function NextPublicSearch() {
                 type="button"
                 className="nx-card"
                 key={c.id}
-                aria-pressed={search.categoryId === c.id}
-                onClick={() => search.handleCategorySelect(search.categoryId === c.id ? undefined : c.id)}
+                aria-pressed={search.selection.parent?.id === c.id}
+                onClick={() => search.handleCategorySelect(search.selection.parent?.id === c.id ? undefined : c.id)}
               >
                 <span className="nx-search-symbol" aria-hidden><CategoryIcon name={c.name} size={30} /></span>
                 {c.label}
@@ -923,8 +933,12 @@ function NextPublicSearch() {
           action={
             <div className="nx-row nx-gap-2">
               <Btn onClick={() => search.router.push(search.postJobHref)}>{t("postJob")}</Btn>
-              <Btn variant="secondary" onClick={search.handleResetFilters}>
-                {labels.clearSearchFilters}
+              <Btn variant="secondary" onClick={search.selection.selected.length
+                ? () => search.handleCategorySelect(search.selection.parent?.id)
+                : search.handleResetFilters}>
+                {search.selection.selected.length > 0 && search.parentLabel
+                  ? ui("allInCategory", { category: search.parentLabel })
+                  : labels.clearSearchFilters}
               </Btn>
             </div>
           }
