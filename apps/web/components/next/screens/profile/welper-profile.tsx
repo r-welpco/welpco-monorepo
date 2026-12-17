@@ -1,5 +1,6 @@
 "use client";
 
+import { replaceTab } from "@/components/next/lib/replace-tab";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -103,12 +104,7 @@ export function WelperProfile({ userId }: { userId: string }) {
         : isWelperTab(tabParam)
           ? tabParam
           : null;
-  const [activeTab, setActiveTab] = useState<WelperTab>(urlTab ?? "profile");
-  const [syncedUrlTab, setSyncedUrlTab] = useState(urlTab);
-  if (urlTab !== syncedUrlTab) {
-    setSyncedUrlTab(urlTab);
-    if (urlTab) setActiveTab(urlTab);
-  }
+  const activeTab = urlTab ?? "profile";
 
   useEffect(() => {
     if (!urlTab || urlTab === tabParam) return;
@@ -116,17 +112,6 @@ export function WelperProfile({ userId }: { userId: string }) {
     params.set("tab", urlTab);
     router.replace(`/dashboard/profile?${params.toString()}`);
   }, [urlTab, tabParam, searchParams, router]);
-
-  const handleTabChange = useCallback(
-    (value: WelperTab) => {
-      setActiveTab(value);
-      // Keep the other params (the background check reads `payment` / `session_id`).
-      const params = new URLSearchParams(searchParams.toString());
-      params.set("tab", value);
-      router.replace(`/dashboard/profile?${params.toString()}`);
-    },
-    [searchParams, router],
-  );
 
   const profileLabels = useWelperProfileLabels();
   const photoLabels = useProfilePhotoUploadLabels();
@@ -306,7 +291,7 @@ export function WelperProfile({ userId }: { userId: string }) {
           aria-label={t("sections.label")}
           value={activeTab}
           onChange={(next) => {
-            if (isWelperTab(next)) handleTabChange(next);
+            if (isWelperTab(next)) replaceTab(next);
           }}
         >
           {sections.map((tab) => {
@@ -335,7 +320,7 @@ export function WelperProfile({ userId }: { userId: string }) {
                   className="nx-profile-nav-item"
                   aria-current={tab === activeTab ? "page" : undefined}
                   data-tab={tab}
-                  onClick={() => handleTabChange(tab)}
+                  onClick={() => replaceTab(tab)}
                 >
                   <span>{tabLabel(tab)}</span>
                   {status ? (

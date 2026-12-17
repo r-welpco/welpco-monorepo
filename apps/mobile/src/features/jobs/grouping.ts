@@ -5,6 +5,7 @@
  * - Jobs › Upcoming: accepted and in-progress, with in-progress pinned.
  * - Jobs › Past: everything that has ended, most recent first.
  */
+import { bookingWindowEnded } from "@welpco/domain";
 import type { BookingItem } from "@welpco/api-client/services/booking-service";
 import { bookingStartMs } from "@/features/bookings/schedule";
 
@@ -42,11 +43,15 @@ function byMostRecent(a: GroupJob, b: GroupJob): number {
   return (bookingStartMs(b) ?? createdMs(b)) - (bookingStartMs(a) ?? createdMs(a));
 }
 
-/** Pending requests, soonest first (the ones that need an answer before anything else). */
-export function sortRequests<T extends GroupJob>(bookings: readonly T[]): T[] {
-  return uniqueById(bookings)
-    .filter((b) => b.status === "pending")
-    .sort(bySoonest);
+/** Current requests by start time, then elapsed requests most recent first. */
+export function sortRequests<T extends GroupJob>(bookings: readonly T[], now = Date.now()): T[] {
+  const current: T[] = [];
+  const earlier: T[] = [];
+  for (const job of uniqueById(bookings)) {
+    if (job.status !== "pending") continue;
+    (bookingWindowEnded(job, now) ? earlier : current).push(job);
+  }
+  return [...current.sort(bySoonest), ...earlier.sort(byMostRecent)];
 }
 
 export interface GroupedJobs<T extends GroupJob> {

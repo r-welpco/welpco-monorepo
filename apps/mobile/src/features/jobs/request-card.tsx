@@ -1,10 +1,10 @@
 import { memo, useMemo } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import type { BookingItem } from "@welpco/api-client/services/booking-service";
 import { Avatar, Badge, Button, Icon, CARD_SHADOW, RADIUS, Skeleton, SPACE, Text, useTheme, type IconName } from "@welpco/ui-native";
 import { useBookingQuestions } from "@/data/bookings";
 import { buildAnswerRows, createQuestionCopy } from "@/features/bookings/answers";
-import { showPastDate } from "@/features/bookings/schedule";
+import { bookingWindowEnded } from "@welpco/domain";
 import { useTranslations } from "@/i18n";
 import { useRequestAmount, type JobFormat } from "./use-job-format";
 
@@ -13,6 +13,7 @@ const ANSWER_PREVIEW = 2;
 
 export interface RequestCardProps {
   booking: BookingItem;
+  now: number;
   format: JobFormat;
   onOpen: (booking: BookingItem) => void;
   onAccept: (booking: BookingItem) => void;
@@ -39,6 +40,7 @@ function Line({ icon, children }: { icon: IconName; children: string }) {
  */
 export const RequestCard = memo(function RequestCard({
   booking,
+  now,
   format,
   onOpen,
   onAccept,
@@ -47,13 +49,14 @@ export const RequestCard = memo(function RequestCard({
   disabled,
 }: RequestCardProps) {
   const { colors, scheme } = useTheme();
+  const { width, fontScale } = useWindowDimensions();
+  const actionStyle = width / fontScale < 320 ? styles.fullWidth : styles.flex;
   const t = useTranslations("mobile.jobs.requests");
   const tWebDetail = useTranslations("dashboard.bookingsDetail");
   const questions = useBookingQuestions(booking);
   const copy = useMemo(() => createQuestionCopy(format.locale), [format.locale]);
 
-  const common = useTranslations("mobile.shell.common");
-  const pastDate = showPastDate(booking) ? common("pastDate") : null;
+  const pastDate = bookingWindowEnded(booking, now) ? t("elapsed") : null;
   const name = format.customerName(booking);
   const service = format.serviceName(booking);
   const when = format.when(booking);
@@ -137,25 +140,33 @@ export const RequestCard = memo(function RequestCard({
       </Pressable>
 
       <View style={[styles.actions, { borderTopColor: colors.border }]}>
-        <Button
-          variant="outline"
-          color="neutral"
-          onPress={() => onDecline(booking)}
-          disabled={disabled || accepting}
-          accessibilityHint={t("declineHint")}
-          style={styles.flex}
-        >
-          {t("decline")}
-        </Button>
-        <Button
-          onPress={() => onAccept(booking)}
-          loading={accepting}
-          disabled={disabled && !accepting}
-          accessibilityHint={t("acceptHint")}
-          style={styles.flex}
-        >
-          {t("accept")}
-        </Button>
+        {pastDate ? (
+          <Button variant="soft" onPress={() => onOpen(booking)} accessibilityHint={t("openHint")} style={styles.flex}>
+            {t("review")}
+          </Button>
+        ) : (
+          <>
+            <Button
+              variant="outline"
+              color="neutral"
+              onPress={() => onDecline(booking)}
+              disabled={disabled || accepting}
+              accessibilityHint={t("declineHint")}
+              style={actionStyle}
+            >
+              {t("decline")}
+            </Button>
+            <Button
+              onPress={() => onAccept(booking)}
+              loading={accepting}
+              disabled={disabled && !accepting}
+              accessibilityHint={t("acceptHint")}
+              style={actionStyle}
+            >
+              {t("accept")}
+            </Button>
+          </>
+        )}
       </View>
     </View>
   );
@@ -197,8 +208,10 @@ const styles = StyleSheet.create({
   answers: { borderRadius: RADIUS.medium, padding: SPACE["3"], gap: SPACE["1"] },
   total: { borderRadius: RADIUS.medium, padding: SPACE["3"], flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", gap: SPACE["2"] },
   amount: { maxWidth: "100%", textAlign: "right", fontVariant: ["tabular-nums"] },
+  fullWidth: { flexBasis: "100%" },
   actions: {
     flexDirection: "row",
+    flexWrap: "wrap",
     gap: SPACE["3"],
     paddingHorizontal: SPACE["4"],
     paddingVertical: SPACE["3"],

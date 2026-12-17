@@ -18,6 +18,8 @@
       "booked": "Booked",
       "closed": "Closed"
     },
+    "review": "View details",
+    "reviewAria": "View details · {title}",
     "viewApply": "View and apply",
     "viewApplyAria": "View and apply: {title}",
     "hours": "{hours} h",

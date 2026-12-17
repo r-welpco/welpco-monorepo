@@ -101,7 +101,7 @@ export function BookingsScreen() {
 
   const now = useNow({ updateInterval: 30_000 }).getTime();
   const bookings = data?.data ?? [];
-  const sections = isCustomer && group === "upcoming" ? openVisitSections(bookings, now) : null;
+  const sections = group === "upcoming" ? openVisitSections(bookings, now) : null;
   const groups = sections ? [
     { title: t("liveHeader"), items: sections.live },
     { title: t("nextHeader"), items: sections.scheduled },
@@ -120,10 +120,10 @@ export function BookingsScreen() {
   const groupOptions = useMemo(
     () =>
       GROUPS.map((value) => {
-        const label = isCustomer && value === "upcoming" ? t("open") : t(`groups.${value}`);
+        const label = value === "upcoming" ? t("open") : t(`groups.${value}`);
         return { value, label: counts ? t("groupCount", { label, count: counts[value] }) : label };
       }),
-    [counts, isCustomer, t],
+    [counts, t],
   );
 
   const changeGroup = useCallback((next: Group) => {
@@ -424,8 +424,8 @@ function BookingRow({
   const address = formatAddress(booking.address);
   const notes = booking.notes?.trim();
   const actions = booking.availableActions ?? [];
-  const canDecline = isWelper && actions.includes("decline");
-  const canAccept = isWelper && actions.includes("accept");
+  const canDecline = isWelper && !elapsed && actions.includes("decline");
+  const canAccept = isWelper && !elapsed && actions.includes("accept");
   const statusText = useBookingStatusText();
 
   // The API sends the English taxonomy label ("Care · Babysitter").

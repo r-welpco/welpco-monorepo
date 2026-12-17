@@ -66,7 +66,7 @@ import { EmailVerificationRequiredDialog } from "@/components/features/dashboard
 import { CustomerPreviewDialog } from "@/components/features/dashboard/customer-preview-dialog";
 import { ApiClientError, EmailVerificationRequiredError } from "@/lib/api/client";
 import { BookingPromoDetails } from "@/components/features/booking/booking-promo-details";
-import { usePromoReceiptPricing } from "@/lib/hooks/use-promo-receipt-pricing";
+import { useReceiptPricing } from "@/lib/hooks/use-receipt-pricing";
 import { useTranslations } from "next-intl";
 import {
   ArrowLeft,
@@ -146,14 +146,6 @@ function applyReceiptBillingWindow(checkIn: Date, checkOut: Date): {
     checkInLocal: toDatetimeLocalValue(snapped.checkIn),
     checkOutLocal: toDatetimeLocalValue(snapped.checkOut),
   };
-}
-
-function previewReceiptTotalCents(checkInLocal: string, checkOutLocal: string, hourlyRate: number): number {
-  const a = new Date(checkInLocal).getTime();
-  const b = new Date(checkOutLocal).getTime();
-  if (!checkInLocal || !checkOutLocal || Number.isNaN(a) || Number.isNaN(b) || b <= a) return 0;
-  const hours = (b - a) / (1000 * 60 * 60);
-  return Math.round(hours * hourlyRate * 100);
 }
 
 const IMAGE_EXTENSIONS = new Set([
@@ -490,14 +482,6 @@ export default function BookingDetailClient({
   ]);
 
   const tPromo = useTranslations("dashboard.promo");
-  const promoReceiptPricing = usePromoReceiptPricing(bookingId, billingInLocal, billingOutLocal, !!booking?.promo && receiptDialogOpen);
-  const receiptPreviewCents = useMemo(() => {
-    if (!receiptDraft || receiptDraft.confirmedReceipt) return 0;
-    if (booking?.promo) return promoReceiptPricing.data?.computedTotalCents ?? 0;
-    const original = previewReceiptTotalCents(billingInLocal, billingOutLocal, receiptDraft.hourlyRate);
-    return original - Math.round(original * (booking?.promo?.percentage ?? 0) / 100);
-  }, [receiptDraft, billingInLocal, billingOutLocal, booking?.promo, promoReceiptPricing.data]);
-
   const receiptBillingDurationOk = useMemo(() => {
     if (!billingInLocal || !billingOutLocal) return false;
     const checkIn = new Date(billingInLocal);
@@ -505,6 +489,10 @@ export default function BookingDetailClient({
     if (Number.isNaN(checkIn.getTime()) || Number.isNaN(checkOut.getTime())) return false;
     return receiptBillingDurationMinutes(checkIn, checkOut) >= MIN_BOOKING_DURATION_MINUTES;
   }, [billingInLocal, billingOutLocal]);
+
+  // The server quote includes tax even when no promotion is applied.
+  const pricing = useReceiptPricing(bookingId, billingInLocal, billingOutLocal, receiptDialogOpen && receiptBillingDurationOk);
+  const receiptPreviewCents = pricing.data?.computedTotalCents ?? 0;
 
   const handleReceiptBillingInChange = useCallback(
     (raw: string) => {
@@ -2001,10 +1989,10 @@ export default function BookingDetailClient({
                     size="2"
                   />
                 </Box>
-                {booking.promo && !promoReceiptPricing.data && <Callout.Root color={promoReceiptPricing.error ? "red" : "gray"} role={promoReceiptPricing.error ? "alert" : "status"}><Callout.Text>{tPromo(promoReceiptPricing.error ? "previewFailed" : "previewLoading")}</Callout.Text>{promoReceiptPricing.error && <Button type="button" variant="soft" onClick={() => void promoReceiptPricing.retry()}>{tPromo("retry")}</Button>}</Callout.Root>}
-                {promoReceiptPricing.data && <Flex direction="column" gap="2">
-                  <Text size="2">{tPromo("originalSubtotal")}: {welperDetail.formatCurrency((promoReceiptPricing.data.originalSubtotalCents ?? 0) / 100)}</Text>
-                  <Text size="2" color="green">{tPromo("discount")}: −{welperDetail.formatCurrency((promoReceiptPricing.data.discountCents ?? 0) / 100)}</Text>
+                {receiptBillingDurationOk && !pricing.data && <Callout.Root color={pricing.error ? "red" : "gray"} role={pricing.error ? "alert" : "status"}><Callout.Text>{tPromo(pricing.error ? "previewFailed" : "previewLoading")}</Callout.Text>{pricing.error && <Button type="button" variant="soft" onClick={() => void pricing.retry()}>{tPromo("retry")}</Button>}</Callout.Root>}
+                {booking.promo && pricing.data && <Flex direction="column" gap="2">
+                  <Text size="2">{tPromo("originalSubtotal")}: {welperDetail.formatCurrency((pricing.data.originalSubtotalCents ?? 0) / 100)}</Text>
+                  <Text size="2" color="green">{tPromo("discount")}: −{welperDetail.formatCurrency((pricing.data.discountCents ?? 0) / 100)}</Text>
                 </Flex>}
                 {receiptDraft.authorizedHoldCents != null ? (
                   <Text size="2" color="gray">
@@ -2014,11 +2002,11 @@ export default function BookingDetailClient({
                     {welperDetail.receiptExtraChargeHint}
                   </Text>
                 ) : null}
-                <Text size="3" weight="bold">
+                {pricing.data && <Text size="3" weight="bold">
                   {welperDetail.receiptTotal(
                     welperDetail.formatCurrency(receiptPreviewCents / 100),
                   )}
-                </Text>
+                </Text>}
                 <Flex gap="3" justify="end" wrap="wrap" mt={FORM_SPACING.submitGap}>
                   <Button
                     variant="soft"
@@ -2035,7 +2023,7 @@ export default function BookingDetailClient({
                       receiptPreviewCents <= 0 ||
                       !billingInLocal ||
                       !billingOutLocal ||
-                      !receiptBillingDurationOk || (!!booking.promo && !promoReceiptPricing.data)
+                      !receiptBillingDurationOk || !pricing.data
                     }
                     onClick={() => {
                       setMutationError(null);

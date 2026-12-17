@@ -2,7 +2,8 @@
 
 import { useNotificationVisits, VisitContext } from "./visit-context";
 import { formatMoment, humanizeDates } from "@/components/next/lib/clock";
-import { useId, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useId, useMemo } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Bell, ChevronRight } from "lucide-react";
@@ -40,7 +41,13 @@ export function NotificationsScreen() {
   const dateLocale = useDateFnsLocale();
   const switchId = useId();
   // Unread only by default, as in the classic screen.
-  const [showAll, setShowAll] = useState(false);
+  const showAll = useSearchParams().get("show") === "all";
+  function setShowAll(value: boolean) {
+    const url = new URL(window.location.href);
+    if (value) url.searchParams.set("show", "all");
+    else url.searchParams.delete("show");
+    window.history.replaceState(null, "", url);
+  }
 
   const { data: listData, isLoading, isError, refetch } = useNotifications({ limit: 50 });
   const { data: unreadData } = useUnreadCount();

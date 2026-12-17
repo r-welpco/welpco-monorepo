@@ -1,6 +1,8 @@
 {
   "customerFallback": "Customer",
   "requests": {
+    "review": "Review request",
+    "elapsed": "Scheduled time has passed",
     "title": "Requests",
     "countLabel": "{count, plural, one {# new request} other {# new requests}}",
     "subtitle": "{count, plural, =0 {Nothing waiting on you.} one {# request is waiting for your answer.} other {# requests are waiting for your answer.}}",

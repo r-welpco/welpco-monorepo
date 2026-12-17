@@ -3,11 +3,10 @@
 import { formatClock } from "@/components/next/lib/clock";
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { useLocale, useTranslations } from "next-intl";
+import { useLocale, useNow, useTranslations } from "next-intl";
 import { JobContext } from "@/components/next/ui/job-context";
-import { PastDate } from "@/components/next/ui/past-date";
 import { ConfirmDialog } from "@/components/next/ui/dialog";
-import { cadLocale, formatCadFromCents, parseDateOnly } from "@welpco/domain";
+import { bookingWindowEnded, cadLocale, formatCadFromCents, openVisitSections, parseDateOnly } from "@welpco/domain";
 
 import { format } from "date-fns";
 
@@ -88,7 +87,8 @@ export function WelperHome({
   numbers: HomeNumbers;
   quickActions: WelperQuickActionLabels;
 }) {
-  const situation = useMemo(() => readSituation(bookings.bookings), [bookings.bookings]);
+  const now = useNow({ updateInterval: 30_000 }).getTime();
+  const situation = useMemo(() => readSituation(bookings.bookings, now), [bookings.bookings, now]);
 
   if (hideExtras) {
     return showChecklist ? <WelperSetup /> : null;
@@ -105,19 +105,16 @@ export function WelperHome({
     <Columns
       main={
         <>
-          {/* On a phone the side column falls below everything: keep the payout first. */}
-          <div className="nx-home-narrow-only">
-            <NextPayoutCard />
-          </div>
           <WelperFocus state={bookings} situation={situation} quickActions={quickActions} />
           {requestsFirst ? (
-            <PendingRequests state={bookings} viewAllLabel={quickActions.viewJobs} lead />
+            <PendingRequests state={bookings} requests={situation.pending} now={now} viewAllLabel={quickActions.viewJobs} lead />
           ) : null}
           {ready && scheduleRest.length > 0 ? <TodaySchedule jobs={scheduleRest} /> : null}
-          {requestsFirst ? null : <PendingRequests state={bookings} viewAllLabel={quickActions.viewJobs} />}
+          {requestsFirst ? null : <PendingRequests state={bookings} requests={situation.pending} now={now} viewAllLabel={quickActions.viewJobs} />}
           {ready && upcomingRest.length > 0 ? (
             <UpcomingJobs jobs={upcomingRest} viewAllLabel={quickActions.viewJobs} />
           ) : null}
+          <div className="nx-home-narrow-only"><NextPayoutCard /></div>
           {/* Hides itself once payout and the background check are done. */}
           <WelperSetup />
           <HomeNotifications />
@@ -157,19 +154,19 @@ interface WelperSituation {
   upcoming: BookingItem[];
 }
 
-function readSituation(bookings: BookingItem[]): WelperSituation {
+function readSituation(bookings: BookingItem[], now: number): WelperSituation {
   const live = bookings.filter((booking) => booking.status === "in_progress").sort(byScheduledAsc);
   const acceptedToday = bookings
     .filter((booking) => booking.status === "accepted" && isScheduledToday(booking))
     .sort(byScheduledAsc);
-  const pending = bookings.filter((booking) => booking.status === "pending").sort(byScheduledAsc);
+  const { scheduled, earlier } = openVisitSections(bookings.filter((b) => b.status === "pending"), now);
+  const pending = [...scheduled, ...earlier];
   const upcoming = bookings
     .filter((booking) => booking.status === "accepted" && isScheduledAfterToday(booking))
     .sort(byScheduledAsc);
   const today = [...live, ...acceptedToday];
 
   // Next one still ahead today; if every start time has passed, the last one.
-  const now = Date.now();
   const nextToday =
     acceptedToday.find((booking) => (scheduledStart(booking)?.getTime() ?? 0) >= now) ??
     acceptedToday[acceptedToday.length - 1] ??
@@ -177,7 +174,7 @@ function readSituation(bookings: BookingItem[]): WelperSituation {
 
   if (live[0]) return { focus: live[0], focusKind: "live", today, pending, upcoming };
   if (nextToday) return { focus: nextToday, focusKind: "today", today, pending, upcoming };
-  if (pending.length > 0) return { focus: null, focusKind: "requests", today, pending, upcoming };
+  if (scheduled.length > 0 || (pending.length > 0 && !upcoming.length)) return { focus: null, focusKind: "requests", today, pending, upcoming };
   if (upcoming[0]) return { focus: upcoming[0], focusKind: "upcoming", today, pending, upcoming };
   return { focus: null, focusKind: "free", today, pending, upcoming };
 }
@@ -214,8 +211,9 @@ function WelperFocus({
 
   if (focus && (focusKind === "live" || focusKind === "today")) {
     const title = jobTitle(focus);
-    const othersToday = today.length - 1;
-    const time = focus.scheduledStartTime;
+    const focusDate = parseScheduledDate(focus.scheduledDate);
+    const othersToday = today.filter((item) => item.id !== focus.id && isScheduledToday(item)).length;
+    const time = focus.scheduledStartTime ? formatClock(focus.scheduledStartTime, dateLocale) : null;
     const soon = focusKind === "today" ? relativeFromNow(scheduledStart(focus), locale) : null;
     const eyebrow =
       focusKind === "live"
@@ -227,7 +225,7 @@ function WelperFocus({
         live={focusKind === "live"}
         eyebrow={eyebrow}
         title={title}
-        detail={[formatTimeRange(focus, dateLocale), formatBookingAddress(focus.address)]
+        detail={[!isScheduledToday(focus) && focusDate ? formatShortDate(focusDate, dateLocale) : null, formatTimeRange(focus, dateLocale), formatBookingAddress(focus.address)]
           .filter(Boolean)
           .join(" · ")}
         also={[
@@ -324,7 +322,7 @@ function NextPayoutCard() {
           day: "numeric",
         }).format(date),
       })
-    : t("onTheWay");
+    : t("datePending");
 
   return (
     <Link href="/dashboard/earnings" className="nx-home-payout">
@@ -415,10 +413,14 @@ function useJobTitle(): (booking: BookingItem) => string {
 /* ---------- pending requests ---------- */
 
 function PendingRequests({
+  requests,
+  now,
   state,
   viewAllLabel,
   lead = false,
 }: {
+  requests: BookingItem[];
+  now: number;
   state: HomeBookingsState;
   viewAllLabel: string;
   /** The list opens the page: its heading carries the count and the earliest date. */
@@ -438,14 +440,11 @@ function PendingRequests({
   const [payoutRequired, setPayoutRequired] = useState(false);
   const [result, setResult] = useState<"accepted" | "declined" | null>(null);
 
-  const requests = useMemo(
-    () => state.bookings.filter((booking) => booking.status === "pending").sort(byScheduledAsc),
-    [state.bookings],
-  );
+  const tBookings = useTranslations("next.bookings");
   const selectedRequest = requests.find((item) => item.id === pendingConfirm?.bookingId);
   const visible = requests.slice(0, VISIBLE_REQUESTS);
   const hiddenCount = requests.length - visible.length;
-  const earliest = parseScheduledDate(requests[0]?.scheduledDate ?? null);
+  const earliest = requests[0] && !bookingWindowEnded(requests[0], now) ? parseScheduledDate(requests[0].scheduledDate) : null;
   const worthCents = requests.reduce(
     (sum, booking) => sum + (booking.welperEstimatedEarningsCents ?? 0),
     0,
@@ -556,6 +555,7 @@ function PendingRequests({
             ]
               .filter(Boolean)
               .join(" · ");
+            const elapsed = bookingWindowEnded(booking, now);
             const canAccept = booking.availableActions?.includes("accept") ?? false;
             const canDecline = booking.availableActions?.includes("decline") ?? false;
             return (
@@ -571,7 +571,7 @@ function PendingRequests({
                       {title}
                     </Link>
                   </h3>
-                  <PastDate value={booking.scheduledDate} />
+                  {elapsed ? <Badge tone="amber">{tBookings("elapsed")}</Badge> : null}
                   {details ? <span className="nx-muted">{details}</span> : null}
                 </div>
                 {typeof booking.welperEstimatedEarningsCents === "number" ? (
@@ -590,7 +590,7 @@ function PendingRequests({
                   </div>
                 ) : null}
                 <div className="nx-row nx-gap-2 nx-home-card-actions">
-                  {canDecline ? (
+                  {canDecline && !elapsed ? (
                     <Btn
                       variant="secondary"
                       size="sm"
@@ -601,7 +601,9 @@ function PendingRequests({
                       {labels.decline}
                     </Btn>
                   ) : null}
-                  {canAccept ? (
+                  {elapsed ? (
+                    <LinkBtn size="sm" href={`/dashboard/bookings/${booking.id}`}>{labels.viewDetails}</LinkBtn>
+                  ) : canAccept ? (
                     <Btn
                       size="sm"
                       aria-label={t("acceptAria", { title })}

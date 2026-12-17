@@ -104,6 +104,10 @@ function InboxRow({
   statusLabel: (status: string, isWelper: boolean) => string;
   dateLocale: Locale;
 }) {
+  const t = useTranslations("next.messages");
+  const preview = item.lastMessagePreview && item.lastMessageSenderId === currentUserId
+    ? t("youPrefix", { preview: item.lastMessagePreview })
+    : item.lastMessagePreview;
   const unread = isConversationUnread(item, currentUserId);
   // An account can be on either side of different bookings.
   const status = statusLabel(
@@ -121,7 +125,7 @@ function InboxRow({
     name,
     text.service(item.offeringLabel),
     unread ? unreadLabel : null,
-    item.lastMessagePreview ? labels.lastMessage(item.lastMessagePreview) : null,
+    preview ? labels.lastMessage(preview) : null,
   ]
     .filter(Boolean)
     .join(", ");
@@ -145,9 +149,9 @@ function InboxRow({
           </span>
           <span className="nx-messages-name">{name}</span>
           <span className="nx-messages-meta">{text.service(item.offeringLabel)}</span>
-          {item.lastMessagePreview && (
+          {preview && (
             <span className="nx-messages-row-top">
-              <span className="nx-messages-preview nx-messages-ellipsis">{item.lastMessagePreview}</span>
+              <span className="nx-messages-preview nx-messages-ellipsis">{preview}</span>
               {activity && <span className="nx-messages-time">{activity}</span>}
             </span>
           )}

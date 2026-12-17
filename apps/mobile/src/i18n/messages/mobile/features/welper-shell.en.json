@@ -87,7 +87,7 @@
     "payout": {
       "title": "Next payout",
       "expected": "Expected {date}",
-      "onItsWay": "On its way to your bank",
+      "onItsWay": "Payout date pending",
       "hint": "Opens your earnings"
     }
   },

@@ -23,7 +23,7 @@ export type BookingGroup = keyof typeof BOOKING_GROUPS;
 export const BOOKING_GROUP_NAMES = Object.keys(BOOKING_GROUPS) as BookingGroup[];
 
 export class BookingListQueryDto {
-  @ApiPropertyOptional({ enum: ['visit'], description: 'Prioritize active and upcoming customer visits before pagination.' })
+  @ApiPropertyOptional({ enum: ['visit'], description: 'Prioritize active and upcoming visits before pagination.' })
   @IsOptional()
   @IsIn(['visit'])
   order?: 'visit';

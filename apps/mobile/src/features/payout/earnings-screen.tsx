@@ -53,6 +53,10 @@ export function EarningsScreen() {
     ).format(date);
   };
   const account = useTranslations("mobile.payout");
+  const nextAmount = summary ? money(summary.nextPayoutDate ? summary.nextPayoutCents : summary.upcomingCents) : "";
+  const nextDate = summary?.nextPayoutDate
+    ? t("expectedOn", { date: day(summary.nextPayoutDate, true) })
+    : t(summary?.upcomingCents ? "datePending" : "nothingOnTheWay");
   const state = payout.data ? payoutState(payout.data) : null;
 
   async function onRefresh() {
@@ -110,11 +114,7 @@ export function EarningsScreen() {
             size="4"
             style={styles.hero}
             accessible
-            accessibilityLabel={
-              summary.nextPayoutDate
-                ? `${t("nextPayout")}, ${money(summary.nextPayoutCents)}. ${t("expectedOn", { date: day(summary.nextPayoutDate, true) })}`
-                : `${t("nextPayout")}. ${t("nothingOnTheWay")}`
-            }
+            accessibilityLabel={`${t("nextPayout")}, ${nextAmount}. ${nextDate}`}
           >
             <View style={styles.label}>
               <Icon name="wallet-outline" size={20} color={colors.onBrandSurfaceMuted} />
@@ -123,12 +123,10 @@ export function EarningsScreen() {
               </Text>
             </View>
             <Text size="8" weight="semibold" color="onBrand" style={styles.tabular}>
-              {money(summary.nextPayoutCents)}
+              {nextAmount}
             </Text>
             <Text size="2" color="onBrandMuted">
-              {summary.nextPayoutDate
-                ? t("expectedOn", { date: day(summary.nextPayoutDate, true) })
-                : t("nothingOnTheWay")}
+              {nextDate}
             </Text>
           </Card>
 

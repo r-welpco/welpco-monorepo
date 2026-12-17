@@ -88,7 +88,7 @@ function RequestsCard({ count }: { count: number }) {
 }
 
 /** The oldest pending request, ready to answer here, with a way to the rest. */
-function RequestPreview({ requests, count }: { requests: BookingItem[]; count: number }) {
+function RequestPreview({ requests, count, now }: { now: number; requests: BookingItem[]; count: number }) {
   const t = useTranslations("mobile.welperShell.today.requests");
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -115,6 +115,7 @@ function RequestPreview({ requests, count }: { requests: BookingItem[]; count: n
       />
       <RespondNoticeBanner notice={respond.notice} onDismiss={respond.dismissNotice} />
       <RequestCard
+        now={now}
         booking={first}
         format={format}
         onOpen={open}
@@ -237,10 +238,10 @@ export function TodayScreen() {
   const jobs = useWelperTodayJobs();
   const focused = useIsFocused();
   const pending = usePendingRequests({ poll: focused });
-  const requests = useMemo(() => sortRequests(pending.data?.data ?? []), [pending.data]);
+  const now = useNow();
+  const requests = useMemo(() => sortRequests(pending.data?.data ?? [], now), [pending.data, now]);
   const setup = useWelperSetup();
   const { stats, title: statsTitle } = useStats();
-  const now = useNow();
   const [refreshing, setRefreshing] = useState(false);
 
   const refreshAll = useCallback(
@@ -315,13 +316,13 @@ export function TodayScreen() {
         </View>
       ) : null}
 
-      <NextPayoutCard />
-
       {requests.length > 0 ? (
-        <RequestPreview requests={requests} count={requests.length} />
+        <RequestPreview now={now} requests={requests} count={requests.length} />
       ) : jobs.data && jobs.data.pendingCount > 0 ? (
         <RequestsCard count={jobs.data.pendingCount} />
       ) : null}
+
+      <NextPayoutCard />
 
       {jobs.isPending ? (
         <View style={styles.section} accessibilityLabel={t("loading")} accessibilityState={{ busy: true }}>

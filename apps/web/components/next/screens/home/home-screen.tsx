@@ -131,7 +131,7 @@ export function HomeScreen({ user: serverUser }: { user: DashboardServerUser }) 
   /* ----- data ----- */
 
   const bookingsQuery = useBookings(
-    { page: 1, limit: BOOKINGS_DASHBOARD_LIMIT, order: isCustomer ? "visit" : undefined, role: bookingsRole ?? "customer" },
+    { page: 1, limit: BOOKINGS_DASHBOARD_LIMIT, order: "visit", role: bookingsRole ?? "customer" },
     { enabled: !!bookingsRole && !hideExtras },
   );
   const bookingsResponse = bookingsQuery.data;

@@ -1021,7 +1021,7 @@ export class BookingService {
       qb.andWhere('b.status = :status', { status: query.status });
     }
 
-    if (role === 'customer' && query.order === 'visit' && (!query.group || query.group === 'upcoming')) {
+    if (query.order === 'visit' && (!query.group || query.group === 'upcoming')) {
       // Rank before LIMIT so older live visits cannot be stranded on a later page.
       // Use the service zone (or the recorded UTC offset on legacy requests).
       const instant = (clock: string) => {

@@ -6,6 +6,7 @@
   "booking": "Réservation",
   "yourCustomer": "Votre client",
   "yourWelper": "Votre Welper",
+  "youPrefix": "Vous : {preview}",
   "unread": "Non lu",
   "refreshError": "Actualisation impossible. Voici vos dernières conversations.",
   "threadLoadError": "Impossible de charger cette conversation. Vérifiez votre connexion et réessayez.",

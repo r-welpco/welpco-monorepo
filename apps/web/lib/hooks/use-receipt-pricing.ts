@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getServiceReceiptDraft } from "@/lib/services/booking-service";
 
-export function usePromoReceiptPricing(
+export function useReceiptPricing(
   bookingId: string,
   checkIn: string,
   checkOut: string,
@@ -42,8 +42,8 @@ export function usePromoReceiptPricing(
     desiredIn === times?.billingCheckInAt &&
     desiredOut === times?.billingCheckOutAt;
   return {
-    data: current && !query.isFetching ? query.data : undefined,
-    error: current ? query.error : null,
+    data: current && !query.isFetching && !query.isError && !query.data?.confirmedReceipt ? query.data : undefined,
+    error: current && (query.isError || !!query.data?.confirmedReceipt),
     retry: () => query.refetch(),
   };
 }

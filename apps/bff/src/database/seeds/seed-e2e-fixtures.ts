@@ -1,3 +1,4 @@
+import { scheduledTimeToUtcMs } from '../../domains/booking/booking-schedule-time';
 import { DataSource } from 'typeorm';
 import { BookingRequest, BookingRequestStatus } from '../../domains/booking/entities/booking-request.entity';
 import { ServiceOffering } from '../../domains/profile-management/entities/service-offering.entity';
@@ -8,13 +9,13 @@ export const E2E_WELPER_EMAIL = 'e2e-welper@welpco.com';
 /** Marks the booking this seed owns, so it never touches any other. */
 export const E2E_FIXTURE_TAG = 'e2e-fixture:in-progress-booking';
 
-function torontoToday(): string {
+function torontoDate(date: Date): string {
   return new Intl.DateTimeFormat('en-CA', {
     timeZone: 'America/Toronto',
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
-  }).format(new Date());
+  }).format(date);
 }
 
 /**
@@ -23,7 +24,7 @@ function torontoToday(): string {
  * welper, which is what makes "Report a problem" available.
  *
  * Safe to run repeatedly: it resets its own booking to a fresh in-progress
- * state (today's date, no disputes) instead of adding another.
+ * state (the most recent finished time slot, no disputes) instead of adding another.
  */
 export async function seedE2eFixtures(dataSource: DataSource): Promise<{ bookingId: string }> {
   const users = dataSource.getRepository(UserAccount);
@@ -46,6 +47,9 @@ export async function seedE2eFixtures(dataSource: DataSource): Promise<{ booking
     .getOne();
 
   if (existing) {
+    // A previous checkout can leave this test visit with a confirmed receipt.
+    // Reset only the tagged booking owned by the two fixture accounts.
+    await dataSource.query('DELETE FROM booking_service_receipts WHERE booking_id = $1', [existing.id]);
     await dataSource.query(
       'DELETE FROM resolutions WHERE dispute_id IN (SELECT id FROM disputes WHERE booking_id = $1)',
       [existing.id],
@@ -54,13 +58,19 @@ export async function seedE2eFixtures(dataSource: DataSource): Promise<{ booking
   }
 
   const now = new Date();
+  // Keep the test check-in inside its service window even on evening CI runs.
+  const today = torontoDate(now);
+  const scheduledDate = now.getTime() >= scheduledTimeToUtcMs(today, '11:00:00', null, 'America/Toronto')
+    ? today
+    : torontoDate(new Date(now.getTime() - 24 * 60 * 60 * 1000));
+  const start = scheduledTimeToUtcMs(scheduledDate, '09:00:00', null, 'America/Toronto');
   const hourlyRate = Number(offering.hourlyRate) || 30;
   const booking = await bookings.save(
     bookings.merge(existing ?? bookings.create({ customerId: customer.id, welperId: welper.id }), {
       serviceOfferingId: offering.id,
       answers: {},
       status: BookingRequestStatus.IN_PROGRESS,
-      scheduledDate: torontoToday(),
+      scheduledDate,
       scheduledStartTime: '09:00:00',
       scheduledEndTime: '11:00:00',
       durationMinutes: 120,
@@ -75,8 +85,8 @@ export async function seedE2eFixtures(dataSource: DataSource): Promise<{ booking
         country: 'CA',
       },
       notes: E2E_FIXTURE_TAG,
-      acceptedAt: new Date(now.getTime() - 24 * 60 * 60 * 1000),
-      checkedInAt: new Date(now.getTime() - 30 * 60 * 1000),
+      acceptedAt: new Date(start - 24 * 60 * 60 * 1000),
+      checkedInAt: new Date(start),
       checkedOutAt: null,
       completedAt: null,
       cancelledAt: null,

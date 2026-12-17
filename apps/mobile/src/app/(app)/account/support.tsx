@@ -66,10 +66,8 @@ export default function SupportScreen() {
       {!composing ? (
         <>
           <ListSection>
-            {mode === "customer" && (
-              <ListItem icon="calendar-outline" title={t("booking")} subtitle={t("bookingHint")} subtitleLines={0}
-                onPress={() => router.push("/bookings")} />
-            )}
+            <ListItem icon="calendar-outline" title={t("booking")} subtitle={t("bookingHint")} subtitleLines={0}
+              onPress={() => router.push(mode === "welper" ? "/jobs" : "/bookings")} />
             <ListItem icon="help-circle-outline" title={t("faq")}
               onPress={() => void Linking.openURL(`${WEB_URL}${locale === "fr" ? "/fr" : ""}/faq`)} />
           </ListSection>

@@ -87,7 +87,7 @@
     "payout": {
       "title": "Prochain versement",
       "expected": "Prévu le {date}",
-      "onItsWay": "En route vers votre banque",
+      "onItsWay": "Date de versement à confirmer",
       "hint": "Ouvre vos revenus"
     }
   },

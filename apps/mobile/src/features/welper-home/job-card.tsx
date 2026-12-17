@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useRouter } from "expo-router";
 import type { BookingItem } from "@welpco/api-client/services/booking-service";
 import { todayLocalIso } from "@welpco/domain";
@@ -54,6 +54,8 @@ function addressLine(address: BookingItem["address"]): string | null {
 export function JobCard({ booking, variant, now }: { booking: BookingItem; variant: "now" | "next"; now: number }) {
   const t = useTranslations("mobile.welperShell.today");
   const router = useRouter();
+  const { width, fontScale } = useWindowDimensions();
+  const stacked = width / fontScale < 320;
   const { colors } = useTheme();
   const format = useBookingFormat();
   const tWeb = useTranslations("dashboard.bookingsDetail");
@@ -123,14 +125,14 @@ export function JobCard({ booking, variant, now }: { booking: BookingItem; varia
           <View style={styles.row}>
             <Avatar name={name} uri={booking.customerPhotoUrl} size="4" decorative />
             <View style={styles.body}>
-              <Text weight="semibold" numberOfLines={2} style={fg}>
+              <Text weight="semibold" style={fg}>
                 {name}
               </Text>
-              <Text size="2" color="muted" numberOfLines={2} style={soft}>
+              <Text size="2" color="muted" style={soft}>
                 {service}
               </Text>
             </View>
-            {variant === "now" ? (
+            {variant === "now" && !stacked ? (
               <Badge size="1" tone={onBrand ? "onBrand" : "info"}>
                 {t("now.badge")}
               </Badge>
@@ -148,7 +150,7 @@ export function JobCard({ booking, variant, now }: { booking: BookingItem; varia
             {address ? (
               <View style={styles.line}>
                 <Icon name="location-outline" size={16} color={iconMuted} />
-                <Text size="2" style={[styles.flex, fg]} numberOfLines={2}>
+                <Text size="2" style={[styles.flex, fg]}>
                   {address}
                 </Text>
               </View>
@@ -191,8 +193,8 @@ const styles = StyleSheet.create({
   time: { fontVariant: ["tabular-nums"] },
   countdown: { alignSelf: "flex-start", marginBottom: SPACE["3"] },
   checkIn: { marginTop: SPACE["4"] },
-  row: { flexDirection: "row", alignItems: "center", gap: SPACE["3"] },
-  body: { flex: 1, gap: 2 },
+  row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: SPACE["3"] },
+  body: { flexGrow: 1, flexShrink: 1, flexBasis: 120, gap: 2 },
   flex: { flex: 1 },
   details: {
     gap: SPACE["2"],

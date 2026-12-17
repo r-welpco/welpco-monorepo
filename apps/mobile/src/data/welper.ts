@@ -201,7 +201,7 @@ export function useWelperTodayJobs() {
     queryFn: async (): Promise<WelperTodayJobs> => {
       const [inProgress, accepted, pending] = await Promise.all([
         getBookings({ status: "in_progress", limit: 10 }),
-        getBookings({ status: "accepted", dateFrom: todayLocalIso(), limit: 50 }),
+        getBookings({ order: "visit", status: "accepted", dateFrom: todayLocalIso(), limit: 50 }),
         getBookings({ status: "pending", limit: 1 }),
       ]);
       return { inProgress: inProgress.data, accepted: accepted.data, pendingCount: pending.total };

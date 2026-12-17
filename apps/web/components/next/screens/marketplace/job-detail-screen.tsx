@@ -1,5 +1,6 @@
 "use client";
 
+import { browseLocation, browseQuery } from "./browse-location";
 import { PastDate } from "@/components/next/ui/past-date";
 
 import { formatClockRange, formatDay } from "@/components/next/lib/clock";
@@ -78,6 +79,7 @@ export function JobDetailScreen({ jobId }: { jobId: string }) {
 
   // `?apply=1` (from the list's Apply button) opens the apply flow once the
   // job is known to accept this welper, then drops the param, as in classic.
+  const query = isCustomer ? "" : browseQuery(browseLocation(searchParams));
   const wantsApply = searchParams.get("apply") === "1" && Boolean(job?.canApply);
   const [autoOpened, setAutoOpened] = useState(false);
   if (wantsApply && !autoOpened) {
@@ -88,8 +90,8 @@ export function JobDetailScreen({ jobId }: { jobId: string }) {
   }
   useEffect(() => {
     if (!wantsApply) return;
-    router.replace(`/dashboard/marketplace/${jobId}`, { scroll: false });
-  }, [wantsApply, jobId, router]);
+    router.replace(`/dashboard/marketplace/${jobId}${query}`, { scroll: false });
+  }, [wantsApply, jobId, router, query]);
 
   const backLabel = isCustomer ? t("detail.backCustomer") : t("detail.backWelper");
 
@@ -124,7 +126,7 @@ export function JobDetailScreen({ jobId }: { jobId: string }) {
   if (isError || !job) {
     return (
       <Page>
-        <BackLink href="/dashboard/marketplace">{backLabel}</BackLink>
+        <BackLink href={`/dashboard/marketplace${query}`}>{backLabel}</BackLink>
         <ErrorState message={labels.detail.notFound} />
       </Page>
     );
@@ -322,7 +324,6 @@ export function JobDetailScreen({ jobId }: { jobId: string }) {
 
       {canApplyNow ? (
         <div className="nx-col nx-gap-2">
-          <PastDate value={job.scheduledDate} />
           <Btn block onClick={handleApplyClick}>
             {labels.detail.applyToJob}
           </Btn>
@@ -355,7 +356,7 @@ export function JobDetailScreen({ jobId }: { jobId: string }) {
 
   return (
     <Page>
-      <BackLink href="/dashboard/marketplace">{backLabel}</BackLink>
+      <BackLink href={`/dashboard/marketplace${query}`}>{backLabel}</BackLink>
       <div className="nx-marketplace-title">
         <div className="nx-row nx-gap-2">
           {serviceLabel ? <Badge tone="gray">{serviceLabel}</Badge> : null}

@@ -18,6 +18,8 @@
       "booked": "Réservées",
       "closed": "Fermées"
     },
+    "review": "Voir les détails",
+    "reviewAria": "Voir les détails · {title}",
     "viewApply": "Voir et postuler",
     "viewApplyAria": "Voir et postuler : {title}",
     "hours": "{hours} h",

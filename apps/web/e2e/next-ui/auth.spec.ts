@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
-import { generateTestEmail, generateTestPassword, waitForFormReady } from '../helpers/test-helpers';
+import { generateTestEmail, generateTestPassword } from '../helpers/test-helpers';
 
 /**
  * Redesigned sign-in area. It follows the same per-browser switch as the
@@ -60,7 +60,7 @@ test.describe('Next UI sign-in area', () => {
     const password = generateTestPassword();
 
     await page.goto('/register');
-    await waitForFormReady(page);
+    await expect(authFrame(page)).toBeVisible();
     await page.getByLabel(/email/i).first().fill(email);
     await page.getByLabel(/password/i, { exact: false }).first().fill(password);
     await page.getByRole('button', { name: /^continue$/i }).click();

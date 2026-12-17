@@ -21,8 +21,17 @@ describe("requests", () => {
       job("soon", "pending", "2026-11-08", "09:00"),
       job("tbd-new", "pending", null, null, "2026-11-03T00:00:00Z"),
       job("soon-later", "pending", "2026-11-08", "15:00"),
-    ]);
+    ], Date.parse("2026-11-01T12:00:00Z"));
     expect(sorted.map((b) => b.id)).toEqual(["soon", "soon-later", "late", "tbd-new", "tbd-old"]);
+  });
+
+  it("puts elapsed requests after current ones without losing them", () => {
+    const sorted = sortRequests([
+      job("old", "pending", "2026-11-02"),
+      job("next", "pending", "2026-11-10"),
+      job("recent", "pending", "2026-11-04"),
+    ], Date.parse("2026-11-06T12:00:00Z"));
+    expect(sorted.map((b) => b.id)).toEqual(["next", "recent", "old"]);
   });
 
   it("drops duplicate ids from overlapping pages", () => {

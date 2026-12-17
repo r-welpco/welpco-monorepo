@@ -1,6 +1,8 @@
 {
   "customerFallback": "Client",
   "requests": {
+    "review": "Voir la demande",
+    "elapsed": "Heure prévue dépassée",
     "title": "Demandes",
     "countLabel": "{count, plural, one {# nouvelle demande} other {# nouvelles demandes}}",
     "subtitle": "{count, plural, =0 {Rien ne vous attend.} one {# demande attend votre réponse.} other {# demandes attendent votre réponse.}}",

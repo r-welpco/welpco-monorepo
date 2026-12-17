@@ -6,6 +6,7 @@
   "booking": "Booking",
   "yourCustomer": "Your customer",
   "yourWelper": "Your Welper",
+  "youPrefix": "You: {preview}",
   "unread": "Unread",
   "refreshError": "Couldn’t refresh. Showing your last conversations.",
   "threadLoadError": "We couldn't load this conversation. Check your connection and try again.",

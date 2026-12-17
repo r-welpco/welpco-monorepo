@@ -11,7 +11,7 @@ import {
 import { JobContext } from "@/components/next/ui/job-context";
 import { Dialog } from "@/components/next/ui/dialog";
 import { useServiceReceiptDraft } from "@/lib/hooks/use-bookings";
-import { usePromoReceiptPricing } from "@/lib/hooks/use-promo-receipt-pricing";
+import { useReceiptPricing } from "@/lib/hooks/use-receipt-pricing";
 import {
   useCustomerBookingDetailLabels,
   useDashboardCommonLabels,
@@ -28,7 +28,7 @@ import {
   Skeleton,
   Textarea,
 } from "@/components/next/ui";
-import { applyReceiptBillingWindow, previewReceiptTotalCents } from "./helpers";
+import { applyReceiptBillingWindow } from "./helpers";
 
 const REQUIRED_MARK = (
   <span aria-hidden="true" style={{ color: "var(--nx-danger)" }}>
@@ -64,7 +64,8 @@ function ReceiptForm({
   const welperDetail = useWelperBookingDetailLabels();
   const customerDetail = useCustomerBookingDetailLabels();
   const [notes, setNotes] = useState("");
-  const { data: receiptDraft, isLoading: receiptDraftLoading } = useServiceReceiptDraft(
+  const retry = useTranslations("next.shell.common");
+  const { data: receiptDraft, isLoading: receiptDraftLoading, refetch } = useServiceReceiptDraft(
     booking.id,
     { enabled },
   );
@@ -75,7 +76,9 @@ function ReceiptForm({
   }
   if (!receiptDraft) {
     return (
-      <Callout tone="red" role="alert">
+      <Callout tone="red" role="alert" action={
+        <Btn variant="secondary" size="sm" onClick={() => void refetch()}>{retry("retry")}</Btn>
+      }>
         {welperDetail.receiptDraftLoadFailed}
       </Callout>
     );
@@ -124,18 +127,6 @@ function ReceiptFields({
   const [billingInLocal, setBillingInLocal] = useState(initialWindow.checkInLocal);
   const [billingOutLocal, setBillingOutLocal] = useState(initialWindow.checkOutLocal);
 
-  const promoReceiptPricing = usePromoReceiptPricing(
-    booking.id,
-    billingInLocal,
-    billingOutLocal,
-    !!booking.promo,
-  );
-
-  const receiptPreviewCents = useMemo(() => {
-    if (booking.promo) return promoReceiptPricing.data?.computedTotalCents ?? 0;
-    return previewReceiptTotalCents(billingInLocal, billingOutLocal, receiptDraft.hourlyRate);
-  }, [receiptDraft, billingInLocal, billingOutLocal, booking.promo, promoReceiptPricing.data]);
-
   const receiptBillingDurationOk = useMemo(() => {
     if (!billingInLocal || !billingOutLocal) return false;
     const checkIn = new Date(billingInLocal);
@@ -143,6 +134,10 @@ function ReceiptFields({
     if (Number.isNaN(checkIn.getTime()) || Number.isNaN(checkOut.getTime())) return false;
     return receiptBillingDurationMinutes(checkIn, checkOut) >= MIN_BOOKING_DURATION_MINUTES;
   }, [billingInLocal, billingOutLocal]);
+
+  // The server quote includes tax even when no promotion is applied.
+  const pricing = useReceiptPricing(booking.id, billingInLocal, billingOutLocal, receiptBillingDurationOk);
+  const receiptPreviewCents = pricing.data?.computedTotalCents ?? 0;
 
   const handleBillingInChange = useCallback(
     (raw: string) => {
@@ -186,7 +181,7 @@ function ReceiptFields({
     !billingInLocal ||
     !billingOutLocal ||
     !receiptBillingDurationOk ||
-    (!!booking.promo && !promoReceiptPricing.data);
+    !pricing.data;
 
   const submit = () => {
     if (submitDisabled) return;
@@ -237,32 +232,32 @@ function ReceiptFields({
           )}
         </Field>
       </FormLine>
-      {booking.promo && !promoReceiptPricing.data ? (
+      {receiptBillingDurationOk && !pricing.data ? (
         <Callout
-          tone={promoReceiptPricing.error ? "red" : "gray"}
-          role={promoReceiptPricing.error ? "alert" : "status"}
+          tone={pricing.error ? "red" : "gray"}
+          role={pricing.error ? "alert" : "status"}
           action={
-            promoReceiptPricing.error ? (
-              <Btn variant="secondary" size="sm" onClick={() => void promoReceiptPricing.retry()}>
+            pricing.error ? (
+              <Btn variant="secondary" size="sm" onClick={() => void pricing.retry()}>
                 {tPromo("retry")}
               </Btn>
             ) : undefined
           }
         >
-          {tPromo(promoReceiptPricing.error ? "previewFailed" : "previewLoading")}
+          {tPromo(pricing.error ? "previewFailed" : "previewLoading")}
         </Callout>
       ) : null}
-      {promoReceiptPricing.data ? (
+      {booking.promo && pricing.data ? (
         <div className="nx-col nx-gap-2">
           <KeyValue
             label={tPromo("originalSubtotal")}
             value={welperDetail.formatCurrency(
-              (promoReceiptPricing.data.originalSubtotalCents ?? 0) / 100,
+              (pricing.data.originalSubtotalCents ?? 0) / 100,
             )}
           />
           <KeyValue
             label={tPromo("discount")}
-            value={`−${welperDetail.formatCurrency((promoReceiptPricing.data.discountCents ?? 0) / 100)}`}
+            value={`−${welperDetail.formatCurrency((pricing.data.discountCents ?? 0) / 100)}`}
           />
         </div>
       ) : null}
@@ -274,9 +269,9 @@ function ReceiptFields({
           {welperDetail.receiptExtraChargeHint}
         </p>
       ) : null}
-      <p className="nx-kv-big" style={{ margin: 0 }} aria-live="polite">
+      {pricing.data && <p className="nx-kv-big" style={{ margin: 0 }} aria-live="polite">
         {welperDetail.receiptTotal(welperDetail.formatCurrency(receiptPreviewCents / 100))}
-      </p>
+      </p>}
       <div className="nx-row nx-gap-2" style={{ justifyContent: "flex-end" }}>
         <Btn variant="secondary" onClick={onCancel}>
           {commonLabels.cancel}

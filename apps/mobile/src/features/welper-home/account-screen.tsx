@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { Linking, StyleSheet, View } from "react-native";
+import { Linking, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import Constants from "expo-constants";
 import { useQueryClient } from "@tanstack/react-query";
@@ -52,11 +52,15 @@ export function WelperAccountScreen() {
   const t = useTranslations("mobile.welperShell.account");
   const tAccount = useTranslations("mobile.account");
   const tSafety = useTranslations("mobile.safety");
+  const help = useTranslations("dashboard.customerSupport");
   const tNotifications = useTranslations("mobile.notifications");
   const tPayout = useTranslations("mobile.payout.state");
   const tEarnings = useTranslations("mobile.payout.earnings");
   const locale = useLocale();
   const router = useRouter();
+  const { width, fontScale } = useWindowDimensions();
+  const stacked = width / fontScale < 320;
+  const detail = (value?: string) => stacked ? { subtitle: value, subtitleLines: 0 } : { value };
   const queryClient = useQueryClient();
   const { account, signOut } = useAuth();
   const profile = useWelperProfile();
@@ -116,12 +120,12 @@ export function WelperAccountScreen() {
           verified={account?.emailVerified}
           verifiedLabel={tAccount("verified")}
         />
-        <View style={styles.headerText}>
-          <Heading size="6" color="onAccent" numberOfLines={2}>
+        <View style={[styles.headerText, stacked && styles.fullWidth]}>
+          <Heading size="6" color="onAccent">
             {displayName}
           </Heading>
           {displayName !== account?.email && account?.email ? (
-            <Text size="2" color="onAccent" numberOfLines={2}>
+            <Text size="2" color="onAccent">
               {account.email}
             </Text>
           ) : null}
@@ -153,8 +157,11 @@ export function WelperAccountScreen() {
         <ListItem
           icon="wallet-outline"
           title={t("payouts")}
+          accessibilityLabel={[t("payouts"), payout.data && tPayout(`${state}.label`)].filter(Boolean).join(", ")}
+          subtitle={stacked && payout.data ? tPayout(`${state}.label`) : undefined}
+          subtitleLines={0}
           trailing={
-            payout.data ? (
+            !stacked && payout.data ? (
               <Badge size="1" tone={PAYOUT_TONE[state]}>
                 {tPayout(`${state}.label`)}
               </Badge>
@@ -173,26 +180,29 @@ export function WelperAccountScreen() {
         <ListItem
           icon="camera-outline"
           title={t("photoAndBio")}
-          value={profile.data ? (profile.data.photoUrl ? t("rowPhotoAdded") : t("rowPhotoMissing")) : undefined}
+          {...detail(profile.data ? (profile.data.photoUrl ? t("rowPhotoAdded") : t("rowPhotoMissing")) : undefined)}
           onPress={() => router.push("/account/welper-profile" as Href)}
         />
         <ListItem
           icon="pricetags-outline"
           title={t("offerings")}
-          value={offerings.data ? t("rowServices", { count: offerings.data.length }) : undefined}
+          {...detail(offerings.data ? t("rowServices", { count: offerings.data.length }) : undefined)}
           onPress={() => router.push("/account/services" as Href)}
         />
         <ListItem
           icon="map-outline"
           title={t("serviceArea")}
-          value={profile.data ? areaSummary || t("rowNotSet") : undefined}
+          {...detail(profile.data ? areaSummary || t("rowNotSet") : undefined)}
           onPress={() => router.push("/account/service-area" as Href)}
         />
         <ListItem
           icon="shield-checkmark-outline"
           title={t("backgroundCheck")}
+          accessibilityLabel={[t("backgroundCheck"), checkStep && checkStep !== "notRequired" && tCheck(`${checkStep}.title`)].filter(Boolean).join(", ")}
+          subtitle={stacked && checkStep && checkStep !== "notRequired" ? tCheck(`${checkStep}.title`) : undefined}
+          subtitleLines={0}
           trailing={
-            checkStep && checkStep !== "notRequired" ? (
+            !stacked && checkStep && checkStep !== "notRequired" ? (
               <Badge size="1" tone={CHECK_TONE[checkStep]}>{tCheck(`${checkStep}.title`)}</Badge>
             ) : undefined
           }
@@ -232,6 +242,13 @@ export function WelperAccountScreen() {
       </ListSection>
 
       <ListSection header={tAccount("supportHeader")} separatorInset={LIST_ICON_INSET}>
+        <ListItem
+          icon="help-buoy-outline"
+          title={help("title")}
+          subtitle={help("intro")}
+          subtitleLines={0}
+          onPress={() => router.push("/account/support")}
+        />
         <ListItem
           icon="help-circle-outline"
           title={tAccount("help")}
@@ -281,6 +298,7 @@ export function WelperAccountScreen() {
 
 const styles = StyleSheet.create({
   header: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: SPACE["4"], marginTop: SPACE["2"] },
+  fullWidth: { flexBasis: "100%" },
   headerText: { flexGrow: 1, flexBasis: 176, gap: SPACE["2"] },
   meta: { marginTop: SPACE["2"] },
 });

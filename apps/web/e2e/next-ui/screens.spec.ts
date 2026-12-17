@@ -72,4 +72,50 @@ test.describe('Next UI screens (welper)', () => {
       await expectScreen(page, route);
     });
   }
+
+  test('Welper filters and notification history survive reload', async ({ page }) => {
+    await page.goto('/dashboard/marketplace');
+    const eligible = page.getByRole('switch').first();
+    await eligible.click();
+    await expect(page).toHaveURL(/eligible=1/);
+    await page.reload();
+    await expect(eligible).toBeChecked();
+
+    await page.goto('/dashboard/notifications');
+    const history = page.getByRole('switch').first();
+    await history.click();
+    await expect(page).toHaveURL(/show=all/);
+    await page.reload();
+    await expect(history).toBeChecked();
+  });
+
+  test('Welper support opens from account settings', async ({ page }) => {
+    await page.goto('/dashboard/settings');
+    await page.locator('main a[href*="tab=support"]').first().click();
+    await expect(page.getByRole('button', { name: 'Contact support' })).toBeVisible();
+  });
+
+  test('checkout requires a current server total even without a promotion', async ({ page }) => {
+    const id = process.env.E2E_FIXTURE_BOOKING_ID;
+    expect(id).toBeTruthy();
+    let fail = true;
+    await page.route('**/service-receipt?*', async (route) => {
+      if (fail) {
+        await route.fulfill({ status: 503, json: { message: 'Quote unavailable' } });
+        return;
+      }
+      await route.fulfill({ json: { computedTotalCents: 4139, confirmedReceipt: null } });
+    });
+    await page.goto(`/dashboard/bookings/${id}`);
+    await page.getByRole('button', { name: 'Check out', exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    const confirm = dialog.getByRole('button', { name: 'Confirm receipt & charge' });
+    await expect(confirm).toBeDisabled();
+    await expect(dialog.getByRole('button', { name: 'Retry' })).toBeVisible();
+    fail = false;
+    await dialog.getByRole('button', { name: 'Retry' }).click();
+    await expect(dialog).toContainText('$41.39');
+    await expect(confirm).toBeEnabled();
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+  });
 });

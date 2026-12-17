@@ -86,12 +86,12 @@ function listRows(data: unknown): BookingItem[] {
   return Array.isArray(record.data) ? (record.data as BookingItem[]) : [];
 }
 
-/** The Welper's jobs, newest request first, paged. Screens group them (features/jobs/grouping). */
+/** The Welper's jobs, live visits first, paged. Screens group them (features/jobs/grouping). */
 export function useWelperJobsInfinite(params: WelperJobsParams = {}) {
   const enabled = useIsWelperMode();
   return useInfiniteQuery({
     queryKey: jobKeys.list(params),
-    queryFn: ({ pageParam }) => getBookings({ ...params, page: pageParam, limit: JOBS_PAGE_SIZE }),
+    queryFn: ({ pageParam }) => getBookings({ order: "visit", ...params, page: pageParam, limit: JOBS_PAGE_SIZE }),
     initialPageParam: 1,
     getNextPageParam: (last: BookingListResponse) => (last.page < last.totalPages ? last.page + 1 : undefined),
     enabled,
@@ -103,7 +103,7 @@ export function usePendingRequests(options: { poll?: boolean } = {}) {
   const enabled = useIsWelperMode();
   return useQuery({
     queryKey: jobKeys.requests(),
-    queryFn: () => getBookings({ status: "pending", page: 1, limit: REQUESTS_LIMIT }),
+    queryFn: () => getBookings({ order: "visit", status: "pending", page: 1, limit: REQUESTS_LIMIT }),
     enabled,
     refetchInterval: options.poll ? REQUESTS_POLL_MS : false,
   });

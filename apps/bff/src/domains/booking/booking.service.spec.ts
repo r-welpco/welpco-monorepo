@@ -1128,6 +1128,22 @@ describe('BookingService', () => {
   });
 
   describe('findAll — welper earnings for dashboard', () => {
+    it('ranks live work before pending requests for the Welper Today feed', async () => {
+      const qb = {
+        where: jest.fn().mockReturnThis(),
+        andWhere: jest.fn().mockReturnThis(),
+        orderBy: jest.fn().mockReturnThis(),
+        addOrderBy: jest.fn().mockReturnThis(),
+        skip: jest.fn().mockReturnThis(),
+        take: jest.fn().mockReturnThis(),
+        getManyAndCount: jest.fn().mockResolvedValue([[], 0]),
+      };
+      mockBookingRepo.createQueryBuilder.mockReturnValue(qb);
+      await service.findAll('w1', 'Welper', { page: 1, limit: 20, order: 'visit' });
+      expect(qb.orderBy).toHaveBeenCalledWith(expect.stringContaining("b.status = 'in_progress' THEN 0"), 'ASC');
+      expect(qb.addOrderBy).toHaveBeenLastCalledWith('b.id', 'ASC');
+    });
+
     it('uses the receipt total for customers and earnings for Welpers on finished visits', async () => {
       const completed = {
         id: 'b-done',

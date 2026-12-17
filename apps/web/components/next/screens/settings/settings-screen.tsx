@@ -44,6 +44,7 @@ function isSettingsTab(
 
 function SettingsContent() {
   const t = useTranslations("next.settings");
+  const shell = useTranslations("next.shell");
   const help = useTranslations("dashboard.customerSupport");
   const { user } = useAuthStore();
   const searchParams = useSearchParams();
@@ -68,12 +69,12 @@ function SettingsContent() {
     );
   }
 
-  if (isCustomer && tabFromQuery === "support") {
+  if (tabFromQuery === "support") {
     return <SupportScreen ticketId={searchParams.get("ticket")} />;
   }
 
   return (
-    <Page maxWidth={isCustomer && activeTab === "account" ? 860 : PAGE_WIDTH}>
+    <Page maxWidth={activeTab === "account" ? 860 : PAGE_WIDTH}>
       <PageHeader
         title={settingsLabels.title}
         subtitle={isWelper ? settingsLabels.subtitleWelper : user.email}
@@ -89,32 +90,21 @@ function SettingsContent() {
 
       {activeTab === "account" ? (
         <TabPanel idPrefix={TAB_ID_PREFIX} value="account">
-          {isCustomer ? (
-            <>
-              <ListSection>
-                <ListRow leading={<UserRound />} title={help("profile")} href="/dashboard/profile" right={<ChevronRight />} />
-                <ListRow leading={<LifeBuoy />} title={help("title")} detail={help("intro")}
-                  href="/dashboard/settings?tab=support" right={<ChevronRight />} />
-              </ListSection>
-              <details className="nx-account-panel">
-                <summary>{help("security")}</summary>
-                <EmailPanel email={user.email ?? ""} />
-                <PasswordPanel />
-              </details>
-              <BlockedPeoplePanel />
-              <details className="nx-account-panel">
-                <summary>{settingsLabels.deleteAccount}</summary>
-                <DeleteAccountPanel />
-              </details>
-            </>
-          ) : (
-            <>
-              <EmailPanel email={user.email ?? ""} />
-              <PasswordPanel />
-              <BlockedPeoplePanel />
-              <DeleteAccountPanel />
-            </>
-          )}
+          <ListSection>
+            <ListRow leading={<UserRound />} title={isWelper ? shell("menu.profile") : help("profile")} href="/dashboard/profile" right={<ChevronRight />} />
+            <ListRow leading={<LifeBuoy />} title={help("title")} detail={help("intro")}
+              href="/dashboard/settings?tab=support" right={<ChevronRight />} />
+          </ListSection>
+          <details className="nx-account-panel">
+            <summary>{help("security")}</summary>
+            <EmailPanel email={user.email ?? ""} />
+            <PasswordPanel />
+          </details>
+          <BlockedPeoplePanel />
+          <details className="nx-account-panel">
+            <summary>{settingsLabels.deleteAccount}</summary>
+            <DeleteAccountPanel />
+          </details>
         </TabPanel>
       ) : null}
 

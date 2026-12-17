@@ -1455,7 +1455,7 @@
       "resolved": "Résolue",
       "closed": "Fermée",
       "booking": "Aide pour une réservation",
-      "bookingHint": "Ouvrez la réservation pour écrire au Welper ou signaler un problème.",
+      "bookingHint": "Ouvrez la réservation pour envoyer un message ou signaler un problème.",
       "faq": "Questions fréquentes",
       "loadError": "Impossible de charger vos demandes.",
       "retry": "Réessayer",
@@ -1472,7 +1472,7 @@
     },
     "promo": {
       "applied": "{code} appliqué — rabais de {percentage} % sur le service.",
-      "previewLoading": "Calcul du paiement final, du rabais et des taxes…", "previewFailed": "Impossible de calculer le paiement final. Vérifiez les heures de facturation et réessayez.", "retry": "Réessayer",
+      "previewLoading": "Calcul du total, taxes comprises…", "previewFailed": "Impossible de calculer le paiement final. Vérifiez les heures de facturation et réessayez.", "retry": "Réessayer",
       "title": "Vous avez un code promo?", "placeholder": "BIENVENUE10", "inputLabel": "Code promo", "apply": "Appliquer", "applying": "Application…", "remove": "Retirer le code promo",
       "active": "{code} actif — {percentage} % de rabais sur votre paiement final de service.",
       "holdNote": "La retenue sur votre carte reste la même. Le rabais s'applique au paiement final du service selon les heures réellement facturées, avant les taxes.",

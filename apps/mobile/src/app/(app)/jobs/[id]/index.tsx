@@ -30,13 +30,13 @@ import { InfoCard } from "@/features/bookings/info-card";
 import { receiptBreakdown } from "@/features/bookings/receipt";
 import { SeriesCard } from "@/features/bookings/series-card";
 import { jobSummary, useRequestAmount } from "@/features/jobs/use-job-format";
-import { deviceTimeZone, showPastDate, timeZoneLabel } from "@/features/bookings/schedule";
+import { deviceTimeZone, timeZoneLabel } from "@/features/bookings/schedule";
 import { buildTimeline, type TimelineKey } from "@/features/bookings/timeline";
 import { TimelineList } from "@/features/bookings/timeline-list";
 import { ProblemReportSection } from "@/features/dispute/problem-report-section";
 import { CancelJobSheet } from "@/features/jobs/cancel-job-sheet";
 import { checkInOpensAt } from "@/features/jobs/check-in";
-import { canMessageBookingParticipant } from "@welpco/domain";
+import { bookingWindowEnded, canMessageBookingParticipant } from "@welpco/domain";
 import { MessageRow } from "@/features/chat/message-row";
 import { PersonActionsButton } from "@/features/safety/person-actions";
 import { CustomerCard } from "@/features/jobs/customer-card";
@@ -67,6 +67,7 @@ export default function JobDetailScreen() {
   const bookingId = id ?? "";
   const t = useTranslations("mobile.jobs.detail");
   const tWeb = useTranslations("dashboard.bookingsDetail");
+  const requests = useTranslations("mobile.jobs.requests");
   const tShell = useTranslations("mobile.shell.common");
   const router = useRouter();
   const { colors } = useTheme();
@@ -95,7 +96,7 @@ export default function JobDetailScreen() {
   });
 
   // Tick while accepted so the check-in button flips live (and exactly when the window opens).
-  const now = useNow(15_000, focused && booking?.status === "accepted", booking ? checkInOpensAt(booking) : null);
+  const now = useNow(15_000, focused && (booking?.status === "accepted" || booking?.status === "pending"), booking ? checkInOpensAt(booking) : null);
 
   const onRefresh = useCallback(async () => {
     setPulling(true);
@@ -150,7 +151,9 @@ export default function JobDetailScreen() {
 
   const name = format.customerName(booking);
   const service = format.serviceName(booking);
-  const amount = booking.status === "pending" ? requestAmount(booking) : null;
+  const amount = booking.status === "pending" || booking.status === "accepted" || booking.status === "in_progress"
+    ? requestAmount(booking)
+    : null;
   const step = stepCopy(booking, now);
   const checkInHint = checkInCopy(booking, now);
   const zone = booking.timezoneName ?? null;
@@ -239,7 +242,7 @@ export default function JobDetailScreen() {
           {service}
         </Heading>
         <Text weight="medium" color="onBrandMuted" style={styles.amount}>{format.when(booking)}</Text>
-        {showPastDate(booking) ? <Badge tone="warning" icon="calendar-outline">{tShell("pastDate")}</Badge> : null}
+        {bookingWindowEnded(booking, now) ? <Badge tone="warning" icon="calendar-outline">{requests("elapsed")}</Badge> : null}
         {amount ? <Text color="onBrand" weight="semibold">{amount.label} · {amount.value}</Text> : null}
       </Card>
 

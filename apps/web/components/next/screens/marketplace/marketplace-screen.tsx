@@ -1,6 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { todayLocalIso } from "@welpco/domain";
+import { browseLocation, browseQuery } from "./browse-location";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { PastDate } from "@/components/next/ui/past-date";
@@ -57,10 +60,12 @@ export function MarketplaceScreen() {
   const isCustomer = user?.role === "customer";
   const isWelper = user?.role === "welper";
 
-  const [categoryId, setCategoryId] = useState("");
-  const [subcategoryId, setSubcategoryId] = useState("");
-  const [eligibleOnly, setEligibleOnly] = useState(false);
-  const [page, setPage] = useState(1);
+  const search = useSearchParams();
+  const filters = browseLocation(search);
+  const { categoryId, subcategoryId, eligibleOnly } = filters;
+  const [customerPage, setCustomerPage] = useState(1);
+  const page = isWelper ? filters.page : customerPage;
+  const queryString = isWelper ? browseQuery(filters) : "";
   const [group, setGroup] = useState<JobGroup>("open");
   const [preview, setPreview] = useState<{
     id: string;
@@ -68,25 +73,15 @@ export function MarketplaceScreen() {
     photoUrl: string | null;
   } | null>(null);
 
-  const changeCategory = (id: string) => {
-    setCategoryId(id);
-    setSubcategoryId("");
-    setPage(1);
-  };
-  const changeSubcategory = (id: string) => {
-    setSubcategoryId(id);
-    setPage(1);
-  };
-  const changeEligible = (value: boolean) => {
-    setEligibleOnly(value);
-    setPage(1);
-  };
-  const clearFilters = () => {
-    setCategoryId("");
-    setSubcategoryId("");
-    setEligibleOnly(false);
-    setPage(1);
-  };
+  function updateFilters(patch: Partial<typeof filters>) {
+    const query = browseQuery({ ...filters, page: 1, ...patch });
+    window.history.replaceState(null, "", "/dashboard/marketplace" + query);
+  }
+  const changeCategory = (id: string) => updateFilters({ categoryId: id, subcategoryId: "" });
+  const changeSubcategory = (id: string) => updateFilters({ subcategoryId: id });
+  const changeEligible = (value: boolean) => updateFilters({ eligibleOnly: value });
+  const clearFilters = () => updateFilters({ categoryId: "", subcategoryId: "", eligibleOnly: false });
+  const setPage = (value: number) => isWelper ? updateFilters({ page: value }) : setCustomerPage(value);
 
   const changeGroup = (next: JobGroup) => {
     setGroup(next);
@@ -118,7 +113,12 @@ export function MarketplaceScreen() {
   const currentPage = Math.min(page, totalPages);
   const jobs = query.data?.data ?? [];
   // A post leaving the group can empty the last page; step back to a real one.
-  if (query.data && !query.isLoading && page > totalPages) setPage(totalPages);
+  const outOfRange = !!query.data && !query.isPlaceholderData && page > totalPages;
+  if (isCustomer && outOfRange) setCustomerPage(totalPages);
+  useEffect(() => {
+    if (!isWelper || !outOfRange) return;
+    window.history.replaceState(null, "", "/dashboard/marketplace" + browseQuery({ ...browseLocation(search), page: totalPages }));
+  }, [outOfRange, isWelper, search, totalPages]);
   const totalCount = query.data?.total;
   const isLoading = query.isLoading;
   const isError = query.isError;
@@ -160,7 +160,8 @@ export function MarketplaceScreen() {
     const budget = formatBudget(job, locale, t);
     const posted = formatShortDate(job.publishedAt, locale);
     const applied = isWelper && Boolean(job.myApplicationId);
-    const href = `/dashboard/marketplace/${job.id}`;
+    const href = `/dashboard/marketplace/${job.id}${queryString}`;
+    const invite = job.canApply && job.scheduledDate >= todayLocalIso();
     const customerName = isWelper ? job.customerDisplayName : undefined;
     const customerId = isWelper ? job.customerId : undefined;
 
@@ -225,8 +226,8 @@ export function MarketplaceScreen() {
             </div>
           ) : isWelper ? (
             <div className="nx-marketplace-job-side">
-              <LinkBtn href={href} size="sm" aria-label={t("list.viewApplyAria", { title: job.title })}>
-                {t("list.viewApply")}
+              <LinkBtn href={href} size="sm" aria-label={t(invite ? "list.viewApplyAria" : "list.reviewAria", { title: job.title })}>
+                {t(invite ? "list.viewApply" : "list.review")}
               </LinkBtn>
             </div>
           ) : null}

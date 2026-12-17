@@ -58,18 +58,6 @@ export function applyReceiptBillingWindow(
   };
 }
 
-export function previewReceiptTotalCents(
-  checkInLocal: string,
-  checkOutLocal: string,
-  hourlyRate: number,
-): number {
-  const a = new Date(checkInLocal).getTime();
-  const b = new Date(checkOutLocal).getTime();
-  if (!checkInLocal || !checkOutLocal || Number.isNaN(a) || Number.isNaN(b) || b <= a) return 0;
-  const hours = (b - a) / (1000 * 60 * 60);
-  return Math.round(hours * hourlyRate * 100);
-}
-
 const IMAGE_EXTENSIONS = new Set(["jpg", "jpeg", "png", "webp", "gif", "heic"]);
 
 /** Human filename from the opaque storage key (everything after the last slash). */

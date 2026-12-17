@@ -7,6 +7,7 @@ import type { BookingItem } from "@welpco/api-client/services/booking-service";
 import { Badge, Callout, EmptyState, Heading, Screen, SPACE, Text, useTheme } from "@welpco/ui-native";
 import { jobKeys, usePendingRequests } from "@/data/jobs";
 import { DeclineSheet } from "@/features/jobs/decline-sheet";
+import { useNow } from "@/features/jobs/use-now";
 import { sortRequests } from "@/features/jobs/grouping";
 import { RequestCard, RequestCardSkeleton } from "@/features/jobs/request-card";
 import { RespondNoticeBanner } from "@/features/jobs/respond-notice";
@@ -37,7 +38,8 @@ export default function RequestsTab() {
       void queryClient.refetchQueries({ queryKey: jobKeys.requests(), stale: true, type: "active" });
     }, [queryClient]),
   );
-  const requests = useMemo(() => sortRequests(query.data?.data ?? []), [query.data]);
+  const now = useNow(30_000, focused);
+  const requests = useMemo(() => sortRequests(query.data?.data ?? [], now), [query.data, now]);
   const respond = useRespondToRequest();
   const busyId = respond.acceptingId ?? respond.decliningId ?? null;
 
@@ -111,6 +113,7 @@ export default function RequestsTab() {
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
           <RequestCard
+            now={now}
             booking={item}
             format={format}
             onOpen={open}

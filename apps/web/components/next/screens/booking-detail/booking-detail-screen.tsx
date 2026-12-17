@@ -11,7 +11,6 @@
  */
 
 import { JobContext, RequestAmount } from "@/components/next/ui/job-context";
-import { PastDate } from "@/components/next/ui/past-date";
 import { formatClockRange, formatMoment } from "@/components/next/lib/clock";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -647,6 +646,7 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
 
   const shortId = booking.id.slice(-8).toUpperCase();
   const price = isCustomer ? customerBookingAmount(booking) : null;
+  const earningsCents = booking.welperEarningsCents ?? booking.welperEstimatedEarningsCents;
   const priceLabel = price ? tBookings(`amount.${price.kind}`) : welperDetail.agreedTotal;
   const amount = isCustomer ? price?.dollars : booking.totalPrice;
   const formattedTotal = amount != null ? welperDetail.formatCurrency(amount) : null;
@@ -793,10 +793,14 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
             </div>
           )
         )}
-        {isCustomer && bookingWindowEnded(booking, now) ? (
+        {isWelper && earningsCents != null && !welperCanAccept ? (
+          <div className="nx-visit-price">
+            <span>{t(booking.welperEarningsCents != null ? "youEarn" : "estEarn")}</span>
+            <strong>{welperDetail.formatCurrency(earningsCents / 100)}</strong>
+          </div>
+        ) : null}
+        {bookingWindowEnded(booking, now) ? (
           <Badge tone="amber">{tBookings("elapsed")}</Badge>
-        ) : !isCustomer && booking.status === "pending" && !welperCanAccept ? (
-          <PastDate value={booking.scheduledDate} />
         ) : null}
         {isCustomer && booking.status === "pending" ? (
           <p className="nx-muted nx-booking-detail-p">
@@ -933,12 +937,7 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
                 ? t("step.checkOutHint")
                 : t("step.requestHint")}
           </p>
-          {welperCanAccept ? (
-            <>
-              <PastDate value={booking.scheduledDate} />
-              <RequestAmount booking={booking} />
-            </>
-          ) : null}
+          {welperCanAccept ? <RequestAmount booking={booking} /> : null}
           <div className="nx-row nx-gap-2 nx-booking-detail-btns">
             {welperCanAccept ? (
               <Btn onClick={() => setConfirmKind("accept")} disabled={acceptMutation.isPending}>
@@ -1049,22 +1048,6 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
                       </div>
                     </>
                   )}
-                  {/* The amount that matters to this reader, without opening "More details". */}
-                  {isWelper && typeof booking.welperEarningsCents === "number" ? (
-                    <div className="nx-booking-detail-dl-row">
-                      <dt>{t("youEarn")}</dt>
-                      <dd className="nx-strong">
-                        {welperDetail.formatCurrency(booking.welperEarningsCents / 100)}
-                      </dd>
-                    </div>
-                  ) : isWelper && typeof booking.welperEstimatedEarningsCents === "number" ? (
-                    <div className="nx-booking-detail-dl-row">
-                      <dt>{t("estEarn")}</dt>
-                      <dd className="nx-strong">
-                        {welperDetail.formatCurrency(booking.welperEstimatedEarningsCents / 100)}
-                      </dd>
-                    </div>
-                  ) : null}
                   {addressLine ? (
                     <div className="nx-booking-detail-dl-row">
                       <dt>{customerDetail.serviceAddress}</dt>

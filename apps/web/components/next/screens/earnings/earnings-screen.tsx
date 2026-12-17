@@ -88,11 +88,11 @@ export function EarningsScreen() {
     <>
       <section className="nx-earnings-hero">
         <h2>{t("nextPayout")}</h2>
-        <span className="nx-earnings-hero-amount">{money(summary.nextPayoutCents)}</span>
+        <span className="nx-earnings-hero-amount">{money(summary.nextPayoutDate ? summary.nextPayoutCents : summary.upcomingCents)}</span>
         <span className="nx-earnings-hero-note">
           {summary.nextPayoutDate
             ? t("expectedOn", { date: day(summary.nextPayoutDate, true) })
-            : t("nothingOnTheWay")}
+            : t(summary.upcomingCents > 0 ? "datePending" : "nothingOnTheWay")}
         </span>
         {state ? (
           <span className="nx-earnings-readiness">
@@ -117,7 +117,7 @@ export function EarningsScreen() {
       <div className="nx-earnings-stats">
         <Stat label={t("paidOut")} value={money(summary.paidCents)} />
         {/* The same amount as the next payout above would only repeat it. */}
-        {summary.upcomingCents !== summary.nextPayoutCents ? (
+        {summary.nextPayoutDate && summary.upcomingCents !== summary.nextPayoutCents ? (
           <Stat label={t("onTheWay")} value={money(summary.upcomingCents)} />
         ) : null}
         <Stat label={t("earnedTotal")} value={money(summary.paidCents + summary.upcomingCents)} />

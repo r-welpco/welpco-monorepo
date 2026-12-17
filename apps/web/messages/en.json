@@ -1456,7 +1456,7 @@
       "resolved": "Resolved",
       "closed": "Closed",
       "booking": "Help with a booking",
-      "bookingHint": "Open the visit to message your Welper or report a problem.",
+      "bookingHint": "Open the booking to send a message or report a problem.",
       "faq": "Frequently asked questions",
       "loadError": "We couldn’t load your requests.",
       "retry": "Try again",
@@ -1473,7 +1473,7 @@
     },
     "promo": {
       "applied": "{code} applied — {percentage}% service discount.",
-      "previewLoading": "Calculating the final payment, discount and tax…", "previewFailed": "We couldn't calculate the final payment. Check the billing times and retry.", "retry": "Retry",
+      "previewLoading": "Calculating the total including tax…", "previewFailed": "We couldn't calculate the final payment. Check the billing times and retry.", "retry": "Retry",
       "title": "Have a promo code?", "placeholder": "WELCOME10", "inputLabel": "Promo code", "apply": "Apply", "applying": "Applying…", "remove": "Remove promo code",
       "active": "{code} active — {percentage}% off your final service payment.",
       "holdNote": "Your card hold stays the same. Your discount applies to the final service payment based on actual billed hours, before tax.",

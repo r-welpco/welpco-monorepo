@@ -10,7 +10,7 @@ import { CalendarClock, CalendarOff, Copy, Plus, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toMinutes } from "@welpco/domain";
 
-import { Btn, Callout, Field, FormLine, Input, Skeleton, Switch } from "@/components/next/ui";
+import { Btn, Callout, ErrorState, Field, FormLine, Input, Skeleton, Switch } from "@/components/next/ui";
 import {
   draftFromApi,
   draftToApi,
@@ -71,6 +71,7 @@ export function AvailabilityPanel({
   const t = useTranslations("next.profile.panels.availability");
   const locale = useLocale();
   const apiErrorMessage = useApiErrorMessage();
+  const common = useTranslations("next.shell.common");
   const schedule = useAvailability(userId);
   const save = useUpdateAvailability(userId);
   const dayNames = useMemo(() => weekdayNames(locale), [locale]);
@@ -128,6 +129,9 @@ export function AvailabilityPanel({
   const calendarId = (savedSlots?.length ?? 0) > 0 ? (schedule.data?.id ?? "") : "";
   const saveError = save.error instanceof Error ? apiErrorMessage(save.error) : null;
   const loading = schedule.isLoading && !schedule.data;
+  if (schedule.isError && !schedule.data) {
+    return <ErrorState message={common("loadError")} retryLabel={common("retry")} onRetry={() => void schedule.refetch()} />;
+  }
 
   return (
     <>
@@ -181,7 +185,7 @@ export function AvailabilityPanel({
           </div>
         ) : (
           <>
-            <p className="nx-week-summary" aria-live="polite">
+            <p className="nx-week-summary" data-dirty={dirty} aria-live="polite">
               {openDays === 0 ? t("summaryEmpty") : t("summary", { days: openDays, hours })}
             </p>
 

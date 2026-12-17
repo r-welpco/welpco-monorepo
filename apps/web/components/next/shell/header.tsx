@@ -137,11 +137,9 @@ export function NextHeader({
               <MenuItem icon={<Settings size={18} />} onSelect={() => onNavigate("/dashboard/settings")}>
                 {t("menu.settings")}
               </MenuItem>
-              {role === "customer" && (
-                <MenuItem icon={<LifeBuoy size={18} />} onSelect={() => onNavigate("/dashboard/settings?tab=support")}>
-                  {help("title")}
-                </MenuItem>
-              )}
+              <MenuItem icon={<LifeBuoy size={18} />} onSelect={() => onNavigate("/dashboard/settings?tab=support")}>
+                {help("title")}
+              </MenuItem>
               <MenuItem icon={<BookOpen size={18} />} onSelect={() => onNavigate("/dashboard/guides")}>
                 {t("menu.guides")}
               </MenuItem>

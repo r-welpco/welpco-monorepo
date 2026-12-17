@@ -836,9 +836,33 @@
     flex-wrap: wrap;
   }
   .nx-profile-head-top .nx-btn {
+    flex: 1 1 120px;
     min-height: 44px;
     padding: 8px 10px;
     font-size: 14px;
     white-space: normal;
+  }
+}
+
+/* Keep draft controls reachable while editing a long working week. */
+.nx-panel:has(.nx-week-summary[data-dirty="true"]) .nx-panel-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  box-shadow: var(--nx-shadow);
+}
+
+.nx-panel:has(.nx-week-summary) :is(input, button) {
+  scroll-margin-block: 88px 152px;
+}
+
+@media (max-width: 860px) {
+  .nx-panel:has(.nx-week-summary[data-dirty="true"]) .nx-panel-foot {
+    bottom: calc(64px + env(safe-area-inset-bottom));
+    padding: 12px;
+    gap: 8px;
+  }
+  .nx-panel:has(.nx-week-summary) :is(input, button) {
+    scroll-margin-bottom: 208px;
   }
 }

@@ -445,7 +445,7 @@
       "resolved": "Résolue",
       "closed": "Fermée",
       "booking": "Aide pour une réservation",
-      "bookingHint": "Ouvrez la réservation pour écrire au Welper ou signaler un problème.",
+      "bookingHint": "Ouvrez la réservation pour envoyer un message ou signaler un problème.",
       "faq": "Questions fréquentes",
       "loadError": "Impossible de charger vos demandes.",
       "retry": "Réessayer",
@@ -688,7 +688,7 @@
     },
     "promo": {
       "applied": "{code} appliqué — rabais de {percentage} % sur le service.",
-      "previewLoading": "Calcul du paiement final, du rabais et des taxes…",
+      "previewLoading": "Calcul du total, taxes comprises…",
       "previewFailed": "Impossible de calculer le paiement final. Vérifiez les heures de facturation et réessayez.",
       "retry": "Réessayer",
       "title": "Vous avez un code promo?",
