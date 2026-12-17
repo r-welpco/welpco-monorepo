@@ -1178,7 +1178,7 @@ export function SearchScreen() {
                     ? () => handleCategoryChange(selection.parent?.id)
                     : handleClearAll}>
                     {selection.selected.length > 0 && selection.parent
-                      ? t("allInCategory", { category: categoryDisplayName(selection.parent.name) })
+                      ? searchLabels.filters.allInCategory(categoryDisplayName(selection.parent.name))
                       : hasEmptyStateFilters ? searchLabels.clearSearchFilters : searchLabels.browseCategories}
                   </Btn>
                   <LinkBtn href={jobHref}>{marketplaceLabels.searchEmpty.postJob}</LinkBtn>

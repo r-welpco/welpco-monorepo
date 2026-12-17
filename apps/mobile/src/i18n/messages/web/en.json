@@ -508,6 +508,8 @@
         "clear": "Clear",
         "compactHint": "Category, price, rating, background check",
         "serviceCategory": "Service category",
+        "allInCategory": "All · {category}",
+        "showMatches": "Show results",
         "serviceCategoryAria": "Service category",
         "anyCategory": "Any category",
         "keyword": "Keyword (optional)",

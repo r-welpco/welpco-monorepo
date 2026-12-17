@@ -12,7 +12,7 @@ export function ServiceChoices({ selection, onChange }: {
   onChange: (id?: string) => void;
 }) {
   const display = useCategoryDisplayName();
-  const t = useTranslations("next.search");
+  const t = useTranslations("dashboard.search.filters");
   const sheet = useRef<HTMLDialogElement>(null);
   const { parent, children, selected, toggle } = selection;
   if (!parent || !children.length) return null;
@@ -32,7 +32,7 @@ export function ServiceChoices({ selection, onChange }: {
   return (
     <div className={styles.services} role="group" aria-label={label}>
       <button type="button" className={styles.more} aria-haspopup="dialog"
-        aria-label={t("chooseType")} onClick={() => sheet.current?.showModal()}>
+        aria-label={t("serviceCategoryAria")} onClick={() => sheet.current?.showModal()}>
         <ListFilter size={18} aria-hidden />{selected.length || null}
       </button>
       <div className={styles.row} key={parent.id}>{options}</div>

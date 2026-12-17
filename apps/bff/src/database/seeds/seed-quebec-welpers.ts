@@ -1,4 +1,4 @@
-import { DataSource, In } from 'typeorm';
+import { DataSource } from 'typeorm';
 import * as bcrypt from 'bcrypt';
 import {
   UserAccount,
@@ -11,7 +11,7 @@ import { ServiceCategory } from '../../domains/content-management/entities/servi
 import { ProfileCompletionStatus } from '../../domains/profile-management/entities/profile-completion-status.enum';
 import { ProfileVisibility } from '../../domains/profile-management/entities/profile-visibility.enum';
 import type { GeoJSONPoint } from '../../common/types';
-import { SEARCH_DEMO_SUBCATEGORY_NAMES, pickSeedSubcategory } from './seed-category-names';
+import { quebecDemoOfferings } from './quebec-demo-offerings';
 import { applySeedMarketplaceWelperUser, ensureSeedWelperBackgroundCheckPassed } from './seed-user-helpers';
 
 /** City config: [longitude, latitude] for GeoJSON Point, and display name */
@@ -25,7 +25,6 @@ const WELPERS_PER_CITY = 10;
 const FIRST_NAMES = ['Marie', 'Jean', 'Sophie', 'Pierre', 'Julie', 'François', 'Isabelle', 'Nicolas', 'Valérie', 'Alexandre'];
 const LAST_NAMES = ['Tremblay', 'Gagnon', 'Roy', 'Côté', 'Bouchard', 'Gauthier', 'Morin', 'Lavoie', 'Fortin', 'Bergeron'];
 
-const CATEGORY_NAMES = [...SEARCH_DEMO_SUBCATEGORY_NAMES];
 const BIOS = [
   'Experienced and reliable. I love helping families and take pride in quality service.',
   'Friendly professional with a passion for care. Flexible schedule and great references.',
@@ -42,7 +41,7 @@ const BIOS = [
 /**
  * Seeds 30 welpers in Quebec City, Montreal, and Brossard for search and radius demos.
  * Run after seedContent (categories) and seedSearchDemo. Creates users, welper profiles
- * with service_area as GeoJSON Point (and lat/lng), and one service offering each.
+ * with service_area as GeoJSON Point (and lat/lng), and varied service offerings.
  */
 export async function seedQuebecWelpers(dataSource: DataSource): Promise<void> {
   const userRepo = dataSource.getRepository(UserAccount);
@@ -53,7 +52,7 @@ export async function seedQuebecWelpers(dataSource: DataSource): Promise<void> {
   console.log('🌱 Seeding Quebec welpers (30 in Quebec City, Montreal, Brossard)...');
 
   const categories = await categoryRepo.find({
-    where: { name: In(CATEGORY_NAMES), isActive: true },
+    where: { isActive: true },
   });
   const categoryByName = new Map(categories.map((c) => [c.name, c]));
   if (categories.length === 0) {
@@ -61,7 +60,6 @@ export async function seedQuebecWelpers(dataSource: DataSource): Promise<void> {
     return;
   }
 
-  const defaultCategory = pickSeedSubcategory(categoryByName, ['Babysitter'], categories[0]);
   const passwordHash = await bcrypt.hash('Welper123!', 12);
 
   let created = 0;
@@ -134,16 +132,9 @@ export async function seedQuebecWelpers(dataSource: DataSource): Promise<void> {
 
       const existingOfferings = await serviceOfferingRepo.find({ where: { welperId: user.id } });
       if (existingOfferings.length === 0) {
+        const offerings = quebecDemoOfferings(city.key, i, categoryByName);
         await serviceOfferingRepo.save(
-          serviceOfferingRepo.create({
-            welperId: user.id,
-            serviceCategoryId: defaultCategory.id,
-            serviceDescription: `${defaultCategory.name} in ${city.name}. ${bio}`,
-            hourlyRate: 18 + (i % 12),
-            experienceYears: 1 + (i % 5),
-            subcategoryIds: [],
-            active: true,
-          }),
+          offerings.map(offering => serviceOfferingRepo.create({ ...offering, welperId: user.id })),
         );
       }
 

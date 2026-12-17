@@ -937,7 +937,7 @@ function NextPublicSearch() {
                 ? () => search.handleCategorySelect(search.selection.parent?.id)
                 : search.handleResetFilters}>
                 {search.selection.selected.length > 0 && search.parentLabel
-                  ? ui("allInCategory", { category: search.parentLabel })
+                  ? labels.filters.allInCategory(search.parentLabel)
                   : labels.clearSearchFilters}
               </Btn>
             </div>

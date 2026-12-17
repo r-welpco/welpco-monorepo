@@ -2859,6 +2859,8 @@
         "clear": "Effacer",
         "compactHint": "Catégorie, prix, note, antécédents",
         "serviceCategory": "Catégorie de service",
+        "allInCategory": "Tout · {category}",
+        "showMatches": "Voir les résultats",
         "serviceCategoryAria": "Catégorie de service",
         "anyCategory": "Toutes les catégories",
         "keyword": "Mot-clé (optionnel)",

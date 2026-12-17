@@ -1217,6 +1217,7 @@ export function useSearchLabels() {
       compactHint: filters("compactHint"),
       serviceCategory: filters("serviceCategory"),
       serviceCategoryAria: filters("serviceCategoryAria"),
+      allInCategory: (category: string) => filters("allInCategory", { category }),
       anyCategory: filters("anyCategory"),
       keyword: filters("keyword"),
       keywordPlaceholder: filters("keywordPlaceholder"),
