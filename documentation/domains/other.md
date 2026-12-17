@@ -73,8 +73,7 @@ continues the file named just before it. The code is the source of truth.
   profile step. Background check and payout setup are optional at signup, but a booking cannot be
   accepted without a payout account (`user-management/auth/signup-orchestrator.service.ts:244`).
   Customer: verified email and the profile step; a saved card is optional until the first booking.
-- Lockout counters, rate limits and password reset tokens live in an in-process cache
-  (`user-management/cache/memory-cache.service.ts:14`): lost on restart, not shared between instances.
+- Lockouts, rate limits, reset grants and revoked refresh tokens use PostgreSQL with hashed keys and expiry.
 
 ## profile-management
 

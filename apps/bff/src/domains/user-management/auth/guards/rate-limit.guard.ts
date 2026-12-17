@@ -42,9 +42,9 @@ export class RateLimitGuard implements CanActivate {
       ? options.limit * 10 
       : options.limit;
 
-    const current = await this.cacheService.get<number>(key) || 0;
+    const current = await this.cacheService.increment(key, options.ttl);
 
-    if (current >= effectiveLimit) {
+    if (current > effectiveLimit) {
       throw new HttpException(
         {
           statusCode: HttpStatus.TOO_MANY_REQUESTS,
@@ -54,9 +54,6 @@ export class RateLimitGuard implements CanActivate {
         HttpStatus.TOO_MANY_REQUESTS,
       );
     }
-
-    // Increment counter
-    await this.cacheService.increment(key, options.ttl);
 
     return true;
   }

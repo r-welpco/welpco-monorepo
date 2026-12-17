@@ -101,10 +101,9 @@ that calls domain services and owns no entities: `auth`, `users`, `profiles`, `c
 | Push | Expo push service (`src/domains/notification/push/`). Devices register at `POST /api/devices`. `PUSH_NOTIFICATIONS_ENABLED=false` turns it off |
 | Human check | Cloudflare Turnstile on signup, password reset and resend verification (`src/common/human-verification/`) |
 
-There is no Redis. This state lives in one process, is not shared between instances and is lost
-on restart: rate-limit and login lockout counters, password-reset tokens and revoked refresh
-tokens (`src/domains/user-management/cache/memory-cache.service.ts`); the search category list,
-5 minute TTL (`src/common/discovery-categories-cache/`); push tickets waiting for a receipt.
+PostgreSQL stores login lockouts, rate limits, reset grants and refresh revocations in
+`auth_expirations`. Each API instance shares the same expiry windows. The search category cache
+and pending push tickets still live in process memory.
 
 ## Authentication and authorization
 

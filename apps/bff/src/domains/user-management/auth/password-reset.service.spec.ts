@@ -31,6 +31,7 @@ describe('PasswordResetService', () => {
           useValue: {
             findOne: jest.fn(),
             save: jest.fn(),
+            update: jest.fn(),
           },
         },
         {
@@ -150,12 +151,9 @@ describe('PasswordResetService', () => {
   describe('confirmPasswordReset', () => {
     it('should reset password successfully', async () => {
       const token = 'reset-token';
-      cacheService.get.mockResolvedValue('user-1');
+      cacheService.get.mockResolvedValue({ id: 'user-1', authVersion: 0 });
       userRepository.findOne.mockResolvedValue(mockUser);
-      userRepository.save.mockResolvedValue({
-        ...mockUser,
-        passwordHash: 'new-hash',
-      });
+      userRepository.update.mockResolvedValue({ affected: 1, raw: [], generatedMaps: [] });
       cacheService.del.mockResolvedValue();
       eventPublisher.publishPasswordResetCompleted.mockResolvedValue();
 
@@ -169,8 +167,10 @@ describe('PasswordResetService', () => {
       expect(cacheService.get).toHaveBeenCalledWith(
         `password-reset:token:${token}`,
       );
-      expect(userRepository.save).toHaveBeenCalled();
-      expect(mockUser.authVersion).toBe(1);
+      expect(userRepository.update).toHaveBeenCalledWith(
+        { id: mockUser.id, authVersion: 0 },
+        { passwordHash: expect.any(String), authVersion: 1 },
+      );
       expect(cacheService.del).toHaveBeenCalled();
       expect(eventPublisher.publishPasswordResetCompleted).toHaveBeenCalled();
     });
@@ -184,7 +184,7 @@ describe('PasswordResetService', () => {
     });
 
     it('should throw BadRequestException if user not found', async () => {
-      cacheService.get.mockResolvedValue('user-1');
+      cacheService.get.mockResolvedValue({ id: 'user-1', authVersion: 0 });
       userRepository.findOne.mockResolvedValue(null);
 
       await expect(

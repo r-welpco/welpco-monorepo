@@ -66,7 +66,7 @@ export class PasswordResetService {
     // Generate reset token + persist
     const token = randomUUID();
     const tokenKey = `password-reset:token:${token}`;
-    await this.cacheService.set(tokenKey, user.id, this.TOKEN_EXPIRATION_SECONDS);
+    await this.cacheService.set(tokenKey, { id: user.id, authVersion: user.authVersion }, this.TOKEN_EXPIRATION_SECONDS);
     await this.cacheService.increment(rateLimitKey, 3600); // 1 hour TTL
 
     // Not awaited: sending takes far longer than the lookup above, so waiting
@@ -105,15 +105,15 @@ export class PasswordResetService {
 
   async confirmPasswordReset(token: string, newPassword: string): Promise<void> {
     const tokenKey = `password-reset:token:${token}`;
-    const userId = await this.cacheService.get<string>(tokenKey);
+    const grant = await this.cacheService.get<{ id: string; authVersion: number }>(tokenKey);
 
-    if (!userId) {
+    if (!grant) {
       throw new BadRequestException('Invalid or expired password reset token');
     }
 
     // Get user
     const user = await this.userRepository.findOne({
-      where: { id: userId },
+      where: { id: grant.id, authVersion: grant.authVersion },
     });
 
     if (!user) {
@@ -124,10 +124,14 @@ export class PasswordResetService {
     const bcrypt = await import('bcrypt');
     const passwordHash = await bcrypt.hash(newPassword, 12);
 
-    // Update password
-    user.passwordHash = passwordHash;
-    user.authVersion = (user.authVersion ?? 0) + 1;
-    await this.userRepository.save(user);
+    // Only one confirmation can win, even when two workers read the same grant.
+    const result = await this.userRepository.update(
+      { id: grant.id, authVersion: grant.authVersion },
+      { passwordHash, authVersion: grant.authVersion + 1 },
+    );
+    if (result.affected !== 1) {
+      throw new BadRequestException('Invalid or expired password reset token');
+    }
 
     // Delete token (invalidate after use)
     await this.cacheService.del(tokenKey);

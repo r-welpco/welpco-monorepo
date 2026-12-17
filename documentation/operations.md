@@ -35,9 +35,9 @@ Pointers are `path:line`. Admin endpoints are under `/api/admin`, in
   only when `NODE_ENV` is not `production` (`apps/bff/src/main.ts:151`).
 - **Email.** Set `RESEND_API_KEY` in hosted environments; SMTP is the local fallback
   (`apps/bff/.env.example:26`).
-- **One long-lived process is assumed.** Login lockouts, rate limits, password reset tokens, revoked
-  refresh tokens, the geocode cache and all scheduled jobs live in process memory. They are lost on
-  restart and are not shared between instances.
+- Apply the `CreateAuthExpirations` migration before deploying the API. Reset links and session
+  revocations held only in memory on older instances do not carry over during the upgrade.
+- Scheduled jobs still require an always-running process. Geocode caching is per instance.
 
 ## 3. Release order
 

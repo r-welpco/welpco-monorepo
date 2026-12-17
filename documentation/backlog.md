@@ -94,9 +94,6 @@ crawler rules with `/llms.txt`, and Search Console, Bing and IndexNow.
 - **A new database cannot be built from migrations** (High): the replay stops in
   `20260723000001-AddSpanishTutoringAndBasketballLessons.ts:152` ("source subcategory French Tutoring
   has no service_questions"); it expects seeded data. `apps/bff/src/domains/content-management/migrations/`.
-- **Reset tokens, lockouts, rate limits and revoked refresh tokens live in one process** (High before
-  a second instance): lost on restart, never swept, unbounded.
-  `apps/bff/src/domains/user-management/cache/memory-cache.service.ts`.
 - **Refresh tokens are not rotated** (Medium): the old token works until it expires. `refreshToken` in
   `apps/bff/src/domains/user-management/auth/auth.service.ts`; design in mobile phase 5, S-D3.
 - **Signed uploads have no size limit at storage** (Medium, cost).
