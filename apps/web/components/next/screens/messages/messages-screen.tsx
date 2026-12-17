@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { orderConversations } from "@welpco/domain";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -115,10 +116,10 @@ function InboxRow({
 
   // One sentence for screen readers: who, which booking, when, unread, preview.
   const ariaSummary = [
-    name,
-    text.service(item.offeringLabel),
     when,
     status,
+    name,
+    text.service(item.offeringLabel),
     unread ? unreadLabel : null,
     item.lastMessagePreview ? labels.lastMessage(item.lastMessagePreview) : null,
   ]
@@ -138,30 +139,18 @@ function InboxRow({
       >
         <PartyAvatar src={item.otherPartyPhotoUrl} name={name} />
         <span className="nx-messages-row-text">
-          <span className="nx-messages-row-top">
-            <span className="nx-messages-name nx-messages-ellipsis">{name}</span>
-            {activity ? <span className="nx-messages-time">{activity}</span> : null}
-          </span>
-          {/* "Service · date · time" on one line when it fits; in a narrow
-              list the date and time drop to a second line instead of being cut. */}
-          <span className="nx-messages-meta">
-            <span className="nx-messages-meta-parts">
-              <span className="nx-messages-meta-part nx-messages-ellipsis">
-                {text.service(item.offeringLabel)}
-              </span>
-              {when ? (
-                <span className="nx-messages-meta-part nx-messages-meta-when">{when}</span>
-              ) : null}
-            </span>
-          </span>
-          {item.lastMessagePreview ? (
-            <span className="nx-messages-preview nx-messages-ellipsis">
-              {item.lastMessagePreview}
-            </span>
-          ) : null}
           <span className="nx-messages-row-foot">
+            {when && <strong className="nx-messages-appointment">{when}</strong>}
             <Badge tone={bookingStatusTone(item.status)}>{status}</Badge>
           </span>
+          <span className="nx-messages-name">{name}</span>
+          <span className="nx-messages-meta">{text.service(item.offeringLabel)}</span>
+          {item.lastMessagePreview && (
+            <span className="nx-messages-row-top">
+              <span className="nx-messages-preview nx-messages-ellipsis">{item.lastMessagePreview}</span>
+              {activity && <span className="nx-messages-time">{activity}</span>}
+            </span>
+          )}
         </span>
         {unread ? <span className="nx-messages-unread" aria-hidden /> : null}
       </Link>
@@ -175,18 +164,8 @@ export function MessagesScreen() {
   const splitWide = useSplitPaneWide();
   const { status: sessionStatus } = useSession();
   const user = useAuthStore((s) => s.user);
-  const { data: inboxData, isLoading, isError, error, refetch } = useNextChatInbox();
-  // Most recent conversation first; threads with no message yet go last, soonest booking first.
-  const inbox = useMemo(
-    () =>
-      [...(inboxData ?? [])].sort((a, b) => {
-        const left = a.lastMessageAt ? Date.parse(a.lastMessageAt) : 0;
-        const right = b.lastMessageAt ? Date.parse(b.lastMessageAt) : 0;
-        if (left !== right) return right - left;
-        return (a.scheduledDate ?? "").localeCompare(b.scheduledDate ?? "");
-      }),
-    [inboxData],
-  );
+  const { data: inboxData, isLoading, isError, refetch } = useNextChatInbox();
+  const inbox = useMemo(() => orderConversations(inboxData ?? []), [inboxData]);
   const t = useTranslations("next.messages");
   const tCommon = useTranslations("next.shell.common");
 
@@ -248,22 +227,19 @@ export function MessagesScreen() {
       <div className="nx-messages-layout" data-view={view}>
         <Card as="div" className="nx-messages-list">
           <nav aria-label={labels.conversations}>
-            {isLoading ? (
-              <ListSkeleton rows={4} label={t("loadingConversations")} />
-            ) : isError ? (
+            {isError && (
               <div className="nx-messages-pad">
                 <ErrorState
-                  message={
-                    error instanceof Error && !(error instanceof TypeError) && error.message
-                      ? error.message
-                      : labels.loadError
-                  }
+                  message={inbox.length ? t("refreshError") : labels.loadError}
                   retryLabel={tCommon("retry")}
                   onRetry={() => void refetch()}
                 />
               </div>
+            )}
+            {isLoading ? (
+              <ListSkeleton rows={4} label={t("loadingConversations")} />
             ) : inbox.length === 0 ? (
-              <EmptyState icon={<MessageCircle size={24} />} title={labels.emptyTitle}>
+              !isError && <EmptyState icon={<MessageCircle size={24} />} title={labels.emptyTitle}>
                 {labels.emptyDescription}
               </EmptyState>
             ) : (

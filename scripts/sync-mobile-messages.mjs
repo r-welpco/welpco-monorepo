@@ -36,6 +36,7 @@ export const SHARED_NAMESPACES = [
   "auth.register.categoryNames",
   "publicSearch",
   "publicWelperProfile",
+  "dashboard.customerSupport",
   "dashboard.search",
   "dashboard.welperAvailabilityDisplay",
   "dashboard.bookingNew",
@@ -96,6 +97,10 @@ function build() {
       if (value === undefined) problems.push(`${locale}: missing namespace "${ns}" in apps/web/messages`);
       else setPath(out, ns, value);
     }
+    // Use the same role-specific booking labels as the redesigned dashboard.
+    const bookings = JSON.parse(readFileSync(join(SOURCE_DIR, "next", `bookings.${locale}.json`), "utf8"));
+    setPath(out, "dashboard.bookings.displayStatus", bookings.status);
+    setPath(out, "dashboard.bookings.amount", bookings.amount);
     outputs[locale] = out;
   }
 

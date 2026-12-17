@@ -31,3 +31,10 @@ export function formatWeekday(dateIso: string | null | undefined, locale: string
   if (!date) return "";
   return new Intl.DateTimeFormat(locale, { weekday: "long" }).format(date);
 }
+
+export function visitLabel(visit: { date?: string | null; startTime?: string | null; endTime?: string | null }, locale: string) {
+  if (!visit.date) return "";
+  return [formatBookingDate(visit.date, locale),
+    visit.startTime && visit.endTime ? formatTimeRange(visit.startTime, visit.endTime, locale) : null,
+  ].filter(Boolean).join(" · ");
+}

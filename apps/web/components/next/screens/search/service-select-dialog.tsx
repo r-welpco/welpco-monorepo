@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ChevronRight } from "lucide-react";
 import type {
@@ -35,6 +36,11 @@ export function ServiceSelectDialog({
   const locale = useLocale();
   const name = welperShortName(profile);
   const offerings = profile?.serviceOfferings ?? [];
+  const onlyOption = !loading && offerings.length === 1 ? offerings[0] : undefined;
+  useEffect(() => {
+    if (open && onlyOption) onSelect(onlyOption);
+  }, [open, onlyOption, onSelect]);
+  if (onlyOption) return null;
 
   return (
     <Dialog
@@ -74,7 +80,7 @@ export function ServiceSelectDialog({
                         {offering.parentCategoryName ? (
                           <span className="nx-small">{offering.parentCategoryName}</span>
                         ) : null}
-                        <span className="nx-offer-name">{offering.categoryName}</span>
+                        <span className="nx-offer-name">{offering.subcategories?.length ? offering.subcategories.map((type) => type.name).join(" · ") : offering.categoryName}</span>
                       </span>
                       <span className="nx-offer-price">
                         <span className="nx-offer-amount">

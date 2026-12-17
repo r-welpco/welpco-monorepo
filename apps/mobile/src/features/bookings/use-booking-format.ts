@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from "react";
 import type { BookingItem } from "@welpco/api-client/services/booking-service";
-import { bookingStatusTone, formatCad, formatCadFromCents, isBookingStatus } from "@welpco/domain";
+import { customerBookingAmount, bookingStatusTone, formatCad, formatCadFromCents, bookingStatusKey } from "@welpco/domain";
 import { useMessages } from "use-intl";
 import { dateLocale, useLocale, useTranslations } from "@/i18n";
 import { localizeOfferingLabel } from "./answers";
@@ -13,7 +13,8 @@ import { formatBookingDate, formatInstant, formatTimeRange, splitDuration } from
  */
 export function useBookingFormat() {
   const locale = useLocale();
-  const tStatus = useTranslations("dashboard.bookings");
+  const amountText = useTranslations("dashboard.bookings.amount");
+  const tStatus = useTranslations("dashboard.bookings.displayStatus");
   const messages = useMessages();
   const t = useTranslations("mobile.bookings");
   const intlLocale = useMemo(() => dateLocale(locale), [locale]);
@@ -23,7 +24,7 @@ export function useBookingFormat() {
   );
 
   const statusLabel = useCallback(
-    (status: string) => (isBookingStatus(status) ? tStatus(`status.${status}`) : status),
+    (status: string, isWelper = false) => tStatus(bookingStatusKey(status, isWelper)),
     [tStatus],
   );
 
@@ -64,10 +65,14 @@ export function useBookingFormat() {
       /** An instant shown in the booking's zone. */
       instant: (iso: string | null | undefined, timeZone?: string | null, options?: Intl.DateTimeFormatOptions) =>
         formatInstant(iso, intlLocale, timeZone, options) ?? "",
+      customerPrice: (booking: BookingItem) => {
+        const price = customerBookingAmount(booking);
+        return price && { kind: price.kind, label: amountText(price.kind), value: formatCad(price.dollars, locale) };
+      },
       money: (dollars: number) => formatCad(dollars, locale),
       moneyCents: (cents: number) => formatCadFromCents(cents, locale),
     }),
-    [duration, intlLocale, locale, serviceName, statusLabel, t, welperName],
+    [amountText, duration, intlLocale, locale, serviceName, statusLabel, t, welperName],
   );
 }
 

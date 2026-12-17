@@ -2,7 +2,7 @@ import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { Pressable, FlatList, Platform, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ApiClientError, type SearchResultItem } from "@welpco/api-client";
-import { validateCategoryId } from "@welpco/domain";
+import { bookingSearch, validateCategoryId } from "@welpco/domain";
 import {
   Button,
   Chip,
@@ -19,9 +19,10 @@ import {
 import { useDiscoveryCategories, useSearchWelpers } from "@/data/discovery";
 import { dateLocale, useLocale, useTranslations } from "@/i18n";
 import { formatTimeRange } from "@/features/booking/format";
-import { useBrowsePaths } from "@/features/guest/browse-scope";
+import { guestResults, rememberGuestResults } from "./guest-results";
+import { useBrowsePaths, useBrowseScope } from "@/features/guest/browse-scope";
 import { useErrorMessage } from "@/lib/errors";
-import { useCategoryDisplayName } from "./category-display";
+import { categoryIcon, useCategoryDisplayName } from "./category-display";
 import { FiltersSheet, usePriceLabel } from "./filters-sheet";
 import { LocationSheet, LocationStatusBanner } from "./location-sheet";
 import { searchLocationLabel, useSearchLocation } from "./location-store";
@@ -65,13 +66,16 @@ export function SearchScreen() {
   const { colors } = useTheme();
   const errorMessage = useErrorMessage();
   const categoryName = useCategoryDisplayName();
-  const routeParams = useLocalSearchParams<{ q?: string; categoryId?: string }>();
-  const [initial] = useState(() => parseSearchRouteParams(routeParams));
+  const scope = useBrowseScope();
+  const routeParams = useLocalSearchParams<{ q?: string; categoryId?: string; resume?: string }>();
+  const [restored] = useState(() => guestResults(routeParams.resume));
+  const [initial] = useState(() => restored ?? parseSearchRouteParams(routeParams));
+  const offset = useRef(restored?.offset ?? 0);
 
   const [draft, setDraft] = useState(initial.q);
   const [q, setQ] = useState(initial.q);
   const [categoryId, setCategoryId] = useState<string | null>(initial.categoryId);
-  const [filters, setFilters] = useState<SearchFilters>(DEFAULT_FILTERS);
+  const [filters, setFilters] = useState<SearchFilters>(restored?.filters ?? DEFAULT_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [locationOpen, setLocationOpen] = useState(false);
   const listRef = useRef<FlatList<SearchResultItem>>(null);
@@ -128,8 +132,14 @@ export function SearchScreen() {
   };
   const paths = useBrowsePaths();
   const openWelper = useCallback(
-    (welperId: string, distanceKm?: number | null) => router.push(paths.welper(welperId, distanceKm)),
-    [paths, router],
+    (welperId: string, distanceKm?: number | null) => {
+      if (scope === "guest") {
+        rememberGuestResults({ welperId, q, categoryId: validCategoryId, filters, offset: offset.current });
+      }
+      const visit = bookingSearch({ ...filters, postalCode: location?.postalCode });
+      router.push(paths.welper(welperId, distanceKm, visit));
+    },
+    [filters, location, paths, q, router, scope, validCategoryId],
   );
 
   const locale = useLocale();
@@ -179,7 +189,7 @@ export function SearchScreen() {
           onSubmit={submit}
           placeholder={t("placeholder")}
           clearLabel={t("clear")}
-          autoFocus={!initial.q && !initial.categoryId}
+          autoFocus={!restored && !initial.q && !initial.categoryId}
           style={styles.flex}
         />
       </View>
@@ -221,6 +231,7 @@ export function SearchScreen() {
           <Chip
             key={category.id}
             label={categoryName(category.name)}
+            icon={categoryIcon(category.name)}
             selected={validCategoryId === category.id}
             onPress={() => pickCategory(validCategoryId === category.id ? null : category.id)}
           />
@@ -290,6 +301,8 @@ export function SearchScreen() {
       <FlatList
         ref={listRef}
         data={items}
+        contentOffset={restored ? { x: 0, y: restored.offset } : undefined}
+        onScroll={scope === "guest" ? (event) => { offset.current = event.nativeEvent.contentOffset.y; } : undefined}
         keyExtractor={(item) => item.welperId}
         renderItem={({ item }) => <WelperResultCard item={item} onPress={openWelper} />}
         contentContainerStyle={styles.list}

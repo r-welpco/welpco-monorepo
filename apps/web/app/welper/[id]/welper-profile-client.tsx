@@ -19,7 +19,9 @@ import { SEMANTIC_COLOR } from "@welpco/ui/tokens";
 import { CustomerHeader } from "@welpco/ui/platform/layout";
 import { ServiceOfferingCard, ReviewList, VerifiedTrustBadge } from "@welpco/ui/platform";
 import { BriefcaseBusiness, Star, ArrowLeft } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { hasProfileOrigin, profileSearchRef } from "@/lib/search/profile-return";
+import { WeekStrip } from "@/components/next/ui/week";
+import { useRouter, useSearchParams } from "next/navigation";
 import { usePublicWelperProfile } from "@/lib/hooks/use-service-discovery";
 import { apiClient } from "@/lib/api/client";
 import { publicWelperDisplayName } from "@/lib/display-name";
@@ -48,7 +50,7 @@ import {
 import { Dialog as PhotoDialog } from "@/components/next/ui/dialog";
 import { Stars } from "@/components/next/ui/stars";
 import { formatHourlyRate } from "@/components/next/screens/search/helpers";
-import { useSearchLabels } from "@/lib/i18n/use-dashboard-labels";
+import { useSearchLabels, useWelperAvailabilityDisplayLabels } from "@/lib/i18n/use-dashboard-labels";
 import { Dialog, DialogContent } from "@welpco/ui/dialog";
 
 /**
@@ -516,6 +518,9 @@ function PublicWelperProfileContent({ welperId }: { welperId: string }) {
   const isAuthenticated = useIsAuthenticated();
   const { data, isLoading, isError, error } = usePublicWelperProfile(welperId);
   const profile = data as PublicWelperProfileWithTrust | undefined;
+  const availability = useWelperAvailabilityDisplayLabels();
+  const searchLabels = useSearchLabels();
+  const area = [profile?.serviceAreaInfo?.city, profile?.serviceAreaInfo?.province].filter(Boolean).join(", ");
 
   if (isLoading) {
     return nextUi ? <NextProfileLoading /> : <ProfileLoading />;
@@ -542,12 +547,16 @@ function PublicWelperProfileContent({ welperId }: { welperId: string }) {
   const profileHref = `/welper/${profile.welperId}`;
   const hasOfferings =
     Array.isArray(profile.serviceOfferings) && profile.serviceOfferings.length > 0;
+  const serviceNames = [...new Set(profile.serviceOfferings.flatMap((o) => o.subcategories?.length ? o.subcategories.map((type) => categoryDisplayName(type.name)) : [categoryDisplayName(o.categoryName)]))];
+  const lowestPrice = hasOfferings ? Math.min(...profile.serviceOfferings.map((o) => o.hourlyRate)) : null;
   const singleOffering =
     profile.serviceOfferings.length === 1 ? profile.serviceOfferings[0] : null;
+  const ref = nextUi ? profileSearchRef(profile.welperId) : undefined;
+  const searchSuffix = ref ? "&searchRef=" + encodeURIComponent(ref) : "";
   const bookingPath = singleOffering
     ? `/dashboard/booking/new?welperId=${encodeURIComponent(
         profile.welperId
-      )}&offeringId=${encodeURIComponent(singleOffering.id)}`
+      )}&offeringId=${encodeURIComponent(singleOffering.id)}${searchSuffix}`
     : `/dashboard/booking/new?welperId=${encodeURIComponent(profile.welperId)}`;
   const loginPath = localizedPath("/login", locale);
   const bookHref = isAuthenticated
@@ -562,10 +571,11 @@ function PublicWelperProfileContent({ welperId }: { welperId: string }) {
       ? t("book")
       : t("chooseService")
     : t("signInToBook");
-  const handleBookOffering = (offeringId: string) => {
+  const needsChoice = !singleOffering || (singleOffering.subcategories?.length ?? 0) > 1;
+  const handleBookOffering = (offeringId: string, typeId?: string) => {
     const next = `/dashboard/booking/new?welperId=${encodeURIComponent(
       profile.welperId,
-    )}&offeringId=${encodeURIComponent(offeringId)}`;
+    )}&offeringId=${encodeURIComponent(offeringId)}${searchSuffix}${typeId ? "&typeId=" + encodeURIComponent(typeId) : ""}`;
     if (isAuthenticated) {
       router.push(next);
     } else {
@@ -588,44 +598,47 @@ function PublicWelperProfileContent({ welperId }: { welperId: string }) {
             <ProfileAvatar src={profile.profilePhotoUrl} name={displayName} size={96} />
             <div className="nx-col nx-gap-2 nx-public-name">
               <h1 className="nx-h1">{displayName}</h1>
-              <div className="nx-row">
-                <Badge tone={profile.verified ? "green" : "gray"}>
-                  {profile.verified ? t("verifiedBadgePassed") : t("verifiedBadgeNotPassed")}
-                </Badge>
-              </div>
+              {serviceNames.length > 0 && <span className="nx-public-summary">{serviceNames.join(" · ")}</span>}
+              {area && <span className="nx-muted">{ui("serves", { area })}</span>}
             </div>
           </div>
+          {profile.weeklyAvailability && (
+            <WeekStrip availability={profile.weeklyAvailability} labels={availability} locale={locale} />
+          )}
           <div className="nx-row nx-gap-4 nx-public-trust">
+            {profile.verified && <Badge tone="green">{t("verifiedBadgePassed")}</Badge>}
             <RatingLine averageRating={profile.averageRating} reviewCount={profile.reviewCount} />
-            <span className="nx-row nx-gap-1 nx-muted">
-              <BriefcaseBusiness size={16} aria-hidden />
-              {t("completedJobs", { count: profile.completedBookingsCount })}
-            </span>
+            {(profile.completedBookingsCount ?? 0) > 0 && (
+              <span className="nx-row nx-gap-1 nx-muted">
+                <BriefcaseBusiness size={16} aria-hidden />
+                {t("completedJobs", { count: profile.completedBookingsCount })}
+              </span>
+            )}
             {typeof profile.responseTimeMinutes === "number" && (
               <span className="nx-muted">{formatResponseTime(profile.responseTimeMinutes)}</span>
             )}
           </div>
-          {profile.bio && <p className="nx-public-bio">{profile.bio}</p>}
-          {hasOfferings && (
-            <div>
-              <LinkBtn variant="secondary" href={bookHref}>{bookLabel}</LinkBtn>
+          {lowestPrice !== null && (
+            <div className="nx-row nx-between nx-gap-3 nx-public-book">
+              <span>
+                {ui("fromRate")}{" "}
+                <strong className="nx-public-rate">{formatHourlyRate(lowestPrice, locale, searchLabels.filters.priceAmount)}</strong>{" "}
+                {ui("perHour")}
+              </span>
+              <LinkBtn href={needsChoice ? "#services" : bookHref}>{needsChoice ? t("chooseService") : bookLabel}</LinkBtn>
             </div>
           )}
+          {profile.bio && <p className="nx-public-bio">{profile.bio}</p>}
         </section>
         <section id="services" className="nx-col nx-gap-4">
           <div className="nx-row nx-between nx-gap-2">
             <h2 className="nx-h2">{t("services")}</h2>
-            {!isAuthenticated && hasOfferings && (
-              <Link className="nx-link nx-public-return" href={`${loginPath}?next=${encodeURIComponent(profileHref)}`}>
-                {ui("signInAndReturn")}
-              </Link>
-            )}
           </div>
           {profile.serviceOfferings.map((offering) => (
             <PublicOffering
               key={offering.id}
               offering={offering}
-              onBook={() => handleBookOffering(offering.id)}
+              onBook={(typeId) => handleBookOffering(offering.id, typeId)}
             />
           ))}
           {!hasOfferings && (
@@ -681,12 +694,14 @@ function PublicWelperProfileContent({ welperId }: { welperId: string }) {
                   averageRating={profile.averageRating}
                   reviewCount={profile.reviewCount}
                 />
-                <Flex align="center" gap="1">
-                  <BriefcaseBusiness size={16} aria-hidden="true" />
-                  <Text size="2" color="gray" highContrast>
-                    {t("completedJobs", { count: profile.completedBookingsCount })}
-                  </Text>
-                </Flex>
+                {(profile.completedBookingsCount ?? 0) > 0 && (
+                  <Flex align="center" gap="1">
+                    <BriefcaseBusiness size={16} aria-hidden="true" />
+                    <Text size="2" color="gray" highContrast>
+                      {t("completedJobs", { count: profile.completedBookingsCount })}
+                    </Text>
+                  </Flex>
+                )}
               </Flex>
               {typeof profile.responseTimeMinutes === "number" && (
                 <Text as="p" size="2" color="gray" highContrast mt="1">
@@ -816,13 +831,23 @@ export default function WelperProfilePageClient({
   const isAuthenticated = useIsAuthenticated();
   const profileHref = `/welper/${id}`;
 
+  const router = useRouter();
+  const source = useSearchParams().get("from");
+  const fromHome = source === "landing" || (source === "home" && isAuthenticated);
+  const fallback = source === "landing" ? "/#near-you" : fromHome ? "/dashboard" : isAuthenticated ? "/dashboard/search" : "/search";
+  const ui = useTranslations("next.search");
   useProfileViewPing(id);
   const nextUi = useNextDiscovery();
   if (nextUi) {
     return (
       <DiscoveryFrame signedIn={isAuthenticated} returnTo={profileHref}>
         <Page>
-          <BackLink href="/search">{t("backToSearch")}</BackLink>
+          <BackLink onClick={() => {
+            if (hasProfileOrigin(id)) router.back();
+            else router.replace(fallback);
+          }}>
+            {fromHome ? ui("backHome") : t("backToSearch")}
+          </BackLink>
           <PublicWelperProfileContent welperId={id} />
         </Page>
       </DiscoveryFrame>
@@ -865,8 +890,9 @@ function PublicOffering({
   onBook,
 }: {
   offering: PublicWelperProfile["serviceOfferings"][number];
-  onBook: () => void;
+  onBook: (typeId?: string) => void;
 }) {
+  const choices = offering.subcategories?.length && offering.subcategories.length > 1 ? offering.subcategories : null;
   const locale = useLocale();
   const labels = useSearchLabels();
   const category = useCategoryDisplayName();
@@ -874,10 +900,10 @@ function PublicOffering({
   const ui = useTranslations("next.search");
   return (
     <article className="nx-card nx-card-pad nx-col nx-gap-3">
-      {offering.parentCategoryName && offering.parentCategoryName !== offering.categoryName && (
+      {!choices && offering.parentCategoryName && offering.parentCategoryName !== offering.categoryName && (
         <span className="nx-small nx-muted">{category(offering.parentCategoryName)}</span>
       )}
-      <h3 className="nx-h2">{category(offering.categoryName)}</h3>
+      <h3 className="nx-h2">{category(choices ? offering.parentCategoryName || offering.categoryName : offering.categoryName)}</h3>
       {offering.serviceDescription && <p className="nx-public-bio">{offering.serviceDescription}</p>}
       <div className="nx-row nx-between nx-gap-3 nx-public-book">
         <div className="nx-col">
@@ -886,8 +912,18 @@ function PublicOffering({
           </span>
           <span className="nx-small nx-muted">{ui("perHour")}</span>
         </div>
-        <Btn onClick={onBook}>{t("bookNow")}</Btn>
+        {!choices && <Btn onClick={() => onBook()}>{t("bookNow")}</Btn>}
       </div>
+      {choices && (
+        <div className="nx-col nx-gap-2">
+          <strong>{ui("chooseType")}</strong>
+          {choices.map((type) => (
+            <Btn key={type.id} variant="tint" onClick={() => onBook(type.id)}>
+              {ui("bookType", { service: category(type.name) })}
+            </Btn>
+          ))}
+        </div>
+      )}
     </article>
   );
 }

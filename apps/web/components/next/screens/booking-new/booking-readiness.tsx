@@ -96,9 +96,8 @@ function RowAction({
  * in-place dialogs to add or change them so nothing typed in the form is lost.
  *
  * The rule mirrors what `POST /api/bookings` enforces (and the mobile app's
- * review step): a complete home address and a default card. While either
- * lookup is still loading, or failed, the request is not blocked here; the
- * server stays the judge.
+ * review step): a complete home address and a default card. Keep
+ * the request disabled until customers can verify both values.
  */
 export function useBookingReadiness({
   enabled,
@@ -135,17 +134,16 @@ export function useBookingReadiness({
   const missingAddress = addressKnown && !addressLine;
   const missingCard = cardsKnown && !defaultCard;
 
-  const blockReason = !enabled
-    ? null
-    : missingAddress && missingCard
-      ? t("reasonBoth")
-      : missingAddress
-        ? t("reasonAddress")
-        : needsDefaultCard
-          ? t("reasonDefault")
-          : missingCard
-            ? t("reasonCard")
-            : null;
+  const checkFailed = (!addressKnown && profileQuery.isError) || (!cardsKnown && cardsQuery.isError);
+  function requestBlockReason() {
+    if (!enabled) return null;
+    if (checkFailed) return t("checkFailed");
+    if (!addressKnown || !cardsKnown) return t("loading");
+    if (missingAddress && missingCard) return t("reasonBoth");
+    if (missingAddress) return t("reasonAddress");
+    if (needsDefaultCard) return t("reasonDefault");
+    return missingCard ? t("reasonCard") : null;
+  }
 
   const openCard = useCallback(() => {
     if ((cardsQuery.data?.length ?? 0) > 0) {
@@ -273,9 +271,11 @@ export function useBookingReadiness({
     /** Dialogs; render once anywhere in the screen. */
     dialogs,
     /** Why the request cannot be sent yet, or null when nothing is known to be missing. */
-    blockReason,
+    blockReason: requestBlockReason(),
     /** One-line address the booking will use, or null. */
     addressLine,
+    postalCode: profileQuery.data?.address?.zipPostalCode,
+    openAddress: () => setAddressOpen(true),
     /** Opens the card picker (saved cards) or the add-card dialog (none saved). */
     openCard,
     hasSavedCards: (cards?.length ?? 0) > 0,

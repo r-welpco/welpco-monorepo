@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   BOOKING_STATUSES,
+  bookingStatusKey,
   bookingStatusTone,
   canCancelBooking,
   canReviewBooking,
@@ -70,4 +71,11 @@ describe("canReviewBooking / canCancelBooking", () => {
     expect(canCancelBooking(undefined)).toBe(false);
     expect(canCancelBooking(null)).toBe(false);
   });
+});
+
+it("uses the viewer's pending label and a neutral fallback", () => {
+  expect(bookingStatusKey("pending")).toBe("pendingCustomer");
+  expect(bookingStatusKey("pending", true)).toBe("pendingWelper");
+  expect(bookingStatusKey("payment_released")).toBe("completed");
+  expect(bookingStatusKey("unrecognized")).toBe("unknown");
 });

@@ -1,8 +1,14 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+import { bookingOrigin, restoreBookingOrigin } from "@/lib/search/profile-return";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useServiceQuestionCopy } from "@/lib/i18n/service-question-copy";
 import { useLocale, useTranslations } from "next-intl";
 import {
+  isWithinWeeklyHours,
+  searchPostalCode,
+  todayLocalIso,
   computeOneHourHoldSubtotal,
   computeSubtotalFromMinutes,
   MAX_BOOKING_DURATION_MINUTES,
@@ -14,7 +20,6 @@ import {
   Btn,
   Callout,
   Columns,
-  Divider,
   Field,
   FormLine,
   Input,
@@ -50,6 +55,7 @@ import {
 } from "@/lib/i18n/use-dashboard-labels";
 import {
   areRequiredServiceQuestionsAnswered,
+  buildAnswerDisplayRows,
   buildBookingAnswersPayload,
   getVisibleServiceQuestions,
 } from "@/lib/services/service-questions-utils";
@@ -100,7 +106,7 @@ function Step({
   children: ReactNode;
 }) {
   return (
-    <section className="nx-card nx-card-pad" style={{ gap: 16 }}>
+    <section id={"booking-step-" + n} tabIndex={-1} data-step={n} className="nx-card nx-card-pad nx-bn-step">
       <div className="nx-bn-step-head">
         <StepDot n={n} />
         <h2 className="nx-h2">{title}</h2>
@@ -155,6 +161,8 @@ function DisclosureButton({
 // ─── Screen ──────────────────────────────────────────────────────────────
 
 export interface BookingNewScreenProps {
+  searchRef?: string;
+  typeId?: string;
   welperId?: string;
   offeringId?: string;
   jobId?: string;
@@ -162,6 +170,8 @@ export interface BookingNewScreenProps {
 }
 
 export function BookingNewScreen({
+  searchRef,
+  typeId,
   welperId: welperIdProp,
   offeringId: offeringIdProp,
   jobId,
@@ -183,12 +193,28 @@ export function BookingNewScreen({
 
   // ── Form state ───────────────────────────────────────────────────────
   const [selectedOfferingId, setSelectedOfferingId] = useState(offeringId ?? "");
-  const [scheduledDate, setScheduledDate] = useState("");
-  const [startTime, setStartTime] = useState("");
-  const [endTime, setEndTime] = useState("");
+  const router = useRouter();
+  const [source] = useState(() => isMarketplaceHandoff ? undefined : bookingOrigin(welperIdProp, searchRef));
+  const initial = source?.search;
+  const [scheduledDate, setScheduledDate] = useState(initial?.date ?? "");
+  const [startTime, setStartTime] = useState(initial?.startTime ?? "");
+  const [endTime, setEndTime] = useState(initial?.endTime ?? "");
   const [notes, setNotes] = useState("");
   const [repeat, setRepeat] = useState<RepeatValue>(NO_REPEAT);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [stage, setStage] = useState(1);
+  const questionCopy = useServiceQuestionCopy();
+  const showStage = (next: number) => {
+    setStage(next);
+    requestAnimationFrame(() => {
+      const section = document.getElementById(next === 3 ? "booking-summary" : "booking-step-" + next);
+      section?.focus({ preventScroll: true });
+      section?.scrollIntoView({ block: "start", behavior: "instant" });
+    });
+  };
+  useEffect(() => {
+    if (submitError) document.getElementById("booking-failure")?.focus();
+  }, [submitError]);
   const [answers, setAnswers] = useState<Record<string, string | number | boolean>>({});
   const [selectedQuestionCategoryId, setSelectedQuestionCategoryId] = useState("");
   // Set once the request went through; the form is then replaced by the confirmation.
@@ -209,6 +235,22 @@ export function BookingNewScreen({
 
   const profileLoading = profilePending && !profile;
 
+  // On phones the selected appointment can be several chips offscreen.
+  // Scroll only the strips so the form keeps its focus and vertical position.
+  useEffect(() => {
+    if (profileLoading) return;
+    const rows = document.querySelectorAll<HTMLElement>("#booking-step-2 .nx-when-days, #booking-step-2 .nx-when-chips");
+    for (const row of rows) {
+      const chip = row.querySelector<HTMLElement>('[aria-pressed="true"]');
+      if (!chip || row.scrollWidth <= row.clientWidth) continue;
+      const bounds = row.getBoundingClientRect();
+      const selected = chip.getBoundingClientRect();
+      if (selected.left < bounds.left || selected.right > bounds.right) {
+        row.scrollLeft += selected.left - bounds.left + (selected.width - bounds.width) / 2;
+      }
+    }
+  }, [profileLoading, stage, scheduledDate, startTime, endTime]);
+
   const createBooking = useCreateBooking();
   const createSeries = useCreateBookingSeries();
   const creating = createBooking.isPending || createSeries.isPending;
@@ -216,8 +258,7 @@ export function BookingNewScreen({
   const bookingGate = useBookingGate({ enabled: user?.role === "customer" });
 
   // The address and card this request will use, shown in the summary. The
-  // submit is only disabled once we know one of them is missing; while still
-  // checking, nothing is blocked.
+  // request stays disabled until the customer can check both details.
   const readiness = useBookingReadiness({
     enabled: user?.role === "customer",
     disabled: creating,
@@ -285,7 +326,8 @@ export function BookingNewScreen({
     if (selectedQuestionCategoryId && validIds.has(selectedQuestionCategoryId)) return;
 
     const nextCategoryId =
-      questionCategoryOptions.length === 1 ? questionCategoryOptions[0]!.id : "";
+      questionCategoryOptions.length === 1 ? questionCategoryOptions[0]!.id
+      : selectedOffering.id === offeringIdProp && typeId && validIds.has(typeId) ? typeId : "";
 
     if (nextCategoryId !== selectedQuestionCategoryId) {
       setSelectedQuestionCategoryId(nextCategoryId);
@@ -294,6 +336,8 @@ export function BookingNewScreen({
   }, [
     isMarketplaceHandoff,
     questionCategoryOptions,
+    offeringIdProp,
+    typeId,
     selectedOffering,
     selectedQuestionCategoryId,
   ]);
@@ -376,9 +420,9 @@ export function BookingNewScreen({
   }, [selectedOffering]);
 
   const estimatedJobSubtotal = useMemo(() => {
-    if (!durationMinutes || !selectedOffering) return null;
+    if (!durationMinutes || durationOutOfBounds || !selectedOffering) return null;
     return computeSubtotalFromMinutes(selectedOffering.hourlyRate, durationMinutes);
-  }, [durationMinutes, selectedOffering]);
+  }, [durationMinutes, durationOutOfBounds, selectedOffering]);
 
   const canSubmit =
     !!welperId &&
@@ -423,6 +467,13 @@ export function BookingNewScreen({
                 })
               : t("repeat.endsAfter", { count: Number(repeat.ends) }),
         ].join(" · ");
+
+  const serviceType = showServiceTypeField
+    ? questionCategoryOptions.find((option) => option.id === selectedQuestionCategoryId)?.name
+    : null;
+  const selectedService = selectedOffering
+    ? formatOfferingCategoryLabel(selectedOffering, categoryDisplayName, serviceType)
+    : null;
 
   const handleSubmit = useCallback(async () => {
     if (!canSubmit || !welperId || !selectedOffering) return;
@@ -475,7 +526,7 @@ export function BookingNewScreen({
           setConfirmation({
             bookingId: result.id,
             welperName: displayName,
-            service: formatOfferingCategoryLabel(selectedOffering, categoryDisplayName),
+            service: selectedService ?? bookingLabels.serviceLabel,
             scheduledDate,
             startTime,
             endTime,
@@ -545,7 +596,7 @@ export function BookingNewScreen({
     isMarketplaceHandoff,
     bookable,
     displayName,
-    categoryDisplayName,
+    selectedService,
     estimatedJobSubtotal,
     locale,
     user?.role,
@@ -559,6 +610,11 @@ export function BookingNewScreen({
       <BackLink href={`/dashboard/marketplace/${encodeURIComponent(jobId)}`}>
         {t("backToJob")}
       </BackLink>
+    ) : source && !profileLoading ? (
+      <BackLink onClick={() => {
+        restoreBookingOrigin(source);
+        router.push(source.path, { scroll: false });
+      }}>{bookingLabels.backToSearch}</BackLink>
     ) : (
       <BackLink href="/dashboard/search">{bookingLabels.backToSearch}</BackLink>
     );
@@ -662,7 +718,7 @@ export function BookingNewScreen({
 
   // ── Main render ──────────────────────────────────────────────────────
 
-  const today = new Date().toISOString().split("T")[0];
+  const today = todayLocalIso();
 
   const submitLabel =
     oneHourHoldSubtotal !== null ? bookingLabels.submitRequest : bookingLabels.submitContinue;
@@ -677,33 +733,58 @@ export function BookingNewScreen({
       : durationOutOfBounds === "long"
         ? bookingLabels.maxDuration
         : null;
-  const serviceType = showServiceTypeField
-    ? questionCategoryOptions.find((option) => option.id === selectedQuestionCategoryId)?.name
-    : null;
   const day = parseDay(scheduledDate);
   const selectedTime = !timeError && day && startTime && endTime
     ? [formatDay(day, locale, { short: true }), formatClockRange(startTime, endTime, locale)].join(" · ")
     : null;
+  const schedule = profile.weeklyAvailability?.schedule;
+  const outsideHours = selectedTime && !profile.weeklyAvailability?.adHocOnly && schedule?.some((d) => d.slots.length) &&
+    !isWithinWeeklyHours(schedule, scheduledDate, startTime, endTime);
   const timeDescribedBy = timeError ? "booking-time-error" : "booking-time-hint";
 
   const showQuestionsBody =
     !!serviceCategoryId &&
     (serviceQuestionsLoading || serviceQuestionsError || displayQuestions.length > 0);
 
+  const serviceReady = !!selectedOffering && !!serviceCategoryId && questionsReady &&
+    areRequiredServiceQuestionsAnswered(displayQuestions, answers);
+  const scheduleReady = !!selectedTime && !repeatError && requiredQuestionsAnswered;
+  const answerRows = buildAnswerDisplayRows(displayQuestions, answers, { copy: questionCopy });
+  const savedPostal = searchPostalCode(readiness.postalCode);
+  const areaNotice = initial?.postalCode && savedPostal && initial.postalCode !== savedPostal
+    ? t("flow.differentArea", { postal: initial.postalCode, saved: savedPostal })
+    : null;
+  const fromSearch = initial?.date && scheduledDate === initial.date &&
+    (initial.startTime ?? "") === startTime && (initial.endTime ?? "") === endTime;
+  const visitAddress = readiness.addressLine && (
+    <div className="nx-bn-address" data-mismatch={!!areaNotice}>
+      <div>
+        <strong>{t(areaNotice ? "flow.checkArea" : "flow.serviceAddress")}</strong>
+        {areaNotice && <span>{areaNotice}</span>}
+        <span>{readiness.addressLine}</span>
+      </div>
+      <button className="nx-link" type="button" disabled={creating} onClick={readiness.openAddress}>
+        {t("flow.changeAddress")}
+      </button>
+    </div>
+  );
+
   const main = (
     <>
       {/* 1 — Service */}
       <Step n={1} title={bookingLabels.serviceLabel}>
+        {fromSearch && day && (
+          <div className="nx-bn-mobile nx-bn-intent">
+            <strong>{selectedTime ?? formatDay(day, locale, { short: true })}</strong>
+            <span>{t("flow.fromSearch")}</span>
+          </div>
+        )}
         <FormLine>
-          {offeringId && selectedOffering ? (
-            <div className="nx-field">
-              <span id="booking-service-label" className="nx-label">
-                {bookingLabels.serviceLabel}
-              </span>
-              <div className="nx-bn-readonly" role="group" aria-labelledby="booking-service-label">
-                <span className="nx-strong">
-                  {formatOfferingCategoryLabel(selectedOffering, categoryDisplayName)}
-                </span>
+          {selectedOffering && (offeringId || profile.serviceOfferings.length === 1) ? (
+            <div className="nx-bn-selected">
+              <Avatar src={profile.profilePhotoUrl} name={displayName} size={48} />
+              <div>
+                <strong>{serviceTypeIsReadOnly ? selectedService : formatOfferingCategoryLabel(selectedOffering, categoryDisplayName)}</strong>
                 <span>{rate(selectedOffering.hourlyRate)}</span>
               </div>
             </div>
@@ -744,7 +825,7 @@ export function BookingNewScreen({
             </Field>
           )}
 
-          {selectedOffering && showServiceTypeField ? (
+          {selectedOffering && showServiceTypeField && !(serviceTypeIsReadOnly && (offeringId || profile.serviceOfferings.length === 1)) ? (
             serviceTypeIsReadOnly ? (
               <div className="nx-field">
                 <span id="booking-service-type-label" className="nx-label">
@@ -793,11 +874,12 @@ export function BookingNewScreen({
             )
           ) : null}
         </FormLine>
-        <span className="nx-small">{t("requiredNote")}</span>
-      </Step>
-
-      {/* 2 — Service questions */}
-      <Step n={2} title={bookingLabels.serviceQuestionsTitle}>
+        {showQuestionsBody && (
+          <div className="nx-bn-label-row">
+            <strong>{bookingLabels.serviceQuestionsTitle}</strong>
+            <span className="nx-small">{t("requiredNote")}</span>
+          </div>
+        )}
         {!selectedOffering ? (
           <Callout tone="gray">{bookingLabels.chooseServiceFirst}</Callout>
         ) : !serviceCategoryId ? (
@@ -850,17 +932,26 @@ export function BookingNewScreen({
         )}
       </Step>
 
-      {/* 3 — When */}
-      <Step n={3} title={bookingLabels.whenTitle}>
+      {/* 2 — When */}
+      <Step n={2} title={bookingLabels.whenTitle}>
+        <div className="nx-bn-mobile">{visitAddress}</div>
+        {fromSearch && day && (
+          <div className="nx-bn-intent">
+            <strong>{selectedTime ?? formatDay(day, locale, { short: true })}</strong>
+            <span>{t("flow.fromSearch")}</span>
+          </div>
+        )}
         {profile.weeklyAvailability ? (
-          <div className="nx-bn-availability">
+          <details className="nx-bn-availability">
+            <summary>{availabilityLabels.label}</summary>
             <WeekTable
               availability={profile.weeklyAvailability}
               labels={availabilityLabels}
               locale={locale}
             />
-          </div>
+          </details>
         ) : null}
+        {outsideHours && <Callout tone="amber">{t("flow.outsideHours", { name: displayName })}</Callout>}
         <DayChips
           value={scheduledDate}
           schedule={profile.weeklyAvailability?.schedule}
@@ -990,30 +1081,40 @@ export function BookingNewScreen({
           />
         )}
       </Step>
-
-      {/* 4 — Notes (capped at 2000 characters, as the API requires) */}
-      <Step n={4} title={bookingLabels.notesLabel}>
-        <div className="nx-field" style={{ flex: "none" }}>
-          <div className="nx-bn-label-row">
-            <label htmlFor="booking-notes" className="nx-label">
-              {bookingLabels.notesLabel}{" "}
-              <span className="nx-bn-optional">{bookingLabels.notesOptional}</span>
-            </label>
-            <span className="nx-small" aria-live="polite">
-              {t("notesCount", { count: notes.length, max: NOTES_MAX_LENGTH })}
-            </span>
-          </div>
-          <Textarea
-            id="booking-notes"
-            value={notes}
-            onChange={(event) => setNotes(event.target.value.slice(0, NOTES_MAX_LENGTH))}
-            placeholder={bookingLabels.notesPlaceholder}
-            rows={3}
-            maxLength={NOTES_MAX_LENGTH}
-          />
-        </div>
-      </Step>
     </>
+  );
+
+  const details = (
+    <Step n={3} title={t("flow.review")}>
+      {answerRows.length > 0 && (
+        <div className="nx-bn-check">
+          <div className="nx-bn-label-row">
+            <strong>{t("flow.answers")}</strong>
+            <button type="button" className="nx-link" onClick={() => showStage(1)}>{t("flow.editAnswers")}</button>
+          </div>
+          {answerRows.map((row) => <KeyValue key={row.key} label={row.label} value={row.displayValue} />)}
+        </div>
+      )}
+      <div className="nx-field" style={{ flex: "none" }}>
+        <div className="nx-bn-label-row">
+          <label htmlFor="booking-notes" className="nx-label">
+            {bookingLabels.notesLabel}{" "}
+            <span className="nx-bn-optional">{bookingLabels.notesOptional}</span>
+          </label>
+          <span className="nx-small" aria-live="polite">
+            {t("notesCount", { count: notes.length, max: NOTES_MAX_LENGTH })}
+          </span>
+        </div>
+        <Textarea
+          id="booking-notes"
+          value={notes}
+          onChange={(event) => setNotes(event.target.value.slice(0, NOTES_MAX_LENGTH))}
+          placeholder={bookingLabels.notesPlaceholder}
+          rows={3}
+          maxLength={NOTES_MAX_LENGTH}
+        />
+      </div>
+    </Step>
   );
 
   const hasEstimate = durationMinutes !== null && estimatedJobSubtotal !== null;
@@ -1038,35 +1139,40 @@ export function BookingNewScreen({
         })
       : null;
 
-  const summaryReason = readiness.blockReason || (!canSubmit && missingText);
+  const summaryReason = readiness.blockReason || repeatError || (!canSubmit && missingText);
   const side = (
     <section
       id="booking-summary"
+      tabIndex={-1}
       className="nx-card nx-card-pad nx-bn-summary"
-      aria-labelledby="booking-summary-heading"
+      aria-label={t("flow.review")}
     >
-      <div className="nx-bn-welper">
-        <Avatar src={profile.profilePhotoUrl} name={displayName} size={48} />
-        <div className="nx-bn-welper-text">
-          <span className="nx-small">{t("welperLabel")}</span>
-          <span className="nx-bn-welper-name">{displayName}</span>
+      <div className="nx-bn-visit">
+        <div className="nx-bn-welper">
+          <Avatar src={profile.profilePhotoUrl} name={displayName} size={44} />
+          <div className="nx-bn-welper-text">
+            <strong className="nx-bn-welper-name">{displayName}</strong>
+            {selectedService && <span className="nx-small">{selectedService}</span>}
+          </div>
+          <button type="button" className="nx-link" aria-label={t("flow.editService")} onClick={() => showStage(1)}>
+            {t("flow.edit")}
+          </button>
         </div>
+        {selectedTime && (
+          <div className="nx-bn-appointment">
+            <strong>{selectedTime}</strong>
+            <button type="button" className="nx-link" aria-label={t("flow.editWhen")} onClick={() => showStage(2)}>
+              {t("flow.edit")}
+            </button>
+          </div>
+        )}
+        {repeatSummary && <span className="nx-small">{repeatSummary}</span>}
       </div>
-      {selectedOffering || selectedTime ? (
-        <div className="nx-bn-recap">
-          {selectedOffering ? (
-            <div className="nx-bn-service">
-              <strong>
-                {formatOfferingCategoryLabel(selectedOffering, categoryDisplayName)}
-                {serviceType ? ` · ${serviceType}` : null}
-              </strong>
-              <span>{rate(selectedOffering.hourlyRate)}</span>
-            </div>
-          ) : null}
-          {selectedTime ? <span>{selectedTime}</span> : null}
-        </div>
-      ) : null}
-      <Divider />
+
+      {areaNotice && <div className="nx-bn-area-warning">
+        <Callout tone="amber">{areaNotice}</Callout>
+      </div>}
+      {readiness.section}
 
       {/* Keep the estimate distinct from the temporary card check below. */}
       <div className="nx-bn-total">
@@ -1095,12 +1201,19 @@ export function BookingNewScreen({
                 <span>{formatCurrency(estimatedTotal, locale)}</span>
               </p>
               <p className="nx-bn-note">
-                {t("estimate.basis", { duration: bookingLabels.formatDuration(durationMinutes) })}
+                {rate(selectedOffering.hourlyRate)} · {bookingLabels.formatDuration(durationMinutes)}
               </p>
             </>
           )}
         </div>
       </div>
+
+      {selectedOffering && oneHourHoldSubtotal !== null && (
+        <div className="nx-bn-hold">
+          <KeyValue label={t("details.cardCheck")} value={t("details.withTax", { amount: formatCurrency(oneHourHoldSubtotal, locale) })} />
+          <p className="nx-bn-note">{t("paymentNote")}</p>
+        </div>
+      )}
 
       <div className="nx-bn-toggles">
         {selectedOffering ? (
@@ -1169,37 +1282,16 @@ export function BookingNewScreen({
       </div>
 
       {submitError ? (
-        <Callout tone="red" role="alert">
-          {submitError}
-        </Callout>
-      ) : null}
-
-      {readiness.section}
-
-      {selectedOffering && oneHourHoldSubtotal !== null ? (
-        <div className="nx-bn-hold">
-          <KeyValue label={t("details.cardCheck")} value={formatCurrency(oneHourHoldSubtotal, locale)} />
-          <p className="nx-bn-note">{t("paymentNote")}</p>
+        <div id="booking-failure" tabIndex={-1}>
+          <Callout tone="red" role="alert">{submitError}</Callout>
         </div>
-      ) : (
-        <p className="nx-bn-note">{t("paymentNote")}</p>
-      )}
+      ) : null}
 
       {summaryReason ? (
         <p id="booking-ready-reason" role="status" className="nx-bn-ready-reason">
           {summaryReason}
         </p>
       ) : null}
-      <Btn
-        block
-        loading={creating}
-        disabled={!canSubmit || creating || !!readiness.blockReason}
-        aria-describedby={summaryReason ? "booking-ready-reason" : undefined}
-        onClick={() => void handleSubmit()}
-      >
-        {submitLabel}
-      </Btn>
-
       <div className="nx-bn-disclosure">
         <DisclosureButton
           open={policyOpen}
@@ -1210,11 +1302,28 @@ export function BookingNewScreen({
         </DisclosureButton>
         <ul id="booking-policy" hidden={!policyOpen} className="nx-bn-panel nx-bn-policy">
           <li>{t("policy.minimum")}</li>
-          <li>{t("policy.cardCheck")}</li>
+          {!selectedOffering && <li>{t("policy.cardCheck")}</li>}
           <li>{t("policy.charge")}</li>
           <li>{t("policy.cancelFree")}</li>
           <li>{t("policy.cancelFee")}</li>
         </ul>
+      </div>
+      <div className="nx-bn-request">
+        {hasEstimate && estimatedTotal !== null && oneHourHoldSubtotal !== null && (
+          <div className="nx-bn-mobile nx-bn-payment-line">
+            <strong>{t("flow.estimate", { amount: formatCurrency(estimatedTotal, locale) })}</strong>
+            <span>{t("flow.hold", { amount: formatCurrency(oneHourHoldSubtotal, locale) })}</span>
+          </div>
+        )}
+        <Btn
+          block
+          loading={creating}
+          disabled={!canSubmit || creating || !!readiness.blockReason || !!repeatError}
+          aria-describedby={summaryReason ? "booking-ready-reason" : undefined}
+          onClick={() => void handleSubmit()}
+        >
+          {submitLabel}
+        </Btn>
       </div>
     </section>
   );
@@ -1245,44 +1354,40 @@ export function BookingNewScreen({
         <Callout tone="green">{marketplaceLabels.bookingHandoff.linkedCallout}</Callout>
       ) : null}
 
-      <div className="nx-bn-cols">
-        <Columns main={main} side={side} />
+      <div className="nx-bn-cols" data-stage={stage}>
+        <nav className="nx-bn-mobile nx-bn-progress" aria-label={t("flow.steps")}>
+          {[t("flow.service"), t("flow.when"), t("flow.review")].map((label, index) => (
+            <button
+              key={label}
+              type="button"
+              aria-current={stage === index + 1 ? "step" : undefined}
+              disabled={creating || index + 1 > stage}
+              onClick={() => showStage(index + 1)}
+            >
+              {index + 1} · {label}
+            </button>
+          ))}
+        </nav>
+        <div className="nx-bn-layout">
+          <div className="nx-cols-main">{main}</div>
+          <aside className="nx-cols-side">{side}</aside>
+          {details}
+        </div>
+        {stage < 3 && (
+          <div className="nx-bn-mobile nx-bn-continue">
+            <span aria-live="polite">
+              {stage === 1
+                ? serviceReady ? selectedService : t("flow.complete")
+                : estimatedTotal !== null && !timeError
+                  ? t("flow.estimate", { amount: formatCurrency(estimatedTotal, locale) })
+                  : t("bar.noEstimate")}
+            </span>
+            <Btn disabled={stage === 1 ? !serviceReady : !scheduleReady} onClick={() => showStage(stage + 1)}>
+              {stage === 1 ? (selectedTime ? t("flow.checkTime") : t("flow.chooseTime")) : t("flow.review")}
+            </Btn>
+          </div>
+        )}
       </div>
-      <SummaryBar
-        label={t("estimate.title")}
-        value={
-          hasEstimate && estimatedTotal !== null ? formatCurrency(estimatedTotal, locale) : t("bar.noEstimate")
-        }
-        action={canSubmit && !readiness.blockReason && !repeatError ? t("bar.review") : t("bar.summary")}
-      />
     </Page>
-  );
-}
-
-/**
- * Phone only: the summary sits under the whole form, so a bar keeps the
- * estimate in view and leads to it. It steps aside once the summary shows.
- */
-function SummaryBar({ label, value, action }: { label: string; value: string; action: string }) {
-  const [summaryVisible, setSummaryVisible] = useState(false);
-  useEffect(() => {
-    const summary = document.getElementById("booking-summary");
-    if (!summary) return;
-    const observer = new IntersectionObserver(([entry]) => setSummaryVisible(!!entry?.isIntersecting), {
-      threshold: 0.15,
-    });
-    observer.observe(summary);
-    return () => observer.disconnect();
-  }, []);
-  return (
-    <div className="nx-bn-bar" data-hidden={summaryVisible || undefined}>
-      <span className="nx-bn-bar-text">
-        <span className="nx-small">{label}</span>
-        <span className="nx-bn-bar-value">{value}</span>
-      </span>
-      <a className="nx-btn nx-btn-primary nx-btn-sm" href="#booking-summary">
-        {action}
-      </a>
-    </div>
   );
 }

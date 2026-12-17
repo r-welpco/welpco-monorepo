@@ -132,6 +132,26 @@ describe("a guest's booking", () => {
     await expect(planLink(book, welper, "welper", lookups())).resolves.toMatchObject({ type: "open", mode: "customer" });
   });
 
+  it("keeps a guest appointment through sign-in without forwarding unrelated route params", async () => {
+    const search = { date: "2099-12-21", startTime: "09:00", endTime: "11:00", postalCode: "H2X 1Y4" };
+    const decoded = decodeTarget({ target: JSON.stringify({ ...book, search: { ...search, welperId: "other" } }) });
+    expect(decoded).toEqual({ ...book, search });
+    await expect(planLink(decoded!, customer, "customer", lookups())).resolves.toMatchObject({
+      under: { params: { id: "w9", ...search } },
+      path: { params: { welperId: "w9", offeringId: OFFERING, ...search } },
+    });
+  });
+
+  it("carries an explicit service type into booking only and ignores invalid ids", async () => {
+    const choice = { ...book, typeId: "grooming" };
+    const decoded = decodeTarget({ target: JSON.stringify(choice) });
+    expect(decoded).toEqual(choice);
+    await expect(planLink(decoded!, customer, "customer", lookups())).resolves.toMatchObject({
+      path: { params: { typeId: "grooming" } },
+    });
+    expect(decodeTarget({ target: JSON.stringify({ ...book, typeId: "../other" }) })).toEqual(book);
+  });
+
   it("never books the account's own profile", async () => {
     await expect(planLink({ ...book, welperId: "w1" }, welper, "welper", lookups())).resolves.toEqual({
       type: "tab",

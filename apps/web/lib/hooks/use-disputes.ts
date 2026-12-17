@@ -119,13 +119,13 @@ export function useCreateDisputeResolution(disputeId: string) {
 
 // ─── Support tickets ─────────────────────────────────────────────────────
 
-export function useSupportTickets(params: DisputesListParams = {}) {
-  const isAuthenticated = useIsAuthenticated();
+export function useSupportTickets(params: Parameters<typeof getSupportTickets>[0] = {}) {
+  const { data: session, status } = useSession();
   return useQuery({
-    queryKey: ["supportTickets", params],
+    queryKey: ["supportTickets", session?.user?.id, params],
     queryFn: () => getSupportTickets(params),
-    enabled: isAuthenticated,
-    staleTime: 60 * 1000,
+    enabled: status === "authenticated",
+    staleTime: 0,
   });
 }
 

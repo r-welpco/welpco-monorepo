@@ -27,6 +27,9 @@ export function getNotificationCategoryCardType(
 export function getNotificationActionUrl(
   metadata: Record<string, unknown> | null | undefined,
 ): string | undefined {
+  if (metadata?.kind === "support_reply" && typeof metadata.ticketId === "string") {
+    return `/dashboard/settings?tab=support&ticket=${encodeURIComponent(metadata.ticketId)}`;
+  }
   if (!metadata || typeof metadata.actionUrl !== "string") return undefined;
   const trimmed = metadata.actionUrl.trim();
   return trimmed.length > 0 ? trimmed : undefined;

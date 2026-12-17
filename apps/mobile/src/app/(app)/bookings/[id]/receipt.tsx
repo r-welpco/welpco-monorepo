@@ -6,7 +6,6 @@ import { canReportDisputeForBooking, canReviewBooking } from "@welpco/domain";
 import {
   Avatar,
   Button,
-  Callout,
   Card,
   Divider,
   EmptyState,
@@ -40,6 +39,7 @@ const THUMB = 96;
 export default function ReceiptScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const t = useTranslations("mobile.bookings.receipt");
+  const support = useTranslations("dashboard.customerSupport");
   const tDetail = useTranslations("mobile.bookings.detail");
   const tShell = useTranslations("mobile.shell.common");
   const router = useRouter();
@@ -251,7 +251,9 @@ export default function ReceiptScreen() {
           ) : null}
         </View>
       ) : (
-        <Callout tone="info">{t("wrongAmount")}</Callout>
+        <Button variant="outline" icon="chatbubbles-outline" onPress={() => router.push("/account/support")}>
+          {support("title")}
+        </Button>
       )}
       <Text size="1" color="muted" align="center">
         {t("secure")}

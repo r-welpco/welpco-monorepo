@@ -25,10 +25,9 @@ import {
   useNotifications,
   useUnreadNotificationCount,
 } from "@/data/notifications";
-import { useQueryClient } from "@tanstack/react-query";
-import type { ChatInboxItem } from "@welpco/api-client/services/communication-service";
-import { queryKeys } from "@/data/keys";
-import { useCategoryDisplayName } from "@/features/explore/category-display";
+import { useChatInbox } from "@/data/chat";
+import { useBookingFormat } from "@/features/bookings/use-booking-format";
+import { formatClock } from "@/features/bookings/schedule";
 import { bookingDay, inboxTime } from "@/features/chat/inbox-screen";
 import { dateLocale, useLocale, useTranslations } from "@/i18n";
 import { encodeTarget } from "@/links/targets";
@@ -43,8 +42,12 @@ export function NotificationsInboxScreen() {
   const locale = useLocale();
   const intlLocale = useMemo(() => dateLocale(locale), [locale]);
   const list = useNotifications();
-  const categoryName = useCategoryDisplayName();
-  const inbox = useQueryClient().getQueryData<ChatInboxItem[]>(queryKeys.chatInbox);
+  const format = useBookingFormat();
+  const { items: conversations } = useChatInbox();
+  const visits = useMemo(() => new Map(conversations.map((item) => [item.bookingId, item])), [conversations]);
+  const sentAt = useMemo(() => new Intl.DateTimeFormat(intlLocale, {
+    month: "short", day: "numeric", hour: "numeric", minute: "2-digit",
+  }), [intlLocale]);
   const unread = useUnreadNotificationCount();
   const markRead = useMarkNotificationRead();
   const markAll = useMarkAllNotificationsRead();
@@ -68,6 +71,10 @@ export function NotificationsInboxScreen() {
 
   const open = (item: NotificationItem) => {
     if (!item.isRead) markRead.mutate(item.id);
+    if (item.metadata?.kind === "support_reply" && typeof item.metadata.ticketId === "string") {
+      router.push({ pathname: "/account/support", params: { ticket: item.metadata.ticketId } });
+      return;
+    }
     const target = notificationTarget({ ...item.metadata, category: item.category });
     if (target.kind === "home") return;
     router.push({ pathname: "/open", params: { target: encodeTarget(target) } });
@@ -121,16 +128,18 @@ export function NotificationsInboxScreen() {
           contentContainerStyle={styles.list}
           ItemSeparatorComponent={() => <Divider inset={LIST_ICON_INSET} />}
           renderItem={({ item }) => {
+            const chat = typeof item.metadata?.bookingId === "string" ? visits.get(item.metadata.bookingId) : undefined;
             const when = inboxTime(item.createdAt, intlLocale);
-            const chat = item.category === "message"
-              ? inbox?.find(row => row.bookingId === item.metadata?.bookingId)
-              : undefined;
+            const sent = Date.parse(item.createdAt);
             const context = chat ? [
               chat.otherPartyDisplayName || chat.otherPartyFirstName,
-              chat.offeringLabel && categoryName(chat.offeringLabel),
               bookingDay(chat.scheduledDate, intlLocale),
+              formatClock(chat.scheduledStartTime, intlLocale),
+              format.serviceName(chat),
+              format.statusLabel(chat.status, chat.myRole === "welper"),
             ].filter(Boolean).join(" · ") : "";
-            const subtitle = [context, item.body].filter(Boolean).join("\n");
+            const stamp = chat && Number.isFinite(sent) ? t("sentAt", { time: sentAt.format(sent) }) : null;
+            const subtitle = [context, item.body, stamp].filter(Boolean).join("\n");
             return (
               <ListItem
                 style={[styles.item, !item.isRead && { borderLeftColor: colors.roles.primary[9] }]}
@@ -139,13 +148,13 @@ export function NotificationsInboxScreen() {
                 title={item.title}
                 titleWeight={item.isRead ? "medium" : "semibold"}
                 subtitle={subtitle}
-                subtitleLines={item.metadata?.kind === "support_reply" ? 0 : context ? 6 : 3}
-                value={when}
+                subtitleLines={item.metadata?.kind === "support_reply" || context ? 0 : 3}
+                value={stamp ? undefined : when}
                 chevron={false}
                 trailing={
                   item.isRead ? undefined : <View style={[styles.dot, { backgroundColor: colors.roles.primary[9] }]} />
                 }
-                accessibilityLabel={`${item.isRead ? "" : `${t("unread")}. `}${item.title}. ${subtitle}. ${when}`}
+                accessibilityLabel={`${item.isRead ? "" : `${t("unread")}. `}${item.title}. ${subtitle}. ${stamp ? "" : when}`}
                 onPress={() => open(item)}
               />
             );

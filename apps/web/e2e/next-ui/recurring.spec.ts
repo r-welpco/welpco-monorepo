@@ -22,7 +22,7 @@ test.describe('Next UI recurring booking', () => {
 
     await ends.getByRole('button', { name: 'On a date' }).click();
     await expect(page.getByLabel('Last day for a visit')).toBeVisible();
-    await expect(page.getByText('Pick the last day for a visit.')).toBeVisible();
+    await expect(page.getByRole('alert').filter({ hasText: 'Pick the last day for a visit.' })).toBeVisible();
 
     await repeat.getByRole('button', { name: 'One time' }).click();
     await expect(page.getByRole('group', { name: 'Ends' })).toHaveCount(0);

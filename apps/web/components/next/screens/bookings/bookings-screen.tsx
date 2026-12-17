@@ -1,12 +1,15 @@
 "use client";
 
 import { formatClockRange, formatDay, formatMoment } from "@/components/next/lib/clock";
-import { useCallback, useMemo, useState } from "react";
+import { GROUPS, replaceBookingList, useBookingListLocation, type Group } from "@/components/next/lib/booking-navigation";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { customerBookingAmount, canMessageBookingParticipant, openVisitSections } from "@welpco/domain";
+import { useNow, useTranslations } from "next-intl";
 import { JobContext } from "@/components/next/ui/job-context";
 import { PastDate } from "@/components/next/ui/past-date";
 import { format, type Locale } from "date-fns";
+import { CategoryIcon } from "@/components/next/lib/category-icon";
 import { CalendarDays, MapPin, Repeat } from "lucide-react";
 import { ConfirmDialog } from "@/components/next/ui/dialog";
 import { ApiClientError } from "@/lib/api/client";
@@ -41,10 +44,6 @@ import { bookingStatusTone, useBookingStatusText } from "@/components/next/lib/b
 import "./bookings.css";
 
 const PAGE_SIZE = 10;
-/** Three plain groups instead of one filter per backend status; the BFF owns which status is in which. */
-const GROUPS = ["upcoming", "past", "cancelled"] as const;
-type Group = (typeof GROUPS)[number];
-
 type ConfirmKind = "accept" | "decline";
 interface PendingConfirm {
   kind: ConfirmKind;
@@ -76,11 +75,10 @@ export function BookingsScreen() {
   const tCommon = useTranslations("next.shell.common");
   const labels = useWelperBookingsLabels();
 
-  const [group, setGroup] = useState<Group>("upcoming");
-  const [page, setPage] = useState(1);
+  const { group, page, query } = useBookingListLocation();
   // The server filters, sorts and counts the groups; this screen only pages.
-  const params = useMemo(() => ({ group, page, limit: PAGE_SIZE }), [group, page]);
-  const { data, isLoading, isError, error, refetch } = useBookings(params, {
+  const params = useMemo(() => ({ group, page, limit: PAGE_SIZE, order: group === "upcoming" ? "visit" as const : undefined }), [group, page]);
+  const { data, isLoading, isPlaceholderData, isError, error, refetch } = useBookings(params, {
     keepPrevious: true,
   });
 
@@ -101,28 +99,35 @@ export function BookingsScreen() {
   const isWelper = user?.role === "welper";
   const isCustomer = user?.role === "customer";
 
+  const now = useNow({ updateInterval: 30_000 }).getTime();
   const bookings = data?.data ?? [];
+  const sections = isCustomer && group === "upcoming" ? openVisitSections(bookings, now) : null;
+  const groups = sections ? [
+    { title: t("liveHeader"), items: sections.live },
+    { title: t("nextHeader"), items: sections.scheduled },
+    { title: t("earlierHeader"), items: sections.earlier },
+  ].filter(({ items }) => items.length) : [{ title: "", items: bookings }];
+  const elapsed = new Set(sections?.earlier.map((item) => item.id));
   const counts = data?.groupCounts;
   const selectedRequest = bookings.find((item) => item.id === pendingConfirm?.bookingId);
   const totalPages = Math.max(1, data?.totalPages ?? 1);
   const currentPage = Math.min(page, totalPages);
   // A booking leaving the group can empty the last page; step back to a real one.
-  if (data && !isLoading && page > totalPages) setPage(totalPages);
+  useEffect(() => {
+    if (data && !isPlaceholderData && page > totalPages) replaceBookingList(group, totalPages);
+  }, [data, group, isPlaceholderData, page, totalPages]);
 
   const groupOptions = useMemo(
     () =>
-      GROUPS.map((value) => ({
-        value,
-        label: counts
-          ? t("groupCount", { label: t(`groups.${value}`), count: counts[value] })
-          : t(`groups.${value}`),
-      })),
-    [counts, t],
+      GROUPS.map((value) => {
+        const label = isCustomer && value === "upcoming" ? t("open") : t(`groups.${value}`);
+        return { value, label: counts ? t("groupCount", { label, count: counts[value] }) : label };
+      }),
+    [counts, isCustomer, t],
   );
 
   const changeGroup = useCallback((next: Group) => {
-    setGroup(next);
-    setPage(1);
+    replaceBookingList(next, 1);
   }, []);
 
   const openConfirm = useCallback((kind: ConfirmKind, bookingId: string) => {
@@ -160,7 +165,7 @@ export function BookingsScreen() {
   };
 
   // The panel beside the list on wide screens shows this one; the first by default.
-  const selected = bookings.find((booking) => booking.id === selectedId) ?? bookings[0] ?? null;
+  const selected = bookings.find((booking) => booking.id === selectedId) ?? groups[0]?.items[0] ?? null;
 
   if (!user) {
     return (
@@ -176,9 +181,9 @@ export function BookingsScreen() {
     <Page>
       <PageHeader
         title={isWelper ? t("titleWelper") : labels.title}
-        subtitle={isCustomer ? labels.subtitleCustomer : labels.subtitle}
+        subtitle={isCustomer ? undefined : labels.subtitle}
         actions={
-          isCustomer ? <LinkBtn href="/dashboard/search">{t("findWelper")}</LinkBtn> : undefined
+          isCustomer ? <LinkBtn variant="secondary" size="sm" href="/dashboard/search">{t("findWelper")}</LinkBtn> : undefined
         }
       />
 
@@ -222,7 +227,7 @@ export function BookingsScreen() {
           retryLabel={tCommon("retry")}
           onRetry={() => void refetch()}
         />
-      ) : isLoading ? (
+      ) : isLoading || isPlaceholderData ? (
         <Card as="div" className="nx-card-list">
           <ListSkeleton rows={4} label={tCommon("loading")} />
         </Card>
@@ -243,43 +248,56 @@ export function BookingsScreen() {
       ) : (
         <div className="nx-bookings-split">
           <Card aria-label={isWelper ? t("titleWelper") : t("listLabel")} className="nx-card-list">
-            <ul className="nx-bookings-list" data-role={isWelper ? "welper" : "customer"}>
-              {bookings.map((booking) => (
-                <BookingRow
-                  key={booking.id}
-                  booking={booking}
-                  isWelper={isWelper}
-                  isCustomer={isCustomer}
-                  labels={labels}
-                  selected={booking.id === selected?.id}
-                  onSelect={() => setSelectedId(booking.id)}
-                  busy={{
-                    accept: acceptMutation.isPending,
-                    decline: declineMutation.isPending,
-                  }}
-                  onConfirm={openConfirm}
-                  onPreview={(name) =>
-                    setPreview({
-                      customerId: booking.customerId,
-                      name,
-                      photoUrl: booking.customerPhotoUrl ?? null,
-                    })
-                  }
-                />
-              ))}
-            </ul>
+            {groups.map(({ title, items }) => (
+              <div key={title}>
+                {title && <h2 className="nx-bookings-section">{title}</h2>}
+                <ul className="nx-bookings-list" data-role={isWelper ? "welper" : "customer"}>
+                  {items.map((booking) => (
+                    <BookingRow
+                      key={booking.id}
+                      detailHref={`/dashboard/bookings/${booking.id}${query}`}
+                      booking={booking}
+                      isWelper={isWelper}
+                      elapsed={elapsed.has(booking.id)}
+                      isCustomer={isCustomer}
+                      labels={labels}
+                      selected={booking.id === selected?.id}
+                      onSelect={() => setSelectedId(booking.id)}
+                      busy={{
+                        accept: acceptMutation.isPending,
+                        decline: declineMutation.isPending,
+                      }}
+                      onConfirm={openConfirm}
+                      onPreview={(name) =>
+                        setPreview({
+                          customerId: booking.customerId,
+                          name,
+                          photoUrl: booking.customerPhotoUrl ?? null,
+                        })
+                      }
+                    />
+                  ))}
+                </ul>
+              </div>
+            ))}
           </Card>
           {selected ? (
-            <BookingPreview booking={selected} isWelper={isWelper} labels={labels} />
+            <BookingPreview
+              detailHref={`/dashboard/bookings/${selected.id}${query}`}
+              booking={selected}
+              elapsed={elapsed.has(selected.id)}
+              isWelper={isWelper}
+              labels={labels}
+            />
           ) : null}
         </div>
       )}
 
-      {!isError && totalPages > 1 ? (
+      {!isError && !isPlaceholderData && totalPages > 1 ? (
         <Pager
           page={currentPage}
           totalPages={totalPages}
-          onPage={(next) => setPage(Math.min(Math.max(1, next), totalPages))}
+          onPage={(next) => replaceBookingList(group, Math.min(Math.max(1, next), totalPages))}
           labels={{
             nav: tCommon("pages"),
             previous: tCommon("previous"),
@@ -354,7 +372,24 @@ export function BookingsScreen() {
   );
 }
 
+function useRowAmount(booking: BookingItem, isWelper: boolean) {
+  const t = useTranslations("next.bookings");
+  if (!isWelper) {
+    const price = customerBookingAmount(booking);
+    return { amount: price?.dollars, amountLabel: price ? t(`amount.${price.kind}`) : null };
+  }
+  if (booking.welperEarningsCents != null) {
+    return { amount: booking.welperEarningsCents / 100, amountLabel: t("youEarn") };
+  }
+  if (booking.welperEstimatedEarningsCents != null) {
+    return { amount: booking.welperEstimatedEarningsCents / 100, amountLabel: t("estEarn") };
+  }
+  return { amount: booking.totalPrice, amountLabel: t("total") };
+}
+
 function BookingRow({
+  detailHref,
+  elapsed,
   booking,
   isWelper,
   isCustomer,
@@ -365,9 +400,11 @@ function BookingRow({
   onConfirm,
   onPreview,
 }: {
+  detailHref: string;
   booking: BookingItem;
   isWelper: boolean;
   isCustomer: boolean;
+  elapsed: boolean;
   selected: boolean;
   onSelect: () => void;
   labels: ReturnType<typeof useWelperBookingsLabels>;
@@ -379,6 +416,7 @@ function BookingRow({
   const dateLocale = useDateFnsLocale();
   const categoryName = useCategoryDisplayName();
 
+  const home = useTranslations("next.home.comingUp");
   const titleId = `nx-booking-${booking.id}`;
   const date = parseDate(booking.scheduledDate);
   const customerName = booking.customerFirstName?.trim() || labels.customerFallback;
@@ -399,21 +437,7 @@ function BookingRow({
 
   const time = formatClockRange(booking.scheduledStartTime, booking.scheduledEndTime, dateLocale);
 
-  const when = [
-    time,
-    booking.durationMinutes != null && booking.durationMinutes > 0
-      ? labels.formatDuration(booking.durationMinutes)
-      : null,
-  ].filter((part): part is string => Boolean(part));
-  // A Welper sees what they take home once the receipt is in; before that, the booking total.
-  const earned =
-    isWelper && typeof booking.welperEarningsCents === "number" ? booking.welperEarningsCents / 100 : null;
-  // Before the receipt: the booked hours at the booked rate, as their share.
-  const estimated =
-    isWelper && earned == null && typeof booking.welperEstimatedEarningsCents === "number"
-      ? booking.welperEstimatedEarningsCents / 100
-      : null;
-  const amount = earned ?? estimated ?? booking.totalPrice;
+  const { amount, amountLabel } = useRowAmount(booking, isWelper);
 
   return (
     <li
@@ -447,7 +471,9 @@ function BookingRow({
           <Badge tone={bookingStatusTone(booking.status)}>
             {statusText(booking.status, isWelper)}
           </Badge>
-          {booking.status === "pending" || booking.status === "accepted" ? (
+          {elapsed ? (
+            <Badge tone="amber">{t("elapsed")}</Badge>
+          ) : isWelper && (booking.status === "pending" || booking.status === "accepted") ? (
             <PastDate value={booking.scheduledDate} />
           ) : null}
           {booking.seriesId ? (
@@ -483,12 +509,10 @@ function BookingRow({
               {t("dateTbd")}
             </span>
           )}
-          {when.map((part) => (
-            <span key={part}>
-              {" · "}
-              <span className="nx-bookings-nowrap">{part}</span>
-            </span>
-          ))}
+          {time && <span>{time}</span>}
+          {booking.durationMinutes != null && booking.durationMinutes > 0 && (
+            <span className="nx-bookings-duration">{labels.formatDuration(booking.durationMinutes)}</span>
+          )}
         </span>
 
         {address ? (
@@ -498,7 +522,7 @@ function BookingRow({
           </span>
         ) : null}
 
-        {notes ? (
+        {!isCustomer && notes ? (
           <p className="nx-muted nx-bookings-notes" title={notes}>
             {notes}
           </p>
@@ -508,16 +532,25 @@ function BookingRow({
       {amount != null ? (
         <div className="nx-bookings-amount">
           <span className="nx-bookings-amount-value">{labels.formatCurrency(amount)}</span>
-          <span className="nx-small">{earned != null ? t("youEarn") : estimated != null ? t("estEarn") : t("total")}</span>
+          <span className="nx-small">{amountLabel}</span>
         </div>
       ) : (
         <span className="nx-bookings-amount" aria-hidden />
       )}
 
       <div className="nx-bookings-actions">
+        {isCustomer && canMessageBookingParticipant(booking) ? (
+          <Link
+            className="nx-btn nx-btn-secondary nx-btn-sm"
+            href={`/dashboard/messages/${booking.id}`}
+            aria-describedby={titleId}
+          >
+            {home("message")}
+          </Link>
+        ) : null}
         <Link
           className="nx-btn nx-btn-secondary nx-btn-sm"
-          href={`/dashboard/bookings/${booking.id}`}
+          href={detailHref}
           aria-describedby={titleId}
         >
           {labels.viewDetails}
@@ -550,11 +583,15 @@ function BookingRow({
 
 /** Wide screens only: the chosen booking in full, beside the list. */
 function BookingPreview({
+  detailHref,
   booking,
+  elapsed,
   isWelper,
   labels,
 }: {
+  detailHref: string;
   booking: BookingItem;
+  elapsed: boolean;
   isWelper: boolean;
   labels: ReturnType<typeof useWelperBookingsLabels>;
 }) {
@@ -571,18 +608,12 @@ function BookingPreview({
   const person = isWelper
     ? booking.customerFirstName?.trim() || labels.customerFallback
     : booking.welperDisplayName?.trim() || null;
-  const photo = isWelper ? booking.customerPhotoUrl : null;
+  const photo = isWelper ? booking.customerPhotoUrl : booking.welperPhotoUrl;
   const date = parseDate(booking.scheduledDate);
   const time = formatClockRange(booking.scheduledStartTime, booking.scheduledEndTime, dateLocale);
   const address = formatAddress(booking.address);
   const notes = booking.notes?.trim();
-  const earned =
-    isWelper && typeof booking.welperEarningsCents === "number" ? booking.welperEarningsCents / 100 : null;
-  const estimated =
-    isWelper && earned == null && typeof booking.welperEstimatedEarningsCents === "number"
-      ? booking.welperEstimatedEarningsCents / 100
-      : null;
-  const amount = earned ?? estimated ?? booking.totalPrice;
+  const { amount, amountLabel } = useRowAmount(booking, isWelper);
   const seenAt =
     !isWelper && booking.status === "pending" ? formatMoment(booking.welperSeenAt, dateLocale) : null;
 
@@ -590,7 +621,11 @@ function BookingPreview({
     <aside className="nx-card nx-bookings-preview" aria-label={t("preview.label")}>
       <div className="nx-bookings-preview-head">
         <Badge tone={bookingStatusTone(booking.status)}>{statusText(booking.status, isWelper)}</Badge>
-        <h2 className="nx-h2">{service}</h2>
+        {elapsed ? <Badge tone="amber">{t("elapsed")}</Badge> : null}
+        <h2 className="nx-h2 nx-visit-title">
+          {!isWelper && <CategoryIcon name={booking.offeringLabel ?? ""} size={22} />}
+          {service}
+        </h2>
         {booking.seriesId ? (
           <span className="nx-bookings-repeats">
             <Repeat size={14} aria-hidden="true" />
@@ -631,13 +666,13 @@ function BookingPreview({
         ) : null}
         {amount != null ? (
           <div>
-            <dt>{earned != null ? t("youEarn") : estimated != null ? t("estEarn") : t("total")}</dt>
+            <dt>{amountLabel}</dt>
             <dd className="nx-bookings-preview-amount">{labels.formatCurrency(amount)}</dd>
           </div>
         ) : null}
       </dl>
 
-      <LinkBtn href={`/dashboard/bookings/${booking.id}`} block>
+      <LinkBtn href={detailHref} block>
         {t("preview.open")}
       </LinkBtn>
     </aside>

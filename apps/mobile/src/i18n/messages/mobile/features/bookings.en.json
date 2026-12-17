@@ -2,13 +2,13 @@
   "list": {
     "title": "Bookings",
     "segmentsLabel": "Show bookings",
-    "upcoming": "Upcoming",
+    "upcoming": "Open",
     "past": "Past",
     "actionNeededHeader": "Needs your attention",
     "actionHold": "Approve the card hold",
     "actionExtra": "Approve the extra charge",
     "actionMessage": "{service} · {date}",
-    "emptyUpcomingTitle": "No upcoming bookings",
+    "emptyUpcomingTitle": "No open bookings",
     "emptyUpcomingMessage": "When you book a Welper, your booking shows up here so you can follow it.",
     "emptyPastTitle": "No past bookings yet",
     "emptyPastMessage": "Completed and cancelled bookings show up here, with their receipts.",
@@ -23,7 +23,10 @@
     "inDays": "{count, plural, one {In # day} other {In # days}}",
     "soonHeader": "This week",
     "laterHeader": "Later",
-    "repeats": "Repeats"
+    "repeats": "Repeats",
+    "elapsedHeader": "Earlier · still open",
+    "liveHeader": "In progress now",
+    "nextHeader": "Coming up"
   },
   "serviceFallback": "Welpco service",
   "welperFallback": "Your Welper",

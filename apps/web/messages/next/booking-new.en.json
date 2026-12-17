@@ -13,24 +13,25 @@
   "pickService": "Pick a service to see the price.",
   "pickTime": "Choose a start and end time to see your estimate.",
   "estimate": {
-    "title": "Estimated total",
-    "basis": "Before tax, for {duration}",
+    "title": "Estimate before tax",
+    "basis": "For {duration}",
     "was": "Price before promo:",
     "now": "Price with promo:"
   },
   "details": {
     "show": "See price details",
     "service": "Service ({duration})",
-    "cardCheck": "Card check (1 hour before tax)",
-    "cardCheckNote": "Three days before the service, we check your card for one hour of service, tax included. This is not a charge.",
-    "finalNote": "The final price is based on the actual time worked, up to the time you booked."
+    "cardCheck": "Temporary hold · 1 hour",
+    "cardCheckNote": "No charge now. We reserve one hour’s price plus tax on your card 72 hours before service. If accepted later, the hold starts at acceptance.",
+    "finalNote": "The final price is based on the actual time worked, up to the time you booked.",
+    "withTax": "{amount} + tax"
   },
-  "promoNote": "Your discount applies to the final price, based on the actual time worked, before tax. The card check amount stays the same.",
-  "paymentNote": "After your Welper accepts, we check your card three days before service. The temporary hold includes tax. You pay after the job is done.",
+  "promoNote": "Your discount applies to the actual time worked, before tax. The temporary hold stays the same.",
+  "paymentNote": "No charge now. For accepted visits, the hold starts 72 hours before service or at acceptance if later. You pay after the visit.",
   "policy": {
     "show": "How payment and cancellation work",
     "minimum": "Each booking is for at least one hour of service.",
-    "cardCheck": "After your Welper accepts, we check your card for one hour of service, three days before the service. This is not a charge.",
+    "cardCheck": "No charge now. We reserve one hour’s price plus tax on your card 72 hours before service. If accepted later, the hold starts at acceptance.",
     "charge": "You only pay after the job is done.",
     "cancelFree": "Cancel more than 24 hours before the start time and you pay nothing.",
     "cancelFee": "Cancel within 24 hours of the start time and you may be charged one hour of service as a cancellation fee."
@@ -41,7 +42,7 @@
     "loadError": "We couldn't check this.",
     "retryAddressAria": "Try loading your address again",
     "retryCardAria": "Try loading your card again",
-    "addressLabel": "Address",
+    "addressLabel": "Service address",
     "addressMissing": "No home address yet",
     "addressIncomplete": "Your home address is incomplete",
     "add": "Add",
@@ -70,7 +71,8 @@
     "reasonAddress": "Add your home address to send your request.",
     "reasonCard": "Add a payment card to send your request.",
     "reasonDefault": "Choose a default card to send your request.",
-    "reasonBoth": "Add your home address and choose a payment card to send your request."
+    "reasonBoth": "Add your home address and choose a payment card to send your request.",
+    "checkFailed": "Retry the address or card check to continue."
   },
   "confirm": {
     "title": "Request sent",
@@ -79,7 +81,7 @@
     "timeLabel": "Time",
     "nextTitle": "What happens next",
     "nextReview": "{name} reviews your request and accepts or declines it.",
-    "nextHold": "Your card is only checked once they accept. You pay after the job is done.",
+    "nextHold": "No charge now. We reserve one hour’s price plus tax on your card 72 hours before service. If accepted later, the hold starts at acceptance. You pay after the job.",
     "nextUpdates": "You'll see every update in Bookings.",
     "viewBooking": "View booking",
     "backToBookings": "Back to bookings"
@@ -113,5 +115,27 @@
     "noteStop": "Skip a visit or stop the series at any time. The usual cancellation rules apply to each visit.",
     "notePromo": "The promo code applies to the first visit only.",
     "confirmNote": "Once {name} accepts, the visits for the next 4 weeks appear in Bookings, and new ones are added as time passes."
+  },
+  "flow": {
+    "outsideHours": "This time is outside {name}’s listed hours. Check availability or choose another time.",
+    "checkTime": "Check time",
+    "fromSearch": "From your search · You can change this time. Nothing is reserved yet.",
+    "checkArea": "Check the service address",
+    "differentArea": "You searched in {postal}. This request uses your saved address in {saved}.",
+    "serviceAddress": "Service address",
+    "changeAddress": "Change address",
+    "service": "Service",
+    "when": "Schedule",
+    "review": "Review",
+    "steps": "Booking steps",
+    "editService": "Edit service",
+    "editWhen": "Edit time",
+    "estimate": "{amount} before tax",
+    "hold": "Temporary hold {amount} + tax · No charge now",
+    "complete": "Complete the required fields",
+    "chooseTime": "Choose a time",
+    "edit": "Edit",
+    "answers": "Service details",
+    "editAnswers": "Edit answers"
   }
 }

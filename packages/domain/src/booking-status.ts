@@ -92,3 +92,24 @@ export function canReviewBooking(status: string): boolean {
 export function canCancelBooking(availableActions: readonly string[] | null | undefined): boolean {
   return !!availableActions?.includes("cancel");
 }
+
+/**
+ * One plain-language vocabulary for booking statuses across the redesigned
+ * screens. Several backend statuses share one wording on purpose.
+ */
+const STATUS_KEY = {
+  accepted: "confirmed",
+  in_progress: "inProgress",
+  completed: "completed",
+  payment_released: "completed",
+  disputed: "problem",
+  no_show: "noShow",
+  cancelled: "cancelled",
+  declined: "declined",
+} as const satisfies Record<Exclude<BookingStatus, "pending">, string>;
+
+export function bookingStatusKey(status: string, isWelper = false) {
+  if (!isBookingStatus(status)) return "unknown";
+  if (status === "pending") return isWelper ? "pendingWelper" : "pendingCustomer";
+  return STATUS_KEY[status];
+}

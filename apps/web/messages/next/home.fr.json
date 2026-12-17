@@ -68,6 +68,9 @@
     "earnings": "Voir les revenus"
   },
   "nearby": {
+    "empty": "Aucun résultat dans ce secteur pour le moment. Essayez un autre code postal.",
+    "failed": "Impossible de vérifier ce secteur. Vérifiez le code postal ou réessayez.",
+    "area": "Secteur {postal}",
     "title": "Welpers près de chez vous",
     "seeAll": "Tout voir"
   },

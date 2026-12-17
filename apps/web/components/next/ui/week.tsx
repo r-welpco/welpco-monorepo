@@ -29,11 +29,11 @@ export function WeekStrip({
   const [openDay, setOpenDay] = useState<number | null>(null);
   if (!availability) return null;
 
-  if (availability.adHocOnly) {
+  if (availability.adHocOnly || !availability.days.some(Boolean)) {
     return (
       <div className="nx-week">
         {showLabel ? <span className="nx-week-label">{labels.label}</span> : null}
-        <span className="nx-muted">{labels.adHocOnly}</span>
+        <span className="nx-muted">{availability.adHocOnly ? labels.adHocOnly : labels.noSlots}</span>
       </div>
     );
   }
@@ -101,11 +101,11 @@ export function WeekTable({
   labels: WeeklyAvailabilityDisplayLabels;
   locale?: string;
 }) {
-  if (availability.adHocOnly) {
+  if (availability.adHocOnly || !availability.days.some(Boolean)) {
     return (
       <div className="nx-week">
         <span className="nx-week-label">{labels.label}</span>
-        <span className="nx-muted">{labels.adHocOnly}</span>
+        <span className="nx-muted">{availability.adHocOnly ? labels.adHocOnly : labels.noSlots}</span>
       </div>
     );
   }

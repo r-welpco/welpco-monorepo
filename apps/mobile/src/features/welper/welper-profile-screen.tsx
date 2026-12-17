@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Animated, Platform, Share, StyleSheet, View, type ScrollViewInstance } from "react-native";
+import { bookingSearch, type BookingSearch } from "@welpco/domain";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ApiClientError, type PublicWelperProfile } from "@welpco/api-client";
@@ -139,9 +140,10 @@ function Bio({ text }: { text: string }) {
 
 function TrustStats({ profile }: { profile: PublicWelperProfile }) {
   const t = useTranslations("mobile.welper.stats");
-  const stats: Array<{ label: string; value: string }> = [
-    { label: t("jobs"), value: String(profile.completedBookingsCount ?? 0) },
-  ];
+  const stats: Array<{ label: string; value: string }> = [];
+  if ((profile.completedBookingsCount ?? 0) > 0) {
+    stats.push({ label: t("jobs"), value: String(profile.completedBookingsCount) });
+  }
   const minutes = profile.responseTimeMinutes;
   if (typeof minutes === "number") {
     stats.push({
@@ -152,6 +154,7 @@ function TrustStats({ profile }: { profile: PublicWelperProfile }) {
   const years = Math.max(0, ...profile.serviceOfferings.map((o) => o.experienceYears ?? 0));
   if (years > 0) stats.push({ label: t("experience"), value: t("years", { years }) });
 
+  if (!stats.length) return null;
   return (
     <Card style={styles.stats}>
       {stats.map((stat, i) => (
@@ -165,6 +168,7 @@ function TrustStats({ profile }: { profile: PublicWelperProfile }) {
 }
 
 function Profile({ profile, distanceKm }: { profile: PublicWelperProfile; distanceKm: number | null }) {
+  const search = bookingSearch(useLocalSearchParams<BookingSearch>());
   const t = useTranslations("mobile.welper");
   const tp = useTranslations("publicWelperProfile");
   const locale = useLocale();
@@ -176,7 +180,7 @@ function Profile({ profile, distanceKm }: { profile: PublicWelperProfile; distan
 
   const name = publicWelperDisplayName(profile, t("welperFallback"));
   const offerings = profile.serviceOfferings ?? [];
-  const single = offerings.length === 1 ? offerings[0] : null;
+  const single = offerings.length === 1 && (offerings[0]?.subcategories?.length ?? 0) < 2 ? offerings[0] : null;
   const from = lowestRate(offerings);
   const rated = (profile.averageRating ?? 0) > 0 && profile.reviewCount > 0;
   const area = profile.serviceAreaInfo
@@ -191,6 +195,7 @@ function Profile({ profile, distanceKm }: { profile: PublicWelperProfile; distan
     : tp("noReviewsYet");
 
   const displayName = useCategoryDisplayName();
+  const serviceNames = [...new Set(offerings.flatMap((o) => o.subcategories?.length ? o.subcategories.map((type) => displayName(type.name)) : [displayName(o.categoryName)]))];
   const distance =
     distanceKm !== null
       ? t("distanceAway", { distance: distanceKm.toLocaleString(locale, { maximumFractionDigits: 1 }) })
@@ -211,13 +216,16 @@ function Profile({ profile, distanceKm }: { profile: PublicWelperProfile; distan
   const promptOpen = promptOffering !== null;
   const promptService = offerings.find((o) => o.id === (promptOffering ?? lastOffering)) ?? null;
   // Guests can read everything; booking needs an account.
-  const book = (offeringId: string) => {
+  const [promptType, setPromptType] = useState<string>();
+  const choice = promptService?.subcategories?.find((type) => type.id === promptType);
+  const book = (offeringId: string, typeId?: string) => {
     if (scope === "guest") {
+      setPromptType(typeId);
       setLastOffering(offeringId);
       setPromptOffering(offeringId);
       return;
     }
-    router.push({ pathname: "/book", params: { welperId: profile.welperId, offeringId } });
+    router.push({ pathname: "/book", params: { welperId: profile.welperId, offeringId, typeId, ...search } });
   };
   const back = () => (router.canGoBack() ? router.back() : router.replace(paths.home));
 
@@ -267,6 +275,11 @@ function Profile({ profile, distanceKm }: { profile: PublicWelperProfile; distan
               <Heading size="7" color="onAccent">
                 {name}
               </Heading>
+              {serviceNames.length > 0 ? (
+                <Text size="3" weight="semibold" color="onAccent" numberOfLines={3}>
+                  {serviceNames.join(" · ")}
+                </Text>
+              ) : null}
               {area ? (
                 <Text size="2" color="muted" accessibilityLabel={t("serves", { area })}>
                   {t("serves", { area })}
@@ -361,7 +374,9 @@ function Profile({ profile, distanceKm }: { profile: PublicWelperProfile; distan
           welperId={profile.welperId}
           welperName={name}
           welperPhotoUrl={profile.profilePhotoUrl}
-          serviceName={promptService ? formatOfferingCategoryLabel(promptService, displayName) : null}
+          serviceName={promptService ? formatOfferingCategoryLabel(promptService, displayName, choice && displayName(choice.name)) : null}
+          typeId={promptType}
+          search={search}
           offeringId={promptOffering ?? lastOffering}
         />
       ) : null}

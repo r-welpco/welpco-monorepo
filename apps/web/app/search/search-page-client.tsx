@@ -1,5 +1,9 @@
 "use client";
 
+import { rememberProfileOrigin } from "@/lib/search/profile-return";
+import { serviceLocality } from "@welpco/domain";
+import { useSearchArea, useRememberArea } from "@/lib/hooks/use-search-area";
+import { jobFromSearch } from "@/lib/search/area";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -33,6 +37,8 @@ import { SearchResultCard } from "@/components/next/screens/search/search-result
 import { SearchResultsSkeleton } from "@/components/next/screens/search/search-skeleton";
 import { Btn, Callout as Note, EmptyState, Field, Input, LinkBtn, Page } from "@/components/next/ui";
 import { Select } from "@/components/next/ui/select";
+import { CategoryIcon } from "@/components/next/lib/category-icon";
+import { SearchEditor } from "@/components/next/screens/search/search-editor";
 import { ChevronLeft, ChevronRight, MapPin, X } from "lucide-react";
 import {
   useSearchServices,
@@ -86,14 +92,8 @@ function usePublicSearch() {
   const categoryDisplayName = useCategoryDisplayName();
   const isAuthenticated = useIsAuthenticated();
   const nextUi = useNextDiscovery();
-  const postJobHref = withNext(
-    localizedPath("/register", locale),
-    "/dashboard/marketplace/new",
-  );
-
   const q = searchParams.get("q") ?? undefined;
   const categoryId = searchParams.get("categoryId") ?? undefined;
-  const postalCode = searchParams.get("postalCode") ?? undefined;
   const latParam = searchParams.get("latitude");
   const lngParam = searchParams.get("longitude");
   const latitude =
@@ -112,6 +112,9 @@ function usePublicSearch() {
     longitude <= 180;
   const searchLat = validLat ? latitude : undefined;
   const searchLng = validLng ? longitude : undefined;
+  const areaScope = "guest";
+  const knownArea = useSearchArea(areaScope);
+  const postalCode = searchParams.get("postalCode") ?? (validLat && validLng ? undefined : knownArea ?? undefined);
   const parsedPage = parseInt(searchParams.get("page") ?? String(DEFAULT_PAGE), 10);
   const page = Number.isFinite(parsedPage) ? Math.max(1, parsedPage) : DEFAULT_PAGE;
   const sortParam = searchParams.get("sort");
@@ -151,7 +154,7 @@ function usePublicSearch() {
     [q, categoryId, postalCode, searchLat, searchLng, when, page, sort],
   );
 
-  const { data, isLoading, isFetching, isError, error, refetch } =
+  const { data, isLoading, isFetching, isError, error, refetch, isPlaceholderData } =
     useSearchServices(params, hasSearchCenter);
   const { data: categoriesData } = useDiscoveryCategories(false);
 
@@ -161,6 +164,7 @@ function usePublicSearch() {
     typeof error === "object" &&
     (error as { statusCode?: number }).statusCode === 503 &&
     (error as { code?: string }).code === "GEOCODING_API_DISABLED";
+  useRememberArea(areaScope, data && !isPlaceholderData && !isError ? postalCode : null);
   const postalError =
     isError &&
     error &&
@@ -226,34 +230,21 @@ function usePublicSearch() {
   );
 
   const handleResetFilters = useCallback(() => {
-    setLocalPostalCode("");
+    setLocalPostalCode(postalCode ?? "");
     updateParams({
       date: undefined,
       startTime: undefined,
       endTime: undefined,
       q: undefined,
       categoryId: undefined,
-      latitude: undefined,
-      longitude: undefined,
-      postalCode: undefined,
       page: undefined,
     });
-  }, [updateParams]);
+  }, [postalCode, updateParams]);
 
   // Sync local postal input from the URL (after submit or "Use my location").
   useEffect(() => {
     setLocalPostalCode(postalCode ?? "");
   }, [postalCode]);
-
-  // Clear a postal code the geocoder rejected (400) after the user has read the error.
-  useEffect(() => {
-    if (postalError && postalCode) {
-      const timer = setTimeout(() => {
-        updateParams({ postalCode: undefined });
-      }, 3000);
-      return () => clearTimeout(timer);
-    }
-  }, [postalError, postalCode, updateParams]);
 
   const handleUseMyLocation = useCallback(() => {
     if (!navigator?.geolocation) {
@@ -301,6 +292,7 @@ function usePublicSearch() {
       .slice(0, 10)
       .map((c: { id: string; name: string }) => ({
         id: c.id,
+        name: c.name,
         label: categoryDisplayName(c.name),
       }));
   }, [categoriesData, categoryDisplayName]);
@@ -314,14 +306,18 @@ function usePublicSearch() {
 
   const cardItems = useMemo(() => {
     if (!data?.items) return [];
+    const distance = new Intl.NumberFormat(locale, { style: "unit", unit: "kilometer", maximumFractionDigits: 1 });
     return data.items.map((item: SearchResultItem) => ({
       welperId: item.welperId,
       name: maskCustomerWelperName(item.name),
       title: categoryDisplayName(item.title),
-      location:
-        typeof item.distanceKm === "number"
-          ? `${item.location} \u00B7 ${new Intl.NumberFormat(locale, { style: "unit", unit: "kilometer", maximumFractionDigits: 1 }).format(item.distanceKm)}`
-          : item.location,
+      specialties: item.categories.map(categoryDisplayName),
+      bio: item.bioSnippet?.trim(),
+      reviewSnippet: item.reviewSnippet?.trim(),
+      responseTimeMinutes: item.responseTimeMinutes,
+      completedJobs: item.completedJobs,
+      location: [serviceLocality(item), typeof item.distanceKm === "number" ? distance.format(item.distanceKm) : null]
+        .filter(Boolean).join(" · "),
       hourlyRate: item.hourlyRate,
       rating: item.rating ?? 0,
       reviews: item.reviewCount ?? 0,
@@ -337,8 +333,8 @@ function usePublicSearch() {
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const hasNext = page < totalPages;
   const hasPrev = page > 1;
-  const isPageTransition = isFetching && data != null && data.page !== page;
-  const resultsMatchPage = data?.page === page;
+  const isPageTransition = isPlaceholderData || (isFetching && data != null && data.page !== page);
+  const resultsMatchPage = !isPlaceholderData && data?.page === page;
 
   useEffect(() => {
     if (hasSearchCenter && data && total > 0 && page > totalPages) {
@@ -366,13 +362,16 @@ function usePublicSearch() {
     !isError &&
     !showEmpty &&
     (showResultCards || showResultLoading || total > 0);
+  const destination = jobFromSearch(q || selectedCategoryName || undefined, postalCode);
+  const postJobHref = isAuthenticated ? destination : withNext(localizedPath("/register", locale), destination);
   const showLocationPrompt = !hasSearchCenter;
 
   const openProfile = useCallback(
     (welperId: string) => {
+      rememberProfileOrigin(welperId, postalCode);
       router.push(`/welper/${encodeURIComponent(welperId)}`);
     },
-    [router],
+    [router, postalCode],
   );
 
   return {
@@ -554,7 +553,7 @@ function SearchPageContent() {
                         key={item.welperId}
                         name={item.name}
                         title={item.title}
-                        location={item.location}
+                        location={serviceLocality(item)}
                         hourlyRate={item.hourlyRate}
                         rating={item.rating}
                         reviews={item.reviews}
@@ -723,6 +722,14 @@ function NextPublicSearch() {
         ? ui("resultsNearPostal", { count: total, postal: search.postalCode.replaceAll(" ", "\u00a0") })
         : ui("resultsNearYou", { count: total });
 
+  const submitted = useRef(false);
+  useEffect(() => {
+    if (hasSearchCenter && submitted.current) {
+      submitted.current = false;
+      focusResults();
+    }
+  }, [hasSearchCenter]);
+
   // The initial focus can happen before the result cards give the page room to scroll.
   useEffect(() => {
     if (showResultCards && heading.current === document.activeElement) {
@@ -737,70 +744,74 @@ function NextPublicSearch() {
 
   return (
     <Page className="nx-public-search">
-      <form
-        className="nx-card nx-search-form"
-        aria-label={ui("formAria")}
-        onSubmit={(event) => {
-          event.preventDefault();
-          search.handlePostalSubmit(search.localPostalCode);
-          focusResults();
-        }}
-      >
-        <div className="nx-form-line">
-          <Field label={labels.hero.postalAria} flex="1 1 160px">
-            {({ id }) => (
-              <Input
-                id={id}
-                value={search.localPostalCode}
-                placeholder={ui("postalPlaceholder")}
-                onChange={(event) => search.setLocalPostalCode(event.target.value)}
-                disabled={isLoading}
-                aria-invalid={!!locationError}
-                aria-describedby={locationError ? "postal-error" : undefined}
-              />
-            )}
-          </Field>
-          <Btn variant="secondary" onClick={search.handleUseMyLocation} disabled={search.locationLoading}>
-            <MapPin size={16} aria-hidden />
-            <span className="nx-search-locate-text">
-              {search.locationLoading ? labels.hero.detecting : labels.hero.useMyLocation}
+      {search.showLocationPrompt && <h1 className="nx-search-welcome">{ui("startTitle")}</h1>}
+      <SearchEditor compact={hasSearchCenter && !locationError} postal={search.postalCode} category={selectedCategoryName}>
+        <form
+          className="nx-card nx-search-form"
+          aria-label={ui("formAria")}
+          onSubmit={(event) => {
+            event.preventDefault();
+            search.handlePostalSubmit(search.localPostalCode);
+            if (hasSearchCenter) focusResults();
+            else submitted.current = true;
+          }}
+        >
+          <div className="nx-form-line">
+            <Field label={labels.hero.postalAria} flex="1 1 160px">
+              {({ id }) => (
+                <Input
+                  id={id}
+                  value={search.localPostalCode}
+                  placeholder={ui("postalPlaceholder")}
+                  onChange={(event) => search.setLocalPostalCode(event.target.value)}
+                  disabled={isLoading}
+                  aria-invalid={!!locationError}
+                  aria-describedby={locationError ? "postal-error" : undefined}
+                />
+              )}
+            </Field>
+            <Btn variant="secondary" onClick={search.handleUseMyLocation} disabled={search.locationLoading}>
+              <MapPin size={16} aria-hidden />
+              <span className="nx-search-locate-text">
+                {search.locationLoading ? labels.hero.detecting : labels.hero.useMyLocation}
+              </span>
+            </Btn>
+            {!search.showLocationPrompt && <Field label={labels.filters.serviceCategory} flex="1 1 170px">
+              {({ id }) => (
+                <Select
+                  id={id}
+                  value={search.categoryId ?? ""}
+                  onChange={(id) => search.handleCategorySelect(id || undefined)}
+                >
+                  <option value="">{labels.filters.anyCategory}</option>
+                  {selectedCategoryName && !heroCategories.some((c) => c.id === search.categoryId) && (
+                    <option value={search.categoryId}>{selectedCategoryName}</option>
+                  )}
+                  {heroCategories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.label}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>}
+            <Btn type="submit" disabled={isLoading || !search.localPostalCode.trim()}>
+              {isLoading ? labels.hero.searching : labels.hero.search}
+            </Btn>
+          </div>
+          {locationError && (
+            <span role="alert" className="nx-error" id="postal-error">
+              {locationError}
             </span>
-          </Btn>
-          <Field label={labels.filters.serviceCategory} flex="1 1 170px">
-            {({ id }) => (
-              <Select
-                id={id}
-                value={search.categoryId ?? ""}
-                onChange={(id) => search.handleCategorySelect(id || undefined)}
-              >
-                <option value="">{labels.filters.anyCategory}</option>
-                {selectedCategoryName && !heroCategories.some((c) => c.id === search.categoryId) && (
-                  <option value={search.categoryId}>{selectedCategoryName}</option>
-                )}
-                {heroCategories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.label}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </Field>
-          <Btn type="submit" disabled={isLoading || !search.localPostalCode.trim()}>
-            {isLoading ? labels.hero.searching : labels.hero.search}
-          </Btn>
-        </div>
-        {locationError && (
-          <span role="alert" className="nx-error" id="postal-error">
-            {locationError}
-          </span>
-        )}
-      </form>
-      <div className="nx-search-head">
+          )}
+        </form>
+      </SearchEditor>
+      <div className={search.showLocationPrompt ? "nx-search-pending" : "nx-search-head"}>
         <div className="nx-search-head-text">
-          <h1 className="nx-search-h1" ref={heading} tabIndex={-1} aria-live="polite">
+          <h1 hidden={search.showLocationPrompt} className="nx-search-h1" ref={heading} tabIndex={-1} aria-live="polite">
             {title}
           </h1>
-          {showResultCards && (
+          {showResultCards && total > pageSize && (
             <span className="nx-muted">
               {labels.toolbar.showingRange(
                 (page - 1) * pageSize + 1,
@@ -810,7 +821,7 @@ function NextPublicSearch() {
             </span>
           )}
         </div>
-        {selectedCategoryName && (
+        {selectedCategoryName && hasSearchCenter && (
           <button
             type="button"
             className="nx-chip"
@@ -836,18 +847,18 @@ function NextPublicSearch() {
         )}
       </div>
       {search.showLocationPrompt && (
-        <section className="nx-card nx-card-pad nx-col nx-gap-4">
-          <h2 className="nx-h2">{ui("startTitle")}</h2>
-          <span className="nx-muted">{labels.locationPrompt}</span>
-          <div role="group" aria-label={labels.hero.browseByCategory} className="nx-row nx-gap-2">
+        <section className="nx-col nx-gap-4">
+          <h2 className="nx-h2">{labels.hero.browseByCategory}</h2>
+          <div role="group" aria-label={labels.hero.browseByCategory} className="nx-search-browse">
             {heroCategories.map((c) => (
               <button
                 type="button"
-                className="nx-chip"
+                className="nx-card"
                 key={c.id}
                 aria-pressed={search.categoryId === c.id}
-                onClick={() => search.handleCategorySelect(c.id)}
+                onClick={() => search.handleCategorySelect(search.categoryId === c.id ? undefined : c.id)}
               >
+                <span className="nx-search-symbol" aria-hidden><CategoryIcon name={c.name} size={30} /></span>
                 {c.label}
               </button>
             ))}
@@ -871,10 +882,9 @@ function NextPublicSearch() {
           {search.cardItems.map((item) => (
             <li key={item.welperId}>
               <SearchResultCard
-                item={{ ...item, specialties: [] }}
+                item={item}
                 availabilityLabels={search.availabilityLabels}
                 onView={search.openProfile}
-                onBook={search.openProfile}
               />
             </li>
           ))}
@@ -922,7 +932,7 @@ function NextPublicSearch() {
           {labels.emptyDescription}
         </EmptyState>
       )}
-      {!search.isAuthenticated && (
+      {hasSearchCenter && !search.isAuthenticated && (
         <Note
           tone="green"
           action={<LinkBtn href={localizedPath("/register", search.locale)}>{t("createAccountCta")}</LinkBtn>}

@@ -17,6 +17,7 @@
     "past": "Passées",
     "cancelled": "Annulées"
   },
+  "amount": {"estimate": "Estimation", "receipt": "Total du reçu", "fee": "Frais d’annulation"},
   "status": {
     "pendingCustomer": "En attente du Welper",
     "pendingWelper": "Réponse requise",
@@ -45,5 +46,10 @@
     "open": "Ouvrir la réservation",
     "seen": "Vu par le Welper · {when}"
   },
-  "repeats": "Récurrente"
+  "repeats": "Récurrente",
+  "open": "Ouvertes",
+  "elapsed": "Créneau passé",
+  "liveHeader": "En cours",
+  "nextHeader": "À venir",
+  "earlierHeader": "Demandes antérieures encore ouvertes"
 }

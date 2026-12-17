@@ -1021,7 +1021,26 @@ export class BookingService {
       qb.andWhere('b.status = :status', { status: query.status });
     }
 
-    if (query.group) {
+    if (role === 'customer' && query.order === 'visit' && (!query.group || query.group === 'upcoming')) {
+      // Rank before LIMIT so older live visits cannot be stranded on a later page.
+      // Use the service zone (or the recorded UTC offset on legacy requests).
+      const instant = (clock: string) => {
+        const local = `(b.scheduled_date + ${clock})`;
+        return `CASE WHEN b.timezone_name IS NOT NULL THEN ${local} AT TIME ZONE b.timezone_name
+          ELSE (${local} AT TIME ZONE 'UTC') - COALESCE(b.timezone_offset_minutes, 0) * INTERVAL '1 minute' END`;
+      };
+      const start = instant("COALESCE(b.scheduled_start_time, TIME '00:00')");
+      const end = instant("COALESCE(b.scheduled_end_time, TIME '24:00')");
+      const open = "b.status IN ('pending', 'accepted')";
+      qb.orderBy(`CASE WHEN b.status = 'in_progress' THEN 0
+        WHEN ${open} AND (${end}) > CURRENT_TIMESTAMP THEN 1
+        WHEN ${open} AND b.scheduled_date IS NULL THEN 2
+        WHEN ${open} THEN 3 ELSE 4 END`, 'ASC');
+      qb.addOrderBy(`CASE WHEN ${open} AND (${end}) > CURRENT_TIMESTAMP THEN ${start} END`, 'ASC');
+      qb.addOrderBy(`CASE WHEN ${open} THEN ${start} END`, 'DESC', 'NULLS LAST');
+      qb.addOrderBy('b.created_at', 'DESC');
+      qb.addOrderBy('b.id', 'ASC');
+    } else if (query.group) {
       // Upcoming: soonest first. Past and cancelled: most recent first.
       qb.orderBy('b.scheduled_date', query.group === 'upcoming' ? 'ASC' : 'DESC');
       qb.addOrderBy('b.created_at', 'DESC');
@@ -1038,6 +1057,21 @@ export class BookingService {
     await this.attachWelperAndOfferingDisplay(dtos);
     if (userRole === 'welper') {
       await this.attachWelperEarningsForList(dtos);
+    } else {
+      // Read only the amount. Evidence and payment information belong to detail.
+      const finished = dtos.filter(({ status }) =>
+        status === BookingRequestStatus.COMPLETED ||
+        status === BookingRequestStatus.PAYMENT_RELEASED ||
+        status === BookingRequestStatus.DISPUTED,
+      );
+      if (finished.length) {
+        const receipts = await this.serviceReceiptRepo.find({
+          where: { bookingId: In(finished.map(({ id }) => id)) },
+          select: { bookingId: true, totalCents: true },
+        });
+        const totals = new Map(receipts.map(row => [row.bookingId, row.totalCents]));
+        for (const dto of finished) dto.receiptTotalCents = totals.get(dto.id);
+      }
     }
     return {
       data: dtos,

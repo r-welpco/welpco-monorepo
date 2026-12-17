@@ -2,12 +2,12 @@ import { useEffect, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
-import { formatCad, formatOfferingCategoryLabel } from "@welpco/domain";
+import { visitLabel, useDateLocale } from "@/features/booking/format";
+import { bookingSearch, type BookingSearch, formatCad, formatOfferingCategoryLabel } from "@welpco/domain";
 import {
   Banner,
   BottomBar,
   Button,
-  Card,
   ChoiceCard,
   ChoiceGroup,
   EmptyState,
@@ -46,8 +46,11 @@ export default function ServiceStep() {
   const tn = useTranslations("dashboard.bookingNew");
   const locale = useLocale();
   const router = useRouter();
-  const params = useLocalSearchParams<{ welperId?: string; offeringId?: string }>();
+  const params = useLocalSearchParams<BookingSearch & { welperId?: string; offeringId?: string; typeId?: string }>();
+  const { date, startTime, endTime, postalCode } = params;
   const welperId = firstParam(params.welperId);
+  const dateLocale = useDateLocale();
+  const typeId = firstParam(params.typeId);
   const offeringParam = firstParam(params.offeringId);
   const { draft, dispatch, welperQuery, welper, welperName, offering, categoryOptions, questionsQuery, close } =
     useBookingFlow();
@@ -56,8 +59,11 @@ export default function ServiceStep() {
   const [showErrors, setShowErrors] = useState(false);
 
   useEffect(() => {
-    if (welperId) dispatch({ type: "start", welperId, offeringId: offeringParam ?? null });
-  }, [dispatch, offeringParam, welperId]);
+    if (welperId) dispatch({
+      type: "start", welperId, typeId, offeringId: offeringParam ?? null,
+      search: bookingSearch({ date, startTime, endTime, postalCode }),
+    });
+  }, [dispatch, offeringParam, typeId, welperId, date, startTime, endTime, postalCode]);
 
   const offeringOptions = useMemo(
     () =>
@@ -89,7 +95,9 @@ export default function ServiceStep() {
     return t(`errors.${issue}`);
   };
 
-  const offeringLabel = offering ? formatOfferingCategoryLabel(offering, displayName) : null;
+  const singleService = offeringOptions.length === 1 && !!offering;
+  const onlyType = offering?.subcategories?.length === 1 ? typeOptions[0]?.label : null;
+  const serviceDetail = offering ? formatOfferingCategoryLabel(offering, displayName, onlyType) : null;
   const questionsBlocked = !!draft.categoryId && (questionsQuery.isPending || questionsQuery.isError);
 
   function onContinue() {
@@ -117,12 +125,12 @@ export default function ServiceStep() {
     <BookingStepScreen
       step={1}
       title={t("title")}
-      subtitle={welperName ? t("subtitle", { name: welperName }) : undefined}
+      subtitle={!singleService && welperName ? t("subtitle", { name: welperName }) : undefined}
       footer={
         <BottomBar
           summary={
-            offering && offeringLabel
-              ? t("summary", { service: offeringLabel, rate: formatCad(offering.hourlyRate, locale) })
+            !singleService && offering && serviceDetail
+              ? t("summary", { service: serviceDetail, rate: formatCad(offering.hourlyRate, locale) })
               : undefined
           }
         >
@@ -132,6 +140,7 @@ export default function ServiceStep() {
         </BottomBar>
       }
     >
+      {draft.date ? <Text color="primary" weight="semibold">{visitLabel(draft, dateLocale)}</Text> : null}
       {welperQuery.isError && !welper ? (
         <Banner
           tone="danger"
@@ -145,7 +154,9 @@ export default function ServiceStep() {
           name={welperName}
           photoUrl={welper?.profilePhotoUrl}
           verified={welper?.verified}
-          detail={offeringLabel ?? undefined}
+          detail={singleService && serviceDetail
+            ? t("summary", { service: serviceDetail, rate: formatCad(offering.hourlyRate, locale) })
+            : serviceDetail || undefined}
         />
       )}
 
@@ -158,7 +169,7 @@ export default function ServiceStep() {
         <EmptyState icon="briefcase-outline" title={t("noOfferings")} compact />
       ) : welper ? (
         <View style={styles.fields}>
-          {offeringOptions.length <= MAX_OFFERING_CARDS ? (
+          {singleService ? null : offeringOptions.length <= MAX_OFFERING_CARDS ? (
             <View style={styles.choices}>
               <Text size="2" weight="semibold">
                 {t("offeringLabel")}
@@ -202,15 +213,6 @@ export default function ServiceStep() {
               closeLabel={tf("close")}
               error={showErrors && errors.category ? t("errors.serviceTypeRequired") : null}
             />
-          ) : offering && (offering.subcategories?.length ?? 0) === 1 ? (
-            <View accessible accessibilityLabel={`${t("serviceTypeLabel")}, ${typeOptions[0]?.label ?? ""}`}>
-              <Text size="2" weight="semibold" style={styles.label}>
-                {t("serviceTypeLabel")}
-              </Text>
-              <Card tone="tint">
-                <Text weight="medium">{typeOptions[0]?.label}</Text>
-              </Card>
-            </View>
           ) : null}
         </View>
       ) : null}

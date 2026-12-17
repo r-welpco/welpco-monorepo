@@ -13,24 +13,25 @@
   "pickService": "Choisissez un service pour voir le prix.",
   "pickTime": "Choisissez une heure de début et de fin pour voir votre estimation.",
   "estimate": {
-    "title": "Total estimé",
-    "basis": "Avant taxes, pour {duration}",
+    "title": "Estimation avant taxes",
+    "basis": "Pour {duration}",
     "was": "Prix avant le code promo :",
     "now": "Prix avec le code promo :"
   },
   "details": {
     "show": "Voir le détail du prix",
     "service": "Service ({duration})",
-    "cardCheck": "Vérification (1 h avant taxes)",
-    "cardCheckNote": "Trois jours avant le service, nous vérifions votre carte pour une heure de service, taxes comprises. Ce n'est pas un paiement.",
-    "finalNote": "Le prix final dépend du temps réellement travaillé, sans dépasser la durée réservée."
+    "cardCheck": "Retenue temporaire · 1 h",
+    "cardCheckNote": "Aucun débit maintenant. Nous réservons le prix d’une heure, taxes incluses, sur votre carte 72 h avant le service. En cas d’acceptation plus tardive, la retenue s’applique dès l’acceptation.",
+    "finalNote": "Le prix final dépend du temps réellement travaillé, sans dépasser la durée réservée.",
+    "withTax": "{amount} + taxes"
   },
-  "promoNote": "Votre rabais s'applique au prix final, selon le temps réellement travaillé, avant les taxes. Le montant de la vérification de la carte ne change pas.",
-  "paymentNote": "Après acceptation par votre Welper, nous vérifions votre carte trois jours avant le service. La retenue temporaire inclut les taxes. Vous payez une fois le travail terminé.",
+  "promoNote": "Le rabais s’applique au temps travaillé avant taxes. La retenue temporaire reste la même.",
+  "paymentNote": "Aucun débit maintenant. Pour une visite acceptée, la retenue commence 72 h avant le service ou à l’acceptation si elle survient plus tard. Vous payez après la visite.",
   "policy": {
     "show": "Paiement et annulation : comment ça fonctionne",
     "minimum": "Chaque réservation couvre au moins une heure de service.",
-    "cardCheck": "Une fois que votre Welper a accepté, nous vérifions votre carte pour une heure de service, trois jours avant le service. Ce n'est pas un paiement.",
+    "cardCheck": "Aucun débit maintenant. Nous réservons le prix d’une heure, taxes incluses, sur votre carte 72 h avant le service. En cas d’acceptation plus tardive, la retenue s’applique dès l’acceptation.",
     "charge": "Vous payez seulement une fois le travail terminé.",
     "cancelFree": "Si vous annulez plus de 24 heures avant le début, vous ne payez rien.",
     "cancelFee": "Si vous annulez dans les 24 heures précédant le début, une heure de service peut vous être facturée comme frais d'annulation."
@@ -41,7 +42,7 @@
     "loadError": "Impossible de vérifier cette information.",
     "retryAddressAria": "Réessayer de charger votre adresse",
     "retryCardAria": "Réessayer de charger votre carte",
-    "addressLabel": "Adresse",
+    "addressLabel": "Adresse du service",
     "addressMissing": "Aucune adresse de domicile",
     "addressIncomplete": "Votre adresse de domicile est incomplète",
     "add": "Ajouter",
@@ -70,7 +71,8 @@
     "reasonAddress": "Ajoutez votre adresse de domicile pour envoyer votre demande.",
     "reasonCard": "Ajoutez une carte de paiement pour envoyer votre demande.",
     "reasonDefault": "Choisissez une carte par défaut pour envoyer votre demande.",
-    "reasonBoth": "Ajoutez votre adresse de domicile et choisissez une carte de paiement pour envoyer votre demande."
+    "reasonBoth": "Ajoutez votre adresse de domicile et choisissez une carte de paiement pour envoyer votre demande.",
+    "checkFailed": "Relancez la vérification de l’adresse ou de la carte pour continuer."
   },
   "confirm": {
     "title": "Demande envoyée",
@@ -79,7 +81,7 @@
     "timeLabel": "Heure",
     "nextTitle": "Et ensuite?",
     "nextReview": "{name} examine votre demande, puis l'accepte ou la refuse.",
-    "nextHold": "Votre carte n’est vérifiée qu’après l’acceptation. Vous payez une fois le service terminé.",
+    "nextHold": "Aucun débit maintenant. Nous réservons le prix d’une heure, taxes incluses, sur votre carte 72 h avant le service. En cas d’acceptation plus tardive, la retenue s’applique dès l’acceptation. Vous payez après le service.",
     "nextUpdates": "Vous verrez chaque mise à jour dans Réservations.",
     "viewBooking": "Voir la réservation",
     "backToBookings": "Retour aux réservations"
@@ -113,5 +115,27 @@
     "noteStop": "Sautez une visite ou arrêtez la série en tout temps. Les règles d'annulation habituelles s'appliquent à chaque visite.",
     "notePromo": "Le code promo s'applique à la première visite seulement.",
     "confirmNote": "Dès que {name} accepte, les visites des 4 prochaines semaines apparaissent dans Réservations, et les suivantes s'ajoutent avec le temps."
+  },
+  "flow": {
+    "outsideHours": "Cet horaire est en dehors des heures indiquées par {name}. Vérifiez les disponibilités ou choisissez un autre horaire.",
+    "checkTime": "Voir l’heure",
+    "fromSearch": "Horaire de votre recherche · Modifiable, sans réservation pour le moment.",
+    "checkArea": "Vérifiez l’adresse du service",
+    "differentArea": "Vous avez cherché dans le secteur {postal}. Cette demande utilise votre adresse enregistrée dans le secteur {saved}.",
+    "serviceAddress": "Adresse du service",
+    "changeAddress": "Modifier l’adresse",
+    "service": "Service",
+    "when": "Horaire",
+    "review": "Vérifier",
+    "steps": "Étapes de réservation",
+    "editService": "Modifier le service",
+    "editWhen": "Modifier l’heure",
+    "estimate": "{amount} avant taxes",
+    "hold": "Retenue de {amount} + taxes · Aucun débit maintenant",
+    "complete": "Remplissez les champs obligatoires",
+    "chooseTime": "Choisir l’heure",
+    "edit": "Modifier",
+    "answers": "Détails du service",
+    "editAnswers": "Modifier les réponses"
   }
 }

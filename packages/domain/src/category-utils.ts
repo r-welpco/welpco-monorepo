@@ -63,13 +63,25 @@ export function localizeCategoryOptionLabel(
 
 /** Localized service offering line (subcategory · parent or single category). */
 export function formatOfferingCategoryLabel(
-  offering: { categoryName: string; parentCategoryName?: string | null },
+  offering: { categoryName: string; parentCategoryName?: string | null; subcategories?: readonly { name: string }[] | null },
   displayName: (englishName: string) => string,
+  localizedType?: string | null,
 ): string {
-  if (offering.parentCategoryName) {
-    return `${displayName(offering.categoryName)}${CATEGORY_OPTION_SEP}${displayName(offering.parentCategoryName)}`;
+  // Multi-type offerings sometimes use their first type as the category name.
+  // Never describe a grooming request as a dog walk.
+  const types = offering.subcategories;
+  if (types && types.length > 1) {
+    const group = offering.parentCategoryName ||
+      (types.some((type) => type.name === offering.categoryName) ? null : offering.categoryName);
+    const label = group && displayName(group);
+    return localizedType
+      ? [...new Set([localizedType, label].filter(Boolean))].join(CATEGORY_OPTION_SEP)
+      : label || types.map((type) => displayName(type.name)).join(CATEGORY_OPTION_SEP);
   }
-  return displayName(offering.categoryName);
+  const parts = [displayName(offering.categoryName)];
+  if (offering.parentCategoryName) parts.push(displayName(offering.parentCategoryName));
+  if (localizedType && !parts.includes(localizedType)) parts.push(localizedType);
+  return parts.join(CATEGORY_OPTION_SEP);
 }
 
 /** Apply taxonomy display names to sidebar/select category options. */
@@ -99,4 +111,23 @@ export function validateCategoryId(
   
   const found = categoryOptions.some((c) => c.id === categoryId);
   return found ? categoryId : undefined;
+}
+
+/** Classify the English taxonomy before localization. Each client supplies its own artwork. */
+const CATEGORY_RULES = [
+  [/pet|dog|animal|aquarium/i, "pets"],
+  [/learn|lesson|tutor|school/i, "learning"],
+  [/exterior|lawn|garden|snow|yard|outdoor/i, "outdoors"],
+  [/health|wellness|fitness|trainer/i, "wellness"],
+  [/event|hospitality|party|catering/i, "events"],
+  [/clean|housekeep/i, "cleaning"],
+  [/home help|repair|assembly|handy|moving/i, "home"],
+  [/care|baby|child|elder/i, "care"],
+] as const;
+
+export type CategoryKind = (typeof CATEGORY_RULES)[number][1] | "other";
+
+export function categoryKind(name: string): CategoryKind {
+  const root = name.split("·", 1)[0];
+  return CATEGORY_RULES.find(([pattern]) => pattern.test(root))?.[1] ?? "other";
 }

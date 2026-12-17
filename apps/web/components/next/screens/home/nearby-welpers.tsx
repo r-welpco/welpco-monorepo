@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo } from "react";
+import { rememberProfileOrigin, useRestoreProfileCard } from "@/lib/search/profile-return";
+import { useMemo, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Star } from "lucide-react";
-import { CANADIAN_POSTAL_CODE_REGEX } from "@welpco/validation";
+import { normalizePostalCode } from "@/lib/search/area";
 
 import { Avatar, ListRow, Skeleton, TextLink } from "@/components/next/ui";
 import { maskCustomerWelperName } from "@/lib/display-name";
@@ -23,17 +24,9 @@ const SEARCH_COUNTRY_CODE =
     ? process.env.NEXT_PUBLIC_DEFAULT_COUNTRY_CODE.trim()
     : "CA";
 
-/** "h2x1y4", "H2X-1Y4" → "H2X 1Y4". Null when it is not a Canadian postal code. */
-export function normalizePostalCode(input: string | null | undefined): string | null {
-  const compact = (input ?? "").trim().toUpperCase().replace(/[\s-]+/g, "");
-  if (!CANADIAN_POSTAL_CODE_REGEX.test(compact)) return null;
-  return `${compact.slice(0, 3)} ${compact.slice(3)}`;
-}
-
 /**
  * A first look at who is available around the customer's home postal code.
- * Hidden without a saved postal code, and when the search fails or finds
- * nobody (the search screen explains those).
+ * Show a distinct empty or unavailable state for the chosen area.
  */
 export function NearbyWelpers({
   postalCode,
@@ -64,9 +57,8 @@ export function NearbyWelpers({
   );
   const search = useSearchServices(params, enabled && !!postal);
 
-  if (!enabled || !postal || search.isError) return null;
+  if (!enabled || !postal) return null;
   const items = (search.data?.items ?? []).slice(0, SHOWN);
-  if (!search.isPending && items.length === 0) return null;
 
   const searchHref = `/dashboard/search?postalCode=${encodeURIComponent(postal)}`;
   const rating = new Intl.NumberFormat(locale, {
@@ -75,8 +67,8 @@ export function NearbyWelpers({
   });
 
   return (
-    <HomeGroup title={t("title")} right={<TextLink href={searchHref}>{t("seeAll")}</TextLink>}>
-      {search.isPending ? (
+    <HomeGroup title={t("area", { postal })} right={<TextLink href={searchHref}>{t("seeAll")}</TextLink>}>
+      {search.isPending || search.isPlaceholderData ? (
         <div className="nx-card nx-home-nearby" role="status" aria-label={tCommon("loading")}>
           {[0, 1].map((row) => (
             <div key={row} className="nx-list-row">
@@ -88,6 +80,10 @@ export function NearbyWelpers({
             </div>
           ))}
         </div>
+      ) : items.length === 0 ? (
+        <p className="nx-card nx-muted nx-home-area-note" role="status">
+          {t(search.isError ? "failed" : "empty")}
+        </p>
       ) : (
         <ul className="nx-card nx-home-plain-list nx-home-nearby">
           {items.map((item) => {
@@ -104,13 +100,15 @@ export function NearbyWelpers({
                   currencyDisplay: "narrowSymbol",
                 }).format(item.hourlyRate);
             return (
-              <li key={item.welperId}>
+              <NearbyRow key={item.welperId} id={item.welperId}>
                 <ListRow
-                  href={searchHref}
+                  href={"/welper/" + encodeURIComponent(item.welperId) + "?from=home"}
+                  onClick={() => rememberProfileOrigin(item.welperId)}
                   leading={<Avatar src={item.profilePhotoUrl} name={name} size={56} />}
                   title={name}
                   detail={
                     <>
+                      {service && <span className="nx-home-nearby-service">{service}</span>}
                       {hasRating ? (
                         <>
                           <span className="nx-sr">
@@ -131,7 +129,6 @@ export function NearbyWelpers({
                       ) : (
                         labels.card.noReviewsYet
                       )}
-                      {service ? ` · ${service}` : null}
                     </>
                   }
                   right={
@@ -141,11 +138,16 @@ export function NearbyWelpers({
                     </span>
                   }
                 />
-              </li>
+              </NearbyRow>
             );
           })}
         </ul>
       )}
     </HomeGroup>
   );
+}
+
+function NearbyRow({ id, children }: { id: string; children: ReactNode }) {
+  useRestoreProfileCard(id);
+  return <li id={"provider-" + id}>{children}</li>;
 }

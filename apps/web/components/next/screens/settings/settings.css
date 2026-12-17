@@ -139,3 +139,77 @@
 .nx-settings-note {
   margin: 0;
 }
+
+.nx-account-panel {
+  border-radius: var(--nx-radius-card);
+  background: var(--nx-surface);
+  border: 1px solid var(--nx-border-strong);
+  overflow-wrap: anywhere;
+}
+
+.nx-account-panel summary {
+  padding: 18px 20px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.nx-account-panel summary span {
+  display: block;
+  margin: 6px 0 0 18px;
+  color: var(--nx-accent-text);
+}
+
+.nx-account-panel p {
+  white-space: pre-wrap;
+  margin: 0;
+}
+
+.nx-account-panel > p, .nx-support-reply {
+  padding: 0 20px 18px;
+}
+
+.nx-support-reply {
+  padding-top: 16px;
+  background: var(--nx-tint);
+  color: var(--nx-tint-text);
+}
+
+.nx-support-reply:last-child {
+  border-radius: 0 0 var(--nx-radius-card) var(--nx-radius-card);
+}
+
+.nx-support-reply p {
+  margin-top: 8px;
+}
+
+.nx-support-links .nx-list-row,
+#nx-settings-panel-account .nx-list-row {
+  flex-wrap: nowrap;
+  gap: 12px;
+}
+
+.nx-support-links .nx-list-row > svg,
+#nx-settings-panel-account .nx-list-row > svg {
+  flex-shrink: 0;
+  color: var(--nx-accent-text);
+}
+
+@media (max-width: 520px) {
+  .nx-tabs:has(#nx-settings-tab-payment) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-bottom: 0;
+  }
+
+  .nx-tabs .nx-tab[id^="nx-settings-tab-"] {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    padding-inline: 6px;
+  }
+
+  .nx-tabs:has(#nx-settings-tab-payment) .nx-tab[aria-selected="true"] {
+    border-radius: var(--nx-radius-control);
+    background: var(--nx-tint);
+    border-color: transparent;
+  }
+}

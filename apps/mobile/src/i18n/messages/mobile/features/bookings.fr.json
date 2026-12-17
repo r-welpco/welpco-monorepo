@@ -2,13 +2,13 @@
   "list": {
     "title": "Réservations",
     "segmentsLabel": "Afficher les réservations",
-    "upcoming": "À venir",
+    "upcoming": "Ouvertes",
     "past": "Passées",
     "actionNeededHeader": "Requiert votre attention",
     "actionHold": "Approuvez le blocage sur votre carte",
     "actionExtra": "Approuvez le montant supplémentaire",
     "actionMessage": "{service} · {date}",
-    "emptyUpcomingTitle": "Aucune réservation à venir",
+    "emptyUpcomingTitle": "Aucune réservation ouverte",
     "emptyUpcomingMessage": "Quand vous réservez un Welper, la réservation apparaît ici pour que vous puissiez la suivre.",
     "emptyPastTitle": "Aucune réservation passée",
     "emptyPastMessage": "Les réservations terminées et annulées apparaissent ici, avec leurs reçus.",
@@ -23,7 +23,10 @@
     "inDays": "{count, plural, one {Dans # jour} other {Dans # jours}}",
     "soonHeader": "Cette semaine",
     "laterHeader": "Plus tard",
-    "repeats": "Récurrente"
+    "repeats": "Récurrente",
+    "elapsedHeader": "Demandes antérieures encore ouvertes",
+    "liveHeader": "En cours",
+    "nextHeader": "À venir"
   },
   "serviceFallback": "Service Welpco",
   "welperFallback": "Votre Welper",

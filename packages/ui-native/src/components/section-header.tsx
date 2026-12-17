@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { Pressable, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from "react-native";
 import { MIN_TOUCH_TARGET, SPACE } from "../theme/tokens";
 import { Heading, Text } from "./text";
 
@@ -25,9 +25,11 @@ export function SectionHeader({
   size = "4",
   style,
 }: SectionHeaderProps) {
+  const { width, fontScale } = useWindowDimensions();
+  const stacked = width / fontScale < 310;
   return (
-    <View style={[styles.row, style]}>
-      <Heading size={size} color="primary" style={styles.title}>
+    <View style={[styles.row, stacked && styles.stacked, style]}>
+      <Heading size={size} color="primary" style={stacked ? undefined : styles.title}>
         {title}
       </Heading>
       {actionLabel && onAction ? (
@@ -53,9 +55,11 @@ export function SectionHeader({
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", gap: SPACE["3"] },
-  title: { flex: 1 },
+  row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: SPACE["3"], rowGap: SPACE["1"] },
+  stacked: { flexDirection: "column", alignItems: "flex-start" },
+  title: { flexGrow: 1, flexShrink: 1, flexBasis: 150 },
   action: {
+    maxWidth: "100%",
     minHeight: MIN_TOUCH_TARGET - 16,
     justifyContent: "center",
   },

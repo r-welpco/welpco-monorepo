@@ -5,7 +5,8 @@
  * card, quick links, the unread-notifications list and booking helpers.
  */
 
-import { formatClockRange, formatDay, humanizeDates } from "@/components/next/lib/clock";
+import { useNotificationVisits, VisitContext } from "../notifications/visit-context";
+import { formatClockRange, formatDay, formatMoment, humanizeDates } from "@/components/next/lib/clock";
 import { useId, useMemo, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { isSameDay, type Locale } from "date-fns";
@@ -417,6 +418,7 @@ const RECENT_NOTIFICATIONS_LIMIT = 50;
 const VISIBLE_NOTIFICATIONS = 5;
 
 export function HomeNotifications() {
+  const visits = useNotificationVisits();
   const t = useTranslations("next.home.notifications");
   const tCommon = useTranslations("next.shell.common");
   const labels = useRecentNotificationsLabels();
@@ -436,6 +438,8 @@ export function HomeNotifications() {
         .map((item) => {
           const actionUrl = getNotificationActionUrl(item.metadata);
           return {
+            visit: typeof item.metadata?.bookingId === "string" ? visits.get(item.metadata.bookingId) : undefined,
+            createdAt: item.createdAt,
             ...mapNotificationToCardProps(item, {
               viewLabel: notificationLabels.view,
               dateLocale: dateFnsLocale,
@@ -443,7 +447,7 @@ export function HomeNotifications() {
             href: actionUrl ? normalizeDashboardActionUrl(actionUrl) : undefined,
           };
         }),
-    [data?.items, notificationLabels.view, dateFnsLocale],
+    [data?.items, notificationLabels.view, dateFnsLocale, visits],
   );
 
   const visible = rows.slice(0, VISIBLE_NOTIFICATIONS);
@@ -478,8 +482,9 @@ export function HomeNotifications() {
                 <span className="nx-home-unread-dot" aria-hidden />
                 <span className="nx-list-row-text">
                   <span className="nx-list-row-title">{row.title}</span>
+                  <VisitContext visit={row.visit} />
                   <span className="nx-muted nx-home-clamp">{humanizeDates(row.message, dateFnsLocale)}</span>
-                  <span className="nx-small">{row.timestamp}</span>
+                  <time className="nx-small" dateTime={row.createdAt}>{[row.timestamp, formatMoment(row.createdAt, dateFnsLocale)].filter(Boolean).join(" · ")}</time>
                 </span>
               </>
             );

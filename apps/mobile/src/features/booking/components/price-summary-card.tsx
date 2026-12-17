@@ -9,7 +9,6 @@ import type { PriceSummary } from "../pricing";
 export function PriceSummaryCard({ price }: { price: PriceSummary }) {
   const t = useTranslations("mobile.booking.review");
   const tf = useTranslations("mobile.booking.flow");
-  const tn = useTranslations("dashboard.bookingNew");
   const tp = useTranslations("dashboard.promo");
   const { colors } = useTheme();
   const totalStyle = [styles.total, { backgroundColor: colors.roles.primary[3], borderColor: colors.roles.primary[6] }];
@@ -36,7 +35,7 @@ export function PriceSummaryCard({ price }: { price: PriceSummary }) {
           <Stat layout="inline" label={tp("discount")} value={`−${money(price.discount)}`} valueColor="success" />
           <Stat
             layout="inline"
-            label={tp("discountedSubtotal")}
+            label={t("afterPromo")}
             value={money(price.discountedSubtotal)}
             style={totalStyle}
             emphasis
@@ -45,12 +44,12 @@ export function PriceSummaryCard({ price }: { price: PriceSummary }) {
         </>
       ) : null}
       <View style={[styles.notes, { backgroundColor: colors.accentSurface }]}>
-        <Stat layout="inline" label={t("holdLabel")} value={money(price.holdAmount)} />
+        <Stat layout="inline" label={t("holdLabel")} value={t("withTax", { amount: money(price.holdAmount) })} />
         <Text size="2" color="onAccent">
-          {tn("summaryTaxNote")}
+          {t("holdTiming")}
         </Text>
         <Text size="2" color="onAccent">
-          {tn("summaryFinalChargeNote")}
+          {t("finalCharge")}
         </Text>
       </View>
     </Card>

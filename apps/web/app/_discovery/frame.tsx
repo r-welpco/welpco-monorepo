@@ -3,6 +3,8 @@
 import { createContext, useContext, type ReactNode } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { useSession } from "next-auth/react";
+import { NextShell } from "@/components/next/shell/shell";
 import { CustomerHeader } from "@welpco/ui/platform/layout";
 import { MarketingLogo } from "@/components/features/marketing/shared/marketing-logo";
 import { PublicSiteFooter } from "@/components/layout/public-site-footer";
@@ -33,6 +35,15 @@ export function DiscoveryFrame({
 }) {
   const t = useTranslations("publicSearch");
   const shell = useTranslations("next.shell");
+  const { data: session } = useSession();
+  const user = session?.user;
+  if (user?.role === "customer" && user.id && user.email) {
+    return (
+      <NextShell user={{ ...user, id: user.id, role: user.role, email: user.email, emailVerified: !!user.emailVerified }}>
+        {children}
+      </NextShell>
+    );
+  }
   const next = encodeURIComponent(returnTo);
   return (
     <div className="nx-root nx-discovery" data-ui="next">

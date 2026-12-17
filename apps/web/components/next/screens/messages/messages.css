@@ -10,7 +10,7 @@
 }
 
 .nx-messages-list {
-  flex: 1 1 260px;
+  flex: 1 1 clamp(300px, 32vw, 380px);
   min-width: 0;
   max-height: var(--nx-messages-pane-h);
   overflow-y: auto;
@@ -122,35 +122,13 @@
   color: var(--nx-muted);
 }
 
-/* Each part carries its "·" in its left padding; the negative margin pushes
-   the dot of whichever part starts a line out of view. */
-.nx-messages-meta-parts {
-  display: flex;
-  flex-wrap: wrap;
-  margin-left: -12px;
-}
-
-.nx-messages-meta-part {
-  position: relative;
-  box-sizing: border-box;
-  min-width: 0;
-  max-width: 100%;
-  padding-left: 12px;
-}
-
-.nx-messages-meta-part::before {
-  content: "·";
-  position: absolute;
-  left: 0;
-  width: 12px;
-  text-align: center;
-}
-
-.nx-messages-meta-when {
-  white-space: nowrap;
+.nx-messages-appointment {
+  font-size: 15px;
+  color: var(--nx-primary);
 }
 
 .nx-messages-preview {
+  flex: 1;
   font-size: 14px;
   color: var(--nx-muted);
 }
@@ -162,8 +140,10 @@
 
 .nx-messages-row-foot {
   display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-bottom: 3px;
   align-items: center;
-  gap: 8px;
   min-width: 0;
 }
 

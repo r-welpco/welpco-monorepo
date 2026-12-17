@@ -8,6 +8,7 @@ import {
   HttpCode,
   HttpStatus,
   ParseIntPipe,
+  ParseUUIDPipe,
   DefaultValuePipe,
 } from '@nestjs/common';
 import {
@@ -45,11 +46,13 @@ export class SupportTicketController {
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'limit', required: false, type: Number })
   @ApiResponse({ status: 200, description: 'Paginated tickets' })
+  @ApiQuery({ name: 'highlight', required: false, type: String, format: 'uuid' })
   async list(
     @CurrentUser() user: CurrentUserData,
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit: number,
+    @Query('highlight', new ParseUUIDPipe({ optional: true })) highlight?: string,
   ) {
-    return this.supportTicketService.findMine(user.userId, page, limit);
+    return this.supportTicketService.findMine(user.userId, page, limit, highlight);
   }
 }

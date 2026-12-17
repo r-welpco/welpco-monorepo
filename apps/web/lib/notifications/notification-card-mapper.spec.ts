@@ -35,6 +35,13 @@ describe("getNotificationCategoryCardType", () => {
 });
 
 describe("getNotificationActionUrl", () => {
+  it("opens the support reply in its thread without allowing extra query parameters", () => {
+    assert.equal(
+      getNotificationActionUrl({ kind: "support_reply", ticketId: "a&tab=account" }),
+      "/dashboard/settings?tab=support&ticket=a%26tab%3Daccount",
+    );
+  });
+
   it("returns trimmed actionUrl from metadata", () => {
     assert.equal(
       getNotificationActionUrl({ actionUrl: "  /dashboard/bookings/b1  " }),

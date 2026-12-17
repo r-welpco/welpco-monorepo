@@ -60,6 +60,7 @@
     "unread": "Unread",
     "loading": "Loading your notifications",
     "emptyTitle": "Nothing new",
-    "emptyMessage": "Updates about your bookings, messages and payments show up here."
+    "emptyMessage": "Updates about your bookings, messages and payments show up here.",
+    "sentAt": "Sent {time}"
   }
 }

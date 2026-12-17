@@ -16,6 +16,7 @@ import {
 } from "@/lib/dashboard/booking-dashboard";
 import { useBookings } from "@/lib/hooks/use-bookings";
 import { useDashboardUser, type DashboardServerUser } from "@/lib/hooks/use-dashboard-user";
+import { useSearchArea } from "@/lib/hooks/use-search-area";
 import { useCustomerProfile, useFavoriteWelpers, useWelperProfile } from "@/lib/hooks/use-profile";
 import { useCustomerSetupChecklist, useWelperSetupChecklist } from "@/lib/hooks/use-signup";
 import { useCustomerHomeLabels, useWelperHomeLabels } from "@/lib/i18n/use-dashboard-labels";
@@ -130,13 +131,14 @@ export function HomeScreen({ user: serverUser }: { user: DashboardServerUser }) 
   /* ----- data ----- */
 
   const bookingsQuery = useBookings(
-    { page: 1, limit: BOOKINGS_DASHBOARD_LIMIT, role: bookingsRole ?? "customer" },
+    { page: 1, limit: BOOKINGS_DASHBOARD_LIMIT, order: isCustomer ? "visit" : undefined, role: bookingsRole ?? "customer" },
     { enabled: !!bookingsRole && !hideExtras },
   );
   const bookingsResponse = bookingsQuery.data;
   const bookingsLoading = bookingsQuery.isLoading;
   const bookings = useMemo(() => bookingsResponse?.data ?? [], [bookingsResponse?.data]);
 
+  const chosenArea = useSearchArea(isCustomer ? user.id : undefined);
   const { data: customerProfile } = useCustomerProfile(user.id, isCustomer);
   const { data: welperProfile } = useWelperProfile(user.id, isWelper);
   const favoritesQuery = useFavoriteWelpers(isCustomer ? user.id : "");
@@ -249,7 +251,7 @@ export function HomeScreen({ user: serverUser }: { user: DashboardServerUser }) 
             loading: favoritesQuery.isLoading,
           }}
           nearby={{
-            postalCode: customerProfile?.address?.zipPostalCode,
+            postalCode: chosenArea ?? customerProfile?.address?.zipPostalCode,
             enabled: emailVerified,
           }}
         />

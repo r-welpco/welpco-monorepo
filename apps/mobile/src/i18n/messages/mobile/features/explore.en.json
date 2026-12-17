@@ -23,7 +23,8 @@
     "welperFallback": "Your Welper",
     "openHint": "Opens the booking details",
     "message": "Message",
-    "details": "Details"
+    "details": "Details",
+    "live": "In progress now"
   },
   "setup": {
     "title": "Finish setting up",
@@ -104,7 +105,11 @@
     "reviewCount": "{count, plural, one {# review} other {# reviews}}",
     "new": "New on Welpco",
     "distance": "{distance} km",
-    "perHourLabel": "per hour"
+    "perHourLabel": "per hour",
+    "repliesMinutes": "Usually replies in {minutes} min",
+    "repliesHours": "Usually replies in {hours} h",
+    "review": "Customer review: {review}",
+    "view": "View profile"
   },
   "search": {
     "loading": "Loading Welpers",
@@ -123,7 +128,7 @@
     "moreError": "More results didn't load.",
     "endOfList": "That's everyone for this search.",
     "removeFilter": "Remove filter: {filter}",
-    "foundNear": "{count, plural, one {# Welper near {place}} other {# Welpers near {place}}}",
+    "foundNear": "{count, plural, one {# Welper serving {place}} other {# Welpers serving {place}}}",
     "sortHint": "Opens filters to change the order",
     "sorted": {
       "relevance": "Best match first",
@@ -133,6 +138,12 @@
   },
   "headline": "Find help near you",
   "nearby": {
+    "empty": "No matches in this area yet. Try another postal code.",
+    "failed": "We couldn’t check this area. Check the postal code or try again.",
+    "area": "Near {place}",
+    "prompt": "See local services and hourly rates with just a postal code.",
+    "choose": "Choose an area",
+    "change": "Change area",
     "title": "Welpers near you",
     "seeAll": "See all"
   }

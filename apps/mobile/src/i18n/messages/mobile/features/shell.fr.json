@@ -5,7 +5,7 @@
     "account": "Compte"
   },
   "common": {
-    "pastDate": "Date prévue dépassée",
+    "pastDate": "Créneau passé",
     "retry": "Réessayer",
     "close": "Fermer",
     "cancel": "Annuler",

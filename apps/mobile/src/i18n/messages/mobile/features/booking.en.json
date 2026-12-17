@@ -1,5 +1,10 @@
 {
   "flow": {
+    "fromSearch": "From your search · You can change this time. Nothing is reserved yet.",
+    "checkArea": "Check the service address",
+    "differentArea": "You searched in {postal}. This request uses your saved address in {saved}.",
+    "serviceAddress": "Service address",
+    "changeAddress": "Change address",
     "close": "Close",
     "back": "Back",
     "continue": "Continue",
@@ -54,7 +59,7 @@
     "outsideTitle": "Outside {name}'s listed hours",
     "outsideMessage": "You can still send it, but requests outside listed hours are often declined. Pick a time within their hours if you can.",
     "slotErrorTitle": "That time isn't available",
-    "estimate": "Estimated {amount} · {duration}",
+    "estimate": "Est. {amount} before tax · {duration}",
     "errors": {
       "dateRequired": "Choose a date.",
       "dateInvalid": "Choose a valid date.",
@@ -63,7 +68,7 @@
       "endTimeRequired": "Choose an end time.",
       "timeInvalid": "Choose a valid time."
     },
-    "estimateNote": "Estimate · {duration}"
+    "estimateNote": "Before tax · {duration}"
   },
   "review": {
     "title": "Review and request",
@@ -79,8 +84,8 @@
     "answersTitle": "Details",
     "priceTitle": "Price estimate",
     "hourlyRate": "Hourly rate",
-    "estimatedTotal": "Estimated total ({duration})",
-    "holdLabel": "Card hold when accepted (1 hour)",
+    "estimatedTotal": "Estimate before tax ({duration})",
+    "holdLabel": "Temporary hold · 1 hour",
     "beforeTax": "Amounts are before tax.",
     "promoTitle": "Promo code",
     "promoApply": "Apply",
@@ -90,8 +95,7 @@
     "notesHelper": "Optional. Access instructions, allergies, anything useful.",
     "notesCounter": "{count}/{max}",
     "readinessTitle": "Address and payment",
-    "readinessFooter": "Your home address is where the service happens. Your card is only held once the Welper accepts.",
-    "addressRow": "Home address",
+    "addressRow": "Service address",
     "addressMissing": "Add the address where the service happens.",
     "addressAction": "Add",
     "addressChangeHint": "Opens your home address",
@@ -106,7 +110,7 @@
     "notReady": "Needed",
     "submit": "Request booking",
     "submitting": "Sending request…",
-    "totalSummary": "Est. {amount} · {duration}",
+    "totalSummary": "Est. {amount} before tax · {duration}",
     "checkDetails": "Check the service and schedule before sending your request.",
     "readinessHint": "Add your home address and a card to send the request.",
     "policyTitle": "Cancellation policy",
@@ -116,7 +120,16 @@
       "address": "Add your complete home address to send the request.",
       "paymentRequired": "Add a card to send the request.",
       "failed": "We couldn't send your request. Try again."
-    }
+    },
+    "holdSummary": "Temporary hold {amount} + tax · No charge now",
+    "withTax": "{amount} + tax",
+    "afterPromo": "After discount, before tax",
+    "holdTiming": "For accepted visits, the hold starts 72 hours before service or at acceptance if later. It’s not an extra fee.",
+    "finalCharge": "After the visit, you pay for time worked, up to the booked duration. The minimum is one hour.",
+    "cancellation": "Cancel more than 24 hours before the visit for free. Any hold is released. Within 24 hours, the one-hour hold may be charged as a cancellation fee.",
+    "editAnswers": "Edit answers",
+    "retry": "Retry",
+    "checkFailed": "Couldn’t check your details. Try again."
   },
   "success": {
     "title": "Request sent",
@@ -124,7 +137,7 @@
     "summary": "{service} · {date} · {time}",
     "nextTitle": "What happens next",
     "nextReview": "{name} reviews your request and accepts or declines it.",
-    "nextHold": "Your card is only held once they accept, for one hour of service. You pay after the job is done.",
+    "nextHold": "No charge now. We reserve one hour’s price plus tax on your card 72 hours before service. If accepted later, the hold starts at acceptance. You pay after the job.",
     "nextUpdates": "You'll see every update in Bookings.",
     "viewBooking": "View booking",
     "done": "Done"

@@ -43,7 +43,7 @@ export function GuestExploreScreen() {
         <CategoryGrid />
       </View>
 
-      <NearbyWelpers />
+      <NearbyWelpers onChangeArea={() => setLocationOpen(true)} />
 
       <Card tone="accent" style={styles.guest}>
         <View style={styles.guestCopy}>

@@ -1,3 +1,4 @@
+import { SearchAddressNotice } from "@/features/booking/search-address-notice";
 import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -27,7 +28,7 @@ import { useLocale, useTranslations } from "@/i18n";
 import { useAccountGuardHandler, useErrorMessage } from "@/lib/errors";
 import { usePaymentMethods } from "@/payments/use-payments";
 
-/** Step 3 — Review: summary, price, promo, notes, readiness gate, request. */
+/** Step 3 — Review: visit, address and card, estimate, answers and notes, request. */
 export default function ReviewStep() {
   const t = useTranslations("mobile.booking.review");
   const tr = useTranslations("mobile.booking.repeat");
@@ -63,6 +64,8 @@ export default function ReviewStep() {
     : null;
   const needsDefaultCard = !card && (cards.data?.length ?? 0) > 0;
   const readinessLoading = profile.isLoading || cards.isLoading;
+  const addressFailed = profile.isError && !profile.data;
+  const cardFailed = cards.isError && !cards.data;
 
   const questions = useMemo(() => questionsQuery.data ?? [], [questionsQuery.data]);
   const payload = buildCreateBookingPayload(draft, questions, promo.active ?? null);
@@ -81,7 +84,6 @@ export default function ReviewStep() {
       ].join(" · ")
     : null;
 
-  const serviceLabel = offering ? formatOfferingCategoryLabel(offering, displayName) : "";
   const typeName = categoryOptions.find((c) => c.id === draft.categoryId)?.name;
   const typeLabel = typeName && (offering?.subcategories?.length ?? 0) > 0 ? displayName(typeName) : null;
   const answerRows = useMemo(
@@ -170,6 +172,7 @@ export default function ReviewStep() {
 
   const readinessHint = ready || readinessLoading
     ? undefined
+    : addressFailed || cardFailed ? t("checkFailed")
     : !addressLine && !card && !needsDefaultCard
       ? t("readinessHint")
       : !addressLine
@@ -187,21 +190,19 @@ export default function ReviewStep() {
     <BookingStepScreen
       step={3}
       title={t("title")}
-      subtitle={welperName ? t("subtitle", { name: welperName }) : undefined}
       footer={
         <BottomBar
-          summary={readinessHint}
-          aside={
-            (ready || readinessLoading) && price?.total != null && price.durationMinutes != null ? (
-              <View accessible accessibilityLabel={totalSummary}>
-                <Text size="4" weight="semibold" color="primary">
-                  {formatCad(price.total, locale)}
+          summary={
+            ready && totalSummary && price ? (
+              <View>
+                <Text size="3" weight="semibold" color="primary" align="center">
+                  {totalSummary}
                 </Text>
-                <Text size="2" color="muted">
-                  {formatDuration(price.durationMinutes)}
+                <Text size="2" color="muted" align="center">
+                  {t("holdSummary", { amount: formatCad(price.holdAmount, locale) })}
                 </Text>
               </View>
-            ) : undefined
+            ) : readinessHint
           }
         >
           <Button
@@ -218,32 +219,52 @@ export default function ReviewStep() {
       {submitError ? <Banner tone="danger" title={submitError.title} message={submitError.message} /> : null}
 
       <Card style={styles.card}>
-        <WelperMiniHeader name={welperName} photoUrl={welper?.profilePhotoUrl} verified={welper?.verified} detail={serviceLabel} bare />
         <View style={styles.sectionHead}>
-          <Heading size="4">{t("summaryTitle")}</Heading>
+          <View style={styles.flex}>
+            <WelperMiniHeader
+              name={welperName}
+              photoUrl={welper?.profilePhotoUrl}
+              verified={welper?.verified}
+              detail={offering ? formatOfferingCategoryLabel(offering, displayName, typeLabel) : undefined}
+              bare
+            />
+          </View>
           <Button variant="ghost" size="2" onPress={() => router.dismiss(2)} accessibilityLabel={t("editService")}>
             {t("edit")}
           </Button>
         </View>
-        <Stat layout="inline" label={t("service")} value={typeLabel && !serviceLabel.split(" · ").includes(typeLabel) ? `${serviceLabel} · ${typeLabel}` : serviceLabel} />
-        {answerRows.map((row) => (
-          <Stat key={row.key} layout="inline" label={row.label} value={row.displayValue} />
-        ))}
         <Divider />
         <View style={styles.sectionHead}>
-          <Text weight="medium">{formatBookingDate(draft.date, dateLocale)}</Text>
+          <View style={styles.flex}>
+            <Text weight="semibold">{formatBookingDate(draft.date, dateLocale)}</Text>
+            {draft.startTime && draft.endTime ? (
+              <Text size="2" color="muted">
+                {[formatTimeRange(draft.startTime, draft.endTime, dateLocale),
+                  durationMinutes !== null && formatDuration(durationMinutes)].filter(Boolean).join(" · ")}
+              </Text>
+            ) : null}
+          </View>
           <Button variant="ghost" size="2" onPress={() => router.back()} accessibilityLabel={t("editWhen")}>
             {t("edit")}
           </Button>
         </View>
-        {draft.startTime && draft.endTime ? (
-          <Stat layout="inline" label={t("time")} value={formatTimeRange(draft.startTime, draft.endTime, dateLocale)} />
-        ) : null}
-        {durationMinutes !== null ? (
-          <Stat layout="inline" label={t("duration")} value={formatDuration(durationMinutes)} />
-        ) : null}
         {repeatSummary ? <Stat layout="inline" label={tr("summaryLabel")} value={repeatSummary} /> : null}
       </Card>
+
+      <SearchAddressNotice postalCode={draft.search?.postalCode} />
+      <ReadinessSection
+        loading={readinessLoading}
+        addressLine={addressLine}
+        cardLine={cardLine}
+        needsDefaultCard={needsDefaultCard}
+        addingCard={adding}
+        retryAddress={addressFailed ? () => void profile.refetch() : undefined}
+        retryCard={cardFailed ? () => void cards.refetch() : undefined}
+        addressError={addressError}
+        cardError={cardError}
+        onAddress={onAddress}
+        onCard={() => void onCard()}
+      />
 
       {price ? <PriceSummaryCard price={price} /> : null}
 
@@ -252,6 +273,20 @@ export default function ReviewStep() {
         <Text size="2" color="muted">
           {tr("notePromo")}
         </Text>
+      ) : null}
+
+      {answerRows.length > 0 ? (
+        <Card style={styles.card}>
+          <View style={styles.sectionHead}>
+            <Heading size="4">{t("answersTitle")}</Heading>
+            <Button variant="ghost" size="2" onPress={() => router.dismiss(2)} accessibilityLabel={t("editAnswers")}>
+              {t("edit")}
+            </Button>
+          </View>
+          {answerRows.map((row) => (
+            <Stat key={row.key} layout="inline" label={row.label} value={row.displayValue} />
+          ))}
+        </Card>
       ) : null}
 
       <TextArea
@@ -265,24 +300,12 @@ export default function ReviewStep() {
         lines={4}
       />
 
-      <ReadinessSection
-        loading={readinessLoading}
-        addressLine={addressLine}
-        cardLine={cardLine}
-        needsDefaultCard={needsDefaultCard}
-        addingCard={adding}
-        addressError={addressError}
-        cardError={cardError}
-        onAddress={onAddress}
-        onCard={() => void onCard()}
-      />
-
       <View style={styles.policy}>
         <Text size="2" weight="medium" color="muted">
           {t("policyTitle")}
         </Text>
         <Text size="1" color="muted">
-          {tn("beforeConfirmPolicy")}
+          {t("cancellation")}
         </Text>
       </View>
     </BookingStepScreen>
@@ -290,6 +313,7 @@ export default function ReviewStep() {
 }
 
 const styles = StyleSheet.create({
+  flex: { flex: 1 },
   card: { gap: SPACE["3"] },
   sectionHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: SPACE["2"] },
   policy: { gap: SPACE["1"], paddingBottom: SPACE["2"] },

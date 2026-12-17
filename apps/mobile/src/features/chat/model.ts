@@ -3,6 +3,7 @@
  * are unit tested.
  */
 import type { ChatInboxItem, ChatMessage } from "@welpco/api-client/services/communication-service";
+import { orderConversations } from "@welpco/domain";
 import type { ActingMode } from "@/auth/acting-role";
 
 /** BFF limit (`SendMessageDto`). */
@@ -21,9 +22,7 @@ export function isUnread(item: Pick<ChatInboxItem, "lastMessageAt" | "lastMessag
  * `myRole` (older BFF) is kept rather than hidden.
  */
 export function inboxForMode(items: readonly ChatInboxItem[], mode: ActingMode): ChatInboxItem[] {
-  return items
-    .filter((item) => !item.myRole || item.myRole === mode)
-    .sort((a, b) => Date.parse(b.sortAt) - Date.parse(a.sortAt));
+  return orderConversations(items.filter((item) => !item.myRole || item.myRole === mode));
 }
 
 export function unreadCount(items: readonly ChatInboxItem[], myId: string | undefined): number {

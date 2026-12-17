@@ -23,7 +23,8 @@
     "welperFallback": "Votre Welper",
     "openHint": "Ouvre les détails de la réservation",
     "message": "Message",
-    "details": "Détails"
+    "details": "Détails",
+    "live": "En cours"
   },
   "setup": {
     "title": "Terminez votre configuration",
@@ -104,7 +105,11 @@
     "reviewCount": "{count, plural, one {# avis} other {# avis}}",
     "new": "Nouveau sur Welpco",
     "distance": "{distance} km",
-    "perHourLabel": "de l'heure"
+    "perHourLabel": "de l'heure",
+    "repliesMinutes": "Répond en général en {minutes} min",
+    "repliesHours": "Répond en général en {hours} h",
+    "review": "Avis client : {review}",
+    "view": "Voir le profil"
   },
   "search": {
     "loading": "Chargement des Welpers",
@@ -123,7 +128,7 @@
     "moreError": "Les résultats suivants n'ont pas chargé.",
     "endOfList": "Ce sont tous les résultats de cette recherche.",
     "removeFilter": "Retirer le filtre : {filter}",
-    "foundNear": "{count, plural, one {# Welper près de {place}} other {# Welpers près de {place}}}",
+    "foundNear": "{count, plural, one {# Welper desservant {place}} other {# Welpers desservant {place}}}",
     "sortHint": "Ouvre les filtres pour changer l'ordre",
     "sorted": {
       "relevance": "Pertinence",
@@ -133,6 +138,12 @@
   },
   "headline": "Trouvez de l'aide près de chez vous",
   "nearby": {
+    "empty": "Aucun résultat dans ce secteur pour le moment. Essayez un autre code postal.",
+    "failed": "Impossible de vérifier ce secteur. Vérifiez le code postal ou réessayez.",
+    "area": "Près de {place}",
+    "prompt": "Un code postal suffit pour voir les services et les tarifs horaires à proximité.",
+    "choose": "Choisir un secteur",
+    "change": "Changer de secteur",
     "title": "Welpers près de vous",
     "seeAll": "Tout voir"
   }

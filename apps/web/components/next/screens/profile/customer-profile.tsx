@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { replaceTab } from "@/components/next/lib/replace-tab";
+import { useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
 import { Heart } from "lucide-react";
@@ -47,11 +48,11 @@ function isCustomerTab(value: string | null): value is CustomerTab {
 const TAB_ID_PREFIX = "nx-profile-customer";
 
 export function CustomerProfile({ userId }: { userId: string }) {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const { status: sessionStatus } = useSession();
   const sessionReady = sessionStatus === "authenticated";
   const t = useTranslations("next.profile");
+  const help = useTranslations("dashboard.customerSupport");
   const tCommon = useTranslations("next.shell.common");
 
   const labels = useCustomerProfileLabels();
@@ -62,24 +63,10 @@ export function CustomerProfile({ userId }: { userId: string }) {
   // Same contract as the classic screen: unknown tabs (e.g. the setup checklist's
   // `?tab=profile`, or the retired `preferences`) land on Personal and the URL is corrected.
   const tabParam = searchParams.get("tab");
-  const urlTab: CustomerTab | null = isCustomerTab(tabParam)
-    ? tabParam
-    : tabParam
-      ? "personal"
-      : null;
-  const [activeTab, setActiveTab] = useState<CustomerTab>(urlTab ?? "personal");
-  const [syncedUrlTab, setSyncedUrlTab] = useState(urlTab);
-  if (urlTab !== syncedUrlTab) {
-    setSyncedUrlTab(urlTab);
-    if (urlTab) setActiveTab(urlTab);
-  }
-
+  const activeTab = isCustomerTab(tabParam) ? tabParam : "personal";
   useEffect(() => {
-    if (!urlTab || urlTab === tabParam) return;
-    const params = new URLSearchParams(searchParams.toString());
-    params.set("tab", urlTab);
-    router.replace(`/dashboard/profile?${params.toString()}`);
-  }, [urlTab, tabParam, searchParams, router]);
+    if (tabParam && !isCustomerTab(tabParam)) replaceTab("personal");
+  }, [tabParam]);
 
   const {
     data: profile,
@@ -112,7 +99,10 @@ export function CustomerProfile({ userId }: { userId: string }) {
   if (isLoading) {
     return (
       <Page>
-        <PageHeader title={labels.title} subtitle={labels.subtitle} />
+        <PageHeader
+        title={labels.title}
+        actions={<LinkBtn variant="secondary" size="sm" href="/dashboard/settings">{help("settings")}</LinkBtn>}
+      />
         <div role="status" aria-label={t("loading")} className="nx-col nx-gap-4">
           <Skeleton height={140} />
           <Skeleton height={320} />
@@ -123,7 +113,10 @@ export function CustomerProfile({ userId }: { userId: string }) {
 
   return (
     <Page>
-      <PageHeader title={labels.title} subtitle={labels.subtitle} />
+      <PageHeader
+        title={labels.title}
+        actions={<LinkBtn variant="secondary" size="sm" href="/dashboard/settings">{help("settings")}</LinkBtn>}
+      />
 
       {errorText ? (
         <Callout tone="red" role="alert">
@@ -135,7 +128,7 @@ export function CustomerProfile({ userId }: { userId: string }) {
         label={t("customer.tabsLabel")}
         idPrefix={TAB_ID_PREFIX}
         value={activeTab}
-        onChange={setActiveTab}
+        onChange={replaceTab}
         tabs={[
           { value: "personal", label: labels.tabs.personal },
           { value: "favorites", label: labels.tabs.favorites },

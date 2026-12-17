@@ -17,7 +17,7 @@ export interface PriceSummary {
   durationMinutes: number | null;
   /** Rate × duration. */
   estimatedSubtotal: number | null;
-  /** One hour at the rate: what's held on the card once the welper accepts. */
+  /** One hour at the base rate, before taxes on the temporary hold. */
   holdAmount: number;
   /** From the promo preview, when a code is active. */
   discount: number | null;

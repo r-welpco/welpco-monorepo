@@ -1,11 +1,14 @@
 "use client";
 
+import { normalizePostalCode } from "@/lib/search/area";
 import { CategoryIcon } from "@/components/next/lib/category-icon";
 import { useId, useMemo, useState, type FormEvent } from "react";
+import { MapPin, Search } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useLocale, useTranslations } from "next-intl";
+import { upcomingAppointments, isServiceToday, zonedStartMs } from "@welpco/domain";
+import { useLocale, useNow, useTranslations } from "next-intl";
 import { format } from "date-fns";
 
 import {
@@ -39,10 +42,8 @@ import {
   formatLongDate,
   formatWeekday,
   formatTimeRange,
-  isScheduledToday,
   parseScheduledDate,
   relativeFromNow,
-  scheduledStart,
   useServiceLabel,
   type HomeBookingsState,
   type HomeNumbers,
@@ -55,7 +56,6 @@ const VISIBLE_FAVORITES = 3;
 const VISIBLE_CATEGORIES = 6;
 
 /** Statuses that can still happen; finished or called-off bookings are not "coming up". */
-const UPCOMING_STATUSES = new Set(["pending", "accepted", "in_progress"]);
 
 interface CustomerQuickActionLabels {
   title: string;
@@ -83,7 +83,8 @@ export function CustomerHome({
   /** Home postal code from the customer's profile, and whether search is open to them. */
   nearby: { postalCode: string | null | undefined; enabled: boolean };
 }) {
-  const upcoming = useMemo(() => selectUpcoming(bookings.bookings), [bookings.bookings]);
+  const now = useNow({ updateInterval: 30_000 }).getTime();
+  const upcoming = useMemo(() => upcomingAppointments(bookings.bookings, now), [bookings.bookings, now]);
 
   if (hideExtras) {
     return showChecklist ? <CustomerSetup /> : null;
@@ -93,7 +94,7 @@ export function CustomerHome({
   // Something under way or booked for today leads the page.
   const focus = ready
     ? (upcoming.find((booking) => booking.status === "in_progress") ??
-      upcoming.find((booking) => booking.status === "accepted" && isScheduledToday(booking)) ??
+      upcoming.find((booking) => booking.status === "accepted" && isServiceToday(booking, now)) ??
       null)
     : null;
   const waiting = upcoming.filter((booking) => booking.status === "pending");
@@ -102,9 +103,9 @@ export function CustomerHome({
   return (
     <>
       {focus ? (
-        <CustomerFocus booking={focus} upcoming={upcoming} />
+        <CustomerFocus now={now} booking={focus} upcoming={upcoming} />
       ) : null}
-      <SearchStart quiet={!!focus} />
+      <SearchStart quiet={!!focus} area={normalizePostalCode(nearby.postalCode)} />
       {showChecklist ? <CustomerSetup /> : null}
       <Columns
         main={
@@ -150,7 +151,7 @@ function useBookingTitle(): (booking: BookingItem) => string {
   };
 }
 
-function CustomerFocus({ booking, upcoming }: { booking: BookingItem; upcoming: BookingItem[] }) {
+function CustomerFocus({ booking, upcoming, now }: { now: number; booking: BookingItem; upcoming: BookingItem[] }) {
   const t = useTranslations("next.home");
   const locale = useLocale();
   const dateLocale = useDateFnsLocale();
@@ -158,12 +159,13 @@ function CustomerFocus({ booking, upcoming }: { booking: BookingItem; upcoming: 
   const title = bookingTitle(booking);
   const live = booking.status === "in_progress";
   const time = booking.scheduledStartTime;
-  const soon = live ? null : relativeFromNow(scheduledStart(booking), locale);
+  const start = zonedStartMs(booking.scheduledDate, time, booking.timezoneName);
+  const soon = live || start === null ? null : relativeFromNow(new Date(start), locale);
   const othersToday = upcoming.filter(
     (other) =>
       other.id !== booking.id &&
       (other.status === "in_progress" ||
-        (other.status === "accepted" && isScheduledToday(other))),
+        (other.status === "accepted" && isServiceToday(other, now))),
   ).length;
 
   return (
@@ -200,14 +202,15 @@ function CustomerFocus({ booking, upcoming }: { booking: BookingItem; upcoming: 
 
 /* ---------- search ---------- */
 
-function SearchStart({ quiet }: { /** Something is already leading the page in evergreen. */ quiet: boolean }) {
+function SearchStart({ quiet, area }: { quiet: boolean; area: string | null }) {
   const t = useTranslations("next.home.search");
   const router = useRouter();
   const headingId = useId();
   const serviceId = useId();
   const postalId = useId();
   const [service, setService] = useState("");
-  const [postalCode, setPostalCode] = useState("");
+  const [draftArea, setPostalCode] = useState<string | null>(null);
+  const postalCode = draftArea ?? area ?? "";
   const categoryDisplayName = useCategoryDisplayName();
   const { data: categoriesData } = useDiscoveryCategories(false);
 
@@ -237,7 +240,9 @@ function SearchStart({ quiet }: { /** Something is already leading the page in e
       </h2>
       <form role="search" className="nx-card nx-home-search-form" onSubmit={onSubmit}>
         <div className="nx-home-search-field nx-home-search-field-wide">
-          <label htmlFor={serviceId}>{t("service")}</label>
+          <label htmlFor={serviceId}>
+            <Search size={15} aria-hidden /> {t("service")}
+          </label>
           <input
             id={serviceId}
             type="text"
@@ -250,12 +255,15 @@ function SearchStart({ quiet }: { /** Something is already leading the page in e
           />
         </div>
         <div className="nx-home-search-field nx-home-search-field-sep">
-          <label htmlFor={postalId}>{t("postalCode")}</label>
+          <label htmlFor={postalId}>
+            <MapPin size={15} aria-hidden /> {t("postalCode")}
+          </label>
           <input
             id={postalId}
             type="text"
             name="postalCode"
             value={postalCode}
+            onFocus={(event) => event.currentTarget.select()}
             onChange={(event) => setPostalCode(event.target.value)}
             placeholder={t("postalPlaceholder")}
             autoComplete="postal-code"
@@ -272,7 +280,10 @@ function SearchStart({ quiet }: { /** Something is already leading the page in e
         {categories.map((category) => (
           <Link
             key={category.id}
-            href={`/dashboard/search?categoryId=${encodeURIComponent(category.id)}`}
+            href={"/dashboard/search?" + new URLSearchParams({
+              categoryId: category.id,
+              ...(postalCode.trim() && { postalCode: postalCode.trim() }),
+            })}
             className="nx-chip nx-home-chip"
           >
             <CategoryIcon name={category.name} />
@@ -303,24 +314,6 @@ function SearchStart({ quiet }: { /** Something is already leading the page in e
 }
 
 /* ---------- coming up ---------- */
-
-function selectUpcoming(bookings: BookingItem[]): BookingItem[] {
-  const now = Date.now();
-  return bookings
-    .filter((booking) => {
-      if (!UPCOMING_STATUSES.has(booking.status)) return false;
-      if (booking.status === "in_progress") return true;
-      const date = parseScheduledDate(booking.scheduledDate);
-      if (!date) return false;
-      // Date-only values count through the end of that day, as the classic count does.
-      const end =
-        booking.scheduledDate?.length === 10
-          ? new Date(`${booking.scheduledDate}T23:59:59`).getTime()
-          : date.getTime();
-      return end >= now;
-    })
-    .sort(byScheduledAsc);
-}
 
 function ComingUp({
   state,

@@ -6,6 +6,8 @@
  * Keep the list of paths in sync with `apps/web/lib/app-links.ts`, which
  * publishes them in the association files.
  */
+import type { BookingSearch } from "./booking-search";
+
 export type AppLinkTarget =
   | { kind: "booking"; bookingId: string; view?: "receipt" }
   | { kind: "chat"; bookingId: string }
@@ -13,7 +15,7 @@ export type AppLinkTarget =
   | { kind: "welperHandle"; handle: string }
   | { kind: "welper"; welperId: string }
   /** Start booking a welper's service. In-app only (a guest who signs up to book); no web path maps to it. */
-  | { kind: "book"; welperId: string; offeringId: string }
+  | { kind: "book"; welperId: string; offeringId: string; typeId?: string; search?: BookingSearch }
   | { kind: "payout" }
   | { kind: "notificationSettings" }
   | { kind: "verifyEmail" }

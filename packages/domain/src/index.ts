@@ -3,9 +3,14 @@
  * No runtime dependencies; types are structural copies of the API shapes.
  */
 export * from "./app-links";
+export * from "./inbox";
+export * from "./service-area";
 export * from "./booking-dashboard-stats";
 export * from "./booking-pricing";
 export * from "./booking-status";
+export * from "./booking-amount";
+export * from "./booking-search";
+export * from "./booking-window";
 export * from "./category-utils";
 export * from "./customer-booking-readiness";
 export * from "./customer-setup-groups";

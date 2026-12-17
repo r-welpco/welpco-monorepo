@@ -68,6 +68,9 @@
     "earnings": "See earnings"
   },
   "nearby": {
+    "empty": "No matches in this area yet. Try another postal code.",
+    "failed": "We couldn’t check this area. Check the postal code or try again.",
+    "area": "Serving {postal}",
     "title": "Welpers near you",
     "seeAll": "See all"
   },

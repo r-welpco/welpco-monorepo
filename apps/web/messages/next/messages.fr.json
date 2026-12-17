@@ -7,6 +7,7 @@
   "yourCustomer": "Votre client",
   "yourWelper": "Votre Welper",
   "unread": "Non lu",
+  "refreshError": "Actualisation impossible. Voici vos dernières conversations.",
   "threadLoadError": "Impossible de charger cette conversation. Vérifiez votre connexion et réessayez.",
   "emptyThreadTitle": "Aucun message pour l'instant",
   "emptyThreadBody": "Dites bonjour pour lancer la conversation.",

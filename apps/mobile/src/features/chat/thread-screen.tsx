@@ -34,6 +34,7 @@ import {
 import { useAuth } from "@/auth/auth-context";
 import { useBooking } from "@/data/bookings";
 import { useChatInbox, useChatMessages, useChatThread, useMarkChatRead, useSendMessage } from "@/data/chat";
+import { formatClock } from "@/features/bookings/schedule";
 import { useBookingFormat } from "@/features/bookings/use-booking-format";
 import { PersonActionsButton } from "@/features/safety/person-actions";
 import { dateLocale, useLocale, useTranslations } from "@/i18n";
@@ -93,11 +94,14 @@ export function ThreadScreen() {
     inboxItem?.otherPartyFirstName?.trim() ||
     (iAmWelper ? tInbox("fallbackCustomer") : tInbox("fallbackWelper"));
   const otherPhoto = (iAmWelper ? booking.data?.customerPhotoUrl : booking.data?.welperPhotoUrl) ?? inboxItem?.otherPartyPhotoUrl;
-  const subtitle = booking.data
-    ? `${format.date(booking.data)} · ${format.statusLabel(booking.data.status)}`
-    : inboxItem?.scheduledDate
-      ? format.date({ scheduledDate: inboxItem.scheduledDate })
-      : "";
+  const appointment = booking.data ?? inboxItem;
+  const subtitle = appointment
+    ? [
+        appointment.scheduledDate && format.date({ scheduledDate: appointment.scheduledDate }),
+        formatClock(appointment.scheduledStartTime, intlLocale),
+        format.statusLabel(appointment.status, iAmWelper),
+      ].filter(Boolean).join(" · ")
+    : "";
   const blocked = threadInfo?.blocked === true;
   const canSend = (booking.data ? canMessageBookingParticipant(booking.data) : true) && !blocked;
   const otherUserId = booking.data ? (iAmWelper ? booking.data.customerId : booking.data.welperId) : undefined;
@@ -265,7 +269,7 @@ export function ThreadScreen() {
         style={styles.who}
         onPress={openBooking}
         accessibilityRole="button"
-        accessibilityLabel={`${otherName}. ${subtitle}`}
+        accessibilityLabel={[otherName, subtitle].filter(Boolean).join(", ")}
         accessibilityHint={t("openBooking")}
       >
         <Avatar name={otherName} uri={otherPhoto} size="2" decorative />
@@ -274,7 +278,7 @@ export function ThreadScreen() {
             {otherName}
           </Text>
           {subtitle ? (
-            <Text size="1" color="muted" numberOfLines={2}>
+            <Text size="1" color="muted">
               {subtitle}
             </Text>
           ) : null}

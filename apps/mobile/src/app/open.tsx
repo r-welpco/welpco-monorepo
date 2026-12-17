@@ -6,6 +6,7 @@ import { getPublicWelperProfileByHandle } from "@welpco/api-client/services/serv
 import { Button, EmptyState, Screen, SPACE, Text, useTheme } from "@welpco/ui-native";
 import { useAuth } from "@/auth/auth-context";
 import { useTranslations } from "@/i18n";
+import { guestResults } from "@/features/explore/guest-results";
 import { homeFor, planLink, type LinkPlan } from "@/links/resolve";
 import { decodeTarget, isGuestLink, setPendingLink } from "@/links/targets";
 
@@ -111,9 +112,12 @@ export default function OpenLink() {
       return;
     }
     router.replace(homeFor(mode));
+    if (target?.kind === "book" && guestResults(target.welperId)) {
+      router.push({ pathname: "/search", params: { resume: target.welperId } });
+    }
     if (plan.under) router.push(plan.under);
     router.push(plan.path);
-  }, [canSwitchMode, mode, needsSwitch, plan, router, switchMode, wantedMode]);
+  }, [canSwitchMode, mode, needsSwitch, plan, router, switchMode, target, wantedMode]);
 
   if (failed) {
     return (

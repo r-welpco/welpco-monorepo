@@ -21,7 +21,7 @@ export interface NextNavItem {
 
 const CUSTOMER_NAV: NextNavItem[] = [
   { key: "home", href: "/dashboard", icon: Home },
-  { key: "search", href: "/dashboard/search", icon: Search, also: ["/dashboard/booking/new"] },
+  { key: "search", href: "/dashboard/search", icon: Search, also: ["/dashboard/booking/new", "/welper", "/search"] },
   { key: "posts", href: "/dashboard/marketplace", icon: ClipboardList },
   { key: "bookings", href: "/dashboard/bookings", icon: CalendarCheck, also: ["/dashboard/disputes"] },
   { key: "messages", href: "/dashboard/messages", icon: MessageCircle },

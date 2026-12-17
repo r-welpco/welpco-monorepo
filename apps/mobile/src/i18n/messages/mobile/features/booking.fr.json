@@ -1,5 +1,10 @@
 {
   "flow": {
+    "fromSearch": "Horaire de votre recherche · Modifiable, sans réservation pour le moment.",
+    "checkArea": "Vérifiez l’adresse du service",
+    "differentArea": "Vous avez cherché dans le secteur {postal}. Cette demande utilise votre adresse enregistrée dans le secteur {saved}.",
+    "serviceAddress": "Adresse du service",
+    "changeAddress": "Modifier l’adresse",
     "close": "Fermer",
     "back": "Retour",
     "continue": "Continuer",
@@ -54,7 +59,7 @@
     "outsideTitle": "En dehors des heures indiquées par {name}",
     "outsideMessage": "Vous pouvez quand même envoyer la demande, mais elle risque d’être refusée. Choisissez si possible un moment dans ses disponibilités.",
     "slotErrorTitle": "Ce moment n’est pas disponible",
-    "estimate": "Estimation de {amount} · {duration}",
+    "estimate": "Env. {amount} avant taxes · {duration}",
     "errors": {
       "dateRequired": "Choisissez une date.",
       "dateInvalid": "Choisissez une date valide.",
@@ -63,7 +68,7 @@
       "endTimeRequired": "Choisissez une heure de fin.",
       "timeInvalid": "Choisissez une heure valide."
     },
-    "estimateNote": "Estimation · {duration}"
+    "estimateNote": "Avant taxes · {duration}"
   },
   "review": {
     "title": "Vérifier et envoyer",
@@ -79,8 +84,8 @@
     "answersTitle": "Précisions",
     "priceTitle": "Estimation du prix",
     "hourlyRate": "Tarif horaire",
-    "estimatedTotal": "Total estimé ({duration})",
-    "holdLabel": "Autorisation sur la carte après acceptation (1 heure)",
+    "estimatedTotal": "Estimation avant taxes ({duration})",
+    "holdLabel": "Retenue temporaire · 1 h",
     "beforeTax": "Montants avant taxes.",
     "promoTitle": "Code promo",
     "promoApply": "Appliquer",
@@ -90,8 +95,7 @@
     "notesHelper": "Facultatif. Accès, allergies, tout ce qui peut être utile.",
     "notesCounter": "{count}/{max}",
     "readinessTitle": "Adresse et paiement",
-    "readinessFooter": "Le service a lieu à votre adresse domiciliaire. Votre carte n’est autorisée qu’une fois la demande acceptée.",
-    "addressRow": "Adresse domiciliaire",
+    "addressRow": "Adresse du service",
     "addressMissing": "Ajoutez l’adresse où le service aura lieu.",
     "addressAction": "Ajouter",
     "addressChangeHint": "Ouvre votre adresse domiciliaire",
@@ -106,7 +110,7 @@
     "notReady": "Requis",
     "submit": "Envoyer la demande",
     "submitting": "Envoi de la demande…",
-    "totalSummary": "Env. {amount} · {duration}",
+    "totalSummary": "Env. {amount} avant taxes · {duration}",
     "checkDetails": "Vérifiez le service et l’horaire avant d’envoyer la demande.",
     "readinessHint": "Ajoutez votre adresse domiciliaire et une carte pour envoyer la demande.",
     "policyTitle": "Politique d’annulation",
@@ -116,7 +120,16 @@
       "address": "Ajoutez votre adresse domiciliaire complète pour envoyer la demande.",
       "paymentRequired": "Ajoutez une carte pour envoyer la demande.",
       "failed": "Impossible d’envoyer votre demande. Réessayez."
-    }
+    },
+    "holdSummary": "Retenue de {amount} + taxes · Aucun débit maintenant",
+    "withTax": "{amount} + taxes",
+    "afterPromo": "Après rabais, avant taxes",
+    "holdTiming": "Pour une visite acceptée, la retenue commence 72 h avant le service ou à l’acceptation si elle survient plus tard. Il n’y a pas de frais supplémentaires.",
+    "finalCharge": "Après la visite, vous payez le temps travaillé, jusqu’à la durée réservée. Le minimum est d’une heure.",
+    "cancellation": "Annulez sans frais plus de 24 h avant la visite. Toute retenue est libérée. Dans les 24 h précédant la visite, la retenue d’une heure peut être facturée comme frais d’annulation.",
+    "editAnswers": "Modifier les réponses",
+    "retry": "Réessayer",
+    "checkFailed": "Vérification impossible. Réessayez."
   },
   "success": {
     "title": "Demande envoyée",
@@ -124,7 +137,7 @@
     "summary": "{service} · {date} · {time}",
     "nextTitle": "Et ensuite?",
     "nextReview": "{name} examine votre demande, puis l’accepte ou la refuse.",
-    "nextHold": "Votre carte n’est autorisée qu’après l’acceptation, pour une heure de service. Vous payez une fois le service terminé.",
+    "nextHold": "Aucun débit maintenant. Nous réservons le prix d’une heure, taxes incluses, sur votre carte 72 h avant le service. En cas d’acceptation plus tardive, la retenue s’applique dès l’acceptation. Vous payez après le service.",
     "nextUpdates": "Vous verrez chaque mise à jour dans Réservations.",
     "viewBooking": "Voir la réservation",
     "done": "Terminé"

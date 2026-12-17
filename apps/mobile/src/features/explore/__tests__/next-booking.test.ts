@@ -7,6 +7,12 @@ function booking(id: string, status: string, scheduledDate: string | null, sched
 }
 
 describe("pickNextUpcomingBooking", () => {
+  it("promotes the next request at the end of the current slot", () => {
+    const elapsed = { ...booking("early", "accepted", "2026-11-06"), scheduledEndTime: "10:00" };
+    const next = booking("later", "pending", "2026-11-06", "11:00");
+    expect(pickNextUpcomingBooking([elapsed, next], now)).toBe(next);
+  });
+
   it("returns null when nothing is upcoming", () => {
     expect(pickNextUpcomingBooking([booking("a", "completed", "2026-11-10")], now)).toBeNull();
     expect(pickNextUpcomingBooking([], now)).toBeNull();

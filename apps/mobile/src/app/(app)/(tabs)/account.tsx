@@ -1,4 +1,4 @@
-import { Linking, StyleSheet, View } from "react-native";
+import { Linking, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import Constants from "expo-constants";
 import {
@@ -26,7 +26,10 @@ import { usePaymentMethods } from "@/payments/use-payments";
 
 /** Account tab: who you are, what's on file for bookings, and app settings. */
 export default function AccountScreen() {
+  const { width, fontScale } = useWindowDimensions();
+  const stacked = width / fontScale < 320;
   const t = useTranslations("mobile.account");
+  const help = useTranslations("dashboard.customerSupport");
   const tSafety = useTranslations("mobile.safety");
   const tNotifications = useTranslations("mobile.notifications");
   const locale = useLocale();
@@ -41,17 +44,18 @@ export default function AccountScreen() {
   const fullName = [profile.data?.firstName, profile.data?.lastName].filter(Boolean).join(" ").trim();
   const displayName = fullName || account?.email || "";
   const address = profile.data?.address;
+  const profileState = profile.isLoading ? help("loading") : profile.isError ? help("unavailable") : null;
   const addressLine = hasCompleteAddress(address)
     ? `${address?.streetAddress}, ${address?.city}`
     : t("addressMissing");
   const defaultCard = cards.data?.find((c) => c.isDefault) ?? cards.data?.[0];
-  const cardLine = defaultCard
+  const cardLine = cards.isLoading ? help("loading") : cards.isError ? help("unavailable") : defaultCard
     ? t("cardSummary", { brand: capitalize(defaultCard.brand ?? ""), last4: defaultCard.last4 ?? "" })
     : t("cardMissing");
 
   const legalUrl = (page: "terms" | "privacy" | "cancellation") =>
     `${WEB_URL}${locale === "fr" ? "/fr" : ""}/legal/${page}`;
-  const helpUrl = `${WEB_URL}${locale === "fr" ? "/fr" : ""}/faq`;
+
 
   async function handleSignOut() {
     const ok = await confirmAction({
@@ -68,12 +72,12 @@ export default function AccountScreen() {
     <Screen>
       <Card tone="accent" size="4" style={styles.header}>
         <Avatar name={displayName} size="5" verified={account?.emailVerified} verifiedLabel={t("verified")} />
-        <View style={styles.headerText}>
-          <Heading size="6" color="onAccent" numberOfLines={2}>
+        <View style={[styles.headerText, stacked && styles.fullWidth]}>
+          <Heading size="6" color="onAccent">
             {displayName}
           </Heading>
           {fullName && account?.email ? (
-            <Text size="2" color="onAccent" numberOfLines={2}>
+            <Text size={stacked ? "1" : "2"} color="onAccent">
               {account.email}
             </Text>
           ) : null}
@@ -105,13 +109,14 @@ export default function AccountScreen() {
         <ListItem
           icon="person-outline"
           title={t("personalInfo")}
-          subtitle={fullName || t("nameMissing")}
+          subtitle={profileState ?? (fullName || t("nameMissing"))}
           onPress={() => router.push("/account/profile")}
         />
         <ListItem
           icon="home-outline"
           title={t("homeAddress")}
-          subtitle={addressLine}
+          subtitle={profileState ?? addressLine}
+          subtitleLines={0}
           onPress={() => router.push("/account/address")}
         />
         <ListItem
@@ -119,6 +124,16 @@ export default function AccountScreen() {
           title={t("paymentMethods")}
           subtitle={cardLine}
           onPress={() => router.push("/account/payment-methods")}
+        />
+      </ListSection>
+
+      <ListSection>
+        <ListItem
+          icon="chatbubbles-outline"
+          title={help("title")}
+          subtitle={help("intro")}
+          subtitleLines={0}
+          onPress={() => router.push("/account/support")}
         />
       </ListSection>
 
@@ -149,8 +164,7 @@ export default function AccountScreen() {
         />
       </ListSection>
 
-      <ListSection header={t("supportHeader")} separatorInset={LIST_ICON_INSET}>
-        <ListItem icon="help-circle-outline" title={t("help")} onPress={() => void Linking.openURL(helpUrl)} />
+      <ListSection header={help("legal")} separatorInset={LIST_ICON_INSET}>
         <ListItem icon="document-text-outline" title={t("terms")} onPress={() => void Linking.openURL(legalUrl("terms"))} />
         <ListItem
           icon="shield-checkmark-outline"
@@ -188,6 +202,7 @@ function capitalize(value: string): string {
 const styles = StyleSheet.create({
   header: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: SPACE["4"], marginTop: SPACE["2"] },
   headerText: { flexGrow: 1, flexBasis: 176, gap: SPACE["2"] },
+  fullWidth: { flexBasis: "100%" },
   headerMeta: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: SPACE["2"], marginTop: SPACE["1"] },
   meta: { marginTop: SPACE["2"] },
 });

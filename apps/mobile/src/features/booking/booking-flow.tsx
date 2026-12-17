@@ -63,7 +63,7 @@ export function BookingFlowProvider({ onClose, children }: { onClose: () => void
     if (next !== draft.categoryId) dispatch({ type: "selectCategory", categoryId: next, auto: true });
   }, [draft.categoryId, offering]);
 
-  const questionsQuery = useServiceQuestions(draft.categoryId);
+  const questionsQuery = useServiceQuestions(categoryOptions.some((option) => option.id === draft.categoryId) ? draft.categoryId : null);
   const durationMinutes = draftDurationMinutes(draft);
   const promo = useBookingPromo(draft.offeringId, durationMinutes);
 

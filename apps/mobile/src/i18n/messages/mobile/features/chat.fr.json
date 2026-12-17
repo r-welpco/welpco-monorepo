@@ -17,6 +17,7 @@
     "unread": "Non lu",
     "rowLabel": "{name}, {when}. {preview}",
     "rowLabelUnread": "Non lu. {name}, {when}. {preview}",
+    "refreshError": "Actualisation impossible. Tirez vers le bas pour réessayer.",
     "offline": "Vous êtes hors ligne. Voici vos derniers messages.",
     "bookingOn": "Réservation du {date}",
     "keepInWelpco": "Gardez vos échanges et vos paiements dans Welpco pour rester protégé."

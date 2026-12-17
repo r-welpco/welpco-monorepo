@@ -98,26 +98,25 @@
 }
 
 /* The shared block button has a row flex basis. Keep its natural height in the column. */
-.nx-bn-summary > .nx-btn-block {
-  flex: none;
-}
-
-.nx-bn-recap {
+.nx-bn-summary > * { flex-shrink: 0; }
+.nx-bn-visit {
   display: grid;
   gap: 4px;
-  font-size: 14px;
-  color: var(--nx-text-2);
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--nx-divider);
   overflow-wrap: anywhere;
 }
-
-.nx-bn-service {
+.nx-bn-visit .nx-link { min-height: 44px; font-size: 14px; max-width: 38%; }
+.nx-bn-visit .nx-bn-welper-text { flex: 1; }
+.nx-bn-appointment {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  color: var(--nx-accent-text);
-  font-variant-numeric: tabular-nums;
+  gap: 12px;
+  font-size: 15px;
+  color: var(--nx-primary);
 }
+.nx-bn-appointment .nx-link { flex-shrink: 0; }
 
 .nx-bn-total {
   background: linear-gradient(115deg, var(--nx-tint), var(--nx-surface-2));
@@ -287,7 +286,15 @@
 
 /* Keep the summary in view beside the form once the two columns sit side by side. */
 @media (min-width: 900px) {
-  .nx-bn-cols .nx-cols-side {
+  .nx-bn-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(340px, 36%);
+    align-items: start;
+    gap: 24px;
+  }
+  .nx-bn-layout .nx-cols-side {
+    grid-column: 2;
+    grid-row: 1 / span 2;
     position: sticky;
     top: 88px;
   }
@@ -385,6 +392,17 @@
   .nx-bn-cols .nx-bn-summary {
     max-height: calc(100dvh - 104px);
     overflow-y: auto;
+    scroll-padding-bottom: 84px;
+    padding: 16px;
+  }
+  .nx-bn-summary .nx-bn-request {
+    position: sticky;
+    bottom: -16px;
+    z-index: 1;
+    padding-block: 10px 16px;
+    margin-bottom: -16px;
+    background: var(--nx-surface);
+    border-top: 1px solid var(--nx-divider);
   }
 }
 
@@ -491,65 +509,125 @@
   color: var(--nx-amber-text);
 }
 
-/* ---------- phone: estimate bar above the tab bar ---------- */
-
-.nx-bn-bar {
-  display: none;
+/* The same fields stay mounted across steps, edits and viewport changes. */
+.nx-bn-step {
+  gap: 16px;
+  scroll-margin-top: 96px;
 }
 
-@media (max-width: 860px) {
-  .nx-bn-bar {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: calc(61px + env(safe-area-inset-bottom));
-    z-index: 19;
+.nx-bn-selected,
+.nx-bn-check {
+  display: flex;
+  gap: 12px;
+  padding: 14px;
+  background: var(--nx-tint);
+  border-radius: var(--nx-radius-control);
+  overflow-wrap: anywhere;
+}
+
+.nx-bn-selected {
+  flex: 1 1 100%;
+  align-items: center;
+  color: var(--nx-tint-text);
+}
+
+.nx-bn-selected > div,
+.nx-bn-check {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.nx-bn-selected > div { gap: 2px; }
+.nx-bn-selected span, .nx-bn-check { font-size: 15px; }
+.nx-bn-check .nx-link { min-height: 44px; flex-shrink: 0; }
+.nx-bn-check .nx-bn-label-row { align-items: center; flex-wrap: wrap; gap: 0 12px; }
+.nx-bn-check .nx-bn-label-row strong { flex: 1 1 140px; }
+.nx-bn-check .nx-bn-label-row button { margin-left: auto; }
+.nx-bn-availability summary {
+  cursor: pointer;
+  color: var(--nx-primary);
+  font-weight: 600;
+  padding: 12px 0;
+}
+
+.nx-bn-mobile { display: none; }
+.nx-bn-request .nx-btn { width: 100%; }
+#booking-failure { scroll-margin-block: 110px 160px; }
+
+@media (max-width: 899px) {
+  .nx-root:has(.nx-bn-cols) .nx-mobile-nav,
+  .nx-page:has(.nx-bn-cols) .nx-page-head-text > p,
+  .nx-bn-cols[data-stage="1"] .nx-bn-step:not([data-step="1"]),
+  .nx-bn-cols[data-stage="2"] .nx-bn-step:not([data-step="2"]),
+  .nx-bn-cols[data-stage="3"] .nx-bn-step:not([data-step="3"]),
+  .nx-bn-cols:not([data-stage="3"]) .nx-cols-side,
+  .nx-bn-cols .nx-bn-step-head,
+  .nx-bn-cols[data-stage="3"] .nx-cols-main {
+    display: none;
+  }
+
+  .nx-page:has(.nx-bn-cols) {
+    padding-block: 12px calc(150px + env(safe-area-inset-bottom));
+    gap: 12px;
+  }
+
+  .nx-bn-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .nx-bn-cols :is(.nx-cols-main, .nx-cols-side) { flex: none; width: 100%; }
+  .nx-bn-cols .nx-bn-step { padding: 16px; gap: 14px; scroll-margin-top: 145px; }
+  .nx-bn-cols :is(button, input, textarea, select, summary, a, [tabindex]) {
+    scroll-margin-block: 130px calc(156px + env(safe-area-inset-bottom));
+  }
+
+  .nx-bn-progress {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+
+  .nx-bn-progress button {
+    background: transparent;
+    color: var(--nx-primary);
+    font: inherit;
+    font-weight: 600;
+    font-size: 14px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    border-bottom: 4px solid var(--nx-primary);
+    cursor: pointer;
+  }
+
+  .nx-bn-progress button[aria-current] { background: var(--nx-tint); border-radius: 10px 10px 0 0; }
+  .nx-bn-progress button:disabled:not([aria-current]) {
+    border-color: var(--nx-divider);
+    color: var(--nx-muted);
+    cursor: default;
+  }
+
+  .nx-bn-request, .nx-bn-continue {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 19;
     gap: 12px;
-    padding: 10px 16px;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
     background: var(--nx-surface);
+    box-shadow: 0 -4px 18px rgb(0 0 0 / 0.06);
     border-top: 1px solid var(--nx-border);
-    box-shadow: 0 -6px 16px rgb(0 0 0 / 0.06);
-    transition: transform 0.2s ease, opacity 0.2s ease;
+    color: var(--nx-text-2);
+    font-size: 14px;
+    line-height: 1.35;
   }
 
-  .nx-bn-cols :is(button, input, textarea, select, summary, a, [tabindex]) {
-    scroll-margin-block: 124px calc(196px + env(safe-area-inset-bottom));
-  }
-
-  .nx-bn-bar .nx-btn { min-height: 44px; max-width: 52%; }
-
-  .nx-bn-bar[data-hidden] {
-    visibility: hidden;
-    transform: translateY(100%);
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  .nx-bn-bar-text {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    line-height: 1.25;
-  }
-
-  .nx-bn-bar-value {
-    font-weight: 700;
-    overflow-wrap: anywhere;
-    font-variant-numeric: tabular-nums;
-  }
-
-  #booking-summary {
-    scroll-margin-top: 80px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .nx-bn-bar {
-    transition: none;
-  }
+  .nx-bn-continue > span { overflow-wrap: anywhere; min-width: 0; }
+  .nx-bn-continue .nx-btn { flex: none; max-width: 56%; }
+  .nx-bn-request { flex-direction: column; gap: 8px; }
+  .nx-bn-payment-line { display: grid; text-align: center; }
+  .nx-bn-payment-line strong { color: var(--nx-primary); font-size: 16px; }
 }
 
 /* The arrow stays beside the label instead of dropping onto its own line. */
@@ -604,7 +682,7 @@
 }
 
 @media (max-width: 640px) {
-  .nx-bn-summary.nx-card-pad { padding: 14px; gap: 6px; }
+  .nx-bn-summary.nx-card-pad { padding: 14px; gap: 8px; }
   .nx-bn-summary .nx-bn-total { padding: 12px; }
   .nx-bn-summary .nx-bn-hold { padding-block: 8px; gap: 4px; }
   .nx-bn-toggles {
@@ -620,3 +698,38 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+
+.nx-bn-intent, .nx-bn-address {
+  padding: 12px 16px;
+  border-radius: var(--nx-radius-control);
+  background: var(--nx-tint);
+  color: var(--nx-primary);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.nx-bn-intent span, .nx-bn-address span { display: block; }
+.nx-bn-address {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  background: var(--nx-surface-2);
+  color: var(--nx-text);
+}
+.nx-bn-address > div { flex: 1 1 240px; }
+.nx-bn-address .nx-link { min-height: 44px; }
+.nx-bn-address[data-mismatch="true"] {
+  background: var(--nx-amber);
+  color: var(--nx-amber-text);
+}
+@media (max-width: 899px) {
+  .nx-bn-step > .nx-bn-mobile { display: block; }
+
+}
+
+.nx-bn-intent.nx-bn-mobile {
+  background: transparent;
+  padding: 0;
+  color: var(--nx-text);
+}
+.nx-bn-intent span { margin-top: 3px; font-size: 14px; }

@@ -1,4 +1,5 @@
 import { createContext, use, useMemo } from "react";
+import type { BookingSearch } from "@welpco/domain";
 import type { Href } from "expo-router";
 
 /**
@@ -19,7 +20,7 @@ export interface BrowsePaths {
   home: Href;
   search: (params?: { categoryId?: string }) => Href;
   /** `distanceKm` is the distance the search result showed, carried along so the profile can show it too. */
-  welper: (welperId: string, distanceKm?: number | null) => Href;
+  welper: (welperId: string, distanceKm?: number | null, search?: BookingSearch) => Href;
 }
 
 export function browsePaths(scope: BrowseScope): BrowsePaths {
@@ -28,10 +29,10 @@ export function browsePaths(scope: BrowseScope): BrowsePaths {
     home: (guest ? "/guest" : "/explore") as Href,
     search: (params) =>
       ({ pathname: guest ? "/guest/search" : "/search", params: params?.categoryId ? { categoryId: params.categoryId } : {} }) as Href,
-    welper: (welperId, distanceKm) =>
+    welper: (welperId, distanceKm, search) =>
       ({
         pathname: guest ? "/guest/welper/[id]" : "/welper/[id]",
-        params: typeof distanceKm === "number" ? { id: welperId, distanceKm: String(distanceKm) } : { id: welperId },
+        params: { id: welperId, ...search, ...(typeof distanceKm === "number" ? { distanceKm: String(distanceKm) } : {}) },
       }) as Href,
   };
 }

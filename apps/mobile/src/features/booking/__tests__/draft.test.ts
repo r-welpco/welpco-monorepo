@@ -13,6 +13,17 @@ import {
 const run = (actions: DraftAction[], from: BookingDraft = EMPTY_DRAFT) => actions.reduce(bookingDraftReducer, from);
 
 describe("booking draft reducer", () => {
+  it("prefills one visit without dirtying the draft or overwriting later edits", () => {
+    const search = { postalCode: "H2X 1Y4", date: "2030-01-21", startTime: "09:00", endTime: "11:00" };
+    const start = { type: "start", welperId: "w1", search } as const;
+    const initial = run([start]);
+    expect(draftDurationMinutes(initial)).toBe(120);
+    expect(isDraftDirty(initial)).toBe(false);
+    const edited = run([{ type: "setDate", date: "2030-01-22" }, start], initial);
+    expect(edited.date).toBe("2030-01-22");
+    expect(edited.search).toEqual(search);
+  });
+
   it("starts a draft for a welper with an optional preselected offering", () => {
     const draft = run([{ type: "start", welperId: "w1", offeringId: "o1" }]);
     expect(draft).toMatchObject({ welperId: "w1", offeringId: "o1", touched: false });

@@ -1,9 +1,10 @@
+import { useNow } from "@/features/jobs/use-now";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useOnline } from "@/lib/use-online";
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import type { BookingItem } from "@welpco/api-client/services/booking-service";
-import { todayLocalIso } from "@welpco/domain";
+import { openVisitSections, bookingWindowEnded, serviceTodayIso, todayLocalIso } from "@welpco/domain";
 import {
   Banner,
   Callout,
@@ -45,22 +46,35 @@ export default function BookingsTab() {
   const all = useMemo(() => query.data?.pages.flatMap((page) => page.data) ?? [], [query.data]);
   const groups = useMemo(() => groupBookings(all), [all]);
   const visible = segment === "upcoming" ? groups.upcoming : groups.past;
-  const today = todayLocalIso();
+  const now = useNow(30_000);
+  const today = todayLocalIso(new Date(now));
   const rows = useMemo<UpcomingRow<BookingItem>[]>(
-    () =>
-      segment === "upcoming"
-        ? upcomingRows(groups.upcoming, today)
-        : groups.past.map((booking) => ({ type: "booking", booking })),
-    [groups, segment, today],
+    () => {
+      if (segment === "past") return groups.past.map((booking) => ({ type: "booking", booking }));
+      const { live, scheduled, earlier } = openVisitSections(groups.upcoming, now);
+      const result: UpcomingRow<BookingItem>[] = [];
+      if (live.length) {
+        result.push({ type: "header", id: "live" });
+        for (const booking of live) result.push({ type: "booking", booking });
+      }
+      const upcoming = upcomingRows(scheduled, today);
+      if (upcoming[0]?.type === "booking") result.push({ type: "header", id: "next" });
+      result.push(...upcoming);
+      if (earlier.length) {
+        result.push({ type: "header", id: "elapsed" });
+        for (const booking of earlier) result.push({ type: "booking", booking });
+      }
+      return result;
+    },
+    [groups, segment, today, now],
   );
   const countdownLabel = (booking: BookingItem) => {
-    const countdown = segment === "upcoming" ? bookingCountdown(booking.scheduledDate, today) : null;
+    const countdown = segment === "upcoming" && booking.status !== "in_progress" && !bookingWindowEnded(booking, now) ? bookingCountdown(booking.scheduledDate, serviceTodayIso(booking.timezoneName, now)) : null;
     if (!countdown) return null;
     return countdown.kind === "days" ? t("inDays", { count: countdown.days }) : t(countdown.kind);
   };
 
-  // Pages come newest-created first, so a segment can look short while
-  // older pages still hold its bookings: keep loading a screenful.
+  // Open visits come first, so history can start several pages in.
   useEffect(() => {
     if (query.isSuccess && !isFetchingNextPage && shouldLoadMoreForSegment(visible.length, !!hasNextPage)) {
       void fetchNextPage();
@@ -155,11 +169,12 @@ export default function BookingsTab() {
         renderItem={({ item }) =>
           item.type === "header" ? (
             <Text size="2" weight="medium" color="muted" accessibilityRole="header">
-              {t(item.id === "soon" ? "soonHeader" : "laterHeader")}
+              {t(`${item.id}Header` as const)}
             </Text>
           ) : (
             <BookingRow
               booking={item.booking}
+              now={now}
               format={format}
               onPress={open}
               countdown={countdownLabel(item.booking)}

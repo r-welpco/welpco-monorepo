@@ -1,9 +1,6 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
-import { INBOX_KEY } from "@/components/next/lib/chat";
-import type { ChatInboxItem } from "@/lib/services/communication-service";
-import { bookingLine, useMessagesText } from "../messages/messages-shared";
+import { useNotificationVisits, VisitContext } from "./visit-context";
 import { formatMoment, humanizeDates } from "@/components/next/lib/clock";
 import { useId, useMemo, useState } from "react";
 import Link from "next/link";
@@ -51,23 +48,21 @@ export function NotificationsScreen() {
   const markAllAsRead = useMarkAllAsRead();
   const clearAll = useClearAllNotifications();
 
-  // Only use conversations the shell has already loaded. Notifications need no extra request.
-  const inbox = useQueryClient().getQueryData<ChatInboxItem[]>(INBOX_KEY);
-  const messages = useMessagesText();
+  // Subscribe to the shell's query so a cold inbox can enrich already visible alerts.
+  const visits = useNotificationVisits();
   const items = useMemo(
-    () =>
-      (listData?.items ?? []).map((item) => {
+    () => {
+      return (listData?.items ?? []).map((item) => {
         const actionUrl = getNotificationActionUrl(item.metadata);
         return {
-          conversation: item.category === "message"
-            ? inbox?.find((row) => row.bookingId === item.metadata?.bookingId)
-            : undefined,
+          conversation: typeof item.metadata?.bookingId === "string" ? visits.get(item.metadata.bookingId) : undefined,
           createdAt: item.createdAt,
           ...mapNotificationToCardProps(item, { viewLabel: labels.view, dateLocale }),
           href: actionUrl ? normalizeDashboardActionUrl(actionUrl) : undefined,
         };
-      }),
-    [listData?.items, labels.view, dateLocale, inbox],
+      });
+    },
+    [listData?.items, labels.view, dateLocale, visits],
   );
   const visible = showAll ? items : items.filter((item) => !item.isRead);
   const unreadCount = unreadData?.count ?? 0;
@@ -152,12 +147,7 @@ export function NotificationsScreen() {
                       {!item.isRead ? <span className="nx-sr">{t("unread")} </span> : null}
                       {item.title}
                     </span>
-                    {item.conversation ? (
-                      <span className="nx-notifications-context">
-                        {[item.conversation.otherPartyDisplayName || item.conversation.otherPartyFirstName,
-                          bookingLine(item.conversation, messages, dateLocale)].filter(Boolean).join(" · ")}
-                      </span>
-                    ) : null}
+                    <VisitContext visit={item.conversation} />
                     <span className="nx-notifications-body">{humanizeDates(item.message, dateLocale)}</span>
                     <time className="nx-notifications-time" dateTime={item.createdAt}>
                       {[item.timestamp, formatMoment(item.createdAt, dateLocale)].filter(Boolean).join(" · ")}

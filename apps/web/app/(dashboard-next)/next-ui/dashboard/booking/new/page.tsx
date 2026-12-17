@@ -7,6 +7,8 @@ export default async function NextNewBookingPage({
   searchParams: Promise<{
     welperId?: string;
     offeringId?: string;
+    searchRef?: string;
+    typeId?: string;
     jobId?: string;
     applicationId?: string;
   }>;
@@ -15,6 +17,9 @@ export default async function NextNewBookingPage({
   const params = await searchParams;
   return (
     <BookingNewScreen
+      key={[params.searchRef, params.offeringId, params.typeId].join(":")}
+      typeId={params.typeId}
+      searchRef={params.searchRef}
       welperId={params.welperId}
       offeringId={params.offeringId}
       jobId={params.jobId}

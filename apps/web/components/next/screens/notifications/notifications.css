@@ -129,13 +129,6 @@ button.nx-notifications-row:focus-visible {
   text-decoration: underline;
 }
 
-.nx-notifications-context {
-  color: var(--nx-accent-text);
-  font-size: 14px;
-  line-height: 1.45;
-  font-weight: 600;
-}
-
 .nx-notifications-item[data-unread="true"] .nx-notifications-body {
   color: var(--nx-text-2);
   font-weight: 500;

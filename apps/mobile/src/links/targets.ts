@@ -3,7 +3,7 @@
  * (docs/mobile-phase-4-plan.md, P-D6).
  */
 import * as SecureStore from "expo-secure-store";
-import { parseAppLink, type AppLinkTarget } from "@welpco/domain";
+import { bookingSearch, parseAppLink, type AppLinkTarget } from "@welpco/domain";
 
 export function encodeTarget(target: AppLinkTarget): string {
   return JSON.stringify(target);
@@ -37,7 +37,7 @@ export function decodeTarget(params: { target?: string | string[]; to?: string |
         if (value.kind === "book") {
           const isId = (id: unknown) => typeof id === "string" && /^[A-Za-z0-9-]{1,64}$/.test(id);
           return isId(value.welperId) && isId(value.offeringId)
-            ? { kind: "book", welperId: value.welperId, offeringId: value.offeringId }
+            ? { kind: "book", welperId: value.welperId, offeringId: value.offeringId, ...(isId(value.typeId) ? { typeId: value.typeId } : {}), ...(value.search ? { search: bookingSearch(value.search) } : {}) }
             : null;
         }
         if (value.kind === "welperHandle") return /^[A-Za-z0-9._-]{1,64}$/.test(value.handle) ? value : null;

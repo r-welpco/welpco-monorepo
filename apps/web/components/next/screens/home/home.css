@@ -93,6 +93,9 @@
 }
 
 .nx-home-search-field label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: 13px;
   font-weight: 500;
   color: var(--nx-muted);
@@ -588,6 +591,10 @@
 
 /* ---------- nearby welpers (customer) ---------- */
 
+.nx-home-area-note {
+  padding: 16px;
+}
+
 .nx-home-nearby {
   overflow: hidden;
 }
@@ -932,4 +939,11 @@
   .nx-home-narrow-only .nx-home-payout-amount {
     font-size: 24px;
   }
+}
+
+.nx-home-nearby-service {
+  display: block;
+  color: var(--nx-primary);
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }

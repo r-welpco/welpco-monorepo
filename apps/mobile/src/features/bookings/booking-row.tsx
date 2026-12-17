@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import type { BookingItem } from "@welpco/api-client/services/booking-service";
 import { canMessageBookingParticipant } from "@welpco/domain";
 import { Avatar, Badge, Button, Icon, CARD_SHADOW, RADIUS, Skeleton, SPACE, Text, useTheme } from "@welpco/ui-native";
@@ -9,6 +9,7 @@ import type { BookingFormat } from "./use-booking-format";
 
 export interface BookingRowProps {
   booking: BookingItem;
+  now?: number;
   format: BookingFormat;
   onPress: (booking: BookingItem) => void;
   /** "Today", "In 6 days": shown beside the status on upcoming bookings. */
@@ -18,87 +19,83 @@ export interface BookingRowProps {
 }
 
 /** One booking in the tab: who, what, when, status and price. Grows with Dynamic Type. */
-export const BookingRow = memo(function BookingRow({ booking, format, onPress, countdown, onMessage }: BookingRowProps) {
+export const BookingRow = memo(function BookingRow({ booking, now, format, onPress, countdown, onMessage }: BookingRowProps) {
+  const { fontScale } = useWindowDimensions();
+  const actionStyle = [styles.action, { flexBasis: 120 * fontScale }];
   const { colors, scheme } = useTheme();
   const t = useTranslations("mobile.bookings.list");
   const common = useTranslations("mobile.shell.common");
-  const pastDate = showPastDate(booking) ? common("pastDate") : null;
+  const pastDate = showPastDate(booking, now) ? common("pastDate") : null;
   const name = format.welperName(booking);
   const service = format.serviceName(booking);
   const when = [format.date(booking), format.timeRange(booking)].filter(Boolean).join(" · ");
   const status = format.statusLabel(booking.status);
-  const price = booking.totalPrice != null && booking.totalPrice > 0 ? format.money(booking.totalPrice) : null;
+  const price = format.customerPrice(booking);
   const canMessage = !!onMessage && canMessageBookingParticipant(booking);
 
   return (
-    <Pressable
-      onPress={() => onPress(booking)}
-      accessibilityRole="button"
-      accessibilityLabel={[service, name, when, pastDate, countdown, status, price].filter(Boolean).join(", ")}
-      accessibilityHint={t("rowHint")}
-      accessibilityActions={canMessage ? [{ name: "message", label: t("message") }] : undefined}
-      onAccessibilityAction={(event) => {
-        if (event.nativeEvent.actionName === "message") onMessage?.(booking);
-      }}
-      unstable_pressDelay={60}
-      style={({ pressed }) => [
-        styles.card,
-        {
-          backgroundColor: pressed ? colors.roles.neutral[3] : colors.surface,
-          borderColor: colors.border,
-        },
-        scheme === "light" ? styles.raised : null,
-      ]}
-    >
-      <Avatar name={name} uri={booking.welperPhotoUrl} size="4" decorative />
-      <View style={styles.body}>
-        <Text size="4" weight="semibold" numberOfLines={2}>
-          {service}
-        </Text>
-        <Text size="2" color="muted" numberOfLines={1}>
-          {booking.seriesId ? `${name} · ${t("repeats")}` : name}
-        </Text>
-        {pastDate ? <Badge tone="warning" icon="calendar-outline" size="1">{pastDate}</Badge> : null}
-        <View style={styles.when}>
-          <Icon name="calendar-outline" size={14} color="muted" />
-          <Text size="2" weight="medium" style={styles.flex}>
-            {when}
+    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }, scheme === "light" && styles.raised]}>
+      <Pressable
+        onPress={() => onPress(booking)}
+        accessibilityRole="button"
+        accessibilityLabel={[service, name, when, pastDate, countdown, status, price?.label, price?.value].filter(Boolean).join(", ")}
+        accessibilityHint={t("rowHint")}
+        unstable_pressDelay={60}
+        style={({ pressed }) => [styles.summary, pressed && { opacity: 0.75 }]}
+      >
+        <Avatar name={name} uri={booking.welperPhotoUrl} size="4" decorative />
+        <View style={styles.body}>
+          <Text size="4" weight="semibold">
+            {service}
           </Text>
-        </View>
-        <View style={styles.footer}>
-          <View style={styles.status}>
-            <Badge tone={format.statusTone(booking.status)} size="1">
-              {status}
-            </Badge>
-            {countdown ? (
-              <Text size="2" weight="medium" color="primary">
-                {countdown}
-              </Text>
-            ) : null}
+          <Text size="2" color="muted">
+            {booking.seriesId ? `${name} · ${t("repeats")}` : name}
+          </Text>
+          {pastDate ? <Badge tone="warning" icon="calendar-outline" size="1">{pastDate}</Badge> : null}
+          <View style={styles.when}>
+            <Icon name="calendar-outline" size={14} color="muted" />
+            <Text size="2" weight="medium" style={styles.flex}>
+              {when}
+            </Text>
+          </View>
+          <View style={styles.footer}>
+            <View style={styles.status}>
+              <Badge tone={format.statusTone(booking.status)} size="1">
+                {status}
+              </Badge>
+              {countdown ? (
+                <Text size="2" weight="medium" color="primary">
+                  {countdown}
+                </Text>
+              ) : null}
+            </View>
           </View>
           {price ? (
-            <Text size="4" weight="semibold" color="primary" style={styles.price}>
-              {price}
-            </Text>
+            <View style={styles.footer}>
+              <Text size="2" color="muted">{price.label}</Text>
+              <Text size="4" weight="semibold" color="primary" style={styles.price}>
+                {price.value}
+              </Text>
+            </View>
           ) : null}
         </View>
-        {onMessage ? (
-          <View style={styles.actions}>
-            {canMessage ? (
-              <Button size="2" variant="soft" icon="chatbubble-outline" style={styles.action} onPress={() => onMessage(booking)}>
-                {t("message")}
-              </Button>
-            ) : null}
-            <Button size="2" variant="outline" color="neutral" style={styles.action} onPress={() => onPress(booking)}>
-              {t("details")}
+        {onMessage ? null : (
+          <Icon name="chevron-forward" size={18} color={colors.roles.neutral[8]} style={styles.chevron} />
+        )}
+      </Pressable>
+      {onMessage ? (
+        <View style={styles.actions}>
+          {canMessage ? (
+            <Button size="2" variant="soft" icon="chatbubble-outline" style={actionStyle} onPress={() => onMessage(booking)}>
+              {t("message")}
             </Button>
-          </View>
-        ) : null}
-      </View>
-      {onMessage ? null : (
-        <Icon name="chevron-forward" size={18} color={colors.roles.neutral[8]} style={styles.chevron} />
-      )}
-    </Pressable>
+          ) : null}
+          <Button size="2" variant="outline" color="neutral" style={actionStyle} onPress={() => onPress(booking)}>
+            {t("details")}
+          </Button>
+        </View>
+      ) : null}
+    </View>
   );
 });
 
@@ -106,7 +103,7 @@ export const BookingRow = memo(function BookingRow({ booking, format, onPress, c
 export function BookingRowSkeleton() {
   const { colors } = useTheme();
   return (
-    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+    <View style={[styles.card, styles.summary, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <Skeleton width={48} height={48} radius="full" />
       <View style={styles.body}>
         <Skeleton width="70%" height={18} />
@@ -119,10 +116,8 @@ export function BookingRowSkeleton() {
 }
 
 const styles = StyleSheet.create({
+  summary: { flexDirection: "row", alignItems: "flex-start", gap: SPACE["3"] },
   card: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: SPACE["3"],
     padding: SPACE["4"],
     borderRadius: RADIUS.large,
     borderWidth: 1,
@@ -140,7 +135,7 @@ const styles = StyleSheet.create({
     marginTop: SPACE["1"],
   },
   status: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: SPACE["2"] },
-  action: { flexGrow: 1, flexBasis: 108, minHeight: 44 },
+  action: { flexGrow: 1, minHeight: 44 },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: SPACE["2"], marginTop: SPACE["3"] },
   price: { fontVariant: ["tabular-nums"] },
   chevron: { alignSelf: "center" },

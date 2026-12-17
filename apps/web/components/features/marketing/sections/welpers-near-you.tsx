@@ -1,9 +1,13 @@
 "use client";
 
+import { serviceLocality } from "@welpco/domain";
+import { rememberProfileOrigin, useRestoreProfileCard } from "@/lib/search/profile-return";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, ChevronLeft, ChevronRight, ShieldCheck } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { useRememberArea, useSearchArea } from "@/lib/hooks/use-search-area";
+import { jobFromSearch, normalizePostalCode } from "@/lib/search/area";
 import { useSearchServices } from "@/lib/hooks/use-service-discovery";
 import { useSearchDestination } from "@/lib/hooks/use-search-destination";
 import { useCategoryDisplayName } from "@/lib/i18n/category-display-name";
@@ -16,32 +20,11 @@ import type { SearchResultItem } from "@/types";
 import { SectionHeader } from "./section-header";
 import styles from "./welpers-near-you.module.css";
 
-/**
- * WelpersNearYou — real platform social proof on the marketing homepage.
- *
- * A horizontal scroll-snap rail of actual Welper profiles from the public
- * search endpoint (`GET /api/search/services`, unauthenticated), defaulting
- * to the launch region (`NEXT_PUBLIC_DEFAULT_SEARCH_POSTAL`). This replaces
- * fabricated testimonial content — every card is a live profile that links
- * to `/welper/[id]`.
- *
- * HONESTY THRESHOLD: with the default region, the profile rail remains hidden
- * while loading, on error, or with fewer than {@link MIN_RESULTS} results —
- * no skeletons or fake padding cards. The section still explains that a
- * customer can post a Marketplace job. Once a visitor personalizes with their
- * postal code, we show whatever real results exist or a quiet empty note.
- *
- * Links go to the non-localized public routes (`/search`, `/welper/[id]`)
- * via plain `next/link`. Those routes read `NEXT_LOCALE` (cookie / geo) —
- * sync the marketing locale onto the cookie before navigating so FR sticks.
- */
-
 const DEFAULT_POSTAL = (process.env.NEXT_PUBLIC_DEFAULT_SEARCH_POSTAL ?? "").trim() || "H2X 1Y4";
 /** Postal disambiguation only (matches `/search`'s convention). */
 const DEFAULT_COUNTRY_CODE =
   (process.env.NEXT_PUBLIC_DEFAULT_COUNTRY_CODE ?? "").trim() || "CA";
 const LIMIT = 8;
-const MIN_RESULTS = 4;
 const CARD_WIDTH = 300;
 const CARD_GAP = 18;
 
@@ -63,11 +46,13 @@ export function WelpersNearYou() {
   const t = useTranslations("marketing.home.nearYou");
   const locale = useLocale();
 
-  // null → default launch region; string → visitor-typed postal code.
   const [activePostal, setActivePostal] = useState<string | null>(null);
-  const [postalInput, setPostalInput] = useState("");
+  const remembered = useSearchArea("guest");
+  const [draft, setPostalInput] = useState<string | null>(null);
+  const postalInput = draft ?? remembered ?? "";
+  const [invalid, setInvalid] = useState(false);
 
-  const postalCode = activePostal ?? DEFAULT_POSTAL;
+  const postalCode = activePostal ?? remembered ?? DEFAULT_POSTAL;
 
   const params = useMemo(
     () => ({
@@ -80,8 +65,9 @@ export function WelpersNearYou() {
     [postalCode],
   );
 
-  const { data, isFetching, isError } = useSearchServices(params);
-  const items: SearchResultItem[] = useMemo(() => data?.items ?? [], [data?.items]);
+  const { data, isFetching, isError, isPlaceholderData, refetch } = useSearchServices(params);
+  const items: SearchResultItem[] = isPlaceholderData ? [] : data?.items ?? [];
+  useRememberArea("guest", data && !isPlaceholderData && !isError ? activePostal : null);
 
   // --- Rail scrolling (desktop arrows) ---
   const railRef = useRef<HTMLDivElement>(null);
@@ -128,8 +114,11 @@ export function WelpersNearYou() {
   const handlePostalSubmit = useCallback(
     (event: React.FormEvent<HTMLFormElement>) => {
       event.preventDefault();
-      const trimmed = postalInput.trim();
-      setActivePostal(trimmed || null);
+      const postal = normalizePostalCode(postalInput);
+      setInvalid(!postal);
+      if (!postal) return;
+      setPostalInput(postal);
+      setActivePostal(postal);
     },
     [postalInput],
   );
@@ -139,27 +128,26 @@ export function WelpersNearYou() {
   );
   const postJobHref = withNext(
     localizedPath("/register", locale as Locale),
-    "/dashboard/marketplace/new",
+    jobFromSearch(undefined, activePostal ?? remembered ?? undefined),
   );
-  const usingDefault = activePostal === null;
-
-  const showEmptyNote =
-    !usingDefault && !isFetching && (isError || items.length === 0);
-  const showRail =
-    items.length > 0 && (!usingDefault || items.length >= MIN_RESULTS);
+  const suggested = !activePostal && !remembered;
+  const showRail = items.length > 3;
+  const cards = items.map((item) => (
+    <WelperRailCard key={item.welperId} item={item} locale={locale} />
+  ));
 
   return (
     <section className={`section ${styles.section}`} id="near-you">
       <div className="container">
         <SectionHeader
-          eyebrow={t("eyebrow")}
+          eyebrow={t(suggested ? "suggested" : "eyebrow")}
           title={
             <>
               {t("titleLine1")}{" "}
-              <span className="display-italic">{t("titleLine2")}</span>
+              <span className="display-italic">{t(suggested ? "sampleTitle" : "titleLine2")}</span>
             </>
           }
-          subtitle={t("area", { postal: postalCode })}
+          subtitle={t(suggested ? "sampleArea" : "area", { postal: postalCode })}
           cta={
             <div className={styles.tools}>
               <form className={styles.postalForm} onSubmit={handlePostalSubmit}>
@@ -172,7 +160,12 @@ export function WelpersNearYou() {
                     className={styles.postalInput}
                     type="text"
                     value={postalInput}
-                    onChange={(e) => setPostalInput(e.target.value)}
+                    onChange={(e) => {
+                      setPostalInput(e.target.value);
+                      setInvalid(false);
+                    }}
+                    aria-invalid={invalid}
+                    aria-describedby={invalid ? "near-you-error" : undefined}
                     placeholder={t("postalPlaceholder")}
                     autoComplete="postal-code"
                     inputMode="text"
@@ -183,8 +176,9 @@ export function WelpersNearYou() {
                     {t("postalSubmit")}
                   </button>
                 </div>
+                {invalid && <span id="near-you-error" role="alert">{t("invalid")}</span>}
               </form>
-              {showRail && (
+              {items.length > 0 && (
                 <Link href={searchHref} className={styles.seeAll} onClick={() => syncPublicRouteLocale(locale)}>
                   {t("seeAll")} <ArrowRight aria-hidden size={18} />
                 </Link>
@@ -193,14 +187,15 @@ export function WelpersNearYou() {
           }
         />
 
-        {showEmptyNote ? (
-          <p className={styles.emptyNote}>
-            {t("emptyForPostal")}{" "}
-            <Link href={searchHref} onClick={() => syncPublicRouteLocale(locale)}>
-              {t("browseAll")}
-            </Link>
-          </p>
-        ) : showRail ? (
+        {isError ? (
+          <div className={styles.emptyNote} role="alert">
+            {t("failed")} <button type="button" className="btn btn-ghost" onClick={() => void refetch()}>{t("retry")}</button>
+          </div>
+        ) : !items.length ? (
+          <p className={styles.emptyNote} role="status">{t(isFetching ? "loading" : "emptyForPostal")}</p>
+        ) : !showRail ? (
+          <div className={styles.grid} aria-label={t("railLabel")} role="region">{cards}</div>
+        ) : (
           <div className={styles.railWrap}>
             <button
               type="button"
@@ -220,9 +215,7 @@ export function WelpersNearYou() {
               aria-busy={isFetching}
               tabIndex={0}
             >
-              {items.map((item) => (
-                <WelperRailCard key={item.welperId} item={item} locale={locale} />
-              ))}
+              {cards}
             </div>
 
             <button
@@ -235,7 +228,7 @@ export function WelpersNearYou() {
               <ChevronRight aria-hidden width={20} height={20} strokeWidth={1.75} />
             </button>
           </div>
-        ) : null}
+        )}
 
         <aside className={styles.marketplaceCta} aria-labelledby="near-you-marketplace-title">
           <div className={styles.marketplaceCtaCopy}>
@@ -262,6 +255,8 @@ function WelperRailCard({
   const t = useTranslations("marketing.home.nearYou");
   const categoryDisplayName = useCategoryDisplayName();
   const name = maskCustomerWelperName(item.name);
+  useRestoreProfileCard(item.welperId);
+  const area = serviceLocality(item);
   const rawCategory = item.categories?.[0] ?? item.title;
   const category = categoryDisplayName(rawCategory);
   const hasRating =
@@ -271,7 +266,9 @@ function WelperRailCard({
 
   return (
     <Link
-      href={`/welper/${encodeURIComponent(item.welperId)}`}
+      href={`/welper/${encodeURIComponent(item.welperId)}?from=landing`}
+      id={"provider-" + item.welperId}
+      onNavigate={() => rememberProfileOrigin(item.welperId)}
       className={styles.card}
       onClick={() => syncPublicRouteLocale(locale)}
     >
@@ -339,6 +336,7 @@ function WelperRailCard({
           >
             {category}
           </div>
+          {area && <div className={styles.locality}>{area}</div>}
         </div>
       </div>
 
@@ -407,6 +405,7 @@ function WelperRailCard({
             <ShieldCheck aria-hidden width={16} height={16} strokeWidth={2.25} />{t("verified")}
           </span>
         ) : null}
+        <span className={styles.profileAction}>{t("viewProfile")} <ArrowRight aria-hidden size={17} /></span>
       </div>
     </Link>
   );

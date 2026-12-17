@@ -62,7 +62,7 @@
       "create": "Create account",
       "signIn": "Sign in",
       "keepBrowsing": "Keep browsing",
-      "bodyBooking": "It takes about two minutes. Your booking will be waiting when you're done.",
+      "bodyBooking": "Continue with this service after signing in. Nothing is reserved yet.",
       "saved": "Saved"
     }
   },

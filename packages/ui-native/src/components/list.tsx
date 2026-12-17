@@ -31,6 +31,8 @@ export interface ListItemProps {
   trailing?: ReactNode;
   /** Defaults to true when the row is pressable. */
   chevron?: boolean;
+  /** For rows that disclose content in place. */
+  expanded?: boolean;
   /** Danger-colored title, e.g. "Sign out" or "Remove card". */
   destructive?: boolean;
   onPress?: () => void;
@@ -56,6 +58,7 @@ export function ListItem({
   value,
   trailing,
   chevron,
+  expanded,
   destructive = false,
   onPress,
   disabled = false,
@@ -114,7 +117,7 @@ export function ListItem({
             </Text>
           ) : null}
           {trailing}
-          {showChevron ? <Icon name="chevron-forward" size={18} color={colors.roles.neutral[8]} /> : null}
+          {showChevron ? <Icon name={expanded === undefined ? "chevron-forward" : expanded ? "chevron-up" : "chevron-down"} size={18} color={colors.roles.neutral[8]} /> : null}
         </View>
       ) : null}
     </View>
@@ -135,7 +138,7 @@ export function ListItem({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={accessibilityHint}
-      accessibilityState={{ disabled }}
+      accessibilityState={{ disabled, expanded }}
       unstable_pressDelay={60}
     >
       {({ pressed }) => content(pressed)}

@@ -5,6 +5,7 @@ import { onlineManager } from "@tanstack/react-query";
 import type { ChatInboxItem } from "@welpco/api-client/services/communication-service";
 import {
   Avatar,
+  Badge,
   Callout,
   EmptyState,
   Heading,
@@ -18,7 +19,8 @@ import {
 import { useAuth } from "@/auth/auth-context";
 import { useChatInbox } from "@/data/chat";
 import { dateLocale, useLocale, useTranslations } from "@/i18n";
-import { useCategoryDisplayName } from "@/features/explore/category-display";
+import { useBookingFormat } from "@/features/bookings/use-booking-format";
+import { formatClock } from "@/features/bookings/schedule";
 import { isUnread } from "./model";
 
 function subscribeOnline(listener: () => void) {
@@ -52,7 +54,7 @@ export function bookingDay(day: string | null, intlLocale: string): string {
 export function InboxScreen() {
   const t = useTranslations("mobile.chat.inbox");
   const router = useRouter();
-  const categoryName = useCategoryDisplayName();
+  const format = useBookingFormat();
   const { colors } = useTheme();
   const { mode, account } = useAuth();
   const locale = useLocale();
@@ -86,17 +88,18 @@ export function InboxScreen() {
           ? t("youPrefix", { preview: item.lastMessagePreview })
           : item.lastMessagePreview
         : t("noMessagesYet");
-      const when = inboxTime(item.lastMessageAt ?? item.sortAt, intlLocale);
-      const bookingDate = bookingDay(item.scheduledDate, intlLocale);
-      const service = item.offeringLabel ? categoryName(item.offeringLabel) : null;
-      const context = service
-        ? [service, bookingDate].filter(Boolean).join(" · ")
-        : bookingDate ? t("bookingOn", { date: bookingDate }) : null;
+      const when = item.lastMessageAt ? inboxTime(item.lastMessageAt, intlLocale) : null;
+      const appointment = [
+        bookingDay(item.scheduledDate, intlLocale),
+        formatClock(item.scheduledStartTime, intlLocale),
+      ].filter(Boolean).join(" · ");
+      const status = format.statusLabel(item.status, (item.myRole ?? mode) === "welper");
+      const service = format.serviceName(item);
       return (
         <Pressable
           onPress={() => open(item)}
           accessibilityRole="button"
-          accessibilityLabel={[t(unread ? "rowLabelUnread" : "rowLabel", { name, when, preview }), context].filter(Boolean).join(". ")}
+          accessibilityLabel={[appointment, status, name, service, unread && t("unread"), preview, when].filter(Boolean).join(", ")}
           style={({ pressed }) => [
             styles.row,
             {
@@ -107,17 +110,12 @@ export function InboxScreen() {
         >
           <Avatar name={name} uri={item.otherPartyPhotoUrl} size="4" decorative />
           <View style={styles.rowText}>
-            <View style={styles.rowTop}>
-              <Text weight={unread ? "semibold" : "medium"} numberOfLines={1} style={styles.name}>
-                {name}
-              </Text>
-              <Text style={styles.time} size="1" color={unread ? "primary" : "muted"} weight={unread ? "semibold" : "regular"}>
-                {when}
-              </Text>
+            <View style={styles.appointment}>
+              {appointment ? <Text color="primary" weight="semibold">{appointment}</Text> : null}
+              <Badge tone={format.statusTone(item.status)} size="1">{status}</Badge>
             </View>
-            {context ? (
-              <Text size="2" color="primary" weight="medium">{context}</Text>
-            ) : null}
+            <Text weight="medium">{name}</Text>
+            <Text size="2" color="muted">{service}</Text>
             <View style={styles.rowTop}>
               <Text
                 size="2"
@@ -128,13 +126,14 @@ export function InboxScreen() {
               >
                 {preview}
               </Text>
+              {when ? <Text style={styles.time} size="1" color="muted">{when}</Text> : null}
               {unread ? <View style={[styles.dot, { backgroundColor: colors.roles.primary[9] }]} /> : null}
             </View>
           </View>
         </Pressable>
       );
     },
-    [categoryName, colors, intlLocale, mode, myId, open, t],
+    [format, colors, intlLocale, mode, myId, open, t],
   );
 
   const header = (
@@ -144,6 +143,7 @@ export function InboxScreen() {
       </Heading>
       <Text color="muted">{mode === "customer" ? t("subtitleCustomer") : t("subtitleWelper")}</Text>
       {!online ? <Callout tone="info">{t("offline")}</Callout> : null}
+      {online && inbox.isError && inbox.items.length > 0 ? <Callout tone="info">{t("refreshError")}</Callout> : null}
     </View>
   );
 
@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
   header: { gap: SPACE[2] },
   row: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     gap: SPACE[3],
     padding: SPACE[4],
     borderRadius: RADIUS.large,
@@ -225,7 +225,7 @@ const styles = StyleSheet.create({
   },
   rowText: { flex: 1, gap: 6 },
   rowTop: { flexDirection: "row", alignItems: "center", gap: SPACE[2] },
-  name: { flex: 1 },
+  appointment: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: SPACE[2] },
   time: { maxWidth: "48%", fontVariant: ["tabular-nums"], textAlign: "right" },
   preview: { flex: 1 },
   dot: { width: 10, height: 10, borderRadius: 5 },

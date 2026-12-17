@@ -1,4 +1,4 @@
-import { fromMinutes, MINUTES_PER_DAY, snapToStep, toMinutes } from "@welpco/domain";
+import { type BookingSearch, fromMinutes, MINUTES_PER_DAY, snapToStep, toMinutes } from "@welpco/domain";
 
 /**
  * Booking draft for the 3-step flow (docs/mobile-phase-2-plan.md, D4):
@@ -28,6 +28,7 @@ export interface BookingDraft {
   /** Service type: the offering subcategory (or the offering's own category). */
   categoryId: string | null;
   answers: Answers;
+  search?: BookingSearch;
   /** YYYY-MM-DD, device-local calendar. */
   date: string | null;
   /** HH:mm */
@@ -68,7 +69,7 @@ export const EMPTY_DRAFT: BookingDraft = {
 };
 
 export type DraftAction =
-  | { type: "start"; welperId: string; offeringId?: string | null }
+  | { type: "start"; welperId: string; offeringId?: string | null; typeId?: string; search?: BookingSearch }
   /** `auto`: chosen by the app (single option, preselected), not by the customer. */
   | { type: "selectOffering"; offeringId: string | null; auto?: boolean }
   | { type: "selectCategory"; categoryId: string | null; auto?: boolean }
@@ -137,7 +138,17 @@ export function bookingDraftReducer(state: BookingDraft, action: DraftAction): B
   switch (action.type) {
     case "start":
       if (state.welperId === action.welperId) return state;
-      return { ...EMPTY_DRAFT, welperId: action.welperId, offeringId: action.offeringId ?? null };
+      return {
+        ...EMPTY_DRAFT,
+        welperId: action.welperId,
+        offeringId: action.offeringId ?? null,
+        categoryId: action.typeId ?? null,
+        search: action.search,
+        date: action.search?.date ?? null,
+        startTime: action.search?.startTime ?? null,
+        endTime: action.search?.endTime ?? null,
+        endEdited: !!action.search?.endTime,
+      };
 
     case "selectOffering":
       if (state.offeringId === action.offeringId) return state;

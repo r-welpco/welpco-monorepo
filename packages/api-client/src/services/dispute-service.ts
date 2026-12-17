@@ -249,9 +249,10 @@ export async function createSupportTicket(
 
 /** List current user's support tickets (paginated). */
 export async function getSupportTickets(
-  params: DisputesListParams = {},
+  params: DisputesListParams & { highlight?: string } = {},
 ): Promise<SupportTicketsListResponse> {
   const searchParams = new URLSearchParams();
+  if (params.highlight) searchParams.set("highlight", params.highlight);
   if (params.page != null) searchParams.set("page", String(params.page));
   if (params.limit != null) searchParams.set("limit", String(params.limit));
   const query = searchParams.toString();

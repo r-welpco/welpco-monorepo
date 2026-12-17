@@ -25,7 +25,7 @@ export const JobRow = memo(function JobRow({ booking, format, onPress, note, hig
   const name = format.customerName(booking);
   const service = format.serviceName(booking);
   const when = format.when(booking);
-  const status = format.statusLabel(booking.status);
+  const status = format.statusLabel(booking.status, true);
   const earned =
     booking.welperEarningsCents != null && booking.welperEarningsCents > 0
       ? t("earned", { amount: format.moneyCents(booking.welperEarningsCents) })

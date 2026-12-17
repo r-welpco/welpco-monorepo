@@ -24,6 +24,7 @@ import {
   useTheme,
   type CalloutTone,
 } from "@welpco/ui-native";
+import { VisitHeading } from "@/features/bookings/visit-heading";
 import { canCancelBooking, canReportDisputeForBooking, canReviewBooking, isPastBooking } from "@welpco/domain";
 import {
   canHaveDispute,
@@ -36,7 +37,8 @@ import { buildAnswerRows, createQuestionCopy, formatServiceAddress } from "@/fea
 import { CancelSheet } from "@/features/bookings/cancel-sheet";
 import { InfoCard } from "@/features/bookings/info-card";
 import { SeriesCard } from "@/features/bookings/series-card";
-import { deviceTimeZone, timeZoneLabel } from "@/features/bookings/schedule";
+import { deviceTimeZone, showPastDate, timeZoneLabel } from "@/features/bookings/schedule";
+import { useNow } from "@/features/jobs/use-now";
 import { primaryAction } from "@/features/bookings/status";
 import { buildTimeline, type TimelineKey } from "@/features/bookings/timeline";
 import { TimelineList } from "@/features/bookings/timeline-list";
@@ -67,6 +69,7 @@ export default function BookingDetailScreen() {
   const router = useRouter();
   const { colors } = useTheme();
   const format = useBookingFormat();
+  const now = useNow(30_000);
   const statusCopy = useStatusCopy(format);
   const holdCopy = useHoldLineCopy(format);
   const payments = useApprovePayment(bookingId);
@@ -142,6 +145,7 @@ export default function BookingDetailScreen() {
   const service = format.serviceName(booking);
   const status = statusCopy(booking);
   const hold = holdCopy(booking);
+  const price = format.customerPrice(booking);
   const zone = booking.timezoneName ?? null;
   const zoneDiffers = !!zone && zone !== deviceTimeZone();
   const at = (iso: string) => format.instant(iso, zone, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
@@ -193,13 +197,20 @@ export default function BookingDetailScreen() {
       refreshControl={<RefreshControl refreshing={pulling} onRefresh={onRefresh} tintColor={colors.roles.primary[9]} />}
     >
       <Card tone="brand" size="4" style={styles.hero}>
-        <Badge tone="onBrand">{format.statusLabel(booking.status)}</Badge>
+        <VisitHeading status={format.statusLabel(booking.status)} offering={booking.offeringLabel} />
         <Heading size="6" color="onBrand" accessibilityRole="header">
           {service}
         </Heading>
         <Text color="onBrandMuted">{[format.date(booking), timeRange].filter(Boolean).join(" · ")}</Text>
+        {price && (
+          <View style={styles.summaryPrice}>
+            <Text color="onBrandMuted">{price.label}</Text>
+            <Text size="5" color="onBrand" weight="semibold" style={styles.amount}>{price.value}</Text>
+          </View>
+        )}
       </Card>
 
+      {showPastDate(booking, now) ? <Badge tone="warning" icon="calendar-outline">{tShell("pastDate")}</Badge> : null}
       <Callout tone={CALLOUT_TONE[status.tone] ?? "info"} title={status.title} accessibilityLiveRegion="polite">
         {status.body}
       </Callout>
@@ -268,7 +279,7 @@ export default function BookingDetailScreen() {
 
       <ListSection
         header={t("priceHeader")}
-        footer={[hold, booking.totalPrice ? t("estimatedFooter") : null].filter(Boolean).join(" ") || undefined}
+        footer={[hold, price?.kind === "estimate" ? t("estimatedFooter") : null].filter(Boolean).join(" ") || undefined}
       >
         {booking.hourlyRate != null ? (
           <ListItem title={t("hourlyRate")} value={t("ratePerHour", { rate: format.money(booking.hourlyRate) })} />
@@ -279,30 +290,22 @@ export default function BookingDetailScreen() {
             value={t("promoValue", { code: booking.promo.code, percentage: booking.promo.percentage })}
           />
         ) : null}
-        {booking.totalPrice != null ? (
-          <ListItem
-            title={t("estimatedTotal")}
-            trailing={
-              <Text weight="semibold" style={styles.amount}>
-                {format.money(booking.totalPrice)}
-              </Text>
-            }
-            accessibilityLabel={`${t("estimatedTotal")}, ${format.money(booking.totalPrice)}`}
-          />
-        ) : null}
-      </ListSection>
-
-      {booking.serviceReceipt ? (
-        <ListSection header={t("receiptHeader")} separatorInset={LIST_ICON_INSET}>
+        {booking.serviceReceipt && price?.kind === "receipt" ? (
           <ListItem
             icon="receipt-outline"
             iconColor="success"
             title={t("receiptRow")}
-            subtitle={t("receiptTotal", { amount: format.moneyCents(booking.serviceReceipt.totalCents) })}
+            subtitle={t("receiptTotal", { amount: price.value })}
             onPress={() => router.push({ pathname: "/bookings/[id]/receipt", params: { id: booking.id } })}
           />
-        </ListSection>
-      ) : null}
+        ) : price ? (
+          <ListItem
+            title={price.label}
+            trailing={<Text weight="semibold" style={styles.amount}>{price.value}</Text>}
+            accessibilityLabel={`${price.label}, ${price.value}`}
+          />
+        ) : null}
+      </ListSection>
 
       {reviewsOpen && review.isSuccess ? (
         review.data ? (
@@ -409,6 +412,7 @@ const styles = StyleSheet.create({
   topBar: { flexDirection: "row", paddingVertical: SPACE["2"] },
   topBarSplit: { justifyContent: "space-between" },
   skeleton: { gap: SPACE["4"] },
+  summaryPrice: { alignSelf: "stretch", flexDirection: "row", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: SPACE["2"], marginTop: SPACE["1"] },
   hero: { gap: SPACE["2"], alignItems: "flex-start" },
   amount: { fontVariant: ["tabular-nums"] },
   section: { gap: SPACE["2"] },

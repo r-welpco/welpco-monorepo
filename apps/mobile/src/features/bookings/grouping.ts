@@ -63,8 +63,7 @@ export function groupBookings<T extends GroupBooking>(bookings: readonly T[]): G
 }
 
 /**
- * The list is paged by creation date, so a segment can look short while older
- * pages still hold its bookings. Keep loading until the visible segment has
+ * Both segments share one paginated list. Keep loading until the visible segment has
  * a screenful (or the pages run out).
  */
 export function shouldLoadMoreForSegment(visibleCount: number, hasNextPage: boolean, minimum = 8): boolean {
@@ -97,7 +96,7 @@ export function bookingCountdown(scheduledDate: string | null | undefined, today
 /** Upcoming bookings further out than this many days go under "Later". */
 export const SOON_DAYS = 7;
 
-export type UpcomingRow<T> = { type: "header"; id: "soon" | "later" } | { type: "booking"; booking: T };
+export type UpcomingRow<T> = { type: "header"; id: "live" | "next" | "soon" | "later" | "elapsed" } | { type: "booking"; booking: T };
 
 /**
  * Upcoming bookings as list rows, split into "this week" and "later" with a

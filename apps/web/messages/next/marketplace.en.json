@@ -26,6 +26,10 @@
     "budgetTotal": "{amount} total"
   },
   "new": {
+    "fromSearch": "From your search",
+    "chooseService": "Choose the service that fits. You can edit the job title in the next step.",
+    "areaMismatch": "You searched near {area}. Job posts use your saved service address. Change it or confirm below.",
+    "confirmArea": "Use my saved address in {area}",
     "changeAddress": "Change",
     "loadingQuestions": "Loading questions for this service",
     "categoriesFailed": "We couldn't load the categories. Check your connection and try again.",

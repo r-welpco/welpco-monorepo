@@ -87,6 +87,17 @@ export function ExploreScreen() {
     >
       <BrowseTopBar onLocationPress={() => setLocationOpen(true)} trailing={<NotificationBell />} />
 
+      {nextBooking.data ? (
+        <View style={styles.section}>
+          <SectionHeader
+            title={t(nextBooking.data.status === "in_progress" ? "nextBooking.live" : "nextBooking.title")}
+            actionLabel={t("nextBooking.seeAll")}
+            onAction={() => router.push("/bookings")}
+          />
+          <NextBookingCard booking={nextBooking.data} />
+        </View>
+      ) : null}
+
       <Card tone={nextBooking.data ? "accent" : "brand"} style={styles.hero}>
         <View style={styles.titles}>
           <Text size="2" weight="medium" color={nextBooking.data ? "onAccent" : "onBrandMuted"}>
@@ -102,17 +113,6 @@ export function ExploreScreen() {
         />
       </Card>
 
-      {nextBooking.data ? (
-        <View style={styles.section}>
-          <SectionHeader
-            title={t("nextBooking.title")}
-            actionLabel={t("nextBooking.seeAll")}
-            onAction={() => router.push("/bookings")}
-          />
-          <NextBookingCard booking={nextBooking.data} />
-        </View>
-      ) : null}
-
       <SetupProgress />
 
       <View style={styles.section}>
@@ -120,7 +120,7 @@ export function ExploreScreen() {
         <CategoryGrid />
       </View>
 
-      <NearbyWelpers />
+      <NearbyWelpers onChangeArea={() => setLocationOpen(true)} />
 
       <LocationSheet visible={locationOpen} onClose={() => setLocationOpen(false)} />
     </Screen>

@@ -14,6 +14,8 @@ export interface ReadinessSectionProps {
   /** Error to show on a row after a failed request (address or card). */
   addressError?: string | null;
   cardError?: string | null;
+  retryAddress?: () => void;
+  retryCard?: () => void;
   onAddress: () => void;
   onCard: () => void;
 }
@@ -36,6 +38,8 @@ export function ReadinessSection({
   addingCard,
   addressError,
   cardError,
+  retryAddress,
+  retryCard,
   onAddress,
   onCard,
 }: ReadinessSectionProps) {
@@ -59,25 +63,26 @@ export function ReadinessSection({
 
   return (
     <View style={styles.wrap}>
-      <ListSection header={t("readinessTitle")} footer={t("readinessFooter")} separatorInset={LIST_ICON_INSET}>
+      <ListSection header={t("readinessTitle")} separatorInset={LIST_ICON_INSET}>
         <ListItem
           icon="home"
           iconColor={addressLine ? "success" : "warning"}
           title={t("addressRow")}
-          subtitle={addressError ?? addressLine ?? t("addressMissing")}
-          trailing={addressLine ? <Status ready label={t("ready")} /> : action(t("addressAction"))}
+          subtitleLines={0}
+          subtitle={retryAddress ? t("checkFailed") : addressError ?? addressLine ?? t("addressMissing")}
+          trailing={retryAddress ? action(t("retry")) : addressLine ? <Status ready label={t("ready")} /> : action(t("addressAction"))}
           chevron={!!addressLine}
-          onPress={onAddress}
-          accessibilityHint={t("addressChangeHint")}
-          accessibilityLabel={[t("addressRow"), addressLine ?? t("notReady"), addressError].filter(Boolean).join(", ")}
+          onPress={retryAddress ?? onAddress}
+          accessibilityHint={retryAddress ? t("retry") : t("addressChangeHint")}
+          accessibilityLabel={[t("addressRow"), retryAddress ? t("retry") : addressLine ?? t("notReady"), addressError].filter(Boolean).join(", ")}
         />
         <ListItem
           icon="card"
           iconColor={cardLine ? "success" : "warning"}
           title={t("paymentRow")}
-          subtitle={cardError ?? cardLine ?? (needsDefaultCard ? t("paymentNoDefault") : t("paymentMissing"))}
+          subtitle={retryCard ? t("checkFailed") : cardError ?? cardLine ?? (needsDefaultCard ? t("paymentNoDefault") : t("paymentMissing"))}
           trailing={
-            addingCard ? (
+            retryCard ? action(t("retry")) : addingCard ? (
               <ActivityIndicator color={colors.roles.primary[11]} accessibilityLabel={t("paymentAdding")} />
             ) : cardLine ? (
               <Status ready label={t("ready")} />
@@ -87,8 +92,8 @@ export function ReadinessSection({
           }
           chevron={!!cardLine}
           disabled={addingCard}
-          onPress={onCard}
-          accessibilityLabel={[t("paymentRow"), cardLine ?? t("notReady"), cardError].filter(Boolean).join(", ")}
+          onPress={retryCard ?? onCard}
+          accessibilityLabel={[t("paymentRow"), retryCard ? t("retry") : cardLine ?? t("notReady"), cardError].filter(Boolean).join(", ")}
         />
       </ListSection>
     </View>

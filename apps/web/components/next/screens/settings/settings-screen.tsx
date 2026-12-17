@@ -1,10 +1,12 @@
 "use client";
 
-import { Suspense, useMemo, useState } from "react";
+import { replaceTab } from "@/components/next/lib/replace-tab";
+import { Suspense, useMemo } from "react";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Page, PageHeader, Skeleton, TabPanel, Tabs } from "@/components/next/ui";
+import { ChevronRight, LifeBuoy, UserRound } from "lucide-react";
+import { ListRow, ListSection, Page, PageHeader, Skeleton, TabPanel, Tabs } from "@/components/next/ui";
 import { useDashboardSettingsLabels } from "@/lib/i18n/use-dashboard-labels";
 import { useAuthStore } from "@/stores/authStore";
 import { DeleteAccountPanel, EmailPanel, PasswordPanel } from "./account-panels";
@@ -13,6 +15,8 @@ import { DesignSwitch } from "./design-switch";
 import { NotificationPreferences } from "./notification-preferences";
 import { PaymentPanel } from "./payment-panel";
 import "./settings.css";
+
+const SupportScreen = dynamic(() => import("./support-screen"));
 
 const AppearancePanel = dynamic(
   () => import("./appearance-panel").then((mod) => ({ default: mod.AppearancePanel })),
@@ -40,6 +44,7 @@ function isSettingsTab(
 
 function SettingsContent() {
   const t = useTranslations("next.settings");
+  const help = useTranslations("dashboard.customerSupport");
   const { user } = useAuthStore();
   const searchParams = useSearchParams();
 
@@ -49,17 +54,8 @@ function SettingsContent() {
 
   const allowedTabs = useMemo(() => visibleSettingsTabs(!!isCustomer), [isCustomer]);
 
-  // Deep links (`?tab=payment`, `?tab=appearance`, ...) pick the tab until the
-  // visitor chooses one. Resolved on every render rather than captured once,
-  // because the role (and so the payment tab) can arrive after the first render.
   const tabFromQuery = searchParams.get("tab");
-  const [selectedTab, setSelectedTab] = useState<SettingsTab | null>(null);
-  const activeTab: SettingsTab =
-    selectedTab && allowedTabs.includes(selectedTab)
-      ? selectedTab
-      : isSettingsTab(tabFromQuery, allowedTabs)
-        ? tabFromQuery
-        : "account";
+  const activeTab = isSettingsTab(tabFromQuery, allowedTabs) ? tabFromQuery : "account";
 
   if (!user) {
     return (
@@ -72,27 +68,53 @@ function SettingsContent() {
     );
   }
 
+  if (isCustomer && tabFromQuery === "support") {
+    return <SupportScreen ticketId={searchParams.get("ticket")} />;
+  }
+
   return (
-    <Page maxWidth={PAGE_WIDTH}>
+    <Page maxWidth={isCustomer && activeTab === "account" ? 860 : PAGE_WIDTH}>
       <PageHeader
         title={settingsLabels.title}
-        subtitle={isWelper ? settingsLabels.subtitleWelper : settingsLabels.subtitle}
+        subtitle={isWelper ? settingsLabels.subtitleWelper : user.email}
       />
 
       <Tabs<SettingsTab>
         label={t("sectionsAria")}
         idPrefix={TAB_ID_PREFIX}
         value={activeTab}
-        onChange={setSelectedTab}
+        onChange={replaceTab}
         tabs={allowedTabs.map((tab) => ({ value: tab, label: settingsLabels.tabs[tab] }))}
       />
 
       {activeTab === "account" ? (
         <TabPanel idPrefix={TAB_ID_PREFIX} value="account">
-          <EmailPanel email={user.email ?? ""} />
-          <PasswordPanel />
-          <BlockedPeoplePanel />
-          <DeleteAccountPanel />
+          {isCustomer ? (
+            <>
+              <ListSection>
+                <ListRow leading={<UserRound />} title={help("profile")} href="/dashboard/profile" right={<ChevronRight />} />
+                <ListRow leading={<LifeBuoy />} title={help("title")} detail={help("intro")}
+                  href="/dashboard/settings?tab=support" right={<ChevronRight />} />
+              </ListSection>
+              <details className="nx-account-panel">
+                <summary>{help("security")}</summary>
+                <EmailPanel email={user.email ?? ""} />
+                <PasswordPanel />
+              </details>
+              <BlockedPeoplePanel />
+              <details className="nx-account-panel">
+                <summary>{settingsLabels.deleteAccount}</summary>
+                <DeleteAccountPanel />
+              </details>
+            </>
+          ) : (
+            <>
+              <EmailPanel email={user.email ?? ""} />
+              <PasswordPanel />
+              <BlockedPeoplePanel />
+              <DeleteAccountPanel />
+            </>
+          )}
         </TabPanel>
       ) : null}
 

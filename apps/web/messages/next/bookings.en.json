@@ -17,6 +17,7 @@
     "past": "Past",
     "cancelled": "Cancelled"
   },
+  "amount": {"estimate": "Estimate", "receipt": "Receipt total", "fee": "Cancellation fee"},
   "status": {
     "pendingCustomer": "Waiting for Welper",
     "pendingWelper": "Needs your answer",
@@ -45,5 +46,10 @@
     "open": "Open booking",
     "seen": "Seen by the Welper · {when}"
   },
-  "repeats": "Repeats"
+  "repeats": "Repeats",
+  "open": "Open",
+  "elapsed": "Scheduled time has passed",
+  "liveHeader": "In progress now",
+  "nextHeader": "Coming up",
+  "earlierHeader": "Earlier · still open"
 }

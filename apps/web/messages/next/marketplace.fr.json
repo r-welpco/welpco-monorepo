@@ -26,6 +26,10 @@
     "budgetTotal": "{amount} au total"
   },
   "new": {
+    "fromSearch": "Votre recherche",
+    "chooseService": "Choisissez le service qui convient. Vous pourrez modifier le titre à l’étape suivante.",
+    "areaMismatch": "Vous avez cherché près de {area}. Les demandes utilisent votre adresse enregistrée. Modifiez-la ou confirmez ci-dessous.",
+    "confirmArea": "Utiliser mon adresse enregistrée à {area}",
     "changeAddress": "Modifier",
     "loadingQuestions": "Chargement des questions pour ce service",
     "categoriesFailed": "Impossible de charger les catégories. Vérifiez votre connexion et réessayez.",

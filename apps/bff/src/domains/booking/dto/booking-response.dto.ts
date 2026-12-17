@@ -19,6 +19,8 @@ export class BookingResponseDto {
 
   @ApiPropertyOptional() hourlyRate!: number | null;
   @ApiPropertyOptional() totalPrice!: number | null;
+  @ApiPropertyOptional({ description: 'Customer receipt total on booking lists, in cents' })
+  receiptTotalCents?: number;
 
   @ApiPropertyOptional({
     description: 'Welper pre-tax service earnings in cents (from receipt subtotal share)',

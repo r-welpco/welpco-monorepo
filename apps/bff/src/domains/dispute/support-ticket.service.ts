@@ -94,6 +94,7 @@ export class SupportTicketService {
     userId: string,
     page = 1,
     limit = 20,
+    highlight?: string,
   ): Promise<{
     data: SupportTicketResponseDto[];
     total: number;
@@ -101,12 +102,17 @@ export class SupportTicketService {
     limit: number;
     totalPages: number;
   }> {
-    const [tickets, total] = await this.ticketRepo.findAndCount({
-      where: { userId },
-      order: { createdAt: 'DESC' },
-      skip: (page - 1) * limit,
-      take: limit,
-    });
+    const mine = this.ticketRepo.createQueryBuilder('ticket').where('ticket.userId = :userId', { userId });
+    // Keep an older thread linked from Notifications on page one, without duplicating it later.
+    if (highlight) {
+      mine.orderBy('CASE WHEN ticket.id = :highlight THEN 0 ELSE 1 END', 'ASC').setParameter('highlight', highlight);
+    }
+    const [tickets, total] = await mine
+      .addOrderBy('ticket.createdAt', 'DESC')
+      .addOrderBy('ticket.id', 'DESC')
+      .skip((page - 1) * limit)
+      .take(limit)
+      .getManyAndCount();
     const replies = tickets.length ? await this.ticketRepo.manager.find(SupportTicketReply, {
       where: { ticketId: In(tickets.map(ticket => ticket.id)) },
       order: { createdAt: 'ASC', id: 'ASC' },

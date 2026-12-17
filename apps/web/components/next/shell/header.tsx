@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import {
   Bell,
   BookOpen,
+  LifeBuoy,
   Languages,
   LogOut,
   Repeat,
@@ -50,6 +51,7 @@ export function NextHeader({
 }: NextHeaderProps) {
   const pathname = usePathname();
   const t = useTranslations("next.shell");
+  const help = useTranslations("dashboard.customerSupport");
   const items = navItemsFor(role);
   const onNotifications = pathname.startsWith("/dashboard/notifications");
   /** Badge for a navigation item, or null when it has nothing to flag. */
@@ -135,6 +137,11 @@ export function NextHeader({
               <MenuItem icon={<Settings size={18} />} onSelect={() => onNavigate("/dashboard/settings")}>
                 {t("menu.settings")}
               </MenuItem>
+              {role === "customer" && (
+                <MenuItem icon={<LifeBuoy size={18} />} onSelect={() => onNavigate("/dashboard/settings?tab=support")}>
+                  {help("title")}
+                </MenuItem>
+              )}
               <MenuItem icon={<BookOpen size={18} />} onSelect={() => onNavigate("/dashboard/guides")}>
                 {t("menu.guides")}
               </MenuItem>

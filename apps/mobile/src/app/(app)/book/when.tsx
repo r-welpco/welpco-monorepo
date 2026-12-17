@@ -1,3 +1,4 @@
+import { SearchAddressNotice } from "@/features/booking/search-address-notice";
 import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -114,6 +115,10 @@ export default function WhenStep() {
         </BottomBar>
       }
     >
+      {draft.search?.date && draft.date === draft.search.date && draft.startTime === (draft.search.startTime ?? null) && draft.endTime === (draft.search.endTime ?? null) ? (
+        <Text color="primary" weight="medium" size="2">{tf("fromSearch")}</Text>
+      ) : null}
+      <SearchAddressNotice postalCode={draft.search?.postalCode} editable />
       {draft.slotError ? <Banner tone="danger" title={t("slotErrorTitle")} message={draft.slotError} /> : null}
 
       <Card style={styles.fields}>

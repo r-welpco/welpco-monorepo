@@ -76,6 +76,10 @@
 }
 
 .nx-bookings-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
@@ -182,6 +186,20 @@
     padding: 14px 20px;
   }
 
+  .nx-bookings-meta {
+    flex-direction: column;
+  }
+
+  .nx-bookings-duration {
+    color: var(--nx-muted);
+    font-size: 14px;
+  }
+
+  .nx-bookings-list[data-role="customer"] .nx-bookings-row {
+    grid-template-columns: 56px minmax(0, 1.35fr) minmax(154px, 1fr) minmax(84px, auto) auto;
+    column-gap: 14px;
+  }
+
   .nx-bookings-date {
     width: 56px;
     height: 56px;
@@ -213,27 +231,24 @@
 }
 
 @media (max-width: 640px) {
-  /* One scrolling line of filters instead of three wrapped rows. */
-  .nx-bookings-filters {
-    margin: -4px -16px;
-    padding: 4px 16px;
-    overflow-x: auto;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
+  .nx-page-head:has(+ .nx-bookings-filters) .nx-page-head-text {
+    flex-basis: auto;
   }
 
-  .nx-bookings-filters::-webkit-scrollbar {
-    display: none;
-  }
-
+  /* Let the count wrap on narrow screens so all three filters stay reachable. */
   .nx-bookings-filters .nx-chips {
-    flex-wrap: nowrap;
-    width: max-content;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
   }
 
   .nx-bookings-filters .nx-chip {
-    flex-shrink: 0;
-    white-space: nowrap;
+    justify-content: center;
+    padding: 8px 4px;
+    font-size: 14px;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+    border-radius: var(--nx-radius-control);
   }
 
   .nx-bookings-row {
@@ -390,4 +405,42 @@
   font-weight: 600;
   color: var(--nx-muted);
   white-space: nowrap;
+}
+
+.nx-bookings-section {
+  margin: 0;
+  padding: 11px 18px;
+  font-size: 15px;
+  line-height: 1.4;
+  font-weight: 600;
+  color: var(--nx-text-2);
+  background: var(--nx-surface-2);
+  border-bottom: 1px solid var(--nx-divider);
+}
+.nx-card-list > div:first-child .nx-bookings-section {
+  border-radius: var(--nx-radius-card) var(--nx-radius-card) 0 0;
+  background: var(--nx-tint);
+  color: var(--nx-tint-text);
+}
+
+.nx-visit-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.nx-visit-title svg {
+  flex: none;
+  color: var(--nx-accent-text);
+}
+
+.nx-bookings-amount .nx-small {
+  white-space: normal;
+  max-width: 14ch;
+}
+
+@media (max-width: 380px) {
+  .nx-bookings-meta .nx-bookings-nowrap {
+    flex-basis: 100%;
+  }
 }

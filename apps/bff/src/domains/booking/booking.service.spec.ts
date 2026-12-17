@@ -1128,7 +1128,7 @@ describe('BookingService', () => {
   });
 
   describe('findAll — welper earnings for dashboard', () => {
-    it('attaches welperEarningsCents from receipts for completed bookings', async () => {
+    it('uses the receipt total for customers and earnings for Welpers on finished visits', async () => {
       const completed = {
         id: 'b-done',
         customerId: 'c1',
@@ -1177,7 +1177,7 @@ describe('BookingService', () => {
       };
       mockBookingRepo.createQueryBuilder.mockReturnValue(qb);
       mockServiceReceiptRepo.find.mockResolvedValue([
-        { bookingId: 'b-done', subtotalCents: 12500 },
+        { bookingId: 'b-done', subtotalCents: 12500, totalCents: 14125 },
       ]);
 
       const result = await service.findAll('w1', 'Welper', { page: 1, limit: 20 });
@@ -1186,6 +1186,10 @@ describe('BookingService', () => {
       const open = result.data.find((d) => d.id === 'b-pending');
       expect(done?.welperEarningsCents).toBe(10000);
       expect(open?.welperEarningsCents).toBeNull();
+      expect(done?.receiptTotalCents).toBeUndefined();
+      const customer = await service.findAll('c1', 'Customer', { page: 1, limit: 20 });
+      expect(customer.data[0].receiptTotalCents).toBe(14125);
+      expect(customer.data[1].receiptTotalCents).toBeUndefined();
       expect(mockServiceReceiptRepo.find).toHaveBeenCalled();
     });
 

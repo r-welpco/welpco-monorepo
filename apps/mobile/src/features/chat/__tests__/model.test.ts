@@ -39,12 +39,12 @@ describe("unread", () => {
 });
 
 describe("inboxForMode", () => {
-  it("keeps the side that's showing, newest first", () => {
+  it("keeps the active role and ranks real messages above newly updated empty bookings", () => {
     const items = [
-      item({ bookingId: "old", myRole: "customer", sortAt: "2026-11-01T00:00:00Z" }),
+      item({ bookingId: "old", myRole: "customer", lastMessageAt: "2026-11-01T00:00:00Z" }),
       item({ bookingId: "job", myRole: "welper" }),
-      item({ bookingId: "new", myRole: "customer", sortAt: "2026-11-06T00:00:00Z" }),
-      item({ bookingId: "legacy", sortAt: "2026-10-01T00:00:00Z" }),
+      item({ bookingId: "new", myRole: "customer", lastMessageAt: "2026-11-06T00:00:00Z" }),
+      item({ bookingId: "legacy", lastMessageAt: null, lastMessagePreview: null, sortAt: "2026-12-01T00:00:00Z" }),
     ];
     expect(inboxForMode(items, "customer").map((i) => i.bookingId)).toEqual(["new", "old", "legacy"]);
     expect(inboxForMode(items, "welper").map((i) => i.bookingId)).toEqual(["job", "legacy"]);

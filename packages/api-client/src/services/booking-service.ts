@@ -90,6 +90,8 @@ export interface BookingItem {
 
   hourlyRate: number | null;
   totalPrice: number | null;
+  /** Customer list summary. Detail responses include the full service receipt. */
+  receiptTotalCents?: number;
   welperEarningsCents?: number | null;
   /** Booked hours at the booked rate, as the Welper's share; an estimate until the receipt is in. */
   welperEstimatedEarningsCents?: number | null;
@@ -163,6 +165,7 @@ export interface BookingListResponse {
 export type BookingGroup = "upcoming" | "past" | "cancelled";
 
 export interface BookingListParams {
+  order?: "visit";
   /** Group of statuses; the response then carries `groupCounts`. */
   group?: BookingGroup;
   status?: BookingStatus;

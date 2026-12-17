@@ -71,13 +71,13 @@ export function bookingWhen(
   return parts.length > 0 ? parts.join(" · ") : null;
 }
 
-/** "Pet Care · Dog Walks · Dec 12 · 10:00" ("Booking · …" when the service is unknown). */
+/** "Dec 12 · 10:00 · Pet Care · Dog Walks" ("Booking · …" when the service is unknown). */
 export function bookingLine(
   booking: Pick<ChatInboxItem, "offeringLabel" | "scheduledDate" | "scheduledStartTime">,
   text: MessagesText,
   dateLocale: Locale,
 ): string {
-  return [text.service(booking.offeringLabel), bookingWhen(booking, dateLocale)]
+  return [bookingWhen(booking, dateLocale), text.service(booking.offeringLabel)]
     .filter(Boolean)
     .join(" · ");
 }

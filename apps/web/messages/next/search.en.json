@@ -1,11 +1,16 @@
 {
-  "signInAndReturn": "Sign in and return to this profile",
+  "editSearch": "Edit search",
+  "currentArea": "Current location",
+  "everyDay": "every day",
+  "usualDays": "Usually available {days}",
+  "chooseType": "Choose a service type",
+  "bookType": "Book {service}",
   "verifiedBooking": "Verified booking",
   "whenFilter": "Date and time",
   "formAria": "Search for Welpers",
   "postalPlaceholder": "e.g. H2X 1Y4",
   "startTitle": "Where do you need help?",
-  "resultsNearPostal": "{count, plural, one {# Welper} other {# Welpers}} near {postal}",
+  "resultsNearPostal": "{count, plural, one {# Welper} other {# Welpers}} serving {postal}",
   "resultsNearYou": "{count, plural, one {# Welper} other {# Welpers}} near you",
   "searchingTitle": "Finding Welpers…",
   "filtersButton": "{count, plural, =0 {Filters} other {Filters (#)}}",
@@ -31,5 +36,8 @@
   "jobsDone": "{count, plural, one {# job done} other {# jobs done}}",
   "repliesMinutes": "Usually replies in {minutes} min",
   "repliesHours": "Usually replies in {hours} h",
-  "customerSaid": "A customer wrote:"
+  "customerSaid": "A customer wrote:",
+  "backHome": "Back to Home",
+  "serves": "Serves {area}",
+  "fromRate": "From"
 }

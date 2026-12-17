@@ -272,3 +272,58 @@
     transform: none;
   }
 }
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 18px;
+  margin-block: 24px;
+}
+
+.grid .card {
+  min-width: 0;
+}
+
+@media (min-width: 820px) {
+  .grid .card:only-child {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(160px, auto);
+    align-items: center;
+    padding: 28px;
+    background: linear-gradient(105deg, var(--bg-soft), var(--card));
+  }
+
+  .grid .card:only-child > :first-child {
+    grid-row: 1 / 4;
+  }
+
+  .grid .card:only-child > :last-child {
+    grid-column: 3;
+    grid-row: 1 / 4;
+    flex-direction: column;
+    align-self: center;
+  }
+}
+
+.profileAction {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--evergreen);
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.grid .card:only-child .profileAction {
+  background: var(--evergreen);
+  color: var(--card);
+  padding: 12px 18px;
+  border-radius: var(--radius-pill);
+}
+
+.locality {
+  color: var(--fg-muted);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  margin-top: 4px;
+}

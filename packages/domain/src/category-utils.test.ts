@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  categoryKind,
   formatOfferingCategoryLabel,
   localizeCategoryOptionLabel,
   localizeCategoryOptions,
@@ -56,4 +57,25 @@ describe("validateCategoryId", () => {
     expect(validateCategoryId("x", undefined)).toBe("x");
     expect(validateCategoryId("x", [])).toBe("x");
   });
+});
+
+it("adds the selected service type once across different offering shapes", () => {
+  expect(formatOfferingCategoryLabel({ categoryName: "Cleaning" }, fr, "Fenêtres")).toBe("Ménage · Fenêtres");
+  expect(formatOfferingCategoryLabel({ categoryName: "Windows", parentCategoryName: "Cleaning" }, fr, "Fenêtres"))
+    .toBe("Fenêtres · Ménage");
+});
+
+it("labels the chosen type without attributing a sibling service to the booking", () => {
+  const offering = {
+    categoryName: "Dog Walks", parentCategoryName: "Pet Care",
+    subcategories: [{ name: "Dog Walks" }, { name: "Pet Grooming" }],
+  };
+  expect(formatOfferingCategoryLabel(offering, (s) => s)).toBe("Pet Care");
+  expect(formatOfferingCategoryLabel(offering, (s) => s, "Pet Grooming")).toBe("Pet Grooming · Pet Care");
+});
+
+it("keeps the category artwork stable from discovery to the booked service", () => {
+  expect(categoryKind("Pet Care · Dog Walks")).toBe("pets");
+  expect(categoryKind("Care · Home cleaning")).toBe("care");
+  expect(categoryKind("Other")).toBe("other");
 });

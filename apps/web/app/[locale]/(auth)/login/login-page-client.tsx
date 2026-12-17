@@ -1,5 +1,11 @@
 "use client";
 
+import { bookingOrigin } from "@/lib/search/profile-return";
+import { formatClockRange, formatDay, parseDay } from "@/components/next/lib/clock";
+import { publicWelperDisplayName } from "@welpco/domain";
+import { usePublicWelperProfile } from "@/lib/hooks/use-service-discovery";
+import { useCategoryDisplayName } from "@/lib/i18n/category-display-name";
+import { formatOfferingCategoryLabel } from "@/lib/utils/category-utils";
 import { LoginForm } from "@welpco/ui/platform/user-management";
 import { AuthBackground } from "@/components/layout/auth-frame";
 import { Callout } from "@welpco/ui/callout";
@@ -178,6 +184,7 @@ export default function LoginPageClient() {
             </Callout.Root>
           </Box>
         ) : null}
+        {!alreadySignedIn && <BookingReturn path={nextPath} />}
         {alreadySignedIn ? (
           <LoginAlreadySignedIn nextRaw={nextRaw} />
         ) : (
@@ -198,5 +205,39 @@ export default function LoginPageClient() {
         )}
       </Flex>
     </AuthBackground>
+  );
+}
+
+/** Show only an offering confirmed by the public profile, never text supplied in the URL. */
+function BookingReturn({ path }: { path: string }) {
+  const t = useTranslations("auth.login");
+  const category = useCategoryDisplayName();
+  const [pathname, query] = path.split("?");
+  const params = new URLSearchParams(query);
+  const offeringId = params.get("offeringId");
+  const welperId = pathname === "/dashboard/booking/new" && offeringId ? params.get("welperId") : null;
+  const locale = useLocale();
+  const { data } = usePublicWelperProfile(welperId);
+  const visit = bookingOrigin(welperId ?? undefined, params.get("searchRef") ?? undefined)?.search;
+  const day = parseDay(visit?.date);
+  const offering = data?.serviceOfferings.find((item) => item.id === offeringId);
+  if (!data || !offering) return null;
+  const choice = offering.subcategories?.find((type) => type.id === params.get("typeId"));
+  return (
+    <Box width="100%" maxWidth="480px">
+      <Callout.Root color={SEMANTIC_COLOR.success} variant="soft" role="status">
+        <Callout.Text>
+          <strong>{t("resumeBooking", {
+            service: formatOfferingCategoryLabel(offering, category, choice && category(choice.name)),
+            name: publicWelperDisplayName(data),
+          })}</strong>
+          <br />
+          {day && (
+            <>{[formatDay(day, locale, { short: true }), formatClockRange(visit?.startTime, visit?.endTime, locale)].filter(Boolean).join(" · ")}<br /></>
+          )}
+          {t("resumeBookingNote")}
+        </Callout.Text>
+      </Callout.Root>
+    </Box>
   );
 }

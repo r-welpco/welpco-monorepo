@@ -15,6 +15,7 @@
 }
 
 .nx-booking-hero p { max-width: 68ch; }
+.nx-booking-hero h1 { text-wrap: balance; }
 
 .nx-booking-detail-timeline {
   list-style: none;
@@ -51,24 +52,7 @@
 }
 
 @media (max-width: 640px) {
-  .nx-booking-hero {
-  background: var(--nx-surface);
-  border-radius: var(--nx-radius-card);
-  box-shadow: var(--nx-shadow);
-  border: 1px solid var(--nx-border);
-  padding: clamp(16px, 3vw, 28px);
-}
-
-.nx-booking-hero .nx-lead {
-  text-wrap: balance;
-  font-weight: 500;
-  color: var(--nx-accent-text);
-  font-variant-numeric: tabular-nums;
-}
-
-.nx-booking-hero p { max-width: 68ch; }
-
-.nx-booking-detail-timeline {
+  .nx-booking-detail-timeline {
     flex-direction: column;
     gap: 0;
     padding: 16px;
@@ -531,3 +515,63 @@ button.nx-booking-detail-person:hover .nx-booking-detail-person-name {
 
 .nx-change-steps { margin: 8px 0; padding-inline-start: 22px; }
 .nx-change-steps li + li { margin-top: 6px; }
+
+.nx-visit-meta, .nx-visit-price {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  color: var(--nx-accent-text);
+}
+
+.nx-visit-price {
+  border-top: 1px solid var(--nx-divider);
+  margin-top: 8px;
+  padding-top: 12px;
+  justify-content: space-between;
+  font-weight: 500;
+}
+
+.nx-visit-price strong {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.nx-visit-schedule {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.nx-visit-schedule > .nx-muted {
+  font-size: 0.9em;
+}
+
+@media (max-width: 640px) {
+  .nx-visit-schedule > span:first-child {
+    flex-basis: 100%;
+  }
+}
+
+.nx-visit-receipt summary {
+  min-height: 44px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.nx-visit-receipt summary::-webkit-details-marker {
+  display: none;
+}
+
+.nx-visit-receipt strong {
+  margin-left: auto;
+}
+
+.nx-visit-receipt[open] summary {
+  margin-bottom: 12px;
+}
+
+.nx-visit-receipt[open] summary svg {
+  transform: rotate(180deg);
+}

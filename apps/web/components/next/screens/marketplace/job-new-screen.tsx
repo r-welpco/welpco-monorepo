@@ -2,7 +2,8 @@
 
 import { focusPageHeading } from "@/components/next/lib/focus-page-heading";
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { normalizePostalCode } from "@/lib/search/area";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useContentCategories, useCategoriesByParent } from "@/lib/hooks/use-content";
 import { useServiceQuestions } from "@/lib/hooks/use-bookings";
@@ -95,7 +96,11 @@ export function JobNewScreen() {
   const [categoryId, setCategoryId] = useState("");
   const [subcategoryId, setSubcategoryId] = useState("");
   const [answers, setAnswers] = useState<Answers>({});
-  const [title, setTitle] = useState("");
+  const search = useSearchParams();
+  const fromQuery = search.get("q")?.trim().slice(0, 200);
+  const fromArea = normalizePostalCode(search.get("postalCode"));
+  const [confirmedArea, setConfirmedArea] = useState<string | null>(null);
+  const [title, setTitle] = useState(fromQuery ?? "");
   const [scheduledDate, setScheduledDate] = useState("");
   const [startTime, setStartTime] = useState("");
   const [endTime, setEndTime] = useState("");
@@ -159,8 +164,12 @@ export function JobNewScreen() {
       .join(", ");
   }, [customerProfile]);
 
-  const canContinueStep1 = !!categoryId && !!subcategoryId;
+  const savedArea = normalizePostalCode(customerProfile?.address?.zipPostalCode);
+  const differentArea = !!fromArea && fromArea !== savedArea;
+  const areaReady = !differentArea || (!!savedArea && confirmedArea === savedArea);
+  const canContinueStep1 = !!categoryId && !!subcategoryId && areaReady;
   const canSubmit =
+    areaReady &&
     !!title.trim() &&
     !!scheduledDate &&
     !!startTime &&
@@ -260,6 +269,28 @@ export function JobNewScreen() {
             if (canContinueStep1) setStep(2);
           }}
         >
+          {fromQuery || fromArea ? (
+            <div className="nx-marketplace-origin">
+              <strong>{t("new.fromSearch")}</strong>
+              <span>{[fromQuery, fromArea].filter(Boolean).join(" · ")}</span>
+              <span className="nx-muted">{t("new.chooseService")}</span>
+            </div>
+          ) : null}
+          {differentArea && !profileLoading ? (
+            <Callout tone="amber" action={<TextLink href="/dashboard/profile">{t("new.changeAddress")}</TextLink>}>
+              {t("new.areaMismatch", { area: fromArea })}
+              {savedArea ? (
+                <label className="nx-marketplace-confirm">
+                  <input
+                    type="checkbox"
+                    checked={areaReady}
+                    onChange={(event) => setConfirmedArea(event.target.checked ? savedArea : null)}
+                  />
+                  {t("new.confirmArea", { area: savedArea })}
+                </label>
+              ) : null}
+            </Callout>
+          ) : null}
           {categoriesQuery.isError ? (
             <ErrorState
               message={t("new.categoriesFailed")}

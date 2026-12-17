@@ -8,6 +8,7 @@ import {
   searchServices,
 } from "@welpco/api-client/services/service-discovery.service";
 import { useAuth } from "@/auth/auth-context";
+import { useNow } from "@/features/jobs/use-now";
 import { pickNextUpcomingBooking } from "@/features/explore/next-booking";
 import { nextSearchPage, type SearchQueryParams } from "@/features/explore/search-params";
 import { queryKeys } from "./keys";
@@ -26,7 +27,7 @@ export const searchInfiniteKey = (params: SearchQueryParams | null) =>
   [...queryKeys.search(params ?? {}), "infinite"] as const;
 
 /** Same list request as web's dashboard, so the bookings tab can share the cache entry. */
-const NEXT_BOOKING_PARAMS: BookingListParams = { role: "customer", page: 1, limit: 50 };
+const NEXT_BOOKING_PARAMS: BookingListParams = { role: "customer", group: "upcoming", order: "visit", page: 1, limit: 50 };
 
 function isNotFound(error: unknown): boolean {
   return error instanceof ApiClientError && error.statusCode === 404;
@@ -84,11 +85,12 @@ export function useWelperReviews(welperId: string | undefined, limit = 5) {
 
 /** The customer's next booking (in progress, or the earliest one still ahead), or null. */
 export function useNextUpcomingBooking() {
+  const now = useNow(30_000);
   const { mode } = useAuth();
   return useQuery({
     queryKey: queryKeys.bookings(NEXT_BOOKING_PARAMS),
     queryFn: () => getBookings(NEXT_BOOKING_PARAMS),
-    select: (response) => pickNextUpcomingBooking(response.data),
+    select: (response) => pickNextUpcomingBooking(response.data, new Date(now)),
     enabled: mode === "customer",
   });
 }

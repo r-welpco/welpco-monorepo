@@ -82,8 +82,8 @@ export async function planLink(
       return {
         type: "open",
         mode: "customer",
-        under: { pathname: "/welper/[id]", params: { id: target.welperId } },
-        path: { pathname: "/book", params: { welperId: target.welperId, offeringId: target.offeringId } },
+        under: { pathname: "/welper/[id]", params: { id: target.welperId, ...target.search } },
+        path: { pathname: "/book", params: { welperId: target.welperId, offeringId: target.offeringId, ...(target.typeId && { typeId: target.typeId }), ...target.search } },
       };
     }
     case "payout":

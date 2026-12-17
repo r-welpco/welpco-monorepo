@@ -60,6 +60,7 @@
     "unread": "Non lue",
     "loading": "Chargement de vos notifications",
     "emptyTitle": "Rien de nouveau",
-    "emptyMessage": "Les nouvelles sur vos réservations, vos messages et vos paiements s'affichent ici."
+    "emptyMessage": "Les nouvelles sur vos réservations, vos messages et vos paiements s'affichent ici.",
+    "sentAt": "Envoi · {time}"
   }
 }

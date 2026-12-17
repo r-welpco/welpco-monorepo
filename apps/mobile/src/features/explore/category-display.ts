@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { useLocale, useMessages } from "use-intl";
-import { localizeCategoryOptionLabel } from "@welpco/domain";
+import { categoryKind, type CategoryKind, localizeCategoryOptionLabel } from "@welpco/domain";
 import type { IconName } from "@welpco/ui-native";
 
 /** English taxonomy name → localized label (`auth.register.categoryNames`). */
@@ -28,24 +28,18 @@ export function useCategoryDisplayName(): (englishName: string) => string {
   return useCallback((name: string) => localizeCategoryLabel(name, locale, map), [locale, map]);
 }
 
-/**
- * Best-effort glyph per top-level category, matched on keywords of the
- * English name so new or renamed categories still get a sensible icon.
- */
-const ICON_RULES: ReadonlyArray<readonly [RegExp, IconName]> = [
-  [/pet|dog|animal|aquarium/i, "paw-outline"],
-  [/learn|lesson|tutor|school/i, "school-outline"],
-  [/exterior|lawn|garden|snow|yard|outdoor/i, "leaf-outline"],
-  [/health|wellness|fitness|trainer/i, "fitness-outline"],
-  [/event|hospitality|party|catering/i, "sparkles-outline"],
-  [/clean|housekeep/i, "water-outline"],
-  [/home help|repair|assembly|handy|moving/i, "hammer-outline"],
-  [/care|baby|child|elder/i, "heart-outline"],
-];
+const icons: Record<CategoryKind, IconName> = {
+  pets: "paw-outline",
+  learning: "school-outline",
+  outdoors: "leaf-outline",
+  wellness: "fitness-outline",
+  events: "sparkles-outline",
+  cleaning: "water-outline",
+  home: "hammer-outline",
+  care: "heart-outline",
+  other: "grid-outline",
+};
 
 export function categoryIcon(englishName: string): IconName {
-  for (const [pattern, icon] of ICON_RULES) {
-    if (pattern.test(englishName)) return icon;
-  }
-  return "grid-outline";
+  return icons[categoryKind(englishName)];
 }

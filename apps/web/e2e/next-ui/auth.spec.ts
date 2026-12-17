@@ -40,7 +40,11 @@ test.describe('Next UI sign-in area', () => {
     await expect(page.getByRole('heading', { name: /forgot your password/i })).toBeVisible();
   });
 
-  test('without the switch the classic pages are kept', async ({ page }) => {
+  test('the classic choice keeps the classic sign-in and registration pages', async ({ page, context, baseURL }) => {
+    // Local releases may default to next, while CI defaults to opt-in.
+    await context.addCookies([
+      { name: 'welpco_ui', value: 'classic', url: baseURL ?? 'http://localhost:8081' },
+    ]);
     await page.goto('/login');
     await expect(page.getByRole('heading', { name: /welcome back/i })).toBeVisible();
     await expect(page.locator('[data-ui="next"]')).toHaveCount(0);

@@ -2,6 +2,7 @@
 
 import { useState, type KeyboardEvent } from "react";
 import Image from "next/image";
+import { rememberProfileOrigin } from "@/lib/search/profile-return";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { format } from "date-fns";
@@ -36,6 +37,7 @@ type DisplayablePhoto = PublicPortfolioPhoto & { url: string };
 export function WelperPreviewDialog({
   welperId,
   photos,
+  area,
   open,
   onOpenChange,
   profile,
@@ -49,12 +51,13 @@ export function WelperPreviewDialog({
   welperId: string | null;
   /** Public (approved) portfolio photos from the public profile payload. */
   photos?: PublicPortfolioPhoto[] | null;
+  area?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   profile: WelperProfileDialogProfile | null;
   loading?: boolean;
   /** Book with no offering picked yet, or with the one the visitor chose. */
-  onBook?: (offering?: WelperProfileDialogOffering) => void;
+  onBook?: (offering?: WelperProfileDialogOffering, typeId?: string) => void;
   availabilityLabels?: WeeklyAvailabilityDisplayLabels;
   availabilityLocale?: string;
   labels: WelperProfileDialogLabels;
@@ -65,6 +68,7 @@ export function WelperPreviewDialog({
   const name = welperShortName(profile);
   const offerings = profile?.serviceOfferings ?? [];
   const hasOfferings = offerings.length > 0;
+  const needsChoice = offerings.length > 1 || (offerings[0]?.subcategories?.length ?? 0) > 1;
 
   const hasRating =
     typeof profile?.averageRating === "number" &&
@@ -119,10 +123,12 @@ export function WelperPreviewDialog({
                 ? labels.ratingSummary?.((profile.averageRating ?? 0).toFixed(2), profile.reviewCount ?? 0)
                 : labels.noReviewsYet}
             </span>
-            <span className="nx-person-fact">
-              <BriefcaseBusiness size={16} aria-hidden />
-              {labels.completedJobs?.(profile.completedBookingsCount ?? 0)}
-            </span>
+            {(profile.completedBookingsCount ?? 0) > 0 && (
+              <span className="nx-person-fact">
+                <BriefcaseBusiness size={16} aria-hidden />
+                {labels.completedJobs?.(profile.completedBookingsCount ?? 0)}
+              </span>
+            )}
             {responds ? (
               <span className="nx-person-fact">
                 <Clock size={16} aria-hidden />
@@ -138,7 +144,7 @@ export function WelperPreviewDialog({
           <Btn variant="secondary" onClick={() => onOpenChange(false)}>
             {labels.close}
           </Btn>
-          {!loading && profile && onBook && hasOfferings ? (
+          {!loading && profile && onBook && hasOfferings && !needsChoice ? (
             <Btn onClick={() => onBook()}>{labels.bookNow}</Btn>
           ) : null}
         </>
@@ -156,7 +162,7 @@ export function WelperPreviewDialog({
         </Callout>
       ) : (
         <>
-          <p className="nx-search-preview-bio">{profile.bio || labels.noBio}</p>
+          {area && <strong>{t("serves", { area })}</strong>}
 
           {profile.weeklyAvailability && availabilityLabels ? (
             <WeekStrip
@@ -174,7 +180,7 @@ export function WelperPreviewDialog({
                   <li key={offering.id} className="nx-offer">
                     <div className="nx-offer-head">
                       <span className="nx-offer-text">
-                        <span className="nx-offer-name">{offering.categoryName}</span>
+                        <span className="nx-offer-name">{(offering.subcategories?.length ?? 0) > 1 ? t("chooseType") : offering.categoryName}</span>
                         {offering.parentCategoryName ? (
                           <span className="nx-small">{offering.parentCategoryName}</span>
                         ) : null}
@@ -193,7 +199,15 @@ export function WelperPreviewDialog({
                       <span className="nx-small">
                         {offering.experienceYears != null ? labels.experienceYears?.(offering.experienceYears) : null}
                       </span>
-                      {onBook ? (
+                      {onBook && offering.subcategories && offering.subcategories.length > 1 ? (
+                        <div className="nx-col nx-gap-2">
+                          {offering.subcategories.map((type) => (
+                            <Btn key={type.id} variant="tint" onClick={() => onBook(offering, type.id)}>
+                              {t("bookType", { service: type.name })}
+                            </Btn>
+                          ))}
+                        </div>
+                      ) : onBook ? (
                         <Btn size="sm" variant="tint" onClick={() => onBook(offering)}>
                           {labels.bookThisService}
                           <ArrowRight size={16} aria-hidden />
@@ -208,11 +222,12 @@ export function WelperPreviewDialog({
             )}
           </section>
 
+          {profile.bio && <p className="nx-search-preview-bio">{profile.bio}</p>}
           {welperId ? <RecentReviews welperId={welperId} /> : null}
           <WorkPhotos photos={photos ?? []} />
 
           {welperId ? (
-            <Link className="nx-link nx-search-preview-link" href={`/welper/${encodeURIComponent(welperId)}`}>
+            <Link onNavigate={() => rememberProfileOrigin(welperId)} className="nx-link nx-search-preview-link" href={`/welper/${encodeURIComponent(welperId)}`}>
               {t("seeFullProfile")}
               <ArrowRight size={16} aria-hidden />
             </Link>

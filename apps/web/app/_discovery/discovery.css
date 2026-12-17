@@ -89,3 +89,17 @@
   .nx-discovery .nx-form-line > .nx-btn { padding-inline: 12px; }
   .nx-discovery .nx-header .nx-btn { padding-inline: 12px; min-height: 44px; }
 }
+
+.nx-public-intro .nx-week-days:has(button) {
+  grid-template-columns: repeat(7, minmax(0, 44px));
+}
+
+.nx-public-summary {
+  color: var(--nx-primary);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.nx-public-intro .nx-public-book {
+  flex-wrap: wrap;
+}

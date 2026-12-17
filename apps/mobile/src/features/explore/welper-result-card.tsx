@@ -1,7 +1,7 @@
 import { memo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import type { SearchResultItem } from "@welpco/api-client";
-import { formatCad, maskCustomerWelperName } from "@welpco/domain";
+import { formatCad, maskCustomerWelperName, serviceLocality } from "@welpco/domain";
 import {
   Avatar,
   Badge,
@@ -36,7 +36,15 @@ export const WelperResultCard = memo(function WelperResultCard({ item, onPress }
   const categoryName = useCategoryDisplayName();
 
   const name = maskCustomerWelperName(item.name, t("welperFallback"));
-  const categories = unique(item.categories.map(categoryName)).slice(0, 3).join(" · ");
+  const services = unique([item.title, ...item.categories].map(categoryName));
+  const categories = services.join(" · ");
+  const tags = services.slice(0, 3);
+  const area = serviceLocality(item);
+  const minutes = item.responseTimeMinutes;
+  const response = minutes == null ? null : minutes < 60
+    ? t("repliesMinutes", { minutes: Math.max(1, minutes) })
+    : t("repliesHours", { hours: Math.round(minutes / 60) });
+  const review = item.reviewSnippet?.trim();
   const rating = item.rating ?? 0;
   const reviews = item.reviewCount ?? 0;
   const rated = rating > 0 && reviews > 0;
@@ -47,7 +55,7 @@ export const WelperResultCard = memo(function WelperResultCard({ item, onPress }
   const availability = item.weeklyAvailability;
   const days = availability?.adHocOnly
     ? tav("adHocOnly")
-    : availableDaysSummary(availability?.days, locale, t("everyDay"));
+    : availableDaysSummary(availability?.days, locale, t("everyDay")) ?? tav("noSlots");
   const verified = item.verified === true;
   const distance =
     typeof item.distanceKm === "number"
@@ -59,16 +67,17 @@ export const WelperResultCard = memo(function WelperResultCard({ item, onPress }
     verified ? tcard("verifiedBadgePassed") : null,
     categories,
     ratingText,
-    item.location,
+    area,
+    response,
+    review ? t("review", { review }) : null,
     distance,
     `${t("from")} ${price}`,
-    days ? t("availableOn", { days }) : null,
+    availability?.days.some(Boolean) && !availability.adHocOnly ? t("availableOn", { days }) : days,
   ]
     .filter(Boolean)
     .join(", ");
 
-  const tags = unique(item.categories.map(categoryName)).slice(0, 2);
-  const meta = [distance, item.location].filter(Boolean).join(" · ");
+  const meta = [area, distance].filter(Boolean).join(" · ");
 
   return (
     <Pressable
@@ -101,16 +110,14 @@ export const WelperResultCard = memo(function WelperResultCard({ item, onPress }
               )}
             </View>
           </View>
-          {tags.length > 0 || days || verified ? (
+          {tags.length > 0 || days ? (
             <View style={styles.tags}>
-              {verified ? (
-                <Badge size="1" tone="success" icon="shield-checkmark">{tcard("verifiedBadgePassed")}</Badge>
-              ) : null}
               {tags.map((tag) => (
                 <Badge key={tag} size="1" tone="primary">
                   {tag}
                 </Badge>
               ))}
+              {services.length > tags.length ? <Badge size="1">{"+" + (services.length - tags.length)}</Badge> : null}
               {days ? (
                 <Badge size="1" tone="accent" icon="calendar-outline">
                   {days}
@@ -118,18 +125,36 @@ export const WelperResultCard = memo(function WelperResultCard({ item, onPress }
               ) : null}
             </View>
           ) : null}
+          {meta ? (
+            <View style={styles.location}>
+              <Icon name="location-outline" size={16} color="muted" />
+              <Text size="2" color="muted" style={styles.shrink}>{meta}</Text>
+            </View>
+          ) : null}
+          {review ? (
+            <View style={[styles.quote, { borderLeftColor: colors.border }]}>
+              <Text size="2" numberOfLines={2}>“{review}”</Text>
+            </View>
+          ) : null}
+          {verified || response ? (
+            <View style={styles.tags}>
+              {verified ? (
+                <Badge size="1" tone="success" icon="shield-checkmark">{tcard("verifiedBadgePassed")}</Badge>
+              ) : null}
+              {response ? <Text size="2" color="muted">{response}</Text> : null}
+            </View>
+          ) : null}
           <View style={[styles.footer, { borderTopColor: colors.border }]}>
-            {meta ? (
-              <View style={styles.metaItem}>
-                <Icon name="location-outline" size={16} color="muted" />
-                <Text size="2" color="muted" style={styles.shrink}>{meta}</Text>
-              </View>
-            ) : null}
+            <Text size="2" color="muted">{t("from")}</Text>
             <View style={styles.price}>
               <Text size="6" weight="semibold" color="primary" style={styles.tabular}>
                 {formatCad(item.hourlyRate, locale)}
               </Text>
               <Text size="1" color="muted">{t("perHourLabel")}</Text>
+            </View>
+            <View style={styles.action}>
+              <Text size="2" weight="semibold" color="primary">{t("view")}</Text>
+              <Icon name="arrow-forward" size={16} color="primary" />
             </View>
           </View>
         </Card>
@@ -166,9 +191,11 @@ const styles = StyleSheet.create({
     flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: SPACE["2"],
     borderTopWidth: 1, paddingTop: SPACE["3"],
   },
-  price: { marginLeft: "auto", alignItems: "flex-end", maxWidth: "100%" },
+  price: { alignItems: "flex-end", maxWidth: "100%" },
+  action: { marginLeft: "auto", flexDirection: "row", gap: SPACE["1"], alignItems: "center" },
   tabular: { fontVariant: ["tabular-nums"] },
   tags: { flexDirection: "row", flexWrap: "wrap", gap: SPACE["1"] + 2 },
-  metaItem: { flexGrow: 1, flexBasis: 120, flexDirection: "row", alignItems: "center", gap: SPACE["1"], maxWidth: "100%" },
+  quote: { borderLeftWidth: 3, paddingLeft: SPACE["3"] },
+  location: { flexDirection: "row", alignItems: "center", gap: SPACE["1"], maxWidth: "100%" },
   shrink: { flexShrink: 1 },
 });

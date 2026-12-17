@@ -1,3 +1,5 @@
+import { visitLabel, useDateLocale } from "@/features/booking/format";
+import type { BookingSearch } from "@welpco/domain";
 import { StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { Avatar, Badge, Button, Card, Heading, Icon, PAGE_GUTTER, Sheet, SPACE, Text, type IconName } from "@welpco/ui-native";
@@ -20,6 +22,8 @@ export interface AccountPromptProps {
   serviceName?: string | null;
   /** The service the guest tapped Book on. With it, booking resumes after sign-up; without, the profile reopens. */
   offeringId?: string | null;
+  typeId?: string;
+  search?: BookingSearch;
 }
 
 /**
@@ -36,12 +40,15 @@ export function AccountPrompt({
   welperPhotoUrl,
   serviceName,
   offeringId,
+  typeId,
+  search,
 }: AccountPromptProps) {
   const t = useTranslations("mobile.onboarding.guest.prompt");
   const router = useRouter();
+  const when = visitLabel(search ?? {}, useDateLocale());
 
   const leaveFor = (path: "/sign-up" | "/login") => {
-    setPendingLink(offeringId ? { kind: "book", welperId, offeringId } : { kind: "welper", welperId });
+    setPendingLink(offeringId ? { kind: "book", welperId, offeringId, typeId, search } : { kind: "welper", welperId });
     onClose();
     router.push(path);
   };
@@ -57,16 +64,17 @@ export function AccountPrompt({
           <Card
             style={styles.summary}
             accessible
-            accessibilityLabel={`${t("saved")}: ${serviceName}, ${welperName}`}
+            accessibilityLabel={[`${t("saved")}: ${serviceName}, ${welperName}`, when].filter(Boolean).join(", ")}
           >
             <Avatar name={welperName} uri={welperPhotoUrl} size="3" decorative />
             <View style={styles.flex}>
-              <Text weight="semibold" numberOfLines={1}>
+              <Text weight="semibold">
                 {serviceName}
               </Text>
               <Text size="2" color="muted" numberOfLines={1}>
                 {welperName}
               </Text>
+              {when ? <Text size="2" color="primary">{when}</Text> : null}
             </View>
             <Badge tone="success" icon="checkmark" size="1">
               {t("saved")}

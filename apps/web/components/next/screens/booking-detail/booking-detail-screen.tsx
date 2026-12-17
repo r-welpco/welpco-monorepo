@@ -12,12 +12,13 @@
 
 import { JobContext, RequestAmount } from "@/components/next/ui/job-context";
 import { PastDate } from "@/components/next/ui/past-date";
-import { formatClock, formatMoment } from "@/components/next/lib/clock";
+import { formatClockRange, formatMoment } from "@/components/next/lib/clock";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { loadStripe } from "@stripe/stripe-js";
 import { ChevronDown, Eye, MessageCircle } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useNow, useTranslations } from "next-intl";
+import { bookingWindowEnded } from "@welpco/domain";
 import { ConfirmDialog } from "@/components/next/ui/dialog";
 import { ApiClientError, EmailVerificationRequiredError } from "@/lib/api/client";
 import {
@@ -65,6 +66,9 @@ import { Menu, MenuItem, MenuSeparator } from "@/components/next/ui/menu";
 import { UserSafetyMenu } from "@/components/next/safety/user-safety-menu";
 import { EmailVerificationDialog } from "@/components/next/ui/email-verification-dialog";
 import { isLateCancellation } from "@/components/next/lib/booking-schedule";
+import { useBookingListLocation } from "@/components/next/lib/booking-navigation";
+import { CategoryIcon } from "@/components/next/lib/category-icon";
+import { customerBookingAmount } from "@welpco/domain";
 import { bookingStatusTone, useBookingStatusText } from "@/components/next/lib/booking-status";
 import { directionsDestination, directionsUrl, isTravelStatus } from "@/components/next/lib/maps";
 import { useBookingAutoRefresh } from "@/components/next/lib/use-booking-auto-refresh";
@@ -103,7 +107,7 @@ import { BookingTimeline } from "./timeline";
 import { SeriesCard } from "./series-card";
 import "./booking-detail.css";
 
-const BOOKINGS_HREF = "/dashboard/bookings";
+
 const ADDRESS_ORDER = ["line1", "line2", "city", "province", "region", "postalCode"];
 
 interface ConfirmConfig {
@@ -119,6 +123,9 @@ interface ConfirmConfig {
 
 export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
   const t = useTranslations("next.bookingDetail");
+  const tBookings = useTranslations("next.bookings");
+  const bookingsHref = "/dashboard/bookings" + useBookingListLocation().query;
+  const now = useNow({ updateInterval: 30_000 }).getTime();
   const tHomeBooking = useTranslations("next.home.booking");
   const tCommon = useTranslations("next.shell.common");
   const queryClient = useQueryClient();
@@ -420,7 +427,7 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
   if (isLoading) {
     return (
       <Page>
-        <BackLink href={BOOKINGS_HREF}>{backLabel}</BackLink>
+        <BackLink href={bookingsHref}>{backLabel}</BackLink>
         <div role="status" aria-label={tCommon("loading")} className="nx-col nx-gap-6">
           <div className="nx-col nx-gap-3">
             <Skeleton width={96} height={26} />
@@ -448,7 +455,7 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
   if (isError || !booking) {
     return (
       <Page>
-        <BackLink href={BOOKINGS_HREF}>{backLabel}</BackLink>
+        <BackLink href={bookingsHref}>{backLabel}</BackLink>
         <Card as="div">
           <div role="alert">
             <EmptyState
@@ -458,7 +465,7 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
                   {isError ? (
                     <Btn onClick={() => void refetchBooking()}>{tCommon("retry")}</Btn>
                   ) : null}
-                  <LinkBtn href={BOOKINGS_HREF} variant="secondary">
+                  <LinkBtn href={bookingsHref} variant="secondary">
                     {backLabel}
                   </LinkBtn>
                 </div>
@@ -639,8 +646,10 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
   // ── Derived display values ─────────────────────────────────────────────
 
   const shortId = booking.id.slice(-8).toUpperCase();
-  const formattedTotal =
-    booking.totalPrice != null ? welperDetail.formatCurrency(booking.totalPrice) : null;
+  const price = isCustomer ? customerBookingAmount(booking) : null;
+  const priceLabel = price ? tBookings(`amount.${price.kind}`) : welperDetail.agreedTotal;
+  const amount = isCustomer ? price?.dollars : booking.totalPrice;
+  const formattedTotal = amount != null ? welperDetail.formatCurrency(amount) : null;
   const formattedRate =
     booking.hourlyRate != null ? welperDetail.formatCurrency(booking.hourlyRate) : null;
   // Same wording as the Home rows: "Pet Care · Dog Walks with Jane D.".
@@ -657,15 +666,10 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
         ? tHomeBooking("serviceFor", { service: offeringText, customer: otherName })
         : tHomeBooking("serviceWith", { service: offeringText, welper: otherName })
       : serviceTitle;
-  const whenLine = [
-    booking.scheduledDate ? formatDate(booking.scheduledDate, dateLocale) : welperDetail.scheduleTbd,
-    booking.scheduledStartTime
-      ? `${formatClock(booking.scheduledStartTime, dateLocale)}${booking.scheduledEndTime ? ` – ${formatClock(booking.scheduledEndTime, dateLocale)}` : ""}`
-      : null,
-    booking.durationMinutes != null ? welperDetail.formatDuration(booking.durationMinutes) : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const visitDate = booking.scheduledDate ? formatDate(booking.scheduledDate, dateLocale) : welperDetail.scheduleTbd;
+  const visitTime = formatClockRange(booking.scheduledStartTime, booking.scheduledEndTime, dateLocale);
+  const duration = booking.durationMinutes != null ? welperDetail.formatDuration(booking.durationMinutes) : null;
+  const whenLine = [visitDate, visitTime, duration].filter(Boolean).join(" · ");
   const addressLine =
     booking.address && Object.keys(booking.address).length > 0
       ? // Street first, then the city; unknown keys keep their place after them.
@@ -704,6 +708,16 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
     setCancelIsLate(isOwnCustomer && isLateCancellation(booking));
     setConfirmKind("cancel");
   };
+
+  const receiptCard = booking.serviceReceipt ? (
+    <ReceiptCard
+      booking={booking}
+      receipt={booking.serviceReceipt}
+      canDownload={canDownloadReceipt}
+      canReportProblem={canReportProblem}
+      isOwnCustomer={isOwnCustomer}
+    />
+  ) : null;
 
   // "More details" opens by itself when the customer has a receipt to check.
   const moreNeedsAttention =
@@ -746,18 +760,44 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
         onResend={bookable.resend}
       />
 
-      <BackLink href={BOOKINGS_HREF}>{backLabel}</BackLink>
+      <BackLink href={bookingsHref}>{backLabel}</BackLink>
 
       {/* aria-live so status changes after an action are announced. */}
       <div className="nx-col nx-gap-2 nx-booking-hero" aria-live="polite">
-        <div>
+        <div className="nx-visit-meta">
+          {isCustomer && <CategoryIcon name={booking.offeringLabel ?? ""} size={22} />}
           <Badge tone={bookingStatusTone(booking.status)}>
             {bookingStatusText(booking.status, isWelper)}
           </Badge>
         </div>
-        <h1 className="nx-h1">{pageTitle}</h1>
-        <p className="nx-lead">{whenLine}</p>
-        {booking.status === "pending" && !welperCanAccept ? <PastDate value={booking.scheduledDate} /> : null}
+        <h1 className="nx-h1">{pageTitle.replaceAll(" · ", "\u00a0· ")}</h1>
+        <p className="nx-lead nx-visit-schedule">
+          <span>{visitDate}</span>
+          {visitTime && <span>{visitTime}</span>}
+          {duration && <span className="nx-muted">{duration}</span>}
+        </p>
+        {isCustomer && formattedTotal && (
+          price?.kind === "receipt" && receiptCard ? (
+            <details className="nx-visit-receipt" open={moreNeedsAttention}>
+              <summary className="nx-visit-price">
+                <span>{priceLabel}</span>
+                <strong>{formattedTotal}</strong>
+                <ChevronDown size={18} aria-hidden />
+              </summary>
+              {receiptCard}
+            </details>
+          ) : (
+            <div className="nx-visit-price">
+              <span>{priceLabel}</span>
+              <strong>{formattedTotal}</strong>
+            </div>
+          )
+        )}
+        {isCustomer && bookingWindowEnded(booking, now) ? (
+          <Badge tone="amber">{tBookings("elapsed")}</Badge>
+        ) : !isCustomer && booking.status === "pending" && !welperCanAccept ? (
+          <PastDate value={booking.scheduledDate} />
+        ) : null}
         {isCustomer && booking.status === "pending" ? (
           <p className="nx-muted nx-booking-detail-p">
             {t("pendingWhatNext", {
@@ -987,77 +1027,78 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
       <Columns
         main={
           <>
-            <Card aria-labelledby="booking-details-title">
-              <h2
-                id="booking-details-title"
-                className="nx-h2"
-                style={{ padding: "20px 20px 4px" }}
-              >
-                {t("detailsTitle")}
-              </h2>
-              <dl className="nx-booking-detail-dl">
-                <div className="nx-booking-detail-dl-row">
-                  <dt>{t("service")}</dt>
-                  <dd>{serviceTitle}</dd>
-                </div>
-                <div className="nx-booking-detail-dl-row">
-                  <dt>{t("when")}</dt>
-                  <dd>{whenLine}</dd>
-                </div>
-                {/* The amount that matters to this reader, without opening "More details". */}
-                {isWelper && typeof booking.welperEarningsCents === "number" ? (
-                  <div className="nx-booking-detail-dl-row">
-                    <dt>{t("youEarn")}</dt>
-                    <dd className="nx-strong">
-                      {welperDetail.formatCurrency(booking.welperEarningsCents / 100)}
-                    </dd>
-                  </div>
-                ) : isWelper && typeof booking.welperEstimatedEarningsCents === "number" ? (
-                  <div className="nx-booking-detail-dl-row">
-                    <dt>{t("estEarn")}</dt>
-                    <dd className="nx-strong">
-                      {welperDetail.formatCurrency(booking.welperEstimatedEarningsCents / 100)}
-                    </dd>
-                  </div>
-                ) : !isWelper && formattedTotal ? (
-                  <div className="nx-booking-detail-dl-row">
-                    <dt>{welperDetail.agreedTotal}</dt>
-                    <dd className="nx-strong">{formattedTotal}</dd>
-                  </div>
-                ) : null}
-                {addressLine ? (
-                  <div className="nx-booking-detail-dl-row">
-                    <dt>{customerDetail.serviceAddress}</dt>
-                    <dd>
-                      {addressLine}
-                      {isWelper && isTravelStatus(booking.status) ? (
-                        <a
-                          className="nx-link nx-booking-detail-directions"
-                          href={directionsUrl(directionsDestination(booking.address) ?? addressLine)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          {t("getDirections")}
-                          <span className="nx-sr">{` ${t("opensInNewTab")}`}</span>
-                        </a>
-                      ) : null}
-                    </dd>
-                  </div>
-                ) : null}
-                {bookingAnswerRows.map((row) => (
-                  <div key={row.key} className="nx-booking-detail-dl-row">
-                    <dt>{row.label}</dt>
-                    <dd>{row.displayValue}</dd>
-                  </div>
-                ))}
-                {booking.notes ? (
-                  <div className="nx-booking-detail-dl-row">
-                    <dt>{welperDetail.notesTitle}</dt>
-                    <dd>{booking.notes}</dd>
-                  </div>
-                ) : null}
-              </dl>
-            </Card>
+            {isWelper || addressLine || bookingAnswerRows.length > 0 || booking.notes ? (
+              <Card aria-labelledby="booking-details-title">
+                <h2
+                  id="booking-details-title"
+                  className="nx-h2"
+                  style={{ padding: "20px 20px 4px" }}
+                >
+                  {t("detailsTitle")}
+                </h2>
+                <dl className="nx-booking-detail-dl">
+                  {isWelper && (
+                    <>
+                      <div className="nx-booking-detail-dl-row">
+                        <dt>{t("service")}</dt>
+                        <dd>{serviceTitle}</dd>
+                      </div>
+                      <div className="nx-booking-detail-dl-row">
+                        <dt>{t("when")}</dt>
+                        <dd>{whenLine}</dd>
+                      </div>
+                    </>
+                  )}
+                  {/* The amount that matters to this reader, without opening "More details". */}
+                  {isWelper && typeof booking.welperEarningsCents === "number" ? (
+                    <div className="nx-booking-detail-dl-row">
+                      <dt>{t("youEarn")}</dt>
+                      <dd className="nx-strong">
+                        {welperDetail.formatCurrency(booking.welperEarningsCents / 100)}
+                      </dd>
+                    </div>
+                  ) : isWelper && typeof booking.welperEstimatedEarningsCents === "number" ? (
+                    <div className="nx-booking-detail-dl-row">
+                      <dt>{t("estEarn")}</dt>
+                      <dd className="nx-strong">
+                        {welperDetail.formatCurrency(booking.welperEstimatedEarningsCents / 100)}
+                      </dd>
+                    </div>
+                  ) : null}
+                  {addressLine ? (
+                    <div className="nx-booking-detail-dl-row">
+                      <dt>{customerDetail.serviceAddress}</dt>
+                      <dd>
+                        {addressLine}
+                        {isWelper && isTravelStatus(booking.status) ? (
+                          <a
+                            className="nx-link nx-booking-detail-directions"
+                            href={directionsUrl(directionsDestination(booking.address) ?? addressLine)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            {t("getDirections")}
+                            <span className="nx-sr">{` ${t("opensInNewTab")}`}</span>
+                          </a>
+                        ) : null}
+                      </dd>
+                    </div>
+                  ) : null}
+                  {bookingAnswerRows.map((row) => (
+                    <div key={row.key} className="nx-booking-detail-dl-row">
+                      <dt>{row.label}</dt>
+                      <dd>{row.displayValue}</dd>
+                    </div>
+                  ))}
+                  {booking.notes ? (
+                    <div className="nx-booking-detail-dl-row">
+                      <dt>{welperDetail.notesTitle}</dt>
+                      <dd>{booking.notes}</dd>
+                    </div>
+                  ) : null}
+                </dl>
+              </Card>
+            ) : null}
 
             {showExistingReview && bookingReview ? (
               <Section
@@ -1096,14 +1137,7 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
                 </button>
               </h2>
               <div id={moreDetailsId} hidden={!moreOpen} className="nx-booking-detail-more">
-                {booking.serviceReceipt ? (
-                  <ReceiptCard
-                    booking={booking}
-                    receipt={booking.serviceReceipt}
-                    canDownload={canDownloadReceipt}
-                    isOwnCustomer={isOwnCustomer}
-                  />
-                ) : null}
+                {!isCustomer && receiptCard}
 
                 {nextStep === "payment" ? null : paymentCard}
 
@@ -1123,7 +1157,7 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
                   {formattedTotal ? (
                     <>
                       <Divider />
-                      <KeyValue big label={welperDetail.agreedTotal} value={formattedTotal} />
+                      <KeyValue big label={priceLabel} value={formattedTotal} />
                     </>
                   ) : null}
                   {isWelper && typeof booking.welperEarningsCents === "number" ? (

@@ -64,12 +64,12 @@ function useIsCustomer() {
   return mode === "customer";
 }
 
-/** The customer's bookings, newest first, 20 per page. */
+/** The customer's bookings, active visits first, 20 per page. */
 export function useBookingsInfinite() {
   const isCustomer = useIsCustomer();
   return useInfiniteQuery({
     queryKey: bookingKeys.list(),
-    queryFn: ({ pageParam }) => getBookings({ page: pageParam, limit: BOOKINGS_PAGE_SIZE }),
+    queryFn: ({ pageParam }) => getBookings({ order: "visit", page: pageParam, limit: BOOKINGS_PAGE_SIZE }),
     initialPageParam: 1,
     getNextPageParam: (last: BookingListResponse) => (last.page < last.totalPages ? last.page + 1 : undefined),
     enabled: isCustomer,

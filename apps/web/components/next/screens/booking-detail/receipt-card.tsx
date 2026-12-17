@@ -8,7 +8,7 @@ import {
   useWelperBookingDetailLabels,
 } from "@/lib/i18n/use-dashboard-labels";
 import { useDateFnsLocale } from "@/lib/i18n/date-fns-locale";
-import { Badge, Callout, Divider, KeyValue, LinkBtn, Section } from "@/components/next/ui";
+import { Badge, Callout, Divider, KeyValue, LinkBtn, Section, TextLink } from "@/components/next/ui";
 import { EvidenceFiles } from "./evidence-files";
 import { formatDateTime } from "./helpers";
 
@@ -18,14 +18,18 @@ export function ReceiptCard({
   receipt,
   canDownload,
   isOwnCustomer,
+  canReportProblem,
 }: {
   booking: BookingItem;
   receipt: NonNullable<BookingItem["serviceReceipt"]>;
   canDownload: boolean;
   isOwnCustomer: boolean;
+  canReportProblem: boolean;
 }) {
   const t = useTranslations("next.bookingDetail");
   const locale = useLocale();
+  const support = useTranslations("dashboard.customerSupport");
+  const amount = useTranslations("next.bookings.amount");
   const welperDetail = useWelperBookingDetailLabels();
   const customerDetail = useCustomerBookingDetailLabels();
   const dateLocale = useDateFnsLocale();
@@ -61,7 +65,7 @@ export function ReceiptCard({
       <div className="nx-booking-receipt-total">
         <KeyValue
           big
-          label={welperDetail.amountCharged}
+          label={booking.paymentPhase === "captured" ? welperDetail.amountCharged : amount("receipt")}
           value={welperDetail.formatCurrency(receipt.totalCents / 100)}
         />
       </div>
@@ -90,7 +94,11 @@ export function ReceiptCard({
           {customerDetail.downloadReceipt}
         </LinkBtn>
       ) : null}
-      {isOwnCustomer ? <Callout tone="gray">{t("receiptWrongAmount")}</Callout> : null}
+      {isOwnCustomer && (canReportProblem ? (
+        <Callout tone="gray">{t("receiptWrongAmount")}</Callout>
+      ) : (
+        <TextLink href="/dashboard/settings?tab=support">{support("title")}</TextLink>
+      ))}
     </Section>
   );
 }

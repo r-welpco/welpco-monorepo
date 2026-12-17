@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Star } from "lucide-react";
+import { useRestoreProfileCard } from "@/lib/search/profile-return";
+import { CalendarDays, MapPin, Star } from "lucide-react";
 import type { WeeklyAvailabilityDisplayLabels, WeeklyAvailabilitySummary } from "@welpco/ui/platform";
 import { Avatar, Badge, Btn } from "@/components/next/ui";
-import { WeekStrip } from "@/components/next/ui/week";
 import { useSearchLabels } from "@/lib/i18n/use-dashboard-labels";
 import { formatHourlyRate } from "./helpers";
 
@@ -44,8 +44,9 @@ export function SearchResultCard({
   item: SearchResultCardItem;
   availabilityLabels: WeeklyAvailabilityDisplayLabels;
   onView: (welperId: string) => void;
-  onBook: (welperId: string) => void;
+  onBook?: (welperId: string) => void;
 }) {
+  useRestoreProfileCard(item.welperId);
   const t = useTranslations("next.search");
   const labels = useSearchLabels();
   const locale = useLocale();
@@ -64,12 +65,18 @@ export function SearchResultCard({
         : t("repliesHours", { hours: Math.max(1, Math.round(minutes / 60)) })
       : null,
   ].filter((fact): fact is string => Boolean(fact));
-  const tags = [item.title, ...item.specialties.filter((s) => s !== item.title)]
-    .filter((tag, index, all) => tag && all.indexOf(tag) === index)
-    .slice(0, MAX_TAGS);
+  const services = [...new Set([item.title, ...item.specialties].filter(Boolean))];
+  const weekly = item.weeklyAvailability;
+  const day = new Intl.DateTimeFormat(locale, { weekday: "short" });
+  // The availability mask starts on Monday (1 January 2024).
+  const days = weekly?.days.flatMap((active, i) => active ? [day.format(new Date(2024, 0, i + 1))] : []);
+  const hours = weekly?.adHocOnly ? availabilityLabels.adHocOnly
+    : days?.length ? t("usualDays", { days: days.length === 7 ? t("everyDay") : days.join(", ") })
+    : null;
+  const tags = services.slice(0, MAX_TAGS);
 
   return (
-    <article className="nx-card nx-search-card">
+    <article id={"provider-" + item.welperId} className="nx-card nx-search-card">
       <span
         className="nx-search-card-avatar"
         onErrorCapture={() => setBrokenPhoto(item.imageUrl ?? null)}
@@ -79,14 +86,14 @@ export function SearchResultCard({
       <div className="nx-search-card-body">
         <div className="nx-row nx-gap-2">
           <h2 className="nx-h2 nx-search-card-name">{item.name}</h2>
-          {item.verified ? <Badge tone="green">{labels.card.verifiedBadgePassed}</Badge> : null}
-          {item.isMinor ? (
-            <span title={labels.profileDialog.minorBadgeTooltip}>
-              <Badge tone="amber">{labels.profileDialog.minorBadge}</Badge>
-              <span className="nx-sr">{`: ${labels.profileDialog.minorBadgeTooltip}`}</span>
-            </span>
-          ) : null}
         </div>
+        <div className="nx-search-services">
+          {tags.map((tag) => <span key={tag}>{tag}</span>)}
+          {services.length > MAX_TAGS && <span>+{services.length - MAX_TAGS}</span>}
+        </div>
+        {item.location && (
+          <span className="nx-search-area"><MapPin size={16} aria-hidden />{item.location}</span>
+        )}
         <span className="nx-muted nx-search-reputation">
           {hasRating ? (
             <>
@@ -103,8 +110,15 @@ export function SearchResultCard({
           ) : (
             labels.card.noReviewsYet
           )}
-          {item.location ? <span>{item.location}</span> : null}
+          {item.verified ? <Badge tone="green">{labels.card.verifiedBadgePassed}</Badge> : null}
+          {item.isMinor ? (
+            <span title={labels.profileDialog.minorBadgeTooltip}>
+              <Badge tone="amber">{labels.profileDialog.minorBadge}</Badge>
+              <span className="nx-sr">{`: ${labels.profileDialog.minorBadgeTooltip}`}</span>
+            </span>
+          ) : null}
         </span>
+        {hours && <span className="nx-search-days"><CalendarDays size={15} aria-hidden />{hours}</span>}
         {facts.length > 0 ? (
           <span className="nx-search-facts">
             {facts.map((fact) => (
@@ -120,33 +134,25 @@ export function SearchResultCard({
         ) : item.bio ? (
           <p className="nx-search-bio">{item.bio}</p>
         ) : null}
-        {tags.length > 0 ? (
-          <div className="nx-row nx-gap-2">
-            {tags.map((tag) => (
-              <Badge key={tag}>{tag}</Badge>
-            ))}
-          </div>
-        ) : null}
-        {item.weeklyAvailability ? (
-          <WeekStrip availability={item.weeklyAvailability} labels={availabilityLabels} locale={locale} showLabel={false} />
-        ) : null}
       </div>
       <div className="nx-search-card-side">
         <div className="nx-search-price-tag">
+          <span className="nx-small">{t("fromRate")}</span>
           <span className="nx-search-price-amount">{price}</span>
           <span className="nx-muted">{t("perHour")}</span>
         </div>
         <div className="nx-row nx-gap-2">
           <Btn
-            variant="secondary"
+            data-view-profile
+            variant={onBook ? "secondary" : "primary"}
             onClick={() => onView(item.welperId)}
             aria-label={t("viewProfileOf", { name: item.name })}
           >
             {labels.card.viewProfile}
           </Btn>
-          <Btn onClick={() => onBook(item.welperId)} aria-label={t("bookWith", { name: item.name })}>
+          {onBook && <Btn onClick={() => onBook(item.welperId)} aria-label={t("bookWith", { name: item.name })}>
             {labels.card.book}
-          </Btn>
+          </Btn>}
         </div>
       </div>
     </article>

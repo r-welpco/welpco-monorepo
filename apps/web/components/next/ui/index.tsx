@@ -221,7 +221,7 @@ export function ListRow({
   );
   if (href) {
     return (
-      <Link href={href} className="nx-list-row">
+      <Link href={href} onNavigate={onClick} className="nx-list-row">
         {body}
       </Link>
     );

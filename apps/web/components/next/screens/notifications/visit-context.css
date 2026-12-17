@@ -1,0 +1,6 @@
+.nx-notifications-context {
+  color: var(--nx-accent-text);
+  font-size: 14px;
+  line-height: 1.45;
+  font-weight: 600;
+}

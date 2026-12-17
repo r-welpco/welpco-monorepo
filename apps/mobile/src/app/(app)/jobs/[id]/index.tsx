@@ -234,7 +234,7 @@ export default function JobDetailScreen() {
       refreshControl={<RefreshControl refreshing={pulling} onRefresh={onRefresh} tintColor={colors.roles.primary[9]} />}
     >
       <Card tone="brand" size="4" style={styles.hero}>
-        <Badge tone="onBrand">{format.statusLabel(booking.status)}</Badge>
+        <Badge tone="onBrand">{format.statusLabel(booking.status, true)}</Badge>
         <Heading size="7" color="onBrand" accessibilityRole="header">
           {service}
         </Heading>
