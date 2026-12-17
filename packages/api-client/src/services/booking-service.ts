@@ -121,6 +121,8 @@ export interface BookingItem {
   availableActions?: string[];
   checkInAvailableAt?: string | null;
 
+  refundSummary?: { capturedCents: number; refundedCents: number; netPaidCents: number; currency: string };
+
   paymentPhase?:
     | "none"
     | "scheduled"

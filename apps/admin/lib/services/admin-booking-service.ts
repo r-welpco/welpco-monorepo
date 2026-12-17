@@ -52,6 +52,8 @@ export interface AdminBookingDetail {
   completedAt: string | null;
   createdAt: string;
   updatedAt: string;
+  refundSummary?: { capturedCents: number; refundedCents: number; netPaidCents: number; currency: string };
+
   paymentPhase?: string | null;
   captureEligibleAt?: string | null;
   paymentAuthorizationStatus?: string | null;

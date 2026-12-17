@@ -24,7 +24,9 @@ import {
   type SeedUserReadyOptions,
 } from './seed-user-helpers';
 import { validateSeed } from './validate-seed';
-import { shouldSkipUserSeed } from './seed-flags';
+import { randomUUID } from 'node:crypto';
+import { PromoCode } from '../../domains/promotions/promo.entities';
+import { isProductionLikeSeed, shouldSkipUserSeed } from './seed-flags';
 
 /**
  * Seed reference data (categories, questions, FAQ, holidays) and optionally dev test users.
@@ -219,6 +221,13 @@ export async function seedDatabase(dataSource: DataSource): Promise<void> {
   await seedSearchDemo(dataSource);
   await seedQuebecWelpers(dataSource);
   await seedFixOfferingCategories(dataSource);
+
+  if (!isProductionLikeSeed()) {
+    // Never reactivate or change a code that an operator has edited.
+    await dataSource.getRepository(PromoCode).createQueryBuilder().insert().values({
+      code: 'PREVIEW20', percentage: 20, active: true, usageType: 'reusable', revision: randomUUID(),
+    }).orIgnore().execute();
+  }
 
   await validateSeed(dataSource);
 

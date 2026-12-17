@@ -54,6 +54,8 @@ export default async function AdminBookingDetailPage({ params }: { params: Promi
   const phase = booking.paymentPhase;
   const authorization = booking.paymentAuthorizationStatus;
   const service = booking.offeringLabel || "Service booking";
+  const refund = booking.refundSummary;
+  const refundLabel = refund && (refund.netPaidCents === 0 ? "Refunded" : "Partially refunded");
   const payment = phase || authorization;
   return (
     <div className={styles.page}>
@@ -70,8 +72,8 @@ export default async function AdminBookingDetailPage({ params }: { params: Promi
           <div><small>{receipt ? "Receipt total" : "Quoted total"}</small><strong>
             {receipt ? formatAdminMoneyCents(receipt.totalCents, receiptCurrency) : formatAdminMoneyMajor(booking.totalPrice, receiptCurrency)}
           </strong></div>
-          <div><small>Payment</small><strong style={issue ? { color: "var(--red-11)" } : undefined}>{payment ? formatRecordStatus(payment) : "Not recorded"}</strong>
-            {authorization && phase && authorization !== phase && <small>Authorization · {formatRecordStatus(authorization)}</small>}</div>
+          <div><small>Payment</small><strong style={issue ? { color: "var(--red-11)" } : undefined}>{refundLabel ?? (payment ? formatRecordStatus(payment) : "Not recorded")}</strong>
+            {refund ? <small>Net paid · {formatAdminMoneyCents(refund.netPaidCents, refund.currency)}</small> : authorization && phase && authorization !== phase && <small>Authorization · {formatRecordStatus(authorization)}</small>}</div>
         </div>
         <div className={styles.people}>
           {booking.customerId && <Connection href={"/users/" + booking.customerId} icon={UserRound}
@@ -176,13 +178,21 @@ export default async function AdminBookingDetailPage({ params }: { params: Promi
         </div>
         <Card size="2" id="payment" title="Payment">
           <DetailTable>
-            <DetailRow label="Payment phase">
+            {refund && (
+              <>
+                <DetailRow label="Refund status">{refundLabel}</DetailRow>
+                <DetailRow label="Original charge">{formatAdminMoneyCents(refund.capturedCents, refund.currency)}</DetailRow>
+                <DetailRow label="Refunded">{formatAdminMoneyCents(refund.refundedCents, refund.currency)}</DetailRow>
+                <DetailRow label="Net paid"><strong>{formatAdminMoneyCents(refund.netPaidCents, refund.currency)}</strong></DetailRow>
+              </>
+            )}
+            <DetailRow label={refund ? "Original payment phase" : "Payment phase"}>
               {booking.paymentPhase ? formatRecordStatus(booking.paymentPhase) : "—"}
             </DetailRow>
             <DetailRow label="Capture eligible at">
               <AdminDateTime value={booking.captureEligibleAt} />
             </DetailRow>
-            <DetailRow label="Authorization">
+            <DetailRow label={refund ? "Original authorization" : "Authorization"}>
               {booking.paymentAuthorizationStatus
                 ? formatRecordStatus(booking.paymentAuthorizationStatus)
                 : "—"}

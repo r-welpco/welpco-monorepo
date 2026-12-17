@@ -2088,6 +2088,7 @@ export class PaymentService {
   }
 
   async getBookingPaymentSummary(bookingId: string): Promise<{
+    refundSummary?: { capturedCents: number; refundedCents: number; netPaidCents: number; currency: string };
     phase: 'none' | 'scheduled' | 'pending' | 'requires_action' | 'authorized' | 'captured' | 'canceled' | 'failed';
     captureEligibleAt: string | null;
     capturedAt: string | null;
@@ -2138,8 +2139,18 @@ export class PaymentService {
     const phase: Phase = pickPhase();
     const hold = relevant.find((r) => r.paymentKind === BookingPaymentKind.HOLD);
     const latestCapture = [...relevant].filter((r) => r.capturedAt).sort((a, b) => +b.capturedAt! - +a.capturedAt!)[0];
+    // A receipt may have both an initial hold and a supplemental charge.
+    const captured = relevant.filter(row => row.status === BookingPaymentRecordStatus.CAPTURED);
+    const capturedCents = captured.reduce((sum, row) => sum + (row.capturedAmountCents ?? row.amountCents), 0);
+    const refundedCents = captured.reduce((sum, row) => sum + (row.refundedAmountCents ?? 0), 0);
     return {
       phase,
+      refundSummary: refundedCents > 0 ? {
+        capturedCents,
+        refundedCents,
+        netPaidCents: Math.max(0, capturedCents - refundedCents),
+        currency: captured[0].currency,
+      } : undefined,
       captureEligibleAt: hold?.captureEligibleAt?.toISOString() ?? null,
       capturedAt: latestCapture?.capturedAt?.toISOString() ?? null,
     };

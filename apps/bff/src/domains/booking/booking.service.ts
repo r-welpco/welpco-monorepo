@@ -630,6 +630,7 @@ export class BookingService {
     const pay = await this.paymentService.getBookingPaymentSummary(bookingId);
     if (pay) {
       dto.paymentPhase = pay.phase;
+      dto.refundSummary = pay.refundSummary;
       dto.captureEligibleAt = pay.captureEligibleAt;
     }
     const receipt = await this.serviceReceiptRepo.findOne({ where: { bookingId } });

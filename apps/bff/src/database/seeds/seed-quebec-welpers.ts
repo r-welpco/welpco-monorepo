@@ -10,9 +10,12 @@ import { ServiceOffering } from '../../domains/profile-management/entities/servi
 import { ServiceCategory } from '../../domains/content-management/entities/service-category.entity';
 import { ProfileCompletionStatus } from '../../domains/profile-management/entities/profile-completion-status.enum';
 import { ProfileVisibility } from '../../domains/profile-management/entities/profile-visibility.enum';
-import type { GeoJSONPoint } from '../../common/types';
+import { AvailabilityCalendar } from '../../domains/profile-management/entities/availability-calendar.entity';
+import { DayOfWeek } from '../../domains/profile-management/entities/day-of-week.enum';
+import { RecurringPattern } from '../../domains/profile-management/entities/recurring-pattern.enum';
+import type { RadiusServiceAreaPayload } from '../../domains/profile-management/welper-profile/service-area-radius.util';
 import { quebecDemoOfferings } from './quebec-demo-offerings';
-import { applySeedMarketplaceWelperUser, ensureSeedWelperBackgroundCheckPassed } from './seed-user-helpers';
+import { applySeedMarketplaceWelperUser, ensureSeedWelperBackgroundCheckPassed, SEED_DEFAULT_PHONE } from './seed-user-helpers';
 
 /** City config: [longitude, latitude] for GeoJSON Point, and display name */
 const CITIES: { key: string; coords: [number, number]; name: string }[] = [
@@ -41,12 +44,13 @@ const BIOS = [
 /**
  * Seeds 30 welpers in Quebec City, Montreal, and Brossard for search and radius demos.
  * Run after seedContent (categories) and seedSearchDemo. Creates users, welper profiles
- * with service_area as GeoJSON Point (and lat/lng), and varied service offerings.
+ * with radius service areas, weekly availability and varied service offerings.
  */
 export async function seedQuebecWelpers(dataSource: DataSource): Promise<void> {
   const userRepo = dataSource.getRepository(UserAccount);
   const welperProfileRepo = dataSource.getRepository(WelperProfile);
   const serviceOfferingRepo = dataSource.getRepository(ServiceOffering);
+  const calendar = dataSource.getRepository(AvailabilityCalendar);
   const categoryRepo = dataSource.getRepository(ServiceCategory);
 
   console.log('🌱 Seeding Quebec welpers (30 in Quebec City, Montreal, Brossard)...');
@@ -67,7 +71,12 @@ export async function seedQuebecWelpers(dataSource: DataSource): Promise<void> {
 
   for (const city of CITIES) {
     const [lng, lat] = city.coords;
-    const serviceArea: GeoJSONPoint = { type: 'Point', coordinates: [lng, lat] };
+    const radius: RadiusServiceAreaPayload = {
+      type: 'radius',
+      radiusKm: 25,
+      centerAddress: { city: city.name, stateProvince: 'QC', country: 'CA' },
+    };
+    const serviceArea = radius as unknown as WelperProfile['serviceArea'];
 
     for (let i = 1; i <= WELPERS_PER_CITY; i++) {
       const email = `${city.key}-welper-${String(i).padStart(2, '0')}@welpco.com`;
@@ -99,9 +108,7 @@ export async function seedQuebecWelpers(dataSource: DataSource): Promise<void> {
           welperId: user.id,
           firstName,
           lastName,
-          phoneNumber: null,
           bio,
-          profilePhotoUrl: null,
           serviceArea,
           latitude: lat,
           longitude: lng,
@@ -113,7 +120,6 @@ export async function seedQuebecWelpers(dataSource: DataSource): Promise<void> {
           profileVisibility: ProfileVisibility.PUBLIC,
           onboardingCompleted: true,
         });
-        profile = await welperProfileRepo.save(profile);
       } else {
         profile.firstName = firstName;
         profile.lastName = lastName;
@@ -126,8 +132,24 @@ export async function seedQuebecWelpers(dataSource: DataSource): Promise<void> {
         profile.profileCompletionStatus = ProfileCompletionStatus.COMPLETE;
         profile.profileVisibility = ProfileVisibility.PUBLIC;
         profile.onboardingCompleted = true;
-        await welperProfileRepo.save(profile);
         updated++;
+      }
+
+      // These fields are rechecked when the setup checklist is read.
+      profile.phoneNumber ??= SEED_DEFAULT_PHONE;
+      profile.profilePhotoUrl ||= '/art/demo-welper.svg';
+      profile.serviceAreaCity = city.name;
+      await welperProfileRepo.save(profile);
+
+      if (!profile.availabilityAdHocOnly && !(await calendar.existsBy({ welperId: user.id }))) {
+        const days = Object.values(DayOfWeek).filter((_, day) => (day + i * 2) % 7 < 5);
+        await calendar.save(days.map(dayOfWeek => calendar.create({
+          welperId: user.id,
+          dayOfWeek,
+          startTime: i % 2 ? '08:00' : '12:00',
+          endTime: i % 2 ? '16:00' : '20:00',
+          recurringPattern: RecurringPattern.WEEKLY,
+        })));
       }
 
       const existingOfferings = await serviceOfferingRepo.find({ where: { welperId: user.id } });

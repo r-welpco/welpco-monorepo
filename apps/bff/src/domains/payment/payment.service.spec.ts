@@ -202,6 +202,22 @@ describe('PaymentService', () => {
     return outcome;
   }
 
+  it.each([0, 400, 2500])('reports %i refunded cents across captured payments', async (refund) => {
+    const charge = { status: BookingPaymentRecordStatus.CAPTURED, currency: 'cad' };
+    mockBookingPaymentRepo.find.mockResolvedValueOnce([
+      { ...charge, paymentKind: BookingPaymentKind.HOLD, amountCents: 3000, capturedAmountCents: 2000,
+        refundedAmountCents: Math.min(refund, 2000) },
+      { ...charge, paymentKind: BookingPaymentKind.DELTA_RECEIPT, amountCents: 500,
+        refundedAmountCents: Math.max(0, refund - 2000) },
+      { paymentKind: BookingPaymentKind.HOLD, status: BookingPaymentRecordStatus.CANCELED, amountCents: 3000 },
+    ]);
+    const summary = await service.getBookingPaymentSummary('booking');
+    expect(summary?.phase).toBe('captured');
+    expect(summary?.refundSummary).toEqual(refund ? {
+      capturedCents: 2500, refundedCents: refund, netPaidCents: 2500 - refund, currency: 'cad',
+    } : undefined);
+  });
+
   describe('webhook event claim', () => {
     const paymentIntentEvent = {
       id: 'evt_pi_1',

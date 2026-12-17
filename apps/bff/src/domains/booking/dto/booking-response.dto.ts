@@ -66,6 +66,9 @@ export class BookingResponseDto {
   checkInAvailableAt?: string | null;
 
   @ApiPropertyOptional()
+  refundSummary?: { capturedCents: number; refundedCents: number; netPaidCents: number; currency: string };
+
+  @ApiPropertyOptional()
   paymentPhase?:
     | 'none'
     | 'scheduled'

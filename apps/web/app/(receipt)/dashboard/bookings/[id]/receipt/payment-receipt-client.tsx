@@ -71,6 +71,7 @@ export default function PaymentReceiptClient({
   const printedRef = useRef(false);
 
   const receipt = booking?.serviceReceipt ?? null;
+  const refund = booking?.refundSummary;
   const isAvailable =
     isOwner && booking?.paymentPhase === "captured" && receipt !== null;
   const dataLoading =
@@ -200,7 +201,7 @@ export default function PaymentReceiptClient({
             <h1 id="receipt-title">{labels.title}</h1>
             <div className={styles.paidBadge}>
               <CheckCircle2 size={17} aria-hidden />
-              {labels.paid}
+              {refund ? (refund.netPaidCents === 0 ? labels.refunded : labels.partiallyRefunded) : labels.paid}
             </div>
           </div>
         </header>
@@ -283,9 +284,21 @@ export default function PaymentReceiptClient({
               <dt>{labels.tax}</dt>
               <dd>{currencyFormatter.format(receipt.taxCents / 100)}</dd>
             </div>
+            {refund && (
+              <>
+                <div>
+                  <dt>{labels.originalCharge}</dt>
+                  <dd>{currencyFormatter.format(refund.capturedCents / 100)}</dd>
+                </div>
+                <div>
+                  <dt>{labels.refundAmount}</dt>
+                  <dd>−{currencyFormatter.format(refund.refundedCents / 100)}</dd>
+                </div>
+              </>
+            )}
             <div className={styles.totalRow}>
-              <dt>{labels.totalPaid}</dt>
-              <dd>{currencyFormatter.format(receipt.totalCents / 100)}</dd>
+              <dt>{refund ? labels.netPaid : labels.totalPaid}</dt>
+              <dd>{currencyFormatter.format((refund?.netPaidCents ?? receipt.totalCents) / 100)}</dd>
             </div>
           </dl>
         </section>

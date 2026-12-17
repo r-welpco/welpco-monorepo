@@ -1,3 +1,4 @@
+import { PromoCode } from '../../domains/promotions/promo.entities';
 import { DataSource } from 'typeorm';
 import { config } from 'dotenv';
 import { join } from 'path';
@@ -52,6 +53,7 @@ const allEntities = [
   FAQItem,
   MarketingPhrase,
   Holiday,
+  PromoCode,
 ];
 
 function assertSeedAllowed(): void {
