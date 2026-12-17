@@ -52,15 +52,18 @@ export function getVerificationEmailHtml(params: VerificationEmailParams): strin
     `<h1 style="${h1Style}">${title}</h1>`,
     `<p style="${pStyle}">${greeting(params.firstName, locale)}</p>`,
     `<p style="${pStyle}">${intro}</p>`,
-    `<p style="text-align: center; margin: 24px 0;"><a href="${params.verificationUrl}" style="${btnStyle}">${cta}</a></p>`,
+    `<p style="text-align: center; margin: 24px 0;"><a href="${escapeHtml(params.verificationUrl)}" style="${btnStyle}">${cta}</a></p>`,
     `<p style="${pStyle}">${codeLabel}</p>`,
     `<div style="text-align: center; margin: 20px 0;">`,
-    `<div style="${codeBoxStyle}"><div style="${codeStyle}">${params.code}</div></div>`,
+    `<div style="${codeBoxStyle}"><div style="${codeStyle}">${escapeHtml(params.code)}</div></div>`,
     `</div>`,
     `<p style="${mutedStyle}">${footer}</p>`,
   ].join("\n");
 
-  return wrapEmail({ content, locale, documentTitle: title, publicAppUrl: params.publicAppUrl });
+  return wrapEmail({
+    content, locale, documentTitle: title, publicAppUrl: params.publicAppUrl,
+    preview: fr ? "Vérifiez votre adresse courriel avec le bouton ou le code à usage unique." : "Use the button or your verification code to confirm your email.",
+  });
 }
 
 export function getPasswordResetEmailHtml(params: PasswordResetEmailParams): string {
@@ -86,13 +89,16 @@ export function getPasswordResetEmailHtml(params: PasswordResetEmailParams): str
     `<p style="${pStyle}">${greeting(params.firstName, locale)}</p>`,
     `<p style="${pStyle}">${intro}</p>`,
     `<p style="${pStyle}">${ctaIntro}</p>`,
-    `<div style="text-align: center; margin: 30px 0;"><a href="${params.resetUrl}" style="${btnStyle}">${cta}</a></div>`,
+    `<div style="text-align: center; margin: 30px 0;"><a href="${escapeHtml(params.resetUrl)}" style="${btnStyle}">${cta}</a></div>`,
     `<p style="${pStyle}">${linkLabel}</p>`,
-    `<p style="word-break: break-all; color: ${brandGreen};">${params.resetUrl}</p>`,
+    `<p style="word-break: break-all; color: ${brandGreen};">${escapeHtml(params.resetUrl)}</p>`,
     `<p style="${mutedStyle}">${footer}</p>`,
   ].join("\n");
 
-  return wrapEmail({ content, locale, documentTitle: title, publicAppUrl: params.publicAppUrl });
+  return wrapEmail({
+    content, locale, documentTitle: title, publicAppUrl: params.publicAppUrl,
+    preview: fr ? "Utilisez ce lien pour choisir un nouveau mot de passe." : "Use this link to choose a new password.",
+  });
 }
 
 export interface EmailChangeCodeEmailParams {
@@ -140,7 +146,10 @@ export function getEmailChangeCodeEmailHtml(params: EmailChangeCodeEmailParams):
     `<p style="${mutedStyle}">${footer}</p>`,
   ].join("\n");
 
-  return wrapEmail({ content, locale, documentTitle: title, publicAppUrl: params.publicAppUrl });
+  return wrapEmail({
+    content, locale, documentTitle: title, publicAppUrl: params.publicAppUrl,
+    preview: fr ? "Entrez votre code dans les paramètres de votre compte." : "Enter your code in your account settings.",
+  });
 }
 
 /** Sent to the current address when a change is requested. */
@@ -165,5 +174,8 @@ export function getEmailChangeNoticeEmailHtml(params: EmailChangeNoticeEmailPara
     `<p style="${pStyle}"><strong>${warn}</strong></p>`,
   ].join("\n");
 
-  return wrapEmail({ content, locale, documentTitle: title, publicAppUrl: params.publicAppUrl });
+  return wrapEmail({
+    content, locale, documentTitle: title, publicAppUrl: params.publicAppUrl,
+    preview: fr ? "Vérifiez la demande de modification de votre adresse courriel." : "Review the request to change your account email.",
+  });
 }

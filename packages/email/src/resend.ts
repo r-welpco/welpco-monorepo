@@ -1,3 +1,4 @@
+import { stripHtml } from "./layout";
 import { Resend } from "resend";
 import type { SendMailOptions } from "./transport";
 
@@ -39,7 +40,7 @@ export async function sendMailViaResend(
     to: [options.to],
     subject: options.subject,
     html: options.html,
-    text: options.text ?? options.html.replace(/<[^>]*>/g, ""),
+    text: options.text ?? stripHtml(options.html),
   });
 
   if (error) {

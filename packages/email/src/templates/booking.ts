@@ -1,5 +1,5 @@
-import { escapeHtml, wrapEmail } from "../layout";
-import { btnStyle, h1Style, mutedStyle, pStyle } from "../styles";
+import { emailSummary, escapeHtml, wrapEmail } from "../layout";
+import { brandGreen, btnStyle, h1Style, h2Style, mutedStyle, pStyle } from "../styles";
 import type { EmailLocale } from "../types";
 
 export interface BookingEmailVariables {
@@ -69,6 +69,28 @@ function dateTimeLabel(v: BookingEmailVariables): string {
   const time = timeRange(v);
   if (date && time) return `${date}, ${time}`;
   return date || time || "";
+}
+
+// Use the service's wall clock. A date-only value must not shift with the server zone.
+function appointment(v: BookingEmailVariables, locale: EmailLocale) {
+  let date = v.scheduledDate?.trim() ?? "";
+  const day = new Date(date + "T00:00:00Z");
+  if (/^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(day.getTime()) && day.toISOString().startsWith(date)) {
+    date = new Intl.DateTimeFormat(locale === "fr" ? "fr-CA" : "en-CA", {
+      weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "UTC",
+    }).format(day);
+  }
+  function clock(value?: string) {
+    if (!value) return "";
+    const match = /^([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?$/.exec(value);
+    if (!match) return value;
+    const hour = Number(match[1]);
+    return locale === "fr"
+      ? `${hour} h ${match[2]}`
+      : `${hour % 12 || 12}:${match[2]} ${hour < 12 ? "AM" : "PM"}`;
+  }
+  const time = [clock(v.startTime), clock(v.endTime)].filter(Boolean).join(" – ");
+  return { date, time, when: [date, time].filter(Boolean).join(", ") };
 }
 
 function greeting(firstName: string | undefined, locale: EmailLocale): string {
@@ -294,7 +316,6 @@ export function getWelcomeEmailHtml(
   if (role === "welper") {
     body = fr
       ? `
-<p style="${pStyle}">${greeting(firstName, locale)}</p>
 <p style="${pStyle}">Au nom de Welpco, nous souhaitons vous souhaiter la bienvenue sur notre plateforme canadienne de services domestiques. Nous avons créé une plateforme qui facilite les besoins des citoyens canadiens et qui connecte les personnes au sein des communautés.</p>
 <p style="${pStyle}">En tant que Welper, vous avez la liberté de créer votre propre horaire et de sélectionner les services que vous souhaitez offrir. Il n\u2019y a aucune limite minimale ou maximale d\u2019heures de travail.</p>
 <p style="${pStyle}">Lors de la détermination de votre tarif horaire, certains éléments doivent être pris en compte, notamment les déplacements vers le lieu du service. Welpco ajoute également des frais à votre tarif horaire, payés par le client et inclus dans le tarif affiché. Ces frais servent à couvrir les coûts opérationnels, le marketing ainsi que le support client et Welper.</p>
@@ -302,7 +323,6 @@ export function getWelcomeEmailHtml(
 <p style="${pStyle}">Enfin, un bon service ainsi qu\u2019une attitude positive et polie sont essentiels. Les avis laissés par les clients seront visibles sur votre profil, et les Welpers les mieux notés auront plus de visibilité et d\u2019opportunités.</p>
 <p style="${pStyle}">Nous vous souhaitons le meilleur. N\u2019oubliez pas de compléter votre profil afin de commencer à générer des revenus.</p>`
       : `
-<p style="${pStyle}">${greeting(firstName, locale)}</p>
 <p style="${pStyle}">On behalf of Welpco, we would like to welcome you to our Canadian domestic services platform. We created a platform that helps meet the needs of Canadians and connects people within their communities.</p>
 <p style="${pStyle}">As a Welper, you have the freedom to create your own schedule and select the services you want to offer. There is no minimum or maximum number of hours required.</p>
 <p style="${pStyle}">When setting your hourly rate, certain elements should be considered, including travel to the service location. Welpco also adds fees to your hourly rate, paid by the customer and included in the displayed rate. These fees help cover operational costs, marketing, and customer and Welper support.</p>
@@ -312,14 +332,12 @@ export function getWelcomeEmailHtml(
   } else {
     body = fr
       ? `
-<p style="${pStyle}">${greeting(firstName, locale)}</p>
 <p style="${pStyle}">Au nom de Welpco, nous souhaitons vous souhaiter la bienvenue sur notre plateforme canadienne de services domestiques.</p>
 <p style="${pStyle}">Nous comprenons que la vie peut être bien remplie et qu\u2019il y a parfois des tâches à accomplir, mais que le temps manque. Welpco est là pour vous faciliter la vie.</p>
 <p style="${pStyle}">Explorez les nombreux types de services domestiques disponibles dans votre région, offerts par des personnes de votre communauté. Parcourez les Welpers près de chez vous et réservez le service dont vous avez besoin sur notre plateforme simple d\u2019utilisation.</p>
 <p style="${pStyle}">Vous pourrez communiquer avec le Welper une fois la réservation confirmée et, une fois le service complété, vous pourrez laisser un avis.</p>
 <p style="${pStyle}">Nous apprécions tout commentaire ou suggestion de votre part. Si vous avez des questions ou des préoccupations, n\u2019hésitez pas à nous contacter.</p>`
       : `
-<p style="${pStyle}">${greeting(firstName, locale)}</p>
 <p style="${pStyle}">On behalf of Welpco, we would like to welcome you to our Canadian domestic services platform.</p>
 <p style="${pStyle}">We understand that life can be busy and that sometimes there are tasks to complete, but not enough time to do them. Welpco is here to make your life easier.</p>
 <p style="${pStyle}">Explore the many types of domestic services available in your area, offered by people in your community. Browse Welpers near you and book the service you need through our easy-to-use platform.</p>
@@ -327,20 +345,24 @@ export function getWelcomeEmailHtml(
 <p style="${pStyle}">We appreciate any feedback or suggestions you may have. If you have any questions or concerns, please contact us.</p>`;
   }
 
+  const intro = role === "welper"
+    ? (fr ? "Commencez par configurer votre profil, vos services et vos disponibilités." : "Start by setting up your profile, services and hours.")
+    : (fr ? "Trouvez des Welpers près de chez vous et réservez le service qui vous convient." : "Find Welpers near you and book the help you need.");
   const cta = fr ? "Accéder au tableau de bord" : "Go to Dashboard";
   const guideLabel = fr ? "Consultez le guide de démarrage" : "Read the getting-started guide";
   const guideLink = guideUrl
-    ? `<p style="margin-top: 12px; font-size: 14px;"><a href="${guideUrl}" style="color: #00492F; text-decoration: underline;">${guideLabel}</a></p>`
+    ? `<p style="margin-top: 12px; font-size: 14px;"><a href="${escapeHtml(guideUrl)}" style="color: ${brandGreen}; text-decoration: underline;">${guideLabel}</a></p>`
     : "";
 
   const content = `
 <h1 style="${h1Style}">${title}</h1>
-${body}
-<p style="margin-top: 24px;"><a href="${dashboardUrl}" style="${btnStyle}">${cta}</a></p>
+<p style="${pStyle}">${greeting(firstName, locale)}<br>${intro}</p>
+<p style="margin-top: 16px;"><a href="${escapeHtml(dashboardUrl)}" style="${btnStyle}">${cta}</a></p>
 ${guideLink}
+${body}
 <p style="${mutedStyle}">${thanks(locale)}</p>`;
 
-  return wrapEmail({ content, locale, documentTitle: title, publicAppUrl });
+  return wrapEmail({ content, locale, documentTitle: title, preview: intro, publicAppUrl });
 }
 
 function cancellationHtml(
@@ -351,7 +373,7 @@ function cancellationHtml(
   const fr = isFr(locale);
   const welperName = escapeHtml(v.welperName || (fr ? "votre Welper" : "your Welper"));
   const customerName = escapeHtml(v.customerName || (fr ? "le client" : "the customer"));
-  const when = escapeHtml(dateTimeLabel(v) || (fr ? "la date prévue" : "the scheduled time"));
+  const when = escapeHtml(appointment(v, locale).when || (fr ? "la date prévue" : "the scheduled time"));
   const searchUrl = v.searchUrl || v.bookingUrl || "#";
   const bookingUrl = v.bookingUrl || "#";
   const browseWelpers = fr ? "Voir d\u2019autres Welpers" : "View other Welpers";
@@ -389,7 +411,7 @@ function cancellationHtml(
 <p style="${pStyle}">${fr
         ? "Voici des recommandations de Welpers qui pourraient vous aider rapidement\u00a0:"
         : "Here are recommended Welpers who may be able to help you quickly:"}</p>
-<p style="margin-top: 20px;"><a href="${searchUrl}" style="${btnStyle}">${browseWelpers}</a></p>
+<p style="margin-top: 20px;"><a href="${escapeHtml(searchUrl)}" style="${btnStyle}">${browseWelpers}</a></p>
 <p style="${mutedStyle}">${thanks(locale)}</p>`;
     case "welper_customer_free":
       return `
@@ -401,7 +423,7 @@ function cancellationHtml(
 <p style="${pStyle}">${fr
         ? "Vous pouvez cliquer sur le lien ci-dessous pour voir les services actuellement disponibles dans votre région et planifier votre prochaine réservation\u00a0:"
         : "You can click the link below to view services currently available in your area and plan your next booking:"}</p>
-<p style="margin-top: 20px;"><a href="${searchUrl}" style="${btnStyle}">${browseJobs}</a></p>
+<p style="margin-top: 20px;"><a href="${escapeHtml(searchUrl)}" style="${btnStyle}">${browseJobs}</a></p>
 <p style="${mutedStyle}">${thanks(locale)}</p>`;
     case "welper_customer_late":
       return `
@@ -413,7 +435,7 @@ function cancellationHtml(
 <p style="${pStyle}">${fr
         ? "Comme le client a annulé avec moins de 24 heures de préavis, une pénalité équivalente à 1 heure sera retenue. Les frais applicables seront déduits, et le montant restant sera ajouté à votre paiement hebdomadaire."
         : "Since the customer cancelled with less than 24 hours\u2019 notice, a penalty equivalent to 1 hour will be retained. Applicable fees will be deducted, and the remaining amount will be added to your weekly payout."}</p>
-<p style="margin-top: 20px;"><a href="${searchUrl}" style="${btnStyle}">${browseJobs}</a></p>
+<p style="margin-top: 20px;"><a href="${escapeHtml(searchUrl)}" style="${btnStyle}">${browseJobs}</a></p>
 <p style="${mutedStyle}">${thanks(locale)}</p>`;
     case "welper_self_free":
       return `
@@ -444,7 +466,7 @@ function cancellationHtml(
 <p style="${pStyle}">${greeting(v.firstName, locale)}</p>
 <p style="${pStyle}">${serviceName} ${fr ? "a été annulée." : "has been cancelled."}</p>
 ${reason}
-<p style="margin-top: 20px;"><a href="${bookingUrl}" style="${btnStyle}">${viewBookings}</a></p>
+<p style="margin-top: 20px;"><a href="${escapeHtml(bookingUrl)}" style="${btnStyle}">${viewBookings}</a></p>
 <p style="${mutedStyle}">${thanks(locale)}</p>`;
     }
   }
@@ -460,79 +482,64 @@ export function getBookingEmailHtml(params: BookingEmailTemplateParams): string 
   const type = params.type;
   const title = getBookingEmailSubject(type, locale, v);
   const viewBooking = fr ? "Voir la réservation" : "View booking";
-  const when = escapeHtml(dateTimeLabel(v));
-
+  const { date, time, when } = appointment(v, locale);
+  const forWelper = type === "booking_accepted_welper" || type === "booking_created";
+  const otherName = forWelper ? v.customerName : v.welperName;
+  const service = v.serviceName?.trim() || "Service";
+  const summary = emailSummary(service, otherName ? `${fr ? "Avec" : "With"} ${otherName}` : undefined, date, time);
+  let preview: string | undefined;
+  let badge: string | undefined;
   let content: string;
 
   switch (type) {
-    case "booking_created": {
-      content = `
-<h1 style="${h1Style}">${fr ? "Vous avez une nouvelle demande de réservation" : "You have a new booking request"}</h1>
-<p style="${pStyle}">${greeting(v.firstName, locale)}</p>
-<p style="${pStyle}">${fr
-        ? "Bonne nouvelle! Un client souhaite réserver vos services sur Welpco."
-        : "Good news! A customer would like to book your services on Welpco."}</p>
-<p style="${pStyle}">${fr
-        ? "Veuillez vous connecter à votre compte pour consulter les détails de la demande et y répondre dès que possible."
-        : "Please log into your account to review the booking details and respond as soon as possible."}</p>
-${when ? `<p style="${pStyle}"><strong>${fr ? "Quand" : "When"}:</strong> ${when}</p>` : ""}
-<p style="margin-top: 20px;"><a href="${bookingUrl}" style="${btnStyle}">${fr ? "Voir la demande" : "View booking request"}</a></p>
-<p style="${mutedStyle}">${thanks(locale)}</p>`;
-      break;
-    }
+    case "booking_created":
     case "booking_request_sent": {
-      const serviceName = escapeHtml(v.serviceName || (fr ? "votre service" : "your service"));
-      const welperName = escapeHtml(v.welperName || (fr ? "votre Welper" : "your welper"));
+      const heading = forWelper
+        ? (fr ? "Nouvelle demande de réservation" : "New booking request")
+        : (fr ? "Demande de réservation envoyée" : "Booking request sent");
+      const intro = forWelper
+        ? (fr ? "Un client souhaite réserver vos services. Consultez sa demande et répondez dès que possible." : "A customer would like to book you. Review the request and respond as soon as you can.")
+        : (fr ? "Nous vous aviserons dès que le Welper aura répondu." : "We’ll let you know when your Welper responds.");
+      preview = [service, when, intro].filter(Boolean).join(" · ");
       content = `
-<h1 style="${h1Style}">${fr ? "Demande de réservation envoyée" : "Booking request sent"}</h1>
-<p style="${pStyle}">${greeting(v.firstName, locale)}</p>
-<p style="${pStyle}">${fr
-        ? `Votre demande de réservation pour <strong>${serviceName}</strong> a été envoyée à ${welperName}. Vous serez avisé dès sa réponse.`
-        : `Your booking request for <strong>${serviceName}</strong> was sent to ${welperName}. You'll be notified when they respond.`}</p>
-${when ? `<p style="${pStyle}"><strong>${fr ? "Quand" : "When"}:</strong> ${when}</p>` : ""}
-<p style="${pStyle}">${fr ? "Aucun frais avant la fin du service." : "No charge until after the job is done."}</p>
-<p style="margin-top: 20px;"><a href="${bookingUrl}" style="${btnStyle}">${viewBooking}</a></p>
+<h1 style="${h1Style}">${heading}</h1>
+<p style="${pStyle}">${greeting(v.firstName, locale)}<br>${intro}</p>
+${summary}
+<p style="margin:16px 0;"><a href="${escapeHtml(bookingUrl)}" style="${btnStyle}">${forWelper ? (fr ? "Voir la demande" : "View booking request") : viewBooking}</a></p>
+${forWelper ? "" : `<p style="${pStyle}">${fr ? "Aucun frais avant la fin du service." : "No charge until after the job is done."}</p>`}
 <p style="${mutedStyle}">${thanks(locale)}</p>`;
       break;
     }
-    case "booking_accepted": {
-      const welperName = escapeHtml(v.welperName || (fr ? "votre Welper" : "your Welper"));
-      const serviceName = escapeHtml(v.serviceName || (fr ? "le service" : "the service"));
-      content = `
-<h1 style="${h1Style}">${fr ? "Confirmation de réservation Welpco" : "Welpco booking confirmation"}</h1>
-<p style="${pStyle}">${greeting(v.firstName, locale)}</p>
-<p style="${pStyle}">${fr
-        ? `Ceci confirme votre réservation avec ${welperName}, prévue pour ${when || "la date convenue"}, pour ${serviceName}.`
-        : `This confirms your booking with ${welperName}, scheduled for ${when || "the scheduled time"}, for ${serviceName}.`}</p>
-<p style="${pStyle}">${fr
-        ? "Vous êtes responsable de communiquer vos besoins au Welper et de superviser le service. Welpco ne supervise pas, ne dirige pas et ne contrôle pas le travail des Welpers, car ils sont des travailleurs indépendants."
-        : "You are responsible for communicating your needs to the Welper and supervising the service. Welpco does not supervise, direct or control the work of Welpers, as they are independent workers."}</p>
-<p style="${pStyle}">${fr
-        ? "Si vous n\u2019êtes pas présent, veuillez fournir toutes les instructions nécessaires au Welper pour compléter le travail selon vos attentes. Sinon, le Welper peut vous contacter via la messagerie Welpco pour obtenir les informations nécessaires."
-        : "If you will not be present, please provide all necessary instructions to the Welper so the work can be completed according to your expectations. Otherwise, the Welper may contact you through Welpco messaging to obtain the required information."}</p>
-<p style="${pStyle}">${fr
-        ? "Vous pouvez également communiquer avec votre Welper à tout moment entre la réservation et la fin du service."
-        : "You may also communicate with your Welper at any time between the booking and the end of the service."}</p>
-<p style="margin-top: 20px;"><a href="${bookingUrl}" style="${btnStyle}">${viewBooking}</a></p>
-<p style="${mutedStyle}">${thanks(locale)}</p>`;
-      break;
-    }
+    case "booking_accepted":
     case "booking_accepted_welper": {
-      const customerName = escapeHtml(v.customerName || (fr ? "le client" : "the customer"));
-      const serviceName = escapeHtml(v.serviceName || (fr ? "le service" : "the service"));
-      content = `
-<h1 style="${h1Style}">${fr ? "Confirmation de réservation Welpco" : "Welpco booking confirmation"}</h1>
-<p style="${pStyle}">${greeting(v.firstName, locale)}</p>
-<p style="${pStyle}">${fr
-        ? `Ceci confirme votre réservation avec ${customerName}, prévue pour ${when || "la date convenue"}, pour ${serviceName}.`
-        : `This confirms your booking with ${customerName}, scheduled for ${when || "the scheduled time"}, for ${serviceName}.`}</p>
+      badge = fr ? "Confirmée" : "Confirmed";
+      const intro = forWelper
+        ? (fr ? "Vous avez accepté cette réservation." : "You accepted this booking.")
+        : (fr ? "Votre Welper a accepté votre demande." : "Your Welper accepted your request.");
+      preview = [service, when, intro].filter(Boolean).join(" · ");
+      const guidance = forWelper ? `
 <p style="${pStyle}">${fr
         ? "Vous pouvez communiquer avec le client via la messagerie Welpco avant le service si vous avez besoin de précisions."
         : "You can communicate with the customer through Welpco messaging before the service if you need any details."}</p>
 <p style="${pStyle}">${fr
         ? "N\u2019oubliez pas d\u2019arriver à l\u2019heure et d\u2019indiquer votre arrivée ou le début du service dans l\u2019application."
-        : "Don\u2019t forget to arrive on time and indicate your arrival or the start of the service in the app."}</p>
-<p style="margin-top: 20px;"><a href="${bookingUrl}" style="${btnStyle}">${viewBooking}</a></p>
+        : "Don\u2019t forget to arrive on time and indicate your arrival or the start of the service in the app."}</p>` : `
+<p style="${pStyle}">${fr
+        ? "Vous pouvez communiquer avec votre Welper à tout moment entre la réservation et la fin du service."
+        : "You can communicate with your Welper at any time between the booking and the end of the service."}</p>
+<p style="${pStyle}">${fr
+        ? "Vous êtes responsable de communiquer vos besoins au Welper et de superviser le service. Welpco ne supervise pas, ne dirige pas et ne contrôle pas le travail des Welpers, car ils sont des travailleurs indépendants."
+        : "You are responsible for communicating your needs to the Welper and supervising the service. Welpco does not supervise, direct or control the work of Welpers, as they are independent workers."}</p>
+<p style="${pStyle}">${fr
+        ? "Si vous n\u2019êtes pas présent, veuillez fournir toutes les instructions nécessaires au Welper pour compléter le travail selon vos attentes. Sinon, le Welper peut vous contacter via la messagerie Welpco pour obtenir les informations nécessaires."
+        : "If you will not be present, please provide all necessary instructions to the Welper so the work can be completed according to your expectations. Otherwise, the Welper may contact you through Welpco messaging to obtain the required information."}</p>`;
+      content = `
+<h1 style="${h1Style}">${fr ? "Votre réservation est confirmée" : "Your booking is confirmed"}</h1>
+<p style="${pStyle}">${greeting(v.firstName, locale)}<br>${intro}</p>
+${summary}
+<p style="margin:16px 0;"><a href="${escapeHtml(bookingUrl)}" style="${btnStyle}">${viewBooking}</a></p>
+<h2 style="${h2Style}">${fr ? "Avant le service" : "Before the visit"}</h2>
+${guidance}
 <p style="${mutedStyle}">${thanks(locale)}</p>`;
       break;
     }
@@ -550,7 +557,7 @@ ${reason}
 <p style="${pStyle}">${fr
         ? "Veuillez cliquer sur le lien ci-dessous pour voir d\u2019autres Welpers disponibles dans votre région\u00a0:"
         : "Please click the link below to view other available Welpers in your area:"}</p>
-<p style="margin-top: 20px;"><a href="${searchUrl}" style="${btnStyle}">${fr ? "Voir d\u2019autres Welpers" : "View other Welpers"}</a></p>
+<p style="margin-top: 20px;"><a href="${escapeHtml(searchUrl)}" style="${btnStyle}">${fr ? "Voir d\u2019autres Welpers" : "View other Welpers"}</a></p>
 <p style="${mutedStyle}">${thanks(locale)}</p>`;
       break;
     }
@@ -570,7 +577,7 @@ ${reason}
 <p style="${pStyle}">${fr
         ? "Vous pouvez suivre l\u2019avancement du service et communiquer avec votre Welper via la messagerie Welpco."
         : "You can follow the service progress and message your Welper through Welpco messaging."}</p>
-<p style="margin-top: 20px;"><a href="${bookingUrl}" style="${btnStyle}">${viewBooking}</a></p>
+<p style="margin-top: 20px;"><a href="${escapeHtml(bookingUrl)}" style="${btnStyle}">${viewBooking}</a></p>
 <p style="${mutedStyle}">${thanks(locale)}</p>`;
       break;
     }
@@ -585,7 +592,7 @@ ${reason}
 <p style="${pStyle}">${fr
         ? "Soumettez votre reçu de service avec les heures travaillées pour être payé."
         : "Submit your service receipt with the hours you worked to get paid."}</p>
-<p style="margin-top: 20px;"><a href="${bookingUrl}" style="${btnStyle}">${viewBooking}</a></p>
+<p style="margin-top: 20px;"><a href="${escapeHtml(bookingUrl)}" style="${btnStyle}">${viewBooking}</a></p>
 <p style="${mutedStyle}">${thanks(locale)}</p>`;
       break;
     }
@@ -600,7 +607,7 @@ ${reason}
 <p style="${pStyle}">${fr
         ? "Merci d\u2019utiliser Welpco. Vous pouvez consulter les détails de la réservation dans votre compte."
         : "Thank you for using Welpco. You can review the booking details in your account."}</p>
-<p style="margin-top: 20px;"><a href="${bookingUrl}" style="${btnStyle}">${viewBooking}</a></p>
+<p style="margin-top: 20px;"><a href="${escapeHtml(bookingUrl)}" style="${btnStyle}">${viewBooking}</a></p>
 <p style="${mutedStyle}">${thanks(locale)}</p>`;
       break;
     }
@@ -619,7 +626,7 @@ ${v.promoCode ? `<p style="${pStyle}">${fr ? `Votre code ${escapeHtml(v.promoCod
 <p style="${pStyle}">${fr
         ? "Veuillez noter que toute contestation de facture doit être soumise dans un délai de 24 heures, accompagnée des documents ou photos nécessaires."
         : "Please note that any invoice dispute must be submitted within 24 hours, along with any required documents or photos."}</p>
-<p style="margin-top: 20px;"><a href="${reviewUrl}" style="${btnStyle}">${fr ? "Laisser un avis" : "Leave a review"}</a></p>
+<p style="margin-top: 20px;"><a href="${escapeHtml(reviewUrl)}" style="${btnStyle}">${fr ? "Laisser un avis" : "Leave a review"}</a></p>
 <p style="${mutedStyle}">${thanks(locale)}</p>`;
       break;
     }
@@ -637,7 +644,7 @@ ${v.promoCode ? `<p style="${pStyle}">${fr ? `Votre code ${escapeHtml(v.promoCod
 <p style="${pStyle}">${fr
         ? "Vous pouvez également laisser un avis sur votre client en fonction de votre expérience."
         : "You can also leave a review for your customer based on your experience."}</p>
-<p style="margin-top: 20px;"><a href="${reviewUrl}" style="${btnStyle}">${fr ? "Laisser un avis" : "Leave a review"}</a></p>
+<p style="margin-top: 20px;"><a href="${escapeHtml(reviewUrl)}" style="${btnStyle}">${fr ? "Laisser un avis" : "Leave a review"}</a></p>
 <p style="${mutedStyle}">${thanks(locale)}</p>`;
       break;
     }
@@ -652,7 +659,7 @@ ${v.promoCode ? `<p style="${pStyle}">${fr ? `Votre code ${escapeHtml(v.promoCod
 <p style="${pStyle}">${fr
         ? "Cette réservation est maintenant close. Vous pouvez encore consulter les détails dans votre compte."
         : "This booking is now closed. You can still review the details in your account."}</p>
-<p style="margin-top: 20px;"><a href="${bookingUrl}" style="${btnStyle}">${viewBooking}</a></p>
+<p style="margin-top: 20px;"><a href="${escapeHtml(bookingUrl)}" style="${btnStyle}">${viewBooking}</a></p>
 <p style="${mutedStyle}">${thanks(locale)}</p>`;
       break;
     }
@@ -664,6 +671,8 @@ ${v.promoCode ? `<p style="${pStyle}">${fr ? `Votre code ${escapeHtml(v.promoCod
     content,
     locale,
     documentTitle: title,
+    badge,
+    preview: preview ?? ([v.serviceName, when].filter(Boolean).join(" · ") || title),
     publicAppUrl: params.publicAppUrl,
   });
 }

@@ -51,6 +51,7 @@ ${actionUrl ? `<p style="margin-top: 20px;"><a href="${escapeHtml(actionUrl)}" s
     content,
     locale,
     documentTitle,
+    preview: actionUrl ? cta : documentTitle,
     publicAppUrl: params.publicAppUrl,
   });
 }

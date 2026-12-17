@@ -140,7 +140,7 @@ export function getJobLifecycleEmailHtml(params: {
 <p style="${pStyle}">${fr
         ? "Vous recevrez une notification dès qu\u2019une personne postulera."
         : "You\u2019ll receive a notification as soon as someone applies."}</p>
-<p style="margin-top: 20px;"><a href="${actionUrl}" style="${btnStyle}">${fr ? "Voir ma demande" : "View my request"}</a></p>
+<p style="margin-top: 20px;"><a href="${escapeHtml(actionUrl)}" style="${btnStyle}">${fr ? "Voir ma demande" : "View my request"}</a></p>
 <p style="${mutedStyle}">${thanks(locale)}</p>`;
       break;
     case "job_application_received":
@@ -153,7 +153,7 @@ export function getJobLifecycleEmailHtml(params: {
 <p style="${pStyle}">${fr
         ? "Vous pouvez maintenant consulter son profil, ses avis et les informations disponibles afin de décider s\u2019il correspond à ce que vous recherchez."
         : "You can now review their profile, reviews and available information to decide if they are the right fit for your service."}</p>
-<p style="margin-top: 20px;"><a href="${actionUrl}" style="${btnStyle}">${fr ? "Voir mes candidatures" : "View my applications"}</a></p>
+<p style="margin-top: 20px;"><a href="${escapeHtml(actionUrl)}" style="${btnStyle}">${fr ? "Voir mes candidatures" : "View my applications"}</a></p>
 <p style="${pStyle}">${fr
         ? "Besoin d\u2019aide pour faire votre choix? Répondez simplement à ce courriel."
         : "Need help making your choice? Simply reply to this email."}</p>
@@ -172,7 +172,7 @@ export function getJobLifecycleEmailHtml(params: {
 <p style="${pStyle}">${fr
         ? "Nous vous informerons dès qu\u2019il y aura une mise à jour."
         : "We\u2019ll notify you as soon as there\u2019s an update."}</p>
-<p style="margin-top: 20px;"><a href="${actionUrl}" style="${btnStyle}">${fr ? "Voir la demande" : "View request"}</a></p>
+<p style="margin-top: 20px;"><a href="${escapeHtml(actionUrl)}" style="${btnStyle}">${fr ? "Voir la demande" : "View request"}</a></p>
 <p style="${mutedStyle}">${fr ? "Bonne chance!<br>L\u2019équipe Welpco" : "Good luck!<br>The Welpco Team"}</p>`;
       break;
     case "job_application_accepted":
@@ -186,7 +186,7 @@ export function getJobLifecycleEmailHtml(params: {
 <p style="${pStyle}">${fr
         ? "Veuillez vous connecter à votre compte Welpco pour consulter les détails de la réservation et vous préparer pour votre prochain service."
         : "Please log into your Welpco account to review the booking details and prepare for your upcoming service."}</p>
-<p style="margin-top: 20px;"><a href="${actionUrl}" style="${btnStyle}">${fr ? "Voir la réservation" : "View booking"}</a></p>
+<p style="margin-top: 20px;"><a href="${escapeHtml(actionUrl)}" style="${btnStyle}">${fr ? "Voir la réservation" : "View booking"}</a></p>
 <p style="${mutedStyle}">${fr ? "Bonne chance pour votre service!<br>L\u2019équipe Welpco" : "Good luck on your service!<br>The Welpco Team"}</p>`;
       break;
     case "job_application_not_selected":
@@ -202,7 +202,7 @@ export function getJobLifecycleEmailHtml(params: {
 <p style="${pStyle}">${fr
         ? "Gardez votre profil à jour et continuez à postuler aux opportunités qui vous intéressent."
         : "Keep your profile up to date and continue applying to opportunities that interest you."}</p>
-<p style="margin-top: 20px;"><a href="${actionUrl}" style="${btnStyle}">${fr ? "Consulter les annonces" : "Browse requests"}</a></p>
+<p style="margin-top: 20px;"><a href="${escapeHtml(actionUrl)}" style="${btnStyle}">${fr ? "Consulter les annonces" : "Browse requests"}</a></p>
 <p style="${mutedStyle}">${fr ? "Bonne chance!<br>L\u2019équipe Welpco" : "Good luck!<br>The Welpco Team"}</p>`;
       break;
     default:
@@ -213,6 +213,7 @@ export function getJobLifecycleEmailHtml(params: {
     content,
     locale,
     documentTitle: title,
+    preview: v.jobTitle,
     publicAppUrl: params.publicAppUrl,
   });
 }
@@ -245,10 +246,13 @@ export function getStripeConnectedEmailHtml(params: {
 <p style="${pStyle}">${fr
     ? "Vous pouvez consulter vos informations de paiement dans votre compte Welpco."
     : "You can view your payout information in your Welpco account."}</p>
-<p style="margin-top: 20px;"><a href="${params.accountUrl}" style="${btnStyle}">${fr ? "Voir mon compte" : "View my account"}</a></p>
+<p style="margin-top: 20px;"><a href="${escapeHtml(params.accountUrl)}" style="${btnStyle}">${fr ? "Voir mon compte" : "View my account"}</a></p>
 <p style="${mutedStyle}">${thanks(locale)}</p>`;
 
-  return wrapEmail({ content, locale, documentTitle: title, publicAppUrl: params.publicAppUrl });
+  return wrapEmail({
+    content, locale, documentTitle: title, publicAppUrl: params.publicAppUrl,
+    preview: fr ? "Votre compte Stripe est connecté à Welpco." : "Your Stripe account is connected to Welpco.",
+  });
 }
 
 /** S3 — New message */
@@ -274,10 +278,13 @@ export function getNewMessageEmailHtml(params: {
 <p style="${pStyle}">${fr
     ? "Connectez-vous à votre compte pour le consulter et y répondre."
     : "Log into your account to view and reply."}</p>
-<p style="margin-top: 20px;"><a href="${params.messagesUrl}" style="${btnStyle}">${fr ? "Ouvrir mes messages" : "Open my messages"}</a></p>
+<p style="margin-top: 20px;"><a href="${escapeHtml(params.messagesUrl)}" style="${btnStyle}">${fr ? "Ouvrir mes messages" : "Open my messages"}</a></p>
 <p style="${mutedStyle}">${thanks(locale)}</p>`;
 
-  return wrapEmail({ content, locale, documentTitle: title, publicAppUrl: params.publicAppUrl });
+  return wrapEmail({
+    content, locale, documentTitle: title, publicAppUrl: params.publicAppUrl,
+    preview: fr ? "Ouvrez votre conversation dans Welpco pour lire le message et répondre." : "Open your conversation in Welpco to read and reply.",
+  });
 }
 
 /** S6 — Review received (welper) */
@@ -303,10 +310,13 @@ export function getReviewReceivedEmailHtml(params: {
 <p style="${pStyle}">${fr
     ? "Les avis aident à bâtir la confiance avec les futurs clients et peuvent vous aider à recevoir plus de réservations."
     : "Reviews help build trust with future customers and can help you receive more bookings."}</p>
-<p style="margin-top: 20px;"><a href="${params.reviewUrl}" style="${btnStyle}">${fr ? "Voir mon avis" : "View my review"}</a></p>
+<p style="margin-top: 20px;"><a href="${escapeHtml(params.reviewUrl)}" style="${btnStyle}">${fr ? "Voir mon avis" : "View my review"}</a></p>
 <p style="${mutedStyle}">${thanks(locale)}</p>`;
 
-  return wrapEmail({ content, locale, documentTitle: title, publicAppUrl: params.publicAppUrl });
+  return wrapEmail({
+    content, locale, documentTitle: title, publicAppUrl: params.publicAppUrl,
+    preview: fr ? "Consultez votre dernier avis dans Welpco." : "Read your latest review in Welpco.",
+  });
 }
 
 /** W9.1 — Payout on the way */
@@ -335,13 +345,16 @@ export function getPayoutSentEmailHtml(params: {
     ? "Selon votre institution financière, un court délai peut être nécessaire avant que le montant apparaisse dans votre compte."
     : "Depending on your financial institution, it may take a short time before the amount appears in your account."}</p>
 ${accountUrl
-  ? `<p style="margin-top: 20px;"><a href="${accountUrl}" style="${btnStyle}">${fr ? "Voir mon compte" : "View my account"}</a></p>`
+  ? `<p style="margin-top: 20px;"><a href="${escapeHtml(accountUrl)}" style="${btnStyle}">${fr ? "Voir mon compte" : "View my account"}</a></p>`
   : ""}
 <p style="${mutedStyle}">${fr
     ? "Merci de faire partie de la communauté Welpco.<br>L\u2019équipe Welpco"
     : "Thank you for being part of the Welpco community.<br>The Welpco Team"}</p>`;
 
-  return wrapEmail({ content, locale, documentTitle: title, publicAppUrl: params.publicAppUrl });
+  return wrapEmail({
+    content, locale, documentTitle: title, publicAppUrl: params.publicAppUrl,
+    preview: fr ? "Votre versement est en route vers votre banque via Stripe." : "Your payout is on its way to your bank through Stripe.",
+  });
 }
 
 /** Portfolio photo rejected (extra — admin moderation) */
@@ -374,8 +387,11 @@ ${reason
 <p style="${pStyle}">${fr
     ? "Vous pouvez la remplacer depuis votre profil Welper."
     : "You can replace it from your Welper profile."}</p>
-<p style="margin-top: 20px;"><a href="${params.profileUrl}" style="${btnStyle}">${fr ? "Ouvrir mon profil" : "Open my profile"}</a></p>
+<p style="margin-top: 20px;"><a href="${escapeHtml(params.profileUrl)}" style="${btnStyle}">${fr ? "Ouvrir mon profil" : "Open my profile"}</a></p>
 <p style="${mutedStyle}">${thanks(locale)}</p>`;
 
-  return wrapEmail({ content, locale, documentTitle: title, publicAppUrl: params.publicAppUrl });
+  return wrapEmail({
+    content, locale, documentTitle: title, publicAppUrl: params.publicAppUrl,
+    preview: fr ? "Consultez les commentaires avant de modifier votre portfolio." : "Review the feedback before updating your portfolio.",
+  });
 }

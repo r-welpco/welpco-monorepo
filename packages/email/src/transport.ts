@@ -1,3 +1,4 @@
+import { stripHtml } from "./layout";
 import nodemailer, { type Transporter } from "nodemailer";
 import { hasResendApiKey, sendMailViaResend } from "./resend";
 
@@ -63,6 +64,6 @@ export async function sendMail(
     to: options.to,
     subject: options.subject,
     html: options.html,
-    text: options.text ?? options.html.replace(/<[^>]*>/g, ""),
+    text: options.text ?? stripHtml(options.html),
   });
 }

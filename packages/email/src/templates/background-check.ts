@@ -1,4 +1,4 @@
-import { wrapEmail } from "../layout";
+import { escapeHtml, wrapEmail } from "../layout";
 import { btnStyle, h1Style, pStyle } from "../styles";
 import type { EmailLocale } from "../types";
 
@@ -70,7 +70,7 @@ export function getBackgroundCheckInviteEmailHtml(
 ): string {
   const locale = params.locale ?? "en";
   const title = getBackgroundCheckInviteEmailSubject(locale);
-  const name = displayName(params.firstName);
+  const name = escapeHtml(displayName(params.firstName));
 
   const cta =
     locale === "fr"
@@ -99,8 +99,8 @@ export function getBackgroundCheckInviteEmailHtml(
   const content = [
     `<h1 style="${h1Style}">${title}</h1>`,
     ...paragraphs.slice(0, 3).map((p) => `<p style="${pStyle}">${p}</p>`),
-    `<div style="text-align: center; margin: 28px 0;"><a href="${params.applicantUrl}" style="${btnStyle}">${cta}</a></div>`,
-    `<p style="${pStyle}"><a href="${params.applicantUrl}" style="word-break: break-all;">${params.applicantUrl}</a></p>`,
+    `<div style="text-align: center; margin: 28px 0;"><a href="${escapeHtml(params.applicantUrl)}" style="${btnStyle}">${cta}</a></div>`,
+    `<p style="${pStyle}"><a href="${escapeHtml(params.applicantUrl)}" style="word-break: break-all;">${escapeHtml(params.applicantUrl)}</a></p>`,
     ...paragraphs.slice(3).map((p) => `<p style="${pStyle}">${p}</p>`),
   ].join("\n");
 
@@ -108,6 +108,7 @@ export function getBackgroundCheckInviteEmailHtml(
     content,
     locale,
     documentTitle: title,
+    preview: locale === "fr" ? "Suivez le lien pour terminer votre vérification." : "Follow the link to complete your background check.",
     publicAppUrl: params.publicAppUrl,
   });
 }

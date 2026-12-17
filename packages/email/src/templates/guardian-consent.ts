@@ -1,4 +1,4 @@
-import { wrapEmail } from "../layout";
+import { escapeHtml, wrapEmail } from "../layout";
 import { brandGreen, btnStyle, h1Style, mutedStyle, pStyle } from "../styles";
 import type { EmailLocale } from "../types";
 
@@ -47,12 +47,12 @@ export function getGuardianReviewEmailHtml(params: GuardianReviewEmailParams): s
 
   const content = [
     `<h1 style="${h1Style}">${locale === "fr" ? "Approbation du compte Welper" : "Welper account approval"}</h1>`,
-    `<p style="${pStyle}">${greeting}</p>`,
-    `<p style="${pStyle}">${intro}</p>`,
+    `<p style="${pStyle}">${escapeHtml(greeting)}</p>`,
+    `<p style="${pStyle}">${escapeHtml(intro)}</p>`,
     `<p style="${pStyle}">${body}</p>`,
-    `<div style="text-align: center; margin: 28px 0;"><a href="${params.reviewUrl}" style="${btnStyle}">${cta}</a></div>`,
+    `<div style="text-align: center; margin: 28px 0;"><a href="${escapeHtml(params.reviewUrl)}" style="${btnStyle}">${cta}</a></div>`,
     `<p style="${pStyle}">${linkLabel}</p>`,
-    `<p style="word-break: break-all; color: ${brandGreen};">${params.reviewUrl}</p>`,
+    `<p style="word-break: break-all; color: ${brandGreen};">${escapeHtml(params.reviewUrl)}</p>`,
     `<p style="${mutedStyle}">${footer}</p>`,
     `<p style="${pStyle}">${signOff}</p>`,
   ].join("\n");

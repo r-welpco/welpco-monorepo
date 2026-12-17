@@ -19,6 +19,7 @@
     "clean": "rm -rf dist .turbo",
     "type-check": "tsc --noEmit",
     "lint": "eslint --cache . --max-warnings=0",
+    "test": "tsx --test scripts/templates.test.ts",
     "smoke:mailpit": "tsx scripts/smoke-mailpit.ts"
   },
   "dependencies": {

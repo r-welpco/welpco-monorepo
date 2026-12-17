@@ -168,7 +168,7 @@ export function getDisputeEmailHtml(params: {
 <p style="${pStyle}">${fr
         ? "Connectez-vous à votre compte pour consulter les détails et y répondre."
         : "Log into your account to review the details and respond."}</p>
-<p style="margin-top: 20px;"><a href="${disputeUrl}" style="${btnStyle}">${openDispute}</a></p>
+<p style="margin-top: 20px;"><a href="${escapeHtml(disputeUrl)}" style="${btnStyle}">${openDispute}</a></p>
 <p style="${mutedStyle}">${thanks(locale)}</p>`;
       break;
     case "dispute_answered":
@@ -181,7 +181,7 @@ export function getDisputeEmailHtml(params: {
 <p style="${pStyle}">${fr
         ? "Welpco examine les deux versions. Aucune action n\u2019est requise de votre part pour le moment."
         : "Welpco is reviewing both sides. No action is needed from you right now."}</p>
-<p style="margin-top: 20px;"><a href="${disputeUrl}" style="${btnStyle}">${openDispute}</a></p>
+<p style="margin-top: 20px;"><a href="${escapeHtml(disputeUrl)}" style="${btnStyle}">${openDispute}</a></p>
 <p style="${mutedStyle}">${thanks(locale)}</p>`;
       break;
     case "dispute_resolved": {
@@ -198,7 +198,7 @@ export function getDisputeEmailHtml(params: {
 <p style="${pStyle}">${fr
         ? "Ouvrez le signalement pour consulter le résultat et les prochaines étapes."
         : "Open the report to review the outcome and any next steps."}</p>
-<p style="margin-top: 20px;"><a href="${disputeUrl}" style="${btnStyle}">${openDispute}</a></p>
+<p style="margin-top: 20px;"><a href="${escapeHtml(disputeUrl)}" style="${btnStyle}">${openDispute}</a></p>
 <p style="${mutedStyle}">${thanks(locale)}</p>`;
       break;
     }
@@ -212,7 +212,7 @@ export function getDisputeEmailHtml(params: {
 <p style="${pStyle}">${fr
         ? "Aucune autre action n\u2019est requise de votre part pour ce signalement."
         : "No further action is required from you for this report."}</p>
-<p style="margin-top: 20px;"><a href="${disputeUrl}" style="${btnStyle}">${openDispute}</a></p>
+<p style="margin-top: 20px;"><a href="${escapeHtml(disputeUrl)}" style="${btnStyle}">${openDispute}</a></p>
 <p style="${mutedStyle}">${thanks(locale)}</p>`;
       break;
     case "refund_decision_recorded":
@@ -225,7 +225,7 @@ export function getDisputeEmailHtml(params: {
 <p style="${pStyle}">${fr
         ? "Le signalement restera ouvert jusqu\u2019à la confirmation du remboursement. Vous pouvez consulter les détails dans votre compte."
         : "The report will remain open until the refund is confirmed. You can review the details in your account."}</p>
-<p style="margin-top: 20px;"><a href="${disputeUrl}" style="${btnStyle}">${openDispute}</a></p>
+<p style="margin-top: 20px;"><a href="${escapeHtml(disputeUrl)}" style="${btnStyle}">${openDispute}</a></p>
 <p style="${mutedStyle}">${thanks(locale)}</p>`;
       break;
     default:
@@ -233,7 +233,7 @@ export function getDisputeEmailHtml(params: {
 <h1 style="${h1Style}">${fr ? "Mise à jour de signalement" : "Problem report update"}</h1>
 <p style="${pStyle}">${greeting(v.firstName, locale)}</p>
 <p style="${pStyle}">${fr ? "Vous avez une mise à jour de signalement." : "You have a problem report update."}</p>
-<p style="margin-top: 20px;"><a href="${disputeUrl}" style="${btnStyle}">${openDispute}</a></p>
+<p style="margin-top: 20px;"><a href="${escapeHtml(disputeUrl)}" style="${btnStyle}">${openDispute}</a></p>
 <p style="${mutedStyle}">${thanks(locale)}</p>`;
   }
 
@@ -241,6 +241,7 @@ export function getDisputeEmailHtml(params: {
     content,
     locale,
     documentTitle: title,
+    preview: fr ? "Consultez votre dossier dans Welpco." : "Review your report in Welpco.",
     publicAppUrl: params.publicAppUrl,
   });
 }
