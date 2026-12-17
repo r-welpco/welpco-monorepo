@@ -37,3 +37,16 @@ overrides:
   '@radix-ui/themes': '3.3.0'
   # Worklets accepts any version. Match the exact peer of React Native's CLI.
   'react-native-worklets>@react-native/metro-config': '0.88.2'
+
+# Exact SDK 58 patches required by expo install --check during the 24-hour release window.
+minimumReleaseAgeExclude:
+  - '@expo/cli@58.1.26'
+  - '@expo/metro-config@58.0.28'
+  - '@expo/router-server@58.0.28'
+  - 'babel-preset-expo@58.0.31'
+  - 'expo-modules-core@58.2.3'
+  - 'expo-notifications@58.1.12'
+  - 'expo-router@58.1.1'
+  - 'expo-server@58.1.2'
+  - 'expo@58.1.4'
+  - 'jest-expo@58.0.17'
