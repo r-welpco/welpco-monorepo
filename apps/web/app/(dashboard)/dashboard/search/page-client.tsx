@@ -4,6 +4,7 @@ import { serviceSelection, matchingOfferings } from "@welpco/domain";
 import { ServiceChoices } from "@/components/features/marketplace/service-choices";
 import { useCallback, useMemo, useState, useEffect, useTransition } from "react";
 import dynamic from "next/dynamic";
+import { useSearchUpdates } from "@/lib/search/use-search-updates";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Box } from "@welpco/ui/box";
 import { Flex } from "@welpco/ui/flex";
@@ -268,22 +269,7 @@ export default function DashboardSearchPageClient() {
     typeof error === "object" &&
     ((error as { statusCode?: number }).statusCode === 400 || isGeocodingUnavailable);
 
-  const updateParams = useCallback(
-    (updates: Record<string, string | number | boolean | undefined>) => {
-      startTransition(() => {
-        const next = new URLSearchParams(searchParams.toString());
-        for (const [key, value] of Object.entries(updates)) {
-          if (value === undefined || value === "" || value === false) {
-            next.delete(key);
-          } else {
-            next.set(key, String(value));
-          }
-        }
-        router.push(`/dashboard/search?${next.toString()}`);
-      });
-    },
-    [router, searchParams, startTransition]
-  );
+  const updateParams = useSearchUpdates(startTransition);
 
   const handleCategoryChange = useCallback(
     (id: string | undefined) => {

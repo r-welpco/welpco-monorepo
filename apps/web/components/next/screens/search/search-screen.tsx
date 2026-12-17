@@ -18,7 +18,8 @@ import {
 } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchUpdates } from "@/lib/search/use-search-updates";
+import { useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useLocale, useTranslations } from "next-intl";
 import { MapPin, SearchX, SlidersHorizontal, X } from "lucide-react";
@@ -199,7 +200,6 @@ function errorStatus(error: unknown): { statusCode?: number; code?: string } {
 const subscribeNever = () => () => {};
 
 export function SearchScreen() {
-  const router = useRouter();
   const { data: session } = useSession();
   const bookingGate = useBookingGate();
   const searchAllowed = session?.user?.emailVerified === true;
@@ -373,22 +373,7 @@ export function SearchScreen() {
   const postalError = isError && (errorStatusCode === 400 || isGeocodingUnavailable);
 
   /* ----- URL updates ----- */
-  const updateParams = useCallback(
-    (updates: Record<string, string | number | boolean | undefined>) => {
-      startTransition(() => {
-        const next = new URLSearchParams(searchParams.toString());
-        for (const [key, value] of Object.entries(updates)) {
-          if (value === undefined || value === "" || value === false) {
-            next.delete(key);
-          } else {
-            next.set(key, String(value));
-          }
-        }
-        router.push(`/dashboard/search?${next.toString()}`);
-      });
-    },
-    [router, searchParams, startTransition],
-  );
+  const updateParams = useSearchUpdates(startTransition);
 
   const handleCategoryChange = useCallback(
     (id: string | undefined) => updateParams({ categoryId: id, page: undefined }),

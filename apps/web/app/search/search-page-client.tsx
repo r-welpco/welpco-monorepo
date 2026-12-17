@@ -8,6 +8,7 @@ import { useSearchArea, useRememberArea } from "@/lib/hooks/use-search-area";
 import { jobFromSearch } from "@/lib/search/area";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
+import { useSearchUpdates } from "@/lib/search/use-search-updates";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useLocale, useTranslations } from "next-intl";
@@ -175,23 +176,7 @@ function usePublicSearch() {
     typeof error === "object" &&
     ((error as { statusCode?: number }).statusCode === 400 || isGeocodingUnavailable);
 
-  const updateParams = useCallback(
-    (updates: Record<string, string | number | undefined>) => {
-      startTransition(() => {
-        const next = new URLSearchParams(searchParams.toString());
-        for (const [key, value] of Object.entries(updates)) {
-          if (value === undefined || value === "") {
-            next.delete(key);
-          } else {
-            next.set(key, String(value));
-          }
-        }
-        const qs = next.toString();
-        router.push(qs ? `/search?${qs}` : "/search");
-      });
-    },
-    [router, searchParams, startTransition],
-  );
+  const updateParams = useSearchUpdates(startTransition);
 
   const handleCategorySelect = useCallback(
     (id: string | undefined) => {
