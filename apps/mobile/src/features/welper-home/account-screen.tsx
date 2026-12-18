@@ -53,6 +53,7 @@ export function WelperAccountScreen() {
   const tAccount = useTranslations("mobile.account");
   const tSafety = useTranslations("mobile.safety");
   const help = useTranslations("dashboard.customerSupport");
+  const subscription = useTranslations("mobile.bookings.subscription");
   const tNotifications = useTranslations("mobile.notifications");
   const tPayout = useTranslations("mobile.payout.state");
   const tEarnings = useTranslations("mobile.payout.earnings");
@@ -231,6 +232,11 @@ export function WelperAccountScreen() {
           icon="notifications-outline"
           title={tNotifications("accountRow")}
           onPress={() => router.push("/account/notifications" as Href)}
+        />
+        <ListItem
+          icon="calendar-outline"
+          title={subscription("title")}
+          onPress={() => router.push("/account/calendar" as Href)}
         />
         <ListItem
           icon="language-outline"

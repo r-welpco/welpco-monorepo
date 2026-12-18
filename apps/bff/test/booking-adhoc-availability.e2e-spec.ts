@@ -21,7 +21,7 @@ import { AvailabilityException } from '../src/domains/profile-management/entitie
 import { DayOfWeek } from '../src/domains/profile-management/entities/day-of-week.enum';
 import { RecurringPattern } from '../src/domains/profile-management/entities/recurring-pattern.enum';
 import { ServiceCategory } from '../src/domains/content-management/entities/service-category.entity';
-import { BookingRequest } from '../src/domains/booking/entities/booking-request.entity';
+import { BookingRequest, BookingRequestStatus } from '../src/domains/booking/entities/booking-request.entity';
 import { BookingTaxService } from '../src/domains/payment/booking-tax.service';
 import { NotificationService } from '../src/domains/notification/notification.service';
 import { TestAuthHelper } from './helpers/test-auth.helper';
@@ -331,5 +331,47 @@ describe('Booking an ad-hoc-only welper (e2e)', () => {
       await service.deleteException(id, block.id);
     }
     expect(await service.isSlotAvailable(id, date, '13:00', '14:00')).toBe(true);
+  });
+
+  it('keeps calendar subscriptions private, up to date and revocable', async () => {
+    const api = request(app.getHttpServer());
+    const path = '/api/calendar/subscription';
+    const auth = (user: UserAccount) => 'Bearer ' + authHelper.generateAccessToken({
+      id: user.id, email: user.email, accountType: user.accountType,
+    });
+    const enable = (user: UserAccount) => api.post(path).set('Authorization', auth(user)).expect(201);
+    const feed = (key: string) => api.get('/api/calendar/visits.ics').query({ key });
+    await api.get(path).expect(401);
+    await api.post(path).expect(401);
+    await api.delete(path).expect(401);
+    await feed('invalid').expect(404);
+    const { body: { key } } = await enable(customer);
+    expect((await enable(customer)).body.key).toBe(key);
+    expect((await api.get(path).set('Authorization', auth(customer))).body.key).toBe(key);
+    const { body: { key: other } } = await enable(regularWelper);
+    const { body: { key: welper } } = await enable(adHocWelper);
+    await feed(key.slice(0, -1) + (key.endsWith('a') ? 'b' : 'a')).expect(404);
+    const { body: booking } = await book(adHocWelper.id, adHocOfferingId, '2030-07-01', '10:00', '12:00').expect(201);
+    const repo = dataSource.getRepository(BookingRequest);
+    expect((await feed(key).expect(200)).text).not.toContain(booking.id);
+    await repo.update(booking.id, { status: BookingRequestStatus.ACCEPTED });
+    for (const access of [key, welper]) {
+      const { text } = await feed(access).expect(200).expect('Content-Type', /text\/calendar/).expect('Cache-Control', /no-store/);
+      expect(text).toContain('UID:' + booking.id + '@welpco.com');
+      expect(text).toContain('DTSTART:20300701T140000Z');
+      expect(text).toContain('DTEND:20300701T160000Z');
+      expect(text).not.toMatch(/LOCATION|ATTENDEE|DESCRIPTION|Casey|example.test/);
+      expect(text).not.toContain(customer.id);
+    }
+    expect((await feed(other).expect(200)).text).not.toContain(booking.id);
+    await repo.update(booking.id, { status: BookingRequestStatus.CANCELLED });
+    expect((await feed(key).expect(200)).text).not.toContain(booking.id);
+    await api.delete(path).set('Authorization', auth(customer)).expect(200);
+    await feed(key).expect(404);
+    await feed(welper).expect(200);
+    expect((await enable(customer)).body.key).not.toBe(key);
+    await feed(key).expect(404);
+    await dataSource.getRepository(UserAccount).update(regularWelper.id, { status: AccountStatus.SUSPENDED });
+    await feed(other).expect(404);
   });
 });

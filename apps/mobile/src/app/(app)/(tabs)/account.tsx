@@ -31,6 +31,7 @@ export default function AccountScreen() {
   const t = useTranslations("mobile.account");
   const help = useTranslations("dashboard.customerSupport");
   const tSafety = useTranslations("mobile.safety");
+  const subscription = useTranslations("mobile.bookings.subscription");
   const tNotifications = useTranslations("mobile.notifications");
   const locale = useLocale();
   const router = useRouter();
@@ -154,6 +155,11 @@ export default function AccountScreen() {
           icon="notifications-outline"
           title={tNotifications("accountRow")}
           onPress={() => router.push("/account/notifications" as Href)}
+        />
+        <ListItem
+          icon="calendar-outline"
+          title={subscription("title")}
+          onPress={() => router.push("/account/calendar" as Href)}
         />
         <ListItem
           icon="language-outline"

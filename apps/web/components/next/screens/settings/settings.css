@@ -213,3 +213,11 @@
     border-color: transparent;
   }
 }
+
+.nx-subscription-privacy {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  color: var(--nx-accent-text);
+}

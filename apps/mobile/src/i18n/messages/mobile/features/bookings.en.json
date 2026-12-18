@@ -1,4 +1,23 @@
 {
+  "subscription": {
+    "title": "Calendar subscription",
+    "intro": "See your upcoming confirmed visits in your calendar app. Changes and cancellations appear when the app refreshes.",
+    "privacy": "Keep this link private. Anyone with it can see visit times for this account, including both roles. Names, addresses and service details stay in Welpco.",
+    "create": "Create private link",
+    "active": "Private link active",
+    "steps": "Copy the link, then choose Subscribe by URL in your calendar app. This calendar is read-only.",
+    "copy": "Copy private link",
+    "copied": "Link copied",
+    "stop": "Revoke link",
+    "confirm": "All calendars using this link will stop receiving updates. Remove any saved copies in your calendar app.",
+    "revoked": "Link revoked",
+    "cancel": "Cancel",
+    "retry": "Try again",
+    "failed": "Couldn’t load your calendar link. Please try again.",
+    "copyFailed": "Couldn’t copy the link.",
+    "loading": "Loading calendar…",
+    "back": "Account"
+  },
   "calendar": {
     "add": "Add to calendar",
     "once": "This visit only. Changes and cancellations won’t sync.",

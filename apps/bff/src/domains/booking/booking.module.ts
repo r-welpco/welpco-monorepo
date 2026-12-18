@@ -3,6 +3,8 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from '../../common/auth';
 import { BookingRequest } from './entities/booking-request.entity';
 import { BookingServiceReceipt } from './entities/booking-service-receipt.entity';
+import { CalendarSubscriptionController } from './calendar-subscription.controller';
+import { CalendarSubscriptionService } from './calendar-subscription.service';
 import { BookingController } from './booking.controller';
 import { BookingService } from './booking.service';
 import { BookingReminderService } from './booking-reminder.service';
@@ -41,8 +43,8 @@ import { PromotionsModule } from '../promotions/promotions.module';
     SafetyVerificationModule,
     forwardRef(() => JobPostingModule),
   ],
-  controllers: [BookingController, BookingSeriesController],
-  providers: [BookingService, BookingReminderService, BookingSeriesService, BookingSeriesScheduler, RateLimitGuard],
+  controllers: [CalendarSubscriptionController, BookingController, BookingSeriesController],
+  providers: [CalendarSubscriptionService, BookingService, BookingReminderService, BookingSeriesService, BookingSeriesScheduler, RateLimitGuard],
   exports: [BookingService],
 })
 export class BookingModule {}

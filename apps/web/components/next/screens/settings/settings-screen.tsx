@@ -5,7 +5,7 @@ import { Suspense, useMemo } from "react";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { ChevronRight, LifeBuoy, UserRound } from "lucide-react";
+import { CalendarDays, ChevronRight, LifeBuoy, UserRound } from "lucide-react";
 import { ListRow, ListSection, Page, PageHeader, Skeleton, TabPanel, Tabs } from "@/components/next/ui";
 import { useDashboardSettingsLabels } from "@/lib/i18n/use-dashboard-labels";
 import { useAuthStore } from "@/stores/authStore";
@@ -16,6 +16,7 @@ import { NotificationPreferences } from "./notification-preferences";
 import { PaymentPanel } from "./payment-panel";
 import "./settings.css";
 
+const CalendarSubscription = dynamic(() => import("./calendar-subscription"));
 const SupportScreen = dynamic(() => import("./support-screen"));
 
 const AppearancePanel = dynamic(
@@ -69,6 +70,7 @@ function SettingsContent() {
     );
   }
 
+  if (tabFromQuery === "calendar") return <CalendarSubscription key={user.id} />;
   if (tabFromQuery === "support") {
     return <SupportScreen ticketId={searchParams.get("ticket")} />;
   }
@@ -92,6 +94,7 @@ function SettingsContent() {
         <TabPanel idPrefix={TAB_ID_PREFIX} value="account">
           <ListSection>
             <ListRow leading={<UserRound />} title={isWelper ? shell("menu.profile") : help("profile")} href="/dashboard/profile" right={<ChevronRight />} />
+            <ListRow leading={<CalendarDays />} title={t("subscription.title")} href="/dashboard/settings?tab=calendar" right={<ChevronRight />} />
             <ListRow leading={<LifeBuoy />} title={help("title")} detail={help("intro")}
               href="/dashboard/settings?tab=support" right={<ChevronRight />} />
           </ListSection>

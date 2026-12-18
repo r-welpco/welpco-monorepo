@@ -156,6 +156,7 @@ export class AccountDeletionService {
         statusChangeReasonDetail: `Deleted by the user. Personal data is erased after ${eraseAfter.toISOString().slice(0, 10)}.`,
       });
       await manager.delete(PushDevice, { userId });
+      await manager.query('DELETE FROM calendar_subscriptions WHERE user_id = $1', [userId]);
       await manager.update(
         JobPosting,
         { customerId: userId, status: In([JobPostingStatus.PUBLISHED, JobPostingStatus.APPLICATIONS_OPEN]) },

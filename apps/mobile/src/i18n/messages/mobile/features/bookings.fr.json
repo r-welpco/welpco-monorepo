@@ -1,4 +1,23 @@
 {
+  "subscription": {
+    "title": "Abonnement au calendrier",
+    "intro": "Retrouvez vos prochaines visites confirmées dans votre calendrier. Les changements et annulations apparaîtront à sa prochaine actualisation.",
+    "privacy": "Gardez ce lien privé. Il donne accès aux heures des visites de ce compte pour les deux rôles. Les noms, adresses et détails des services restent dans Welpco.",
+    "create": "Créer un lien privé",
+    "active": "Lien privé actif",
+    "steps": "Copiez le lien, puis choisissez l’abonnement par URL dans votre calendrier. Ce calendrier est en lecture seule.",
+    "copy": "Copier le lien privé",
+    "copied": "Lien copié",
+    "stop": "Révoquer le lien",
+    "confirm": "Tous les calendriers utilisant ce lien cesseront de recevoir les mises à jour. Supprimez les copies enregistrées dans votre calendrier.",
+    "revoked": "Lien révoqué",
+    "cancel": "Annuler",
+    "retry": "Réessayer",
+    "failed": "Impossible de charger le lien. Réessayez.",
+    "copyFailed": "Impossible de copier le lien.",
+    "loading": "Chargement du calendrier…",
+    "back": "Compte"
+  },
   "calendar": {
     "add": "Ajouter au calendrier",
     "once": "Cette visite seulement. Les changements et annulations ne seront pas synchronisés.",

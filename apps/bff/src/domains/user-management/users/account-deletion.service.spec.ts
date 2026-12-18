@@ -43,6 +43,7 @@ describe('AccountDeletionService', () => {
     findOne: jest.Mock;
     find: jest.Mock;
     update: jest.Mock;
+    query: jest.Mock;
     delete: jest.Mock;
     createQueryBuilder: jest.Mock;
   };
@@ -82,6 +83,7 @@ describe('AccountDeletionService', () => {
       findOne: jest.fn(async () => user),
       find: jest.fn(async (entity: unknown) => (entity === UserAccount ? dueAccounts : [])),
       update: jest.fn(async () => undefined),
+      query: jest.fn(),
       delete: jest.fn(async () => undefined),
       createQueryBuilder: jest.fn(() => {
         const builder = {
@@ -157,6 +159,7 @@ describe('AccountDeletionService', () => {
         statusChangeReasonCode: StatusChangeReasonCode.USER_REQUESTED,
       });
       expect(deletedEntities()).toEqual([PushDevice]);
+      expect(manager.query).toHaveBeenCalledWith('DELETE FROM calendar_subscriptions WHERE user_id = $1', [USER_ID]);
       expect(updatesOf(JobPosting)).toEqual([{ status: 'cancelled' }]);
       expect(eventPublisher.publishAccountStatusChanged).toHaveBeenCalledWith(
         expect.objectContaining({ userId: USER_ID, newStatus: AccountStatus.DEACTIVATED }),

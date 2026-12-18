@@ -11,6 +11,7 @@ type Props = { booking: BookingWindow & { id: string }; service: string; when: s
 
 export function AddToCalendar({ booking, service, when, now }: Props) {
   const locale = useLocale();
+  const subscription = useTranslations("next.settings.subscription");
   const t = useTranslations("next.bookingDetail.calendar");
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -39,6 +40,9 @@ export function AddToCalendar({ booking, service, when, now }: Props) {
             href={"data:text/calendar;charset=utf-8," + encodeURIComponent(visitCalendarFile(event, new Date(now)))}>
             <Download size={16} aria-hidden />{t("file")}
           </a>
+          <LinkBtn href="/dashboard/settings?tab=calendar" variant="tint" block>
+            {subscription("title")}
+          </LinkBtn>
         </div>
       </Dialog>
     </>
