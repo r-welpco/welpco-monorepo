@@ -186,10 +186,14 @@ describe('Late cancellation fee payout (e2e)', () => {
   it('creates a payable line for a captured late fee and pays the welper their hour', async () => {
     const booking = await cancelledBooking(5650);
 
+    // Supply the confirmed processing fee without requiring a Stripe key.
+    jest.spyOn(app.get(WelperPayoutLedgerService), 'syncStripeFeesForBooking')
+      .mockResolvedValueOnce({ totalFeeCents: 150, allSynced: true });
     const line = await feeLine(booking);
     expect(line).toEqual(
       expect.objectContaining({
         status: WelperPayoutLedgerStatus.PENDING,
+        stripeFeeCents: 150,
         welperGrossCents: 4000,
         welperNetCents: 4000,
         platformGrossCents: 1000,

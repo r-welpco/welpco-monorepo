@@ -8,7 +8,16 @@ for attempt in {1..60}; do
   if docker exec "$container" pg_isready -h 127.0.0.1 -U postgres -d integration >/dev/null; then
     port=$(docker port "$container" 5432/tcp)
     export PROMO_TEST_DATABASE_URL="postgresql://postgres:disposable@${port}/integration"
-    NODE_OPTIONS=--experimental-vm-modules jest --runInBand 'postgres[.]spec[.]ts$'
+    export NODE_OPTIONS=--experimental-vm-modules NODE_ENV=test TZ=UTC
+    export DB_HOST=127.0.0.1 DB_PORT="${port##*:}" DB_DATABASE=integration DB_SSL=false
+    export DB_USERNAME=postgres DB_PASSWORD=disposable STRIPE_SECRET_KEY='' STRIPE_WEBHOOK_SECRET=''
+    jest --runInBand 'postgres[.]spec[.]ts$'
+
+    # Some historical migrations require seeded content. Use the entity schema
+    # on this empty disposable database, just like the receipt recovery tests.
+    ts-node test/helpers/prepare-payment-db.ts
+    jest --runInBand --config ./test/jest-e2e.json \
+      '(stripe-webhook-claim|payout-resume|payout-unpayable-welper|late-fee-payout)[.]e2e-spec[.]ts$'
     exit 0
   fi
   sleep 1

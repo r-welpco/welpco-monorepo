@@ -91,15 +91,22 @@ All five are in-process `@nestjs/schedule` jobs (`apps/bff/src/app.module.ts:39`
 - **The jobs run only while a backend process is alive.** Nothing in the repository triggers them
   from outside: no HTTP endpoint and no scheduler configuration. On hosting that stops or freezes
   idle processes they can run late. The owner's decision (2026-12-12) is to keep them as Nest jobs.
-- The payment job runs its five steps inside one `try`. An error in one step skips the later steps
-  until the next run (`payment/payment-capture.scheduler.ts:16`).
+- The payment job catches errors separately for each step. A failure is logged and the remaining
+  steps still run (`payment/payment-capture.scheduler.ts`).
 - Running several instances is safe for holds (row locks and a 20-minute lease,
   `payment/payment.service.ts:697`) and reminders (claim on `reminderSentAt`,
   `booking/booking-reminder.service.ts:122`).
-- Manual tools: `POST bookings/:id/payment/refresh` re-syncs one booking from Stripe
-  (`admin.controller.ts:405`). The script `pnpm --filter @welpco/bff stripe:reconcile-operations` is
-  a dry run unless `--apply` is passed (`apps/bff/src/scripts/reconcile-stripe-operations.ts:16`).
-  Applying it to the hosted database is an owner decision, like a migration.
+- For a read-only preview check, run `pnpm --filter @welpco/bff stripe:audit` using the backend's
+  preview database settings and Stripe test key. It reads a consistent PostgreSQL snapshot, closes
+  the connection, then retrieves each locally recorded capture and transfer from Stripe. It compares
+  status, currency, gross captured amount, cumulative refunds, successful refund records, transfer
+  totals, destinations and reversals. It cannot find Stripe-only objects with no local reference.
+  Check the counts. Zero transfers means no transfer was verified. The script exits with code 2
+  for differences or failed lookups and 1 for setup errors. Investigate before taking any action.
+- `POST bookings/:id/payment/refresh` re-syncs one booking. The separate
+  `pnpm --filter @welpco/bff stripe:reconcile-operations` command previews authorization changes
+  and counts bookings and transfers. Its `--apply` mode can write records and retry tax operations.
+  Applying it to the hosted database is an owner decision.
 
 ## 6. Payout runbook
 

@@ -218,6 +218,81 @@ describe('PaymentService', () => {
     } : undefined);
   });
 
+  describe('payment recovery', () => {
+    function capturedHold() {
+      return {
+        bookingId: 'b1', stripePaymentIntentId: 'pi_hold', paymentKind: BookingPaymentKind.HOLD,
+        status: BookingPaymentRecordStatus.CAPTURED, capturedAt: new Date(), capturedAmountCents: 800,
+        stripeFeeCents: 50, stripeBalanceTransactionId: 'txn_hold',
+      };
+    }
+
+    async function settleWithBalance(balance: number) {
+      const booking = { id: 'b1', status: BookingRequestStatus.COMPLETED };
+      mockBookingRepo.findOne.mockResolvedValue(booking);
+      mockBookingPaymentRepo.find.mockResolvedValue([
+        capturedHold(),
+        { ...capturedHold(), paymentKind: BookingPaymentKind.DELTA_RECEIPT, stripePaymentIntentId: 'pi_delta',
+          capturedAmountCents: balance },
+      ]);
+      await service.tryCompletePaymentReleasedForBooking(booking.id);
+      return booking.status;
+    }
+
+    it('leaves a receipt one cent short unpaid even when every payment succeeded', async () => {
+      expect(await settleWithBalance(199)).toBe(BookingRequestStatus.COMPLETED);
+      expect(mockWelperPayoutLedger.upsertLedgerForReleasedBooking).not.toHaveBeenCalled();
+    });
+
+    it('releases the receipt when the hold and balance match the total', async () => {
+      expect(await settleWithBalance(200)).toBe(BookingRequestStatus.PAYMENT_RELEASED);
+      expect(mockWelperPayoutLedger.upsertLedgerForReleasedBooking).toHaveBeenCalledTimes(1);
+    });
+
+    const refund = (cents: number) => service.syncBookingPaymentFromStripeCharge({
+      payment_intent: 'pi_hold', amount: 800, amount_refunded: cents,
+    } as Stripe.Charge);
+
+    it('applies only the increase when partial refund notifications repeat', async () => {
+      mockBookingPaymentRepo.findOne.mockResolvedValue(capturedHold());
+      for (const cents of [100, 100, 300, 300]) await refund(cents);
+      expect(mockWelperPayoutLedger.applyRefundDelta.mock.calls).toEqual([['b1', 100], ['b1', 200]]);
+    });
+
+    // Known defects. Switch each case to a normal assertion with its Phase 1 fix.
+    it.failing('holds an excess capture for review', async () => {
+      expect(await settleWithBalance(201)).toBe(BookingRequestStatus.COMPLETED);
+      expect(mockWelperPayoutLedger.upsertLedgerForReleasedBooking).not.toHaveBeenCalled();
+    });
+
+    it.failing('keeps a captured hold captured after a delayed authorization event', async () => {
+      const row = capturedHold();
+      mockBookingPaymentRepo.findOne.mockResolvedValue(row);
+      mockBookingRepo.findOne.mockResolvedValue({ id: 'b1', status: BookingRequestStatus.PAYMENT_RELEASED });
+      await service.syncPaymentIntentFromWebhook({ id: 'pi_hold', status: 'requires_capture' } as Stripe.PaymentIntent);
+      expect(row.status).toBe(BookingPaymentRecordStatus.CAPTURED);
+    });
+
+    it.failing('recovers the ledger adjustment on retry after an interrupted refund', async () => {
+      mockBookingPaymentRepo.findOne.mockResolvedValue(capturedHold());
+      mockWelperPayoutLedger.applyRefundDelta.mockRejectedValueOnce(new Error('ledger unavailable'));
+      await expect(refund(200)).rejects.toThrow('ledger unavailable');
+      await refund(200);
+      expect(mockWelperPayoutLedger.applyRefundDelta.mock.calls).toEqual([['b1', 200], ['b1', 200]]);
+    });
+
+    it.failing('does not confirm a cancelled hold after a Stripe timeout', async () => {
+      const row = { ...capturedHold(), status: BookingPaymentRecordStatus.AUTHORIZED, capturedAt: null,
+        capturedAmountCents: null };
+      mockBookingPaymentRepo.find.mockResolvedValue([row]);
+      mockBookingRepo.findOne.mockResolvedValue({ id: 'b1', status: BookingRequestStatus.CANCELLED });
+      const cancel = jest.fn().mockRejectedValue(new Error('timeout'));
+      Object.assign(service, { stripe: { paymentIntents: { cancel } } });
+      await service.onBookingCanceled('b1', { chargeLateCancellationFee: false });
+      expect(row.status).not.toBe(BookingPaymentRecordStatus.CANCELED);
+    });
+  });
+
   describe('webhook event claim', () => {
     const paymentIntentEvent = {
       id: 'evt_pi_1',

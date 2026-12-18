@@ -38,6 +38,7 @@
     "migration:run": "ts-node -r tsconfig-paths/register src/database/run-migrations.ts",
     "clean:non-admin-users": "ts-node -r tsconfig-paths/register src/scripts/clean-non-admin-users.ts",
     "create:admin": "ts-node -r tsconfig-paths/register src/scripts/create-admin-user.ts",
+    "stripe:audit": "ts-node src/scripts/audit-stripe.ts",
     "stripe:reconcile-operations": "ts-node -r tsconfig-paths/register src/scripts/reconcile-stripe-operations.ts",
     "sms:test": "ts-node -r tsconfig-paths/register src/scripts/sms-test.ts",
     "stripe:listen": "stripe listen --all-snapshot --forward-to http://127.0.0.1:${PORT:-3000}/api/webhooks/stripe"

@@ -30,8 +30,10 @@ Creating and accepting:
   on the profile (`:743`). Nobody can book their own service (`:728`).
 - The slot must be inside the welper's availability (`:792`) and must not overlap another `pending`,
   `accepted` or `in_progress` booking of that welper (`:2120`). Accept checks the overlap again.
-- To accept, the welper needs a ready Stripe Connect account (`:1191`, `PAYOUT_ACCOUNT_REQUIRED`).
-  The background check does not block it (`safety-verification/background-check.service.ts:299`).
+- Acceptance checks Connect readiness (`booking/booking.service.ts`, `isPayoutAccountReady`).
+  When the account ID is missing or Stripe is unreachable, the stored Stripe payout choice
+  decides. An explicit negative response blocks acceptance. Payout eligibility is checked separately.
+  The background check is optional (`safety-verification/background-check.service.ts:299`).
 - Accept prepares the card authorization first, then changes the status (`:1268`). If the last step
   fails, the hold is released (`:1298`).
 
@@ -114,6 +116,9 @@ When the card needs 3-D Secure the status is `requires_action`; the customer com
 - When captured amounts cover the receipt total and no payment row is open or failed, the booking
   becomes `payment_released`, `paymentReleasedAt` is set once, the ledger row is written and the
   promo is redeemed (`payment/payment-settlement.ts:59`, `:75`, `:89`, `:93`, `:109`).
+  This is settlement of the booking. A transfer to the welper and a bank payout are separate steps.
+  The current check also accepts excess captures. Flag any excess for review. Compare gross captures
+  to the receipt before subtracting refunds so a refund never looks like an unpaid balance.
 
 **Cancellation** (`booking/booking.service.ts:1742`, `payment/payment.service.ts:1343`):
 
@@ -147,11 +152,12 @@ booking's `paymentAuthorizationStatus`: `scheduled`, `authorized`, `requires_act
 | `checkout.session.completed`, `metadata.purpose = background_check` | Marks the background check as paid (`payment/stripe-webhook.controller.ts:73`) |
 | `payout.failed` | Log line only (`payment/stripe-webhook.controller.ts:92`) |
 
-**Idempotency.** Each event id is inserted into `processed_webhook_events` in a transaction that
-stays open while the handler runs and commits only when it finishes (`:1925`, `:1934`). A handler
-error or a process that dies rolls the claim back, so Stripe's retry runs. A second delivery of the
-same event waits for the first, then skips it; after 5 seconds of waiting it fails and Stripe retries
-later. Handlers must therefore tolerate running twice.
+**Idempotency.** `PaymentService.processWebhookEvent` claims the event ID in
+`processed_webhook_events`. Concurrent deliveries wait up to five seconds. A handler failure
+rolls back the claim, but writes through other database connections can survive. The controller
+handles background checks before the claim and transfer callbacks after it. Reconcile the actual
+payment and ledger before retrying an uncertain operation. A claim alone cannot establish that all
+effects completed or that callbacks arrived in order.
 Stripe calls carry fixed keys: `booking-<id>-authorize-v2-<attempt>` (`:40`),
 `receipt-<receiptId>-capture-<pi>` (`:1588`), `receipt-<receiptId>-confirm-<pi>` (`:1628`),
 `payout-welper-<welperId>-<hash of line ids>` (`payment/payout-idempotency.util.ts:4`).

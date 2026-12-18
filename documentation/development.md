@@ -257,6 +257,9 @@ Turborepo; it does not run the end-to-end suites.
   local dev database instead of creating a copy.
 - Backend Jest needs `NODE_OPTIONS=--experimental-vm-modules` (the package scripts set it).
   The default unit command excludes `*.postgres.spec.ts`. Use `pnpm test:postgres` for those suites. It ignores inherited database URLs and always runs uncached.
+  The same CI job runs the webhook claim, payout resume, unpayable welper and late fee payout
+  end-to-end tests with Stripe stubbed. It builds the empty test schema from TypeORM entities.
+  This checks payment flows independently of the seeded data required by historical migrations.
 
 ### Manual check on a throwaway database
 
