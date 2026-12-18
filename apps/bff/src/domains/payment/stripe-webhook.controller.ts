@@ -43,11 +43,33 @@ export class StripeWebhookController {
     @Req() req: RequestWithRawBody,
     @Headers('stripe-signature') signature: string | undefined,
   ) {
-    const secret = this.config.get<string>('STRIPE_WEBHOOK_SECRET');
+    const event = this.verifyEvent(req, signature, 'STRIPE_WEBHOOK_SECRET');
+    return this.processEvent(event);
+  }
+
+  @Post('stripe-connect')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Stripe Connect bank payout failures' })
+  async handleConnect(
+    @Req() req: RequestWithRawBody,
+    @Headers('stripe-signature') signature: string | undefined,
+  ) {
+    const event = this.verifyEvent(req, signature, 'STRIPE_CONNECT_WEBHOOK_SECRET');
+    // Connected account events must never trigger platform payment handlers.
+    if (!event.account || event.type !== 'payout.failed') return { received: true };
+    return this.processEvent(event);
+  }
+
+  private verifyEvent(
+    req: RequestWithRawBody,
+    signature: string | undefined,
+    secretName: 'STRIPE_WEBHOOK_SECRET' | 'STRIPE_CONNECT_WEBHOOK_SECRET',
+  ): Stripe.Event {
+    const secret = this.config.get<string>(secretName);
     const key = this.config.get<string>('STRIPE_SECRET_KEY');
     if (!secret || !key) {
       this.logger.error(
-        'Stripe webhook rejected: STRIPE_WEBHOOK_SECRET and STRIPE_SECRET_KEY must both be set',
+        `Stripe webhook rejected: ${secretName} and STRIPE_SECRET_KEY must both be set`,
       );
       throw new HttpException(
         'Stripe webhook is not configured',
@@ -62,13 +84,15 @@ export class StripeWebhookController {
       throw new BadRequestException('Missing stripe-signature header');
     }
     const stripe = createStripeClient(key);
-    let event: Stripe.Event;
     try {
-      event = stripe.webhooks.constructEvent(raw, signature, secret);
+      return stripe.webhooks.constructEvent(raw, signature, secret);
     } catch (err) {
       this.logger.warn(`Webhook signature: ${(err as Error).message}`);
       throw new BadRequestException('Invalid webhook signature');
     }
+  }
+
+  private async processEvent(event: Stripe.Event) {
     try {
       if (
         event.type === 'checkout.session.completed' ||
@@ -92,7 +116,7 @@ export class StripeWebhookController {
       } else if (event.type === 'payout.failed') {
         const payout = event.data.object as Stripe.Payout;
         this.logger.warn(
-          `Stripe Connect payout.failed: id=${payout.id} amount=${payout.amount} destination=${typeof payout.destination === 'string' ? payout.destination : payout.destination?.id ?? 'unknown'}`,
+          `Stripe payout.failed: account=${event.account ?? 'platform'} id=${payout.id} amount=${payout.amount} destination=${typeof payout.destination === 'string' ? payout.destination : payout.destination?.id ?? 'unknown'}`,
         );
       }
     } catch (e) {

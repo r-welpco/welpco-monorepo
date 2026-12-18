@@ -56,13 +56,17 @@ add first, remove in a later release.
 
 ## 4. Stripe
 
-- **Webhook endpoint:** `POST https://<backend host>/api/webhooks/stripe`
-  (`apps/bff/src/domains/payment/stripe-webhook.controller.ts:35`).
+- **Platform webhook** — Choose **Your account** and send the events below to
+  `POST https://<backend host>/api/webhooks/stripe` using `STRIPE_WEBHOOK_SECRET`.
+- **Connect webhook** — Choose **Connected accounts** and send only `payout.failed` to
+  `POST https://<backend host>/api/webhooks/stripe-connect`. Store that destination's signing
+  secret in `STRIPE_CONNECT_WEBHOOK_SECRET`. The platform subscription alone cannot report
+  a Welper's bank payout failure.
 - **API version.** The endpoint in the Stripe dashboard must use the version pinned in
   `apps/bff/src/domains/payment/stripe-client.ts:4`, now `2026-11-18.endive`. Change the SDK, the
   constant and the dashboard endpoint together.
-- **Secrets.** `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`. If either is missing the endpoint
-  answers 503 (`stripe-webhook.controller.ts:48`). Local keys are test-mode only.
+- Each endpoint returns 503 if its signing secret or `STRIPE_SECRET_KEY` is missing.
+  Local keys are test-mode only.
 - **Events to subscribe.** These are the ones the handler acts on:
   `setup_intent.succeeded`, `payment_method.detached`, `payment_intent.succeeded`,
   `payment_intent.amount_capturable_updated`, `payment_intent.canceled`,
