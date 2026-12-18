@@ -1,3 +1,4 @@
+import { formatTimeRange } from "@/features/booking/format";
 import { useEffect, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, Switch, View } from "react-native";
 import * as Haptics from "expo-haptics";
@@ -324,7 +325,7 @@ export function DaysOffSection({ calendarId, intlLocale }: { calendarId: string 
           ) : (
             <ListSection footer={daysOff.length === 0 ? t("empty") : undefined}>
               {daysOff.map((dayOff) => {
-                const range = formatRange(dayOff, intlLocale);
+                const range = [formatRange(dayOff, intlLocale), dayOff.startTime && dayOff.endTime && formatTimeRange(dayOff.startTime, dayOff.endTime, intlLocale)].filter(Boolean).join(" · ");
                 const count = dayCount(dayOff.start, dayOff.end);
                 return (
                   <ListItem

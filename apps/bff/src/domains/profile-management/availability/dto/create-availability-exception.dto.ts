@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsBoolean, IsDateString, IsOptional, IsString, IsUUID } from 'class-validator';
+import { IsBoolean, IsDateString, IsOptional, IsString, IsUUID, Matches } from 'class-validator';
 
 export class CreateAvailabilityExceptionDto {
   @ApiProperty({ description: 'Calendar ID (availability calendar belonging to the welper)' })
@@ -14,6 +14,16 @@ export class CreateAvailabilityExceptionDto {
   @IsOptional()
   @IsDateString()
   endDate?: string;
+
+  @ApiProperty({ required: false, example: '13:00' })
+  @IsOptional()
+  @Matches(/^([01]\d|2[0-3]):[0-5]\d$/)
+  startTime?: string;
+
+  @ApiProperty({ required: false, example: '15:00' })
+  @IsOptional()
+  @Matches(/^([01]\d|2[0-3]):[0-5]\d$/)
+  endTime?: string;
 
   @ApiProperty({ description: 'Whether available on this date' })
   @IsBoolean()

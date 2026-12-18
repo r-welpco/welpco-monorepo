@@ -1,6 +1,5 @@
 /**
- * Days off (availability exceptions) and holidays (W-D4). Exceptions block
- * whole dates. Pure, so it is unit tested.
+ * Days off (availability exceptions) and holidays (W-D4). A single date may be partially blocked. Pure, so it is unit tested.
  */
 import { parseDateOnly } from "@welpco/domain";
 
@@ -20,6 +19,8 @@ export function toDateOnly(value: string | Date | null | undefined): string | nu
 
 export interface DayOff {
   id: string;
+  startTime?: string;
+  endTime?: string;
   start: string;
   /** Same as `start` for a single day. */
   end: string;
@@ -27,6 +28,8 @@ export interface DayOff {
 }
 
 interface RawException {
+  startTime?: string;
+  endTime?: string;
   id: string;
   date: string | Date;
   endDate?: string | Date | null;
@@ -44,7 +47,7 @@ export function upcomingDaysOff(exceptions: readonly RawException[] | null | und
       const endRaw = toDateOnly(exception.endDate ?? null);
       const end = endRaw && endRaw > start ? endRaw : start;
       if (end < todayIso) return [];
-      return [{ id: exception.id, start, end, reason: exception.reason?.trim() || null }];
+      return [{ id: exception.id, start, end, startTime: exception.startTime, endTime: exception.endTime, reason: exception.reason?.trim() || null }];
     })
     .sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end));
 }
@@ -121,7 +124,7 @@ export function holidayRows(
       const key = `${date}|${holiday.name}`;
       if (seen.has(key)) return [];
       seen.add(key);
-      const match = daysOff.find((dayOff) => dayOff.start === date);
+      const match = daysOff.find((dayOff) => !dayOff.startTime && dayOff.start === date);
       return [{ id: holiday.id, name: holiday.name, date, end, dayOffId: match?.id ?? null }];
     })
     .sort((a, b) => a.date.localeCompare(b.date));

@@ -231,6 +231,8 @@ export interface AvailabilitySchedule {
 }
 
 export interface AvailabilityException {
+  startTime?: string;
+  endTime?: string;
   id: string;
   calendarId: string;
   date: Date;

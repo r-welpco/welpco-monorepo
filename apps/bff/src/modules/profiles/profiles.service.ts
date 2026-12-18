@@ -1,3 +1,4 @@
+import type { CreateAvailabilityExceptionDto } from '../../domains/profile-management/availability/dto/create-availability-exception.dto';
 import { serviceTimeZone } from '../../domains/booking/booking-schedule-time';
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { UpdateMyProfileDto } from './dto/update-my-profile.dto';
@@ -270,7 +271,7 @@ export class ProfilesService {
     return exceptions.map((e) => this.mapExceptionToFrontend(e));
   }
 
-  async addAvailabilityException(userId: string, body: { calendarId: string; date: string; available: boolean; reason?: string }) {
+  async addAvailabilityException(userId: string, body: CreateAvailabilityExceptionDto) {
     const created = await this.availabilityService.createException(userId, body);
     return this.mapExceptionToFrontend(created);
   }
@@ -283,6 +284,8 @@ export class ProfilesService {
     return {
       id: e.id,
       calendarId: e.welperId,
+      startTime: e.startTime?.slice(0, 5),
+      endTime: e.endTime?.slice(0, 5),
       date: e.date ? new Date(e.date) : new Date(),
       endDate: e.endDate ? new Date(e.endDate) : undefined,
       available: e.available,

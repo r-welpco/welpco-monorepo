@@ -308,4 +308,28 @@ describe('Booking an ad-hoc-only welper (e2e)', () => {
     expect(await service.isSlotAvailable(id, BLACKOUT_DATE, '10:00', '11:00')).toBe(false);
     expect(await service.isSlotAvailable(id, DATE, '10:00', '11:00')).toBe(true);
   });
+
+  it('splits flexible hours around private time off and allows adjacent visits', async () => {
+    const service = app.get(AvailabilityService);
+    const id = adHocWithBlackout.id;
+    const date = '2030-02-01';
+    const input = { calendarId: id, date, available: false, startTime: '13:00', endTime: '14:00' };
+    for (const invalid of [{ endTime: undefined }, { endTime: '12:59' }, { endDate: '2030-02-02' }]) {
+      await expect(service.createException(id, { ...input, ...invalid })).rejects.toThrow(/start and a later end/);
+    }
+    const block = await service.createException(id, { ...input, reason: 'private break' });
+    try {
+      const { body } = await openings(id, date).expect(200);
+      expect(body.days[0].windows).toEqual([
+        { startTime: '00:00', endTime: '13:00' }, { startTime: '14:00', endTime: '23:59' },
+      ]);
+      expect(JSON.stringify(body)).not.toContain('private break');
+      await book(id, blackoutOfferingId, date, '12:00', '14:00').expect(400);
+      await book(id, blackoutOfferingId, date, '11:00', '13:00').expect(201);
+      await book(id, blackoutOfferingId, date, '14:00', '16:00').expect(201);
+    } finally {
+      await service.deleteException(id, block.id);
+    }
+    expect(await service.isSlotAvailable(id, date, '13:00', '14:00')).toBe(true);
+  });
 });

@@ -1,3 +1,4 @@
+import { parseDateOnly } from "@welpco/domain";
 import { useSearchParams } from "next/navigation";
 
 export const GROUPS = ["upcoming", "past", "cancelled"] as const;
@@ -16,7 +17,9 @@ export function useBookingListLocation() {
   const group = GROUPS.find(value => value === params.get("group")) ?? "upcoming";
   const value = Number(params.get("page"));
   const page = Number.isSafeInteger(value) && value > 0 ? value : 1;
-  return { group, page, query: bookingQuery(group, page) };
+  const day = params.get("calendar");
+  const calendar = day && parseDateOnly(day) ? day : null;
+  return { group, page, calendar, query: calendar ? `?calendar=${calendar}` : bookingQuery(group, page) };
 }
 
 export function replaceBookingList(group: Group, page: number) {

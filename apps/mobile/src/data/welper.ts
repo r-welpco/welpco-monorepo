@@ -89,7 +89,7 @@ export function useSaveAvailability() {
   });
 }
 
-/** Days off for the schedule's calendar (`calendarId` = schedule id; only valid with ≥1 slot). */
+/** Full and partial days off, including flexible schedules. */
 export function useAvailabilityExceptions(calendarId: string | null | undefined) {
   const enabled = useIsWelperMode() && !!calendarId;
   return useQuery({
@@ -100,6 +100,8 @@ export function useAvailabilityExceptions(calendarId: string | null | undefined)
 }
 
 export interface NewDayOff {
+  startTime?: string;
+  endTime?: string;
   calendarId: string;
   /** "YYYY-MM-DD" */
   date: string;
@@ -111,9 +113,9 @@ export interface NewDayOff {
 export function useAddException() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ calendarId, date, endDate, reason }: NewDayOff) =>
+    mutationFn: ({ calendarId, date, endDate, startTime, endTime, reason }: NewDayOff) =>
       addAvailabilityException(calendarId, {
-        date: utcDate(date),
+        date: utcDate(date), startTime, endTime,
         ...(endDate && endDate !== date ? { endDate: utcDate(endDate) } : {}),
         available: false,
         ...(reason?.trim() ? { reason: reason.trim() } : {}),

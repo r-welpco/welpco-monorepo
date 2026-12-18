@@ -1,10 +1,11 @@
 "use client";
 
+import { WelperCalendar } from "./welper-calendar";
 import { formatClockRange, formatDay, formatMoment } from "@/components/next/lib/clock";
 import { GROUPS, replaceBookingList, useBookingListLocation, type Group } from "@/components/next/lib/booking-navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { customerBookingAmount, canMessageBookingParticipant, openVisitSections } from "@welpco/domain";
+import { todayLocalIso, customerBookingAmount, canMessageBookingParticipant, openVisitSections } from "@welpco/domain";
 import { useNow, useTranslations } from "next-intl";
 import { JobContext } from "@/components/next/ui/job-context";
 import { PastDate } from "@/components/next/ui/past-date";
@@ -75,10 +76,11 @@ export function BookingsScreen() {
   const tCommon = useTranslations("next.shell.common");
   const labels = useWelperBookingsLabels();
 
-  const { group, page, query } = useBookingListLocation();
+  const { group, page, query, calendar } = useBookingListLocation();
   // The server filters, sorts and counts the groups; this screen only pages.
   const params = useMemo(() => ({ group, page, limit: PAGE_SIZE, order: group === "upcoming" ? "visit" as const : undefined }), [group, page]);
   const { data, isLoading, isPlaceholderData, isError, error, refetch } = useBookings(params, {
+    enabled: !calendar || user?.role !== "welper",
     keepPrevious: true,
   });
 
@@ -177,13 +179,18 @@ export function BookingsScreen() {
     );
   }
 
+  if (isWelper && calendar) return <WelperCalendar userId={user.id} date={calendar} />;
+
   return (
     <Page>
       <PageHeader
         title={isWelper ? t("titleWelper") : labels.title}
         subtitle={isCustomer ? undefined : labels.subtitle}
         actions={
-          isCustomer ? <LinkBtn variant="secondary" size="sm" href="/dashboard/search">{t("findWelper")}</LinkBtn> : undefined
+          isCustomer ? <LinkBtn variant="secondary" size="sm" href="/dashboard/search">{t("findWelper")}</LinkBtn> :
+            <LinkBtn href={`/dashboard/bookings?calendar=${todayLocalIso(new Date(now))}`} size="sm">
+              <CalendarDays size={17} aria-hidden />{t("schedule.calendar")}
+            </LinkBtn>
         }
       />
 

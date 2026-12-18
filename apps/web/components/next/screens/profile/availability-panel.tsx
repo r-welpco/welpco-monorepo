@@ -6,6 +6,7 @@
  */
 
 import { useMemo, useState } from "react";
+import { formatClockRange } from "@/components/next/lib/clock";
 import { CalendarClock, CalendarOff, Copy, Plus, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toMinutes } from "@welpco/domain";
@@ -471,6 +472,7 @@ function TimeOffPanel({
           from,
           to,
           available: exception.available === true,
+          hours: formatClockRange(exception.startTime, exception.endTime, locale),
           reason: exception.reason?.trim() || null,
         },
       ];
@@ -485,7 +487,7 @@ function TimeOffPanel({
       const key = `${date}|${holiday.name}`;
       if (seen.has(key)) return [];
       seen.add(key);
-      if (upcoming.some((item) => item.from <= date && date <= item.to)) return [];
+      if (upcoming.some((item) => !item.hours && item.from <= date && date <= item.to)) return [];
       const endRaw = toDateOnly(holiday.endDate ?? null);
       return [{ id: holiday.id, name: holiday.name, date, end: endRaw && endRaw > date ? endRaw : date }];
     })
@@ -541,7 +543,7 @@ function TimeOffPanel({
               {upcoming.map((item) => (
                 <li key={item.id}>
                   <span className="nx-timeoff-text">
-                    <span className="nx-strong">{formatRange(item.from, item.to)}</span>
+                    <span className="nx-strong">{[formatRange(item.from, item.to), item.hours].filter(Boolean).join(" · ")}</span>
                     <span className="nx-muted">
                       {item.reason ?? (item.available ? t("extraDay") : t("dayOff"))}
                     </span>
@@ -549,7 +551,7 @@ function TimeOffPanel({
                   <button
                     type="button"
                     className="nx-icon-btn"
-                    aria-label={t("removeAria", { dates: formatRange(item.from, item.to) })}
+                    aria-label={t("removeAria", { dates: [formatRange(item.from, item.to), item.hours].filter(Boolean).join(" · ") })}
                     disabled={remove.isPending}
                     onClick={() => void remove.mutateAsync(item.id).catch(() => {})}
                   >

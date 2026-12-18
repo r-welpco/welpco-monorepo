@@ -41,7 +41,7 @@ import type {
 import { ServiceOfferingService } from '../profile-management/service-offering/service-offering.service';
 import { ServiceQuestionsService } from '../content-management/service-questions/service-questions.service';
 import { Question, QuestionType } from '../content-management/entities/question.entity';
-import { AvailabilityService } from '../profile-management/availability/availability.service';
+import { AvailabilityService, excludeTime } from '../profile-management/availability/availability.service';
 import { NotificationService } from '../notification/notification.service';
 import { NotificationCategory } from '../notification/entities';
 import { PaymentService } from '../payment/payment.service';
@@ -749,13 +749,7 @@ export class BookingService {
         if (visit.scheduledDate !== day.date || !visit.scheduledStartTime || !visit.scheduledEndTime) continue;
         const start = visit.scheduledStartTime.slice(0, 5);
         const end = visit.scheduledEndTime.slice(0, 5);
-        day.windows = day.windows.flatMap((slot) => {
-          if (start >= slot.endTime || end <= slot.startTime) return [slot];
-          const parts = [];
-          if (slot.startTime < start) parts.push({ ...slot, endTime: start });
-          if (slot.endTime > end) parts.push({ ...slot, startTime: end });
-          return parts;
-        });
+        day.windows = excludeTime(day.windows, start, end);
       }
     }
     return { ...schedule, zone };

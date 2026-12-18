@@ -27,6 +27,7 @@ export * from "./time";
 export * from "./weekly-hours";
 export * from "./weekly-slots";
 export * from "./welper-jobs";
+export * from "./welper-calendar";
 export * from "./welper-setup-groups";
 export * from "./welper-setup-progress";
 export * from "./welper-setup-types";

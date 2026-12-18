@@ -12,20 +12,22 @@ import { formatInstantTime } from "@/features/bookings/schedule";
 import { canCheckInNow } from "@/features/jobs/check-in";
 import { groupJobs, segmentCount, type JobSegment } from "@/features/jobs/grouping";
 import { JobRow, JobRowSkeleton } from "@/features/jobs/job-row";
+import { WelperCalendar } from "@/features/jobs/welper-calendar";
 import { useJobFormat } from "@/features/jobs/use-job-format";
 import { useNow } from "@/features/jobs/use-now";
 import { useTranslations } from "@/i18n";
 
-/** Jobs tab: Upcoming (in-progress pinned on top) and Past (W-D1). */
+type ViewMode = JobSegment | "calendar";
 export default function JobsTab() {
   const t = useTranslations("mobile.jobs.list");
+  const tc = useTranslations("mobile.jobs.schedule");
   const tShell = useTranslations("mobile.shell.common");
   const router = useRouter();
   const { colors } = useTheme();
   const format = useJobFormat();
   const focused = useIsFocused();
   const now = useNow(30_000, focused);
-  const [segment, setSegment] = useState<JobSegment>("upcoming");
+  const [segment, setSegment] = useState<ViewMode>("upcoming");
   const [pulling, setPulling] = useState(false);
   const online = useOnline();
 
@@ -41,15 +43,15 @@ export default function JobsTab() {
   const all = useMemo(() => query.data?.pages.flatMap((page) => page.data) ?? [], [query.data]);
   const groups = useMemo(() => groupJobs(all), [all]);
   const visible = segment === "upcoming" ? groups.upcoming : groups.past;
-  const visibleCount = segmentCount(groups, segment);
+  const visibleCount = segment === "calendar" ? 0 : segmentCount(groups, segment);
 
   // Pages come newest-request first, so a segment can look short while older
   // pages still hold its jobs: keep loading a screenful.
   useEffect(() => {
-    if (query.isSuccess && !isFetchingNextPage && shouldLoadMoreForSegment(visibleCount, !!hasNextPage)) {
+    if (segment !== "calendar" && query.isSuccess && !isFetchingNextPage && shouldLoadMoreForSegment(visibleCount, !!hasNextPage)) {
       void fetchNextPage();
     }
-  }, [fetchNextPage, hasNextPage, isFetchingNextPage, query.isSuccess, visibleCount]);
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage, query.isSuccess, segment, visibleCount]);
 
   const open = useCallback(
     (booking: Pick<BookingItem, "id">) => router.push({ pathname: "/jobs/[id]", params: { id: booking.id } }),
@@ -82,17 +84,22 @@ export default function JobsTab() {
       <Heading size="7" accessibilityRole="header">
         {t("title")}
       </Heading>
-      <SegmentedControl<JobSegment>
+      <SegmentedControl<ViewMode>
         accessibilityLabel={t("segmentsLabel")}
         value={segment}
         onChange={setSegment}
         segments={[
           { value: "upcoming", label: t("upcoming") },
+          { value: "calendar", label: tc("calendar") },
           { value: "past", label: t("past") },
         ]}
       />
     </View>
   );
+
+  if (segment === "calendar") {
+    return <Screen header={header}><WelperCalendar open={open} today={new Date(now)} /></Screen>;
+  }
 
   const showPinned = segment === "upcoming" && groups.inProgress.length > 0;
   const listHeader =

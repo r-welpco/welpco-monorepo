@@ -329,6 +329,7 @@ export class ServiceDiscoveryService {
           SELECT 1 FROM availability_exceptions ae
           WHERE ae.welper_id = p.welper_id
           AND ae.available = false
+          ${window ? 'AND (ae.start_time IS NULL OR (ae.start_time < :availEnd::time AND ae.end_time > :availStart::time))' : 'AND ae.start_time IS NULL'}
           AND ae.date <= :availDate::date
           AND COALESCE(ae.end_date, ae.date) >= :availDate::date
         )`,

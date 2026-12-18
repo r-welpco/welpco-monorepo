@@ -40,11 +40,22 @@ function effectiveOn(slot: AvailabilityCalendar, date: string): boolean {
     (!slot.effectiveDateEnd || new Date(slot.effectiveDateEnd).toISOString().slice(0, 10) >= date);
 }
 
-function blockedOn(daysOff: AvailabilityException[], date: string): boolean {
-  return daysOff.some((day) => {
-    const start = new Date(day.date).toISOString().slice(0, 10);
-    const end = day.endDate ? new Date(day.endDate).toISOString().slice(0, 10) : start;
-    return start <= date && date <= end;
+function onDate(day: AvailabilityException, date: string): boolean {
+  const start = new Date(day.date).toISOString().slice(0, 10);
+  const end = day.endDate ? new Date(day.endDate).toISOString().slice(0, 10) : start;
+  return start <= date && date <= end;
+}
+
+type Window = { startTime: string; endTime: string };
+
+/** Closed-open intervals: a job ending when a block starts still fits. */
+export function excludeTime(windows: Window[], start: string, end: string): Window[] {
+  return windows.flatMap((slot) => {
+    if (start >= slot.endTime || end <= slot.startTime) return [slot];
+    const parts: Window[] = [];
+    if (slot.startTime < start) parts.push({ ...slot, endTime: start });
+    if (slot.endTime > end) parts.push({ ...slot, startTime: end });
+    return parts;
   });
 }
 
@@ -253,7 +264,8 @@ export class AvailabilityService {
     }
 
     const daysOff = await exceptions.find({ where: { welperId, available: false } });
-    return !blockedOn(daysOff, dateOnly);
+    return !daysOff.some((day) => onDate(day, dateOnly) &&
+      (!day.startTime || !day.endTime || (toHHmm(day.startTime) < reqEnd && toHHmm(day.endTime) > reqStart)));
   }
 
   /** Load the whole picker with two reads, including dates with no hours. */
@@ -266,10 +278,16 @@ export class AvailabilityService {
     const flexible = profile.availabilityAdHocOnly && hours.length === 0;
     const days = dates.map((date) => {
       const weekday = DAY_NAMES[new Date(date + 'T12:00Z').getUTCDay()];
-      const windows = blockedOn(daysOff, date) ? [] : flexible
+      let windows = flexible
         ? [{ startTime: '00:00', endTime: '23:59' }]
         : hours.filter((slot) => slot.dayOfWeek === weekday && effectiveOn(slot, date))
             .map((slot) => ({ startTime: toHHmm(slot.startTime), endTime: toHHmm(slot.endTime) }));
+      for (const block of daysOff) {
+        if (!onDate(block, date)) continue;
+        windows = block.startTime && block.endTime
+          ? excludeTime(windows, toHHmm(block.startTime), toHHmm(block.endTime))
+          : [];
+      }
       return { date, windows };
     });
     return { flexible, days };
@@ -326,10 +344,17 @@ export class AvailabilityService {
     if (endDate && endDate < date) {
       throw new BadRequestException('The end date must be on or after the start date');
     }
+    const { startTime, endTime } = dto;
+    if (startTime != null || endTime != null) {
+      if (!startTime || !endTime || startTime >= endTime || dto.available ||
+          (endDate && endDate.getTime() !== date.getTime())) {
+        throw new BadRequestException('Choose a start and a later end time on one day');
+      }
+    }
     return this.exceptionRepository.manager.transaction(async (manager) => {
       await this.lockSchedule(manager, welperId);
       return manager.getRepository(AvailabilityException).save({
-        welperId, date, endDate, available: dto.available, reason: dto.reason ?? null,
+        welperId, date, endDate, startTime: startTime ?? null, endTime: endTime ?? null, available: dto.available, reason: dto.reason ?? null,
       });
     });
   }
