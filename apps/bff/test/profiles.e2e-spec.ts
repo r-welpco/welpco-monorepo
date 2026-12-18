@@ -326,7 +326,7 @@ describe('BFF Profiles (e2e)', () => {
       });
       const created = {
         id: 'ex-1',
-        calendarId,
+        welperId: calendarId,
         date: new Date('2025-01-31'),
         endDate: null,
         available: false,

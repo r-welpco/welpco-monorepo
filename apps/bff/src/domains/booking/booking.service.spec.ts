@@ -46,6 +46,7 @@ describe('BookingService', () => {
 
   const mockAvailabilityService = {
     isSlotAvailable: jest.fn(),
+    lockSchedule: jest.fn(),
   };
 
   const mockNotificationService = {
@@ -308,7 +309,7 @@ describe('BookingService', () => {
       welperId,
       offeringId,
       answers: {},
-      scheduledDate: '2026-06-15',
+      scheduledDate: '2030-06-15',
       scheduledStartTime: '09:00',
       scheduledEndTime: '11:00',
       durationMinutes: 120,
@@ -434,6 +435,7 @@ describe('BookingService', () => {
         dto.scheduledDate,
         dto.scheduledStartTime,
         dto.scheduledEndTime,
+        mockQueryRunner.manager,
       );
       expect(txBookingRepo.create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -851,6 +853,19 @@ describe('BookingService', () => {
       // Gate fires before any transition or payment hold.
       expect(mockDataSource.transaction).not.toHaveBeenCalled();
       expect(mockPaymentService.prepareAuthorizationForAcceptance).not.toHaveBeenCalled();
+    });
+
+    it.each([false, true])('rechecks time off before accepting (changed during hold: %s)', async (duringHold) => {
+      mockWelperProfileService.findByWelperId.mockResolvedValue({ payoutMethodChoice: PayoutMethodChoice.STRIPE });
+      txQueryBuilder.getOne.mockResolvedValue({
+        ...makePendingBooking(), scheduledDate: '2030-06-15', scheduledStartTime: '09:00', scheduledEndTime: '11:00',
+      });
+      if (duringHold) mockAvailabilityService.isSlotAvailable.mockResolvedValueOnce(true);
+      mockAvailabilityService.isSlotAvailable.mockResolvedValueOnce(false);
+      await expect(service.accept('b1', 'w1', 'welper')).rejects.toThrow('no longer available');
+      expect(mockPaymentService.prepareAuthorizationForAcceptance).toHaveBeenCalledTimes(Number(duringHold));
+      expect(mockPaymentService.onBookingCanceled).toHaveBeenCalledTimes(Number(duringHold));
+      expect(txBookingRepo.save).not.toHaveBeenCalled();
     });
 
     it('trusts the stored payout choice when there is no Connect account to ask', async () => {

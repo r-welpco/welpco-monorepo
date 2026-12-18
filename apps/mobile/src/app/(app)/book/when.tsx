@@ -1,9 +1,11 @@
+import { useNow } from "@/features/jobs/use-now";
+import { useCustomerProfile } from "@/data/profile";
 import { SearchAddressNotice } from "@/features/booking/search-address-notice";
 import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
-import { formatCad, isWithinWeeklyHours, parseDateOnly, todayLocalIso, weeklyHoursForDate } from "@welpco/domain";
+import { formatCad, isWithinWeeklyHours, parseDateOnly, serviceTodayIso, zonedStartMs, weeklyHoursForDate } from "@welpco/domain";
 import {
   Banner,
   BottomBar,
@@ -43,6 +45,9 @@ export default function WhenStep() {
   const { draft, dispatch, welper, welperName, durationMinutes, price } = useBookingFlow();
   const [showErrors, setShowErrors] = useState(false);
 
+  const zone = useCustomerProfile().data?.serviceTimeZone;
+  const now = useNow(30_000);
+  const serviceDay = serviceTodayIso(zone, now);
   const schema = useMemo(
     () =>
       createBookingTimesSchema({
@@ -55,8 +60,8 @@ export default function WhenStep() {
         endBeforeStart: tn("endAfterStart"),
         durationTooShort: tn("minDuration"),
         durationTooLong: tn("maxDuration"),
-      }),
-    [t, tn],
+      }, { today: serviceDay }),
+    [t, tn, serviceDay],
   );
   const parsed = schema.safeParse({
     scheduledDate: draft.date ?? "",
@@ -64,6 +69,8 @@ export default function WhenStep() {
     endTime: draft.endTime ?? "",
   });
   const errors: Partial<Record<TimesField, string>> = parsed.success ? {} : fieldErrors<TimesField>(parsed.error);
+  const start = zonedStartMs(draft.date, draft.startTime, zone);
+  const past = start !== null && start <= now;
   // A bad window (end before start, too short or long) is worth flagging as soon as both times exist.
   const windowError = draft.startTime && draft.endTime ? errors.endTime : undefined;
   const shown = (field: TimesField) => (showErrors ? errors[field] : field === "endTime" ? windowError : undefined);
@@ -76,14 +83,14 @@ export default function WhenStep() {
   const outsideHours =
     parsed.success && !adHocOnly && !!schedule && !isWithinWeeklyHours(schedule, draft.date ?? "", draft.startTime ?? "", draft.endTime ?? "");
 
-  const today = parseDateOnly(todayLocalIso()) ?? undefined;
+  const today = parseDateOnly(serviceDay) ?? undefined;
   const estimate =
     price?.estimatedSubtotal != null && price.durationMinutes != null
       ? t("estimate", { amount: formatCad(price.estimatedSubtotal, locale), duration: formatDuration(price.durationMinutes) })
       : undefined;
 
   function onContinue() {
-    if (!parsed.success || repeatEndProblem(draft)) {
+    if (!parsed.success || past || repeatEndProblem(draft)) {
       setShowErrors(true);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
       return;
@@ -147,7 +154,7 @@ export default function WhenStep() {
               doneLabel={tc("done")}
               minuteInterval={TIME_STEP_MINUTES}
               initialPickerTime={slots[0]?.startTime.slice(0, 5) ?? "09:00"}
-              error={shown("startTime")}
+              error={past ? t("errors.pastTime") : shown("startTime")}
             />
           </View>
           <View style={styles.time}>

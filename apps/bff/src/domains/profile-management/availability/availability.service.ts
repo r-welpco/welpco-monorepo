@@ -5,7 +5,7 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, In } from 'typeorm';
+import { EntityManager, Repository, In } from 'typeorm';
 import { AvailabilityCalendar } from '../entities/availability-calendar.entity';
 import { AvailabilityException } from '../entities/availability-exception.entity';
 import { WelperProfile } from '../entities/welper-profile.entity';
@@ -80,7 +80,7 @@ export class AvailabilityService {
 
   /**
    * Build a comparable logical key for a calendar or DTO so we can match "same slot"
-   * without relying on database id. Preserving matching calendars keeps their exceptions.
+   * without relying on database id. Keep IDs stable for unchanged weekly hours.
    */
   private slotKey(
     source:
@@ -123,16 +123,30 @@ export class AvailabilityService {
       throw new ForbiddenException('You can only update your own availability');
     }
 
-    // Verify welper profile exists
-    const profile = await this.welperProfileRepository.findOne({
-      where: { welperId },
+    const saved = await this.availabilityRepository.manager.transaction(async (manager) => {
+      await this.lockSchedule(manager, welperId);
+      return this.replaceHours(manager.getRepository(AvailabilityCalendar), welperId, updateDto);
     });
+    await this.eventPublisher.publishAvailabilityUpdated({ welperId, timestamp: new Date().toISOString() });
+    return saved;
+  }
 
-    if (!profile) {
-      throw new NotFoundException('Welper profile not found');
-    }
+  // Serialize schedule changes and reservations even when no bookings exist yet.
+  async lockSchedule(manager: EntityManager, welperId: string): Promise<void> {
+    const profile = await manager.findOne(WelperProfile, {
+      where: { welperId },
+      select: { welperId: true },
+      lock: { mode: 'pessimistic_write' },
+    });
+    if (!profile) throw new NotFoundException('Welper profile not found');
+  }
 
-    const existingCalendars = await this.availabilityRepository.find({
+  private async replaceHours(
+    slots: Repository<AvailabilityCalendar>,
+    welperId: string,
+    updateDto: UpdateAvailabilityDto[],
+  ): Promise<AvailabilityCalendar[]> {
+    const existingCalendars = await slots.find({
       where: { welperId },
       order: { dayOfWeek: 'ASC', startTime: 'ASC' },
     });
@@ -153,27 +167,16 @@ export class AvailabilityService {
     }
 
     const toDelete = existingCalendars.filter((c) => !usedExistingIds.has(c.id));
-    const toDeleteIds = toDelete.map((c) => c.id);
-
-    // Delete exceptions only for calendars we are removing (so FK is satisfied)
-    if (toDeleteIds.length > 0) {
-      await this.exceptionRepository
-        .createQueryBuilder()
-        .delete()
-        .where('calendarId IN (:...toDeleteIds)', { toDeleteIds })
-        .execute();
-    }
-
     // Delete only the calendars that are no longer in the schedule
     if (toDelete.length > 0) {
-      await this.availabilityRepository.remove(toDelete);
+      await slots.remove(toDelete);
     }
 
     const toInsert = updateDto.filter((dto) => !matchedIncomingKeys.has(this.slotKey(dto as any)));
     const kept = existingCalendars.filter((c) => usedExistingIds.has(c.id));
 
     const newCalendars = toInsert.map((dto) =>
-      this.availabilityRepository.create({
+      slots.create({
         ...dto,
         welperId,
         available: dto.available !== undefined ? dto.available : true,
@@ -187,19 +190,13 @@ export class AvailabilityService {
     );
 
     const inserted =
-      newCalendars.length > 0 ? await this.availabilityRepository.save(newCalendars) : [];
+      newCalendars.length > 0 ? await slots.save(newCalendars) : [];
 
     const saved = [...kept, ...inserted].sort(
       (a, b) =>
         (a.dayOfWeek as string).localeCompare(b.dayOfWeek as string) ||
         (a.startTime as string).localeCompare(b.startTime as string),
     );
-
-    // Publish event
-    await this.eventPublisher.publishAvailabilityUpdated({
-      welperId,
-      timestamp: new Date().toISOString(),
-    });
 
     return saved;
   }
@@ -220,14 +217,18 @@ export class AvailabilityService {
     date: string,
     startTime: string,
     endTime: string,
+    manager?: EntityManager,
   ): Promise<boolean> {
+    const slots = manager?.getRepository(AvailabilityCalendar) ?? this.availabilityRepository;
+    const profiles = manager?.getRepository(WelperProfile) ?? this.welperProfileRepository;
+    const exceptions = manager?.getRepository(AvailabilityException) ?? this.exceptionRepository;
     const dateObj = new Date(date + 'T12:00:00Z');
     const dayIndex = dateObj.getUTCDay();
     const dayOfWeek = DAY_NAMES[dayIndex];
     const reqStart = toHHmm(startTime);
     const reqEnd = toHHmm(endTime);
 
-    const calendars = await this.availabilityRepository.find({
+    const calendars = await slots.find({
       where: { welperId, dayOfWeek, available: true },
     });
 
@@ -255,24 +256,16 @@ export class AvailabilityService {
         break;
       }
     }
-    if (!slotMatches && !(await this.isAdHocOnlyWithoutWeeklyHours(welperId, calendars))) {
+    if (!slotMatches && !(await this.isAdHocOnlyWithoutWeeklyHours(welperId, calendars, slots, profiles))) {
       return false;
     }
 
-    const exceptions = await this.findExceptionsByWelperId(welperId);
-    const dateObjOnly = new Date(dateOnly + 'T00:00:00Z');
-    for (const ex of exceptions) {
-      const exStart = new Date(ex.date);
-      exStart.setUTCHours(0, 0, 0, 0);
-      const exEnd = ex.endDate
-        ? new Date(ex.endDate)
-        : new Date(ex.date);
-      exEnd.setUTCHours(23, 59, 59, 999);
-      if (dateObjOnly >= exStart && dateObjOnly <= exEnd && !ex.available) {
-        return false;
-      }
-    }
-    return true;
+    const daysOff = await exceptions.find({ where: { welperId, available: false } });
+    return !daysOff.some((day) => {
+      const start = new Date(day.date).toISOString().slice(0, 10);
+      const end = day.endDate ? new Date(day.endDate).toISOString().slice(0, 10) : start;
+      return start <= dateOnly && dateOnly <= end;
+    });
   }
 
   /**
@@ -283,10 +276,12 @@ export class AvailabilityService {
   private async isAdHocOnlyWithoutWeeklyHours(
     welperId: string,
     sameDayAvailableRows: AvailabilityCalendar[],
+    slots: Repository<AvailabilityCalendar>,
+    profiles: Repository<WelperProfile>,
   ): Promise<boolean> {
     // Rows on the requested weekday mean the welper keeps weekly hours: today's behaviour.
     if (sameDayAvailableRows.length > 0) return false;
-    const profile = await this.welperProfileRepository.findOne({
+    const profile = await profiles.findOne({
       where: { welperId },
       select: {
         welperId: true,
@@ -294,51 +289,26 @@ export class AvailabilityService {
       },
     });
     if (profile?.availabilityAdHocOnly !== true) return false;
-    const availableRows = await this.availabilityRepository.count({
+    const availableRows = await slots.count({
       where: { welperId, available: true },
     });
     return availableRows === 0;
   }
 
-  /** Get all exceptions for a welper, optionally filtered by calendarId */
-  async findExceptionsByWelperId(
-    welperId: string,
-    calendarId?: string,
-  ): Promise<AvailabilityException[]> {
-    if (calendarId) {
-      const calendar = await this.availabilityRepository.findOne({
-        where: { id: calendarId, welperId },
-      });
-      if (!calendar) return [];
-      return this.exceptionRepository.find({
-        where: { calendarId },
-        order: { date: 'DESC' },
-      });
-    }
-    const calendars = await this.availabilityRepository.find({
-      where: { welperId },
-      select: {
-        id: true
-      },
-    });
-    const calendarIds = calendars.map((c) => c.id);
-    if (calendarIds.length === 0) return [];
-    return this.exceptionRepository
-      .createQueryBuilder('e')
-      .where('e.calendarId IN (:...calendarIds)', { calendarIds })
-      .orderBy('e.date', 'DESC')
-      .getMany();
+  // Older clients send the first weekly slot ID. New clients use the stable schedule ID.
+  private async ownsCalendar(welperId: string, calendarId: string): Promise<boolean> {
+    return calendarId === welperId || !!(await this.availabilityRepository.findOne({
+      where: { id: calendarId, welperId },
+    }));
   }
 
-  /** Create an exception; calendar must belong to welper */
-  async createException(
-    welperId: string,
-    dto: CreateAvailabilityExceptionDto,
-  ): Promise<AvailabilityException> {
-    const calendar = await this.availabilityRepository.findOne({
-      where: { id: dto.calendarId, welperId },
-    });
-    if (!calendar) {
+  async findExceptionsByWelperId(welperId: string, calendarId?: string): Promise<AvailabilityException[]> {
+    if (calendarId && !(await this.ownsCalendar(welperId, calendarId))) return [];
+    return this.exceptionRepository.find({ where: { welperId }, order: { date: 'DESC' } });
+  }
+
+  async createException(welperId: string, dto: CreateAvailabilityExceptionDto): Promise<AvailabilityException> {
+    if (!(await this.ownsCalendar(welperId, dto.calendarId))) {
       throw new NotFoundException('Availability calendar not found or access denied');
     }
     const date = toUtcDateOnly(dto.date);
@@ -349,14 +319,18 @@ export class AvailabilityService {
     if (endDate && endDate < date) {
       throw new BadRequestException('The end date must be on or after the start date');
     }
-    const exception = this.exceptionRepository.create({
-      calendarId: dto.calendarId,
-      date,
-      endDate,
-      available: dto.available,
-      reason: dto.reason ?? null,
+    return this.exceptionRepository.manager.transaction(async (manager) => {
+      await this.lockSchedule(manager, welperId);
+      return manager.getRepository(AvailabilityException).save({
+        welperId, date, endDate, available: dto.available, reason: dto.reason ?? null,
+      });
     });
-    return this.exceptionRepository.save(exception);
+  }
+
+  async takesRequestsWithoutHours(welperId: string): Promise<boolean> {
+    return (await this.welperProfileRepository.findOne({
+      where: { welperId }, select: { availabilityAdHocOnly: true },
+    }))?.availabilityAdHocOnly === true;
   }
 
   /**
@@ -407,7 +381,7 @@ export class AvailabilityService {
     }
 
     for (const welperId of uniqueIds) {
-      const adHocOnly = adHocOnlyByWelperId.get(welperId) === true;
+      const adHocOnly = adHocOnlyByWelperId.get(welperId) === true && !slotsByWelperDay.has(welperId);
       const byDay = slotsByWelperDay.get(welperId) ?? new Map();
       const schedule = WEEKLY_AVAILABILITY_DAY_ORDER.map((day) => {
         const slots = [...(byDay.get(day) ?? [])].sort((a, b) =>
@@ -425,19 +399,12 @@ export class AvailabilityService {
     return result;
   }
 
-  /** Delete an exception; its calendar must belong to welper */
   async deleteException(welperId: string, exceptionId: string): Promise<void> {
     const exception = await this.exceptionRepository.findOne({ where: { id: exceptionId } });
-    if (!exception) {
-      throw new NotFoundException('Availability exception not found');
-    }
-    const calendar = await this.availabilityRepository.findOne({
-      where: { id: exception.calendarId, welperId },
-    });
-    if (!calendar) {
+    if (!exception) throw new NotFoundException('Availability exception not found');
+    if (exception.welperId !== welperId) {
       throw new ForbiddenException('You can only delete your own availability exceptions');
     }
     await this.exceptionRepository.remove(exception);
   }
 }
-

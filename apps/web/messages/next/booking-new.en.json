@@ -117,6 +117,7 @@
     "confirmNote": "Once {name} accepts, the visits for the next 4 weeks appear in Bookings, and new ones are added as time passes."
   },
   "flow": {
+    "pastTime": "Choose a future start time at the service address.",
     "outsideHours": "This time is outside {name}’s listed hours. Check availability or choose another time.",
     "checkTime": "Check time",
     "fromSearch": "From your search · You can change this time. Nothing is reserved yet.",

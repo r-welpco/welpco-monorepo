@@ -35,6 +35,7 @@
   "keepEditing": "Continuer",
   "loadError": "Impossible de charger vos disponibilités.",
   "retry": "Réessayer",
+  "flexibleHours": "Les clients peuvent proposer une heure à confirmer. Ajoutez un horaire hebdomadaire pour limiter les demandes à ces heures.",
   "noHours": "Aucune heure hebdomadaire pour l'instant. Activez les jours où vous travaillez pour que les clients puissent vous réserver.",
   "daysOff": {
     "header": "Congés",

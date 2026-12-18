@@ -135,6 +135,7 @@ export interface CustomerProfile {
   address: Address;
   /** BFF ProfileCompletionStatus: Complete includes default payment method. */
   profileCompletionStatusLabel?: string;
+  serviceTimeZone?: string;
   hasDefaultPaymentMethod?: boolean;
   profileCompletionStatus: {
     name: boolean;
@@ -218,6 +219,7 @@ export interface TimeSlot {
 }
 
 export interface AvailabilitySchedule {
+  flexibleWithoutHours?: boolean;
   id: string;
   welperId: string;
   timeSlots: TimeSlot[];

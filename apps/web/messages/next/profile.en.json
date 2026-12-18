@@ -115,6 +115,7 @@
       "saved": "Saved",
       "discard": "Discard",
       "save": "Save hours",
+      "flexibleHours": "Customers can suggest a time for you to confirm. Add weekly hours to limit requests to those times.",
       "summaryEmpty": "No hours yet. Customers can't book you until at least one day has hours.",
       "summary": "{days, plural, one {# day} other {# days}} a week · {hours} hours",
       "presets": {

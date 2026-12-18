@@ -61,7 +61,7 @@ export function AvailabilityScreen() {
   const errors = useMemo(() => validateWeek(week), [week]);
   const valid = Object.keys(errors).length === 0;
   const hasHours = week.days.some((day) => day.slots.length > 0);
-  const calendarId = (saved?.length ?? 0) > 0 ? (schedule.data?.id ?? null) : null;
+  const calendarId = schedule.data?.id ?? null;
 
   usePreventRemove(dirty && !discarded, ({ repeat }) => {
     void confirmAction({
@@ -123,7 +123,7 @@ export function AvailabilityScreen() {
       <>
         <View style={styles.section}>
           <SectionHeader title={t("weeklyHeader")} />
-          {!hasHours ? <Callout tone="info">{t("noHours")}</Callout> : null}
+          {!hasHours ? <Callout tone="info">{t(schedule.data?.flexibleWithoutHours ? "flexibleHours" : "noHours")}</Callout> : null}
           {week.days.map((day, index) => (
             <DayCard
               key={dayNames[index]}

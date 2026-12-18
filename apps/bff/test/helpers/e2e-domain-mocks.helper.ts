@@ -34,6 +34,7 @@ export interface E2EDomainMocks {
   availabilityService: {
     findByWelperId: jest.Mock;
     update: jest.Mock;
+    takesRequestsWithoutHours: jest.Mock;
     findExceptionsByWelperId: jest.Mock;
     createException: jest.Mock;
     deleteException: jest.Mock;
@@ -72,6 +73,7 @@ export function createE2EDomainMocks(): E2EDomainMocks {
     availabilityService: {
       findByWelperId: jest.fn(),
       update: jest.fn(),
+      takesRequestsWithoutHours: jest.fn().mockResolvedValue(false),
       findExceptionsByWelperId: jest.fn(),
       createException: jest.fn(),
       deleteException: jest.fn(),

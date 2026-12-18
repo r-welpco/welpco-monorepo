@@ -4,7 +4,7 @@ import { z } from "zod";
  * Booking date and time step. Rules mirror the BFF create-booking DTO:
  * `scheduledDate` YYYY-MM-DD, `scheduledStartTime`/`scheduledEndTime` HH:mm,
  * end after start, duration 60–720 minutes. The date must not be before
- * today on the device's local calendar.
+ * today at the service location.
  */
 
 export const BOOKING_MIN_DURATION_MINUTES = 60;
@@ -51,6 +51,8 @@ export interface BookingTimesMessages {
 export interface BookingTimesSchemaOptions {
   /** Injectable clock for tests; "today" is its local calendar date. */
   now?: () => Date;
+  /** YYYY-MM-DD at the service address, when known. */
+  today?: string;
 }
 
 export function createBookingTimesSchema(m: BookingTimesMessages, options: BookingTimesSchemaOptions = {}) {
@@ -68,7 +70,7 @@ export function createBookingTimesSchema(m: BookingTimesMessages, options: Booki
       if (values.scheduledDate) {
         if (!isRealDate(values.scheduledDate)) {
           ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["scheduledDate"], message: m.dateInvalid });
-        } else if (values.scheduledDate < localIsoDate(now())) {
+        } else if (values.scheduledDate < (options.today ?? localIsoDate(now()))) {
           ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["scheduledDate"], message: m.datePast });
         }
       }

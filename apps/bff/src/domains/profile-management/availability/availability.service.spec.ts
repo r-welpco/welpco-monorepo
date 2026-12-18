@@ -40,6 +40,15 @@ describe('AvailabilityService', () => {
   };
 
   beforeEach(async () => {
+    const manager = {
+      findOne: (_entity: unknown, options: unknown) => mockWelperProfileRepository.findOne(options),
+      getRepository: (entity: unknown) => entity === AvailabilityCalendar ? mockAvailabilityRepository : mockExceptionRepository,
+    };
+    const transaction = (fn: (value: typeof manager) => unknown) => fn(manager);
+    Object.assign(mockAvailabilityRepository, { manager: { transaction } });
+    Object.assign(mockExceptionRepository, { manager: { transaction } });
+    mockWelperProfileRepository.findOne.mockResolvedValue({ welperId: 'welper-1' });
+    mockExceptionRepository.find.mockResolvedValue([]);
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AvailabilityService,
@@ -241,20 +250,9 @@ describe('AvailabilityService', () => {
     const date = '2026-11-09';
     const welperId = 'welper-1';
 
-    function mockExceptions(calendarIds: string[], exceptions: Partial<AvailabilityException>[]) {
-      const qb = {
-        where: jest.fn().mockReturnThis(),
-        orderBy: jest.fn().mockReturnThis(),
-        getMany: jest.fn().mockResolvedValue(exceptions),
-      };
-      mockExceptionRepository.createQueryBuilder.mockReturnValue(qb);
-      return calendarIds.map((id) => ({ id }));
-    }
-
     it('accepts a slot covered by a weekly row without looking at the ad-hoc flag', async () => {
       mockAvailabilityRepository.find
-        .mockResolvedValueOnce([{ startTime: '09:00:00', endTime: '17:00:00', available: true }])
-        .mockResolvedValueOnce(mockExceptions([], []));
+        .mockResolvedValueOnce([{ startTime: '09:00:00', endTime: '17:00:00', available: true }]);
 
       await expect(service.isSlotAvailable(welperId, date, '10:00', '12:00')).resolves.toBe(true);
       expect(mockAvailabilityRepository.find).toHaveBeenNthCalledWith(1, {
@@ -265,8 +263,7 @@ describe('AvailabilityService', () => {
 
     it('lets an ad-hoc-only welper with no calendar rows be booked (W1)', async () => {
       mockAvailabilityRepository.find
-        .mockResolvedValueOnce([])
-        .mockResolvedValueOnce(mockExceptions([], []));
+        .mockResolvedValueOnce([]);
       mockWelperProfileRepository.findOne.mockResolvedValue({ welperId, availabilityAdHocOnly: true });
       mockAvailabilityRepository.count.mockResolvedValue(0);
 
@@ -277,19 +274,10 @@ describe('AvailabilityService', () => {
     });
 
     it('still blocks an ad-hoc-only welper on a blackout exception date', async () => {
-      mockAvailabilityRepository.find
-        .mockResolvedValueOnce([])
-        .mockResolvedValueOnce(
-          mockExceptions(['cal-off'], [
-            {
-              id: 'ex-1',
-              calendarId: 'cal-off',
-              date: new Date('2026-11-08'),
-              endDate: new Date('2026-11-10'),
-              available: false,
-            },
-          ]),
-        );
+      mockAvailabilityRepository.find.mockResolvedValueOnce([]);
+      mockExceptionRepository.find.mockResolvedValueOnce([
+        { welperId, date: '2026-11-08', endDate: '2026-11-10', available: false },
+      ]);
       mockWelperProfileRepository.findOne.mockResolvedValue({ welperId, availabilityAdHocOnly: true });
       mockAvailabilityRepository.count.mockResolvedValue(0);
 
@@ -338,7 +326,7 @@ describe('AvailabilityService', () => {
 
       expect(result).toEqual(exceptions);
       expect(mockAvailabilityRepository.findOne).toHaveBeenCalledWith({ where: { id: calendarId, welperId } });
-      expect(mockExceptionRepository.find).toHaveBeenCalledWith({ where: { calendarId }, order: { date: 'DESC' } });
+      expect(mockExceptionRepository.find).toHaveBeenCalledWith({ where: { welperId }, order: { date: 'DESC' } });
     });
 
     it('should return empty array when calendarId not found for welper', async () => {
@@ -349,33 +337,13 @@ describe('AvailabilityService', () => {
       expect(result).toEqual([]);
     });
 
-    it('should return all exceptions for welper when calendarId is not provided', async () => {
-      const welperId = 'welper-1';
-      const calendars = [{ id: 'cal-1' }, { id: 'cal-2' }];
-      const exceptions = [{ id: 'ex-1', calendarId: 'cal-1', date: new Date(), endDate: null, available: false, reason: null }];
-
-      mockAvailabilityRepository.find.mockResolvedValue(calendars);
-      const mockQb = {
-        where: jest.fn().mockReturnThis(),
-        orderBy: jest.fn().mockReturnThis(),
-        getMany: jest.fn().mockResolvedValue(exceptions),
-      };
-      mockExceptionRepository.createQueryBuilder.mockReturnValue(mockQb);
-
-      const result = await service.findExceptionsByWelperId(welperId);
-
-      expect(result).toEqual(exceptions);
-      expect(mockExceptionRepository.createQueryBuilder).toHaveBeenCalledWith('e');
-      expect(mockQb.where).toHaveBeenCalledWith('e.calendarId IN (:...calendarIds)', { calendarIds: ['cal-1', 'cal-2'] });
-    });
-
-    it('should return empty array when welper has no calendars', async () => {
-      mockAvailabilityRepository.find.mockResolvedValue([]);
-
-      const result = await service.findExceptionsByWelperId('welper-1');
-
-      expect(result).toEqual([]);
-      expect(mockExceptionRepository.createQueryBuilder).not.toHaveBeenCalled();
+    it('lists time off without any weekly hours', async () => {
+      mockExceptionRepository.find.mockResolvedValue([{ id: 'ex-1' }]);
+      expect(await service.findExceptionsByWelperId('w1', 'w1')).toEqual([{ id: 'ex-1' }]);
+      expect(mockExceptionRepository.find).toHaveBeenCalledWith({
+        where: { welperId: 'w1' }, order: { date: 'DESC' },
+      });
+      expect(mockAvailabilityRepository.find).not.toHaveBeenCalled();
     });
   });
 
@@ -421,7 +389,7 @@ describe('AvailabilityService', () => {
         available: false,
       });
 
-      const created = mockExceptionRepository.create.mock.calls.at(-1)[0];
+      const created = mockExceptionRepository.save.mock.calls.at(-1)[0];
       expect(created.date.toISOString()).toBe('2026-03-15T00:00:00.000Z');
       expect(created.endDate.toISOString()).toBe('2026-03-17T00:00:00.000Z');
     });
@@ -454,7 +422,7 @@ describe('AvailabilityService', () => {
   describe('deleteException', () => {
     it('should delete an exception when it belongs to welper', async () => {
       const welperId = 'welper-1';
-      const exception = { id: 'ex-1', calendarId: 'cal-1', date: new Date(), endDate: null, available: false, reason: null };
+      const exception = { id: 'ex-1', welperId: 'welper-1', date: new Date(), endDate: null, available: false, reason: null };
       const calendar = { id: 'cal-1', welperId };
 
       mockExceptionRepository.findOne.mockResolvedValue(exception);
@@ -475,7 +443,7 @@ describe('AvailabilityService', () => {
     });
 
     it('should throw ForbiddenException when exception belongs to another welper', async () => {
-      const exception = { id: 'ex-1', calendarId: 'cal-1', date: new Date(), endDate: null, available: false, reason: null };
+      const exception = { id: 'ex-1', welperId: 'other', date: new Date(), endDate: null, available: false, reason: null };
       mockExceptionRepository.findOne.mockResolvedValue(exception);
       mockAvailabilityRepository.findOne.mockResolvedValue(null);
 
@@ -488,7 +456,7 @@ describe('AvailabilityService', () => {
   describe('getWeeklySummariesForWelpers', () => {
     it('returns Mon–Sun booleans and adHocOnly per welper', async () => {
       mockWelperProfileRepository.find.mockResolvedValue([
-        { welperId: 'w1', availabilityAdHocOnly: false },
+        { welperId: 'w1', availabilityAdHocOnly: true },
         { welperId: 'w2', availabilityAdHocOnly: true },
       ]);
       mockAvailabilityRepository.find.mockResolvedValue([

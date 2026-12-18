@@ -126,7 +126,7 @@ export function AvailabilityPanel({
     }
   }
 
-  const calendarId = (savedSlots?.length ?? 0) > 0 ? (schedule.data?.id ?? "") : "";
+  const calendarId = schedule.data?.id ?? "";
   const saveError = save.error instanceof Error ? apiErrorMessage(save.error) : null;
   const loading = schedule.isLoading && !schedule.data;
   if (schedule.isError && !schedule.data) {
@@ -186,7 +186,7 @@ export function AvailabilityPanel({
         ) : (
           <>
             <p className="nx-week-summary" data-dirty={dirty} aria-live="polite">
-              {openDays === 0 ? t("summaryEmpty") : t("summary", { days: openDays, hours })}
+              {openDays === 0 ? t(schedule.data?.flexibleWithoutHours ? "flexibleHours" : "summaryEmpty") : t("summary", { days: openDays, hours })}
             </p>
 
             {openDays === 0 ? (

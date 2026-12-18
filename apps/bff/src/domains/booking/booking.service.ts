@@ -9,7 +9,7 @@ import {
   forwardRef,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, In, IsNull, QueryRunner, Repository } from 'typeorm';
+import { DataSource, EntityManager, In, IsNull, QueryRunner, Repository } from 'typeorm';
 import { BookingRequest, BookingRequestStatus } from './entities/booking-request.entity';
 import { BookingServiceReceipt } from './entities/booking-service-receipt.entity';
 import { CreateBookingRequestDto } from './dto/create-booking-request.dto';
@@ -21,7 +21,7 @@ import {
 } from './dto/booking-list-query.dto';
 import { BookingResponseDto } from './dto/booking-response.dto';
 import { computeWelperGrossCentsFromCustomerSubtotal } from './booking-pricing';
-import { isValidIanaTimeZone, scheduledTimeToUtcMs } from './booking-schedule-time';
+import { assertSchedule, isValidIanaTimeZone, scheduledTimeToUtcMs, serviceTimeZone } from './booking-schedule-time';
 import { SubmitServiceReceiptDto } from './dto/submit-service-receipt.dto';
 import {
   ConfirmServiceReceiptResponseDto,
@@ -739,9 +739,12 @@ export class BookingService {
       throw new BadRequestException('jobPostingId and jobApplicationId must both be provided');
     }
 
-    await this.paymentService.assertCustomerHasDefaultPaymentMethod(customerId);
-
     const serviceAddress = await this.resolveCustomerServiceAddress(customerId);
+    const timezoneName = serviceTimeZone(serviceAddress.region, dto.timezoneName);
+    const timezoneOffsetMinutes = assertSchedule(
+      dto.scheduledDate, dto.scheduledStartTime, dto.scheduledEndTime, dto.durationMinutes, timezoneName,
+    );
+    await this.paymentService.assertCustomerHasDefaultPaymentMethod(customerId);
 
     // Validate service question answers
     const answers = dto.answers ?? {};
@@ -790,11 +793,13 @@ export class BookingService {
         );
         totalPrice = tax.totalCents / 100;
       }
+      await this.availabilityService.lockSchedule(queryRunner.manager, dto.welperId);
       const available = await this.availabilityService.isSlotAvailable(
         dto.welperId,
         dto.scheduledDate,
         dto.scheduledStartTime,
         dto.scheduledEndTime,
+        queryRunner.manager,
       );
       if (!available) {
         throw new BadRequestException(
@@ -820,8 +825,8 @@ export class BookingService {
         scheduledStartTime: dto.scheduledStartTime,
         scheduledEndTime: dto.scheduledEndTime,
         durationMinutes: dto.durationMinutes,
-        timezoneOffsetMinutes: dto.timezoneOffsetMinutes ?? null,
-        timezoneName: dto.timezoneName ?? null,
+        timezoneOffsetMinutes,
+        timezoneName,
         hourlyRate,
         promo,
         totalPrice,
@@ -1294,6 +1299,20 @@ export class BookingService {
     }
   }
 
+  private async checkPendingSchedule(manager: EntityManager, booking: BookingRequest): Promise<void> {
+    const { welperId, scheduledDate, scheduledStartTime, scheduledEndTime } = booking;
+    if (!scheduledDate || !scheduledStartTime || !scheduledEndTime) return;
+    await this.availabilityService.lockSchedule(manager, welperId);
+    const start = scheduledTimeToUtcMs(
+      scheduledDate, scheduledStartTime, booking.timezoneOffsetMinutes, booking.timezoneName,
+    );
+    if (start <= Date.now() || !(await this.availabilityService.isSlotAvailable(
+      welperId, scheduledDate, scheduledStartTime, scheduledEndTime, manager,
+    ))) {
+      throw new BadRequestException('This requested time is no longer available');
+    }
+  }
+
   async accept(bookingId: string, welperId: string, _accountType: string): Promise<BookingResponseDto> {
     await this.backgroundCheckService.assertCanAcceptBookings(welperId);
     await this.assertPayoutAccountReady(welperId);
@@ -1319,6 +1338,7 @@ export class BookingService {
       }
       validateTransition(booking.status, BookingRequestStatus.ACCEPTED);
 
+      await this.checkPendingSchedule(manager, booking);
       if (booking.scheduledDate && booking.scheduledStartTime && booking.scheduledEndTime) {
         await this.checkConflictsInTransaction(
           { manager },
@@ -1359,6 +1379,8 @@ export class BookingService {
         }
         validateTransition(booking.status, BookingRequestStatus.ACCEPTED);
 
+        // Hours or time off may have changed while the authorization was prepared.
+        await this.checkPendingSchedule(queryRunner.manager, booking);
         booking.status = BookingRequestStatus.ACCEPTED;
         booking.acceptedAt = new Date();
 
@@ -1927,12 +1949,24 @@ export class BookingService {
     const startTime = input.startTime.slice(0, 5);
     const endTime = input.endTime.slice(0, 5);
     const serviceAddress = await this.resolveCustomerServiceAddress(input.customerId);
+    let offset = input.timezoneOffsetMinutes;
+    if (input.timezoneName) {
+      try {
+        offset = assertSchedule(input.date, startTime, endTime, input.durationMinutes, input.timezoneName);
+      } catch (error) {
+        if (error instanceof BadRequestException) return { skipped: 'unavailable' };
+        throw error;
+      }
+    }
     const pricing = await this.quoteSeriesVisit(input.customerId, offering, input.durationMinutes, serviceAddress);
 
     let saved: BookingRequest;
     try {
       const result = await this.withTransaction(async (queryRunner) => {
-        const available = await this.availabilityService.isSlotAvailable(input.welperId, input.date, startTime, endTime);
+        await this.availabilityService.lockSchedule(queryRunner.manager, input.welperId);
+        const available = await this.availabilityService.isSlotAvailable(
+          input.welperId, input.date, startTime, endTime, queryRunner.manager,
+        );
         if (!available) return 'unavailable' as const;
         const repo = queryRunner.manager.getRepository(BookingRequest);
         if ((await this.countConflicts(repo, input.welperId, input.date, startTime, endTime)) > 0) {
@@ -1950,7 +1984,7 @@ export class BookingService {
             scheduledStartTime: startTime,
             scheduledEndTime: endTime,
             durationMinutes: input.durationMinutes,
-            timezoneOffsetMinutes: input.timezoneOffsetMinutes,
+            timezoneOffsetMinutes: offset,
             timezoneName: input.timezoneName,
             hourlyRate: pricing.hourlyRate,
             promo: null,

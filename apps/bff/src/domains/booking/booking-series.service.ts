@@ -128,6 +128,7 @@ export class BookingSeriesService {
     }
     await this.bookingRepo.update(booking.id, { seriesId: series.id });
     series.firstBookingId = booking.id;
+    series.timezoneName = booking.timezoneName ?? series.timezoneName;
     series.answers = booking.answers ?? series.answers;
     await this.seriesRepo.save(series);
     this.logger.log(`Series ${series.id} requested by customer ${customerId} (first visit ${booking.id})`);

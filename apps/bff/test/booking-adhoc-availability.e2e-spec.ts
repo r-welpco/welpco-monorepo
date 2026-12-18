@@ -14,6 +14,7 @@ import {
 import { CustomerProfile } from '../src/domains/profile-management/entities/customer-profile.entity';
 import { WelperProfile } from '../src/domains/profile-management/entities/welper-profile.entity';
 import { ServiceOffering } from '../src/domains/profile-management/entities/service-offering.entity';
+import { AvailabilityService } from '../src/domains/profile-management/availability/availability.service';
 import { AvailabilityCalendar } from '../src/domains/profile-management/entities/availability-calendar.entity';
 import { AvailabilityException } from '../src/domains/profile-management/entities/availability-exception.entity';
 import { DayOfWeek } from '../src/domains/profile-management/entities/day-of-week.enum';
@@ -189,47 +190,17 @@ describe('Booking an ad-hoc-only welper (e2e)', () => {
       category.id,
     ));
 
-    // Exceptions hang off a calendar row. An unavailable row keeps the welper
-    // "without weekly hours" while carrying their days off.
-    const calendarRepo = dataSource.getRepository(AvailabilityCalendar);
-    const offRow = await calendarRepo.save(
-      calendarRepo.create({
-        welperId: adHocWithBlackout.id,
-        dayOfWeek: DayOfWeek.TUESDAY,
-        startTime: '09:00',
-        endTime: '17:00',
-        recurringPattern: RecurringPattern.WEEKLY,
-        available: false,
-      }),
-    );
-    const exceptionRepo = dataSource.getRepository(AvailabilityException);
-    await exceptionRepo.save(
-      exceptionRepo.create({
-        calendarId: offRow.id,
-        // Plain 'YYYY-MM-DD' so the `date` column isn't shifted by the machine's timezone.
-        date: BLACKOUT_DATE as unknown as Date,
-        endDate: null,
-        available: false,
-        reason: 'e2e day off',
-      }),
-    );
+    await app.get(AvailabilityService).createException(adHocWithBlackout.id, {
+      calendarId: adHocWithBlackout.id, date: BLACKOUT_DATE, available: false,
+    });
   }, 30000);
 
   afterAll(async () => {
     if (dataSource?.isInitialized) {
       if (welperIds.length) {
         await dataSource.getRepository(BookingRequest).delete({ welperId: In(welperIds) });
-        const calendars = await dataSource
-          .getRepository(AvailabilityCalendar)
-          .find({ where: { welperId: In(welperIds) }, select: {
-          id: true
-        } });
-        if (calendars.length) {
-          await dataSource
-            .getRepository(AvailabilityException)
-            .delete({ calendarId: In(calendars.map((c) => c.id)) });
-          await dataSource.getRepository(AvailabilityCalendar).delete(calendars.map((c) => c.id));
-        }
+        await dataSource.getRepository(AvailabilityException).delete({ welperId: In(welperIds) });
+        await dataSource.getRepository(AvailabilityCalendar).delete({ welperId: In(welperIds) });
       }
       if (offeringIds.length) await dataSource.getRepository(ServiceOffering).delete(offeringIds);
       if (welperIds.length) {
@@ -279,12 +250,35 @@ describe('Booking an ad-hoc-only welper (e2e)', () => {
     expect(res.body.message).toMatch(/not available in the welper's schedule/);
   });
 
-  it('books that same welper on a day without an exception (unavailable rows are not weekly hours)', async () => {
+  it('books that same welper on a day without an exception', async () => {
     await book(adHocWithBlackout.id, blackoutOfferingId, DATE, '10:00', '12:00').expect(201);
   });
 
   it('still rejects a welper without rows who is not ad-hoc-only', async () => {
     const res = await book(regularWelper.id, regularOfferingId, DATE, '10:00', '12:00').expect(400);
     expect(res.body.message).toMatch(/not available in the welper's schedule/);
+  });
+
+  it('serializes simultaneous requests and allows an adjacent visit', async () => {
+    const submit = () => book(adHocWelper.id, adHocOfferingId, BLACKOUT_DATE, '09:00', '11:00');
+    const responses = await Promise.all([submit(), submit()]);
+    expect(responses.map((r) => r.status).sort()).toEqual([201, 400]);
+    await book(adHocWelper.id, adHocOfferingId, BLACKOUT_DATE, '11:00', '13:00').expect(201);
+  });
+
+  it('keeps time off when changing and removing all weekly hours', async () => {
+    const service = app.get(AvailabilityService);
+    const id = adHocWithBlackout.id;
+    const slot = {
+      dayOfWeek: DayOfWeek.TUESDAY, startTime: '09:00', endTime: '17:00',
+      recurringPattern: RecurringPattern.WEEKLY, available: true,
+    };
+    await service.update(id, [slot], id);
+    await service.update(id, [{ ...slot, endTime: '16:00' }], id);
+    expect(await service.isSlotAvailable(id, BLACKOUT_DATE, '10:00', '11:00')).toBe(false);
+    await service.update(id, [], id);
+    expect(await service.findExceptionsByWelperId(id)).toHaveLength(1);
+    expect(await service.isSlotAvailable(id, BLACKOUT_DATE, '10:00', '11:00')).toBe(false);
+    expect(await service.isSlotAvailable(id, DATE, '10:00', '11:00')).toBe(true);
   });
 });

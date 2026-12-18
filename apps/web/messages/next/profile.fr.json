@@ -115,6 +115,7 @@
       "saved": "Enregistré",
       "discard": "Annuler les modifications",
       "save": "Enregistrer les heures",
+      "flexibleHours": "Les clients peuvent proposer une heure à confirmer. Ajoutez un horaire hebdomadaire pour limiter les demandes à ces heures.",
       "summaryEmpty": "Aucune heure pour l'instant. Les clients ne peuvent pas vous réserver tant qu'aucun jour n'a d'heures.",
       "summary": "{days, plural, one {# jour} other {# jours}} par semaine · {hours} heures",
       "presets": {

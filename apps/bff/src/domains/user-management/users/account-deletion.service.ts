@@ -279,14 +279,8 @@ export class AccountDeletionService {
       serviceDescription: '',
       serviceArea: null,
     });
-    const calendars = await manager.find(AvailabilityCalendar, {
-      select: { id: true },
-      where: { welperId: userId },
-    });
-    if (calendars.length > 0) {
-      await manager.delete(AvailabilityException, { calendarId: In(calendars.map((calendar) => calendar.id)) });
-      await manager.delete(AvailabilityCalendar, { welperId: userId });
-    }
+    await manager.delete(AvailabilityException, { welperId: userId });
+    await manager.delete(AvailabilityCalendar, { welperId: userId });
 
     await manager.delete(FavoriteWelper, { customerId: userId });
     await manager.delete(FavoriteWelper, { welperId: userId });

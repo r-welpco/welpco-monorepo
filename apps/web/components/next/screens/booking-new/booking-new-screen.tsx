@@ -4,11 +4,12 @@ import { useRouter } from "next/navigation";
 import { bookingOrigin, restoreBookingOrigin } from "@/lib/search/profile-return";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useServiceQuestionCopy } from "@/lib/i18n/service-question-copy";
-import { useLocale, useTranslations } from "next-intl";
+import { useLocale, useNow, useTranslations } from "next-intl";
 import {
   isWithinWeeklyHours,
   searchPostalCode,
-  todayLocalIso,
+  serviceTodayIso,
+  zonedStartMs,
   computeOneHourHoldSubtotal,
   computeSubtotalFromMinutes,
   MAX_BOOKING_DURATION_MINUTES,
@@ -424,7 +425,11 @@ export function BookingNewScreen({
     return computeSubtotalFromMinutes(selectedOffering.hourlyRate, durationMinutes);
   }, [durationMinutes, durationOutOfBounds, selectedOffering]);
 
+  const now = useNow({ updateInterval: 30_000 }).getTime();
+  const startMs = zonedStartMs(scheduledDate, startTime, readiness.serviceTimeZone);
+  const inPast = startMs !== null && startMs <= now;
   const canSubmit =
+    !inPast &&
     !!welperId &&
     promo.canSubmit &&
     !!selectedOffering &&
@@ -718,7 +723,7 @@ export function BookingNewScreen({
 
   // ── Main render ──────────────────────────────────────────────────────
 
-  const today = todayLocalIso();
+  const today = serviceTodayIso(readiness.serviceTimeZone, now);
 
   const submitLabel =
     oneHourHoldSubtotal !== null ? bookingLabels.submitRequest : bookingLabels.submitContinue;
@@ -726,7 +731,7 @@ export function BookingNewScreen({
   const rate = (amount: number) => t("perHour", { amount: formatCurrency(amount, locale) });
 
   const timeOrderInvalid = !!startTime && !!endTime && durationMinutes === null;
-  const timeError = timeOrderInvalid
+  const timeError = inPast ? t("flow.pastTime") : timeOrderInvalid
     ? bookingLabels.endAfterStart
     : durationOutOfBounds === "short"
       ? bookingLabels.minDuration
@@ -954,7 +959,7 @@ export function BookingNewScreen({
         {outsideHours && <Callout tone="amber">{t("flow.outsideHours", { name: displayName })}</Callout>}
         <DayChips
           value={scheduledDate}
-          schedule={profile.weeklyAvailability?.schedule}
+          schedule={profile.weeklyAvailability?.adHocOnly ? undefined : schedule}
           onChange={(iso) => {
             setScheduledDate(iso);
             setSubmitError(null);
@@ -962,7 +967,7 @@ export function BookingNewScreen({
         />
         <StartChips
           date={scheduledDate}
-          schedule={profile.weeklyAvailability?.schedule}
+          schedule={profile.weeklyAvailability?.adHocOnly ? undefined : schedule}
           value={startTime}
           onChange={(time) => {
             setStartTime(time);

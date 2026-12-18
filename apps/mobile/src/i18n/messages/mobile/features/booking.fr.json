@@ -63,6 +63,7 @@
     "errors": {
       "dateRequired": "Choisissez une date.",
       "dateInvalid": "Choisissez une date valide.",
+      "pastTime": "Choisissez une heure de début à venir à l’adresse du service.",
       "datePast": "Choisissez aujourd’hui ou une date ultérieure.",
       "startTimeRequired": "Choisissez une heure de début.",
       "endTimeRequired": "Choisissez une heure de fin.",

@@ -1,3 +1,4 @@
+import { serviceTimeZone } from '../../domains/booking/booking-schedule-time';
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { UpdateMyProfileDto } from './dto/update-my-profile.dto';
 import { ProfileCreationService } from '../../domains/profile-management/profile-creation/profile-creation.service';
@@ -105,6 +106,7 @@ export class ProfilesService {
       const profile = await this.customerProfileService.findByCustomerId(userId);
       const user = await this.usersService.findById(userId);
       return Object.assign(profile, {
+        serviceTimeZone: serviceTimeZone(profile.address?.state),
         hasDefaultPaymentMethod: !!user.stripeDefaultPaymentMethodId,
       });
     }
@@ -120,7 +122,7 @@ export class ProfilesService {
     if (role === 'customer') {
       const updated = await this.customerProfileService.update(userId, filteredData, userId);
       await this.signupOrchestrator.getCustomerSetupChecklist(userId);
-      return updated;
+      return Object.assign(updated, { serviceTimeZone: serviceTimeZone(updated.address?.state) });
     }
     const updated = await this.welperProfileService.update(userId, filteredData, userId);
     await this.signupOrchestrator.getWelperSetupChecklist(userId);
@@ -280,7 +282,7 @@ export class ProfilesService {
   private mapExceptionToFrontend(e: any): any {
     return {
       id: e.id,
-      calendarId: e.calendarId,
+      calendarId: e.welperId,
       date: e.date ? new Date(e.date) : new Date(),
       endDate: e.endDate ? new Date(e.endDate) : undefined,
       available: e.available,
@@ -289,11 +291,13 @@ export class ProfilesService {
     };
   }
 
-  private mapAvailabilityToFrontend(welperId: string, calendars: any[]): any {
+  private async mapAvailabilityToFrontend(welperId: string, calendars: any[]) {
+    const flexibleWithoutHours = await this.availabilityService.takesRequestsWithoutHours(welperId);
     if (!calendars.length) {
       return {
         id: welperId,
         welperId,
+        flexibleWithoutHours,
         timeSlots: [],
         recurringPattern: 'weekly',
         createdAt: new Date(),
@@ -303,14 +307,15 @@ export class ProfilesService {
     const first = calendars[0];
     const recurringPattern =
       RECURRING_BACK_TO_FRONT[first.recurringPattern as RecurringPattern] ?? 'weekly';
-    const timeSlots = calendars.map((c) => ({
+    const timeSlots = calendars.filter((c) => c.available !== false).map((c) => ({
       dayOfWeek: BACKEND_TO_DAY_NUM[c.dayOfWeek] ?? 1,
       startTime: typeof c.startTime === 'string' && c.startTime.length > 5 ? c.startTime.slice(0, 5) : c.startTime,
       endTime: typeof c.endTime === 'string' && c.endTime.length > 5 ? c.endTime.slice(0, 5) : c.endTime,
     }));
     const latest = calendars[calendars.length - 1];
     return {
-      id: first.id ?? welperId,
+      id: welperId,
+      flexibleWithoutHours,
       welperId,
       timeSlots,
       recurringPattern,

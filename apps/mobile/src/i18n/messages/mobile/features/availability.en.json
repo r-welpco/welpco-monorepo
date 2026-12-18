@@ -35,6 +35,7 @@
   "keepEditing": "Keep editing",
   "loadError": "We couldn't load your availability.",
   "retry": "Try again",
+  "flexibleHours": "Customers can suggest a time for you to confirm. Add weekly hours to limit requests to those times.",
   "noHours": "No weekly hours yet. Turn on the days you work so customers can book you.",
   "daysOff": {
     "header": "Days off",

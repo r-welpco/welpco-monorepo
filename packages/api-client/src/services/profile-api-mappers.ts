@@ -32,6 +32,7 @@ export interface CustomerProfileMeApi {
   phoneNumber?: { formatted?: string; number?: string } | null;
   address?: Record<string, unknown> | null;
   profileCompletionStatus?: string;
+  serviceTimeZone?: string;
   hasDefaultPaymentMethod?: boolean;
   createdAt?: string;
   updatedAt?: string;
@@ -99,6 +100,7 @@ export function mapCustomerProfileFromApi(response: unknown): CustomerProfile | 
     profileCompletionStatusLabel: normalizeProfileCompletionStatusLabel(
       typeof r.profileCompletionStatus === "string" ? r.profileCompletionStatus : undefined,
     ),
+    serviceTimeZone: r.serviceTimeZone,
     hasDefaultPaymentMethod: !!r.hasDefaultPaymentMethod,
     profileCompletionStatus: {
       name: !!(r.firstName && r.lastName),

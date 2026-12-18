@@ -1,3 +1,4 @@
+import { assertSchedule, serviceTimeZone } from '../booking/booking-schedule-time';
 import {
   BadRequestException,
   ForbiddenException,
@@ -152,7 +153,6 @@ export class JobPostingService {
 
   async create(customerId: string, dto: CreateJobPostingDto): Promise<JobPostingResponseDto> {
     await this.assertCustomerCanPost(customerId);
-    this.assertJobScheduleIsValid(dto.scheduledDate, dto.scheduledStartTime, dto.scheduledEndTime, dto.durationMinutes);
 
     const title = dto.title.trim();
     const description = dto.description.trim();
@@ -181,6 +181,9 @@ export class JobPostingService {
     if (!profileAddress?.city || !profileAddress?.state) {
       throw new BadRequestException('Add a complete home address in Settings before posting a job.');
     }
+
+    assertSchedule(dto.scheduledDate, dto.scheduledStartTime, dto.scheduledEndTime,
+      dto.durationMinutes, serviceTimeZone(profileAddress.state));
 
     let locationLat: string | null = null;
     let locationLng: string | null = null;
@@ -969,43 +972,6 @@ export class JobPostingService {
       })),
       myApplication: myApplication ? await this.toApplicationResponse(myApplication) : null,
     };
-  }
-
-  private assertJobScheduleIsValid(
-    scheduledDate: string,
-    scheduledStartTime: string,
-    scheduledEndTime: string,
-    durationMinutes: number,
-  ): void {
-    const startMinutes = this.timeToMinutes(scheduledStartTime);
-    const endMinutes = this.timeToMinutes(scheduledEndTime);
-    if (startMinutes == null || endMinutes == null || endMinutes <= startMinutes) {
-      throw new BadRequestException('scheduledEndTime must be after scheduledStartTime');
-    }
-    if (endMinutes - startMinutes !== durationMinutes) {
-      throw new BadRequestException('durationMinutes must match the scheduled time window');
-    }
-    const today = new Date().toISOString().slice(0, 10);
-    if (scheduledDate < today) {
-      throw new BadRequestException('Scheduled date cannot be in the past');
-    }
-    if (scheduledDate === today) {
-      const now = new Date();
-      const nowMinutes = now.getUTCHours() * 60 + now.getUTCMinutes();
-      if (startMinutes <= nowMinutes) {
-        throw new BadRequestException('Scheduled start time must be in the future');
-      }
-    }
-  }
-
-  private timeToMinutes(value: string): number | null {
-    const match = /^(\d{2}):(\d{2})$/.exec(value);
-    if (!match) return null;
-    const hours = Number(match[1]);
-    const minutes = Number(match[2]);
-    if (!Number.isInteger(hours) || !Number.isInteger(minutes)) return null;
-    if (hours < 0 || hours > 23 || minutes < 0 || minutes > 59) return null;
-    return hours * 60 + minutes;
   }
 
   private async toApplicationResponse(app: JobApplication): Promise<JobApplicationResponseDto> {

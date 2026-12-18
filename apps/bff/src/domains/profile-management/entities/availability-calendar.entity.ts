@@ -3,12 +3,10 @@ import {
   Column,
   Index,
   ManyToOne,
-  OneToMany,
   JoinColumn,
 } from 'typeorm';
 import { BaseEntity } from '../../../common/base-entity';
 import { WelperProfile } from './welper-profile.entity';
-import { AvailabilityException } from './availability-exception.entity';
 import { DayOfWeek } from './day-of-week.enum';
 import { RecurringPattern } from './recurring-pattern.enum';
 
@@ -53,9 +51,4 @@ export class AvailabilityCalendar extends BaseEntity {
 
   @Column({ name: 'effective_date_end', type: 'date', nullable: true })
   effectiveDateEnd!: Date | null;
-
-  // Relations
-  @OneToMany(() => AvailabilityException, (exception) => exception.calendar)
-  exceptions!: AvailabilityException[];
 }
-

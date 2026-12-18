@@ -117,6 +117,7 @@
     "confirmNote": "Dès que {name} accepte, les visites des 4 prochaines semaines apparaissent dans Réservations, et les suivantes s'ajoutent avec le temps."
   },
   "flow": {
+    "pastTime": "Choisissez une heure de début à venir à l’adresse du service.",
     "outsideHours": "Cet horaire est en dehors des heures indiquées par {name}. Vérifiez les disponibilités ou choisissez un autre horaire.",
     "checkTime": "Voir l’heure",
     "fromSearch": "Horaire de votre recherche · Modifiable, sans réservation pour le moment.",

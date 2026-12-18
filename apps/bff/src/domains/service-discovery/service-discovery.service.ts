@@ -327,8 +327,7 @@ export class ServiceDiscoveryService {
       qb.andWhere(
         `NOT EXISTS (
           SELECT 1 FROM availability_exceptions ae
-          INNER JOIN availability_calendars ac_ex ON ac_ex.id = ae.calendar_id
-          WHERE ac_ex.welper_id = p.welper_id
+          WHERE ae.welper_id = p.welper_id
           AND ae.available = false
           AND ae.date <= :availDate::date
           AND COALESCE(ae.end_date, ae.date) >= :availDate::date

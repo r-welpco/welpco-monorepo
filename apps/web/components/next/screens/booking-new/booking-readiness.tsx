@@ -274,6 +274,7 @@ export function useBookingReadiness({
     blockReason: requestBlockReason(),
     /** One-line address the booking will use, or null. */
     addressLine,
+    serviceTimeZone: profileQuery.data?.serviceTimeZone,
     postalCode: profileQuery.data?.address?.zipPostalCode,
     openAddress: () => setAddressOpen(true),
     /** Opens the card picker (saved cards) or the add-card dialog (none saved). */
