@@ -1472,8 +1472,14 @@ export class PaymentService {
             ) {
               throw new Error('Card authorization has expired');
             }
+            // Late fees have no service receipt. Stripe records the tax and reverses it on refund.
+            // Stripe won't scale a larger calculation down to a capped capture.
+            const calculation = captureCents === feeQuote.totalCents
+              ? feeQuote.stripeTaxCalculationId
+              : booking.holdStripeTaxCalculationId;
             await stripe.paymentIntents.capture(row.stripePaymentIntentId, {
               amount_to_capture: captureCents,
+              ...(calculation ? { hooks: { inputs: { tax: { calculation } } } } : {}),
             });
             row.status = BookingPaymentRecordStatus.CAPTURED;
             row.capturedAt = new Date();

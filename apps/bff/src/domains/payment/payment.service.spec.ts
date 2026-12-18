@@ -584,7 +584,10 @@ describe('PaymentService', () => {
 
       const result = await service.onBookingCanceled(booking.id, { chargeLateCancellationFee: true });
 
-      expect(capture).toHaveBeenCalledWith('pi_live_hold', { amount_to_capture: 5650 });
+      expect(capture).toHaveBeenCalledWith('pi_live_hold', {
+        amount_to_capture: 5650,
+        hooks: { inputs: { tax: { calculation: 'taxcalc_test' } } },
+      });
       expect(row.captureReason).toBe('late_cancellation');
       expect(booking.cancellationFeeCents).toBe(5650);
       expect(result).toEqual({ lateFeeCents: 5650 });
@@ -630,10 +633,15 @@ describe('PaymentService', () => {
       }
 
       it('splits a fee capped by a smaller hold in the same proportions', async () => {
-        const { booking } = lateCancel(2825);
+        const { booking, stripe } = lateCancel(2825);
+        booking.holdStripeTaxCalculationId = 'taxcalc_hold';
 
         await service.onBookingCanceled(booking.id, { chargeLateCancellationFee: true });
 
+        expect(stripe.paymentIntents.capture).toHaveBeenCalledWith('pi_hold', {
+          amount_to_capture: 2825,
+          hooks: { inputs: { tax: { calculation: 'taxcalc_hold' } } },
+        });
         expect(mockWelperPayoutLedger.upsertLedgerForLateCancellationFee).toHaveBeenCalledWith(
           booking,
           expect.objectContaining({ subtotalCents: 2500, taxCents: 325, totalCents: 2825 }),

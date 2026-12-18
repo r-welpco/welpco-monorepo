@@ -4,7 +4,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import Stripe from 'stripe';
 import { createStripeClient } from './stripe-client';
-import { BookingPayment } from './entities/booking-payment.entity';
+import { BookingPayment, BookingPaymentCaptureReason } from './entities/booking-payment.entity';
 import { BookingRefund } from './entities/booking-refund.entity';
 import { PaymentRecoveryTask } from './entities/payment-recovery-task.entity';
 import { StripeTransferState } from './entities/stripe-transfer-state.entity';
@@ -620,14 +620,33 @@ export class StripeOperationsService {
   }
 
   private async recordTaxReversal(refund: BookingRefund): Promise<void> {
+    if (refund.taxReversalStatus === 'succeeded') return;
     const stripe = this.requireStripe();
     const receipt = await this.receiptRepo.findOne({ where: { bookingId: refund.bookingId } });
     if (!receipt?.stripeTaxTransactionId) {
-      refund.taxReversalStatus = 'waiting_for_transaction';
+      const lateFee = !receipt && await this.bookingPaymentRepo.existsBy({
+        stripePaymentIntentId: refund.stripePaymentIntentId,
+        captureReason: BookingPaymentCaptureReason.LATE_CANCELLATION,
+      });
+      if (!lateFee) {
+        refund.taxReversalStatus = 'waiting_for_transaction';
+      } else {
+        // Stripe posts automatic reversals asynchronously. Only observe the matching refund.
+        try {
+          const association = await stripe.tax.associations.find({ payment_intent: refund.stripePaymentIntentId });
+          const attempt = association.tax_transaction_attempts?.find(item => item.source === refund.stripeRefundId);
+          if (attempt?.errored) throw new Error(attempt.errored.reason);
+          refund.stripeTaxReversalId = attempt?.committed?.transaction ?? null;
+          refund.taxReversalStatus = refund.stripeTaxReversalId ? 'succeeded' : 'pending';
+          refund.taxReversalError = null;
+        } catch (err) {
+          refund.taxReversalStatus = 'failed';
+          refund.taxReversalError = (err as Error).message;
+        }
+      }
       await this.bookingRefundRepo.save(refund);
       return;
     }
-    if (refund.taxReversalStatus === 'succeeded') return;
     refund.taxReversalStatus = 'pending';
     refund.taxReversalError = null;
     await this.bookingRefundRepo.save(refund);

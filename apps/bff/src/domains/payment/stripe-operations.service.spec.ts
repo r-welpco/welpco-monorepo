@@ -9,6 +9,7 @@ import { PromoRedemption } from '../promotions/promo.entities';
 
 describe('StripeOperationsService', () => {
   const bookingPaymentRepo = {
+    existsBy: jest.fn(),
     find: jest.fn(),
     findOne: jest.fn(),
     save: jest.fn(async (value) => value),
@@ -110,6 +111,41 @@ describe('StripeOperationsService', () => {
     await expect(service.getRefundDecisionSnapshot('b1', 8501)).rejects.toThrow('exceeds');
     charge.amount_refunded = 10500;
     await expect(service.getRefundDecisionSnapshot('b1')).rejects.toThrow('No refundable balance');
+  });
+
+  it('waits for the matching automatic late-fee tax reversal without creating a second one', async () => {
+    const refund = {
+      bookingId: 'b1', stripePaymentIntentId: 'pi_fee', stripeRefundId: 're_fee',
+      taxReversalStatus: 'pending', stripeTaxReversalId: null,
+    };
+    const query = {
+      where: jest.fn().mockReturnThis(), andWhere: jest.fn().mockReturnThis(),
+      orderBy: jest.fn().mockReturnThis(), take: jest.fn().mockReturnThis(),
+      getMany: jest.fn().mockResolvedValue([refund]),
+    };
+    bookingRefundRepo.createQueryBuilder.mockReturnValue(query);
+    receiptRepo.findOne.mockResolvedValue(null);
+    bookingPaymentRepo.existsBy.mockResolvedValue(true);
+    const attempts = [
+      { source: 'pi_fee', committed: { transaction: 'tax_charge' } },
+      { source: 're_other', committed: { transaction: 'tax_other' } },
+    ];
+    const find = jest.fn().mockResolvedValue({ tax_transaction_attempts: attempts });
+    const createReversal = jest.fn();
+    Object.assign(service, { stripe: { tax: { associations: { find }, transactions: { createReversal } } } });
+    expect((await service.retryPendingTaxReversals()).recovered).toBe(0);
+    expect(refund.taxReversalStatus).toBe('pending');
+    expect(bookingPaymentRepo.existsBy).toHaveBeenCalledWith({
+      stripePaymentIntentId: 'pi_fee', captureReason: 'late_cancellation',
+    });
+    find.mockRejectedValueOnce(new Error('Tax lookup unavailable'));
+    expect((await service.retryPendingTaxReversals()).recovered).toBe(0);
+    expect(refund.taxReversalStatus).toBe('failed');
+    attempts.push({ source: 're_fee', committed: { transaction: 'tax_reversal' } });
+    expect((await service.retryPendingTaxReversals()).recovered).toBe(1);
+    expect(find).toHaveBeenCalledWith({ payment_intent: 'pi_fee' });
+    expect(refund.stripeTaxReversalId).toBe('tax_reversal');
+    expect(createReversal).not.toHaveBeenCalled();
   });
 
   it('can complete a dispute with a receipt that has no Stripe Tax calculation', async () => {
