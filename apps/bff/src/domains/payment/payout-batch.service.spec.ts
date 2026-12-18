@@ -54,6 +54,7 @@ describe('PayoutBatchService', () => {
     refreshPendingStripeFees: jest.fn(),
   };
   const mockStripeConnect = {
+    getAccountStatus: jest.fn().mockResolvedValue({ onboardingComplete: true, payoutsEnabled: true }),
     getStatus: jest.fn().mockResolvedValue({ onboardingComplete: true, payoutsEnabled: true }),
   };
   const mockStripeOperations = {
@@ -652,6 +653,19 @@ describe('PayoutBatchService', () => {
       expect(savedTransfers()).toContainEqual(expect.objectContaining({ welperId: 'w1', error }));
     });
 
+    it('does not send a new transfer when payouts were disabled after approval', async () => {
+      const batch = stuckBatch();
+      mockBatchRepo.findOne.mockResolvedValue(batch);
+      mockResumeTransaction(batch);
+      mockStripeConnect.getAccountStatus.mockResolvedValueOnce({ onboardingComplete: true, payoutsEnabled: false });
+
+      await service.resumeExecution('batch-1', 'admin-1');
+
+      expect(transfersCreate).not.toHaveBeenCalled();
+      expect(mockStripeConnect.getAccountStatus).toHaveBeenCalledWith('acct_real_123');
+      expect(savedTransfers()).toContainEqual(expect.objectContaining({ welperId: 'w1', error: 'payouts_disabled' }));
+    });
+
     it('refuses a batch that is not executing', async () => {
       mockBatchRepo.findOne.mockResolvedValue(stuckBatch({ status: PayoutBatchStatus.REVIEW }));
 
@@ -745,6 +759,7 @@ describe('PayoutBatchService', () => {
       expect(transfersCreate).not.toHaveBeenCalled();
       expect(scheduledLine.status).toBe(WelperPayoutLedgerStatus.TRANSFERRED);
       expect(scheduledLine.stripeTransferId).toBe('tr_existing');
+      expect(mockStripeConnect.getAccountStatus).not.toHaveBeenCalled();
       expect(mockStripeOperations.syncTransfer).toHaveBeenCalledWith(existing);
       expect(savedBatch().status).toBe(PayoutBatchStatus.COMPLETED);
       expect(savedTransfers()).toContainEqual({

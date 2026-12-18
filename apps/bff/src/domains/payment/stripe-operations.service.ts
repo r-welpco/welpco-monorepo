@@ -479,56 +479,58 @@ export class StripeOperationsService {
   }
 
   async syncTransfer(transfer: Stripe.Transfer): Promise<void> {
-    let state = await this.transferStateRepo.findOne({
-      where: { stripeTransferId: transfer.id },
-    });
-    const previousReversed = state?.amountReversedCents ?? 0;
-    const destination =
-      typeof transfer.destination === 'string' ? transfer.destination : transfer.destination?.id ?? null;
-    if (!state) {
-      state = this.transferStateRepo.create({
+    const completed = await this.transferStateRepo.manager.transaction(async manager => {
+      // Serialize even the first delivery, when there is no transfer row to lock yet.
+      await manager.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [transfer.id]);
+      const states = manager.getRepository(StripeTransferState);
+      const recoveries = manager.getRepository(PaymentRecoveryTask);
+      const state = await states.findOne({ where: { stripeTransferId: transfer.id } });
+      const previous = state?.amountReversedCents ?? 0;
+      // Stripe reports a cumulative amount. A late creation event must never reset it.
+      if (state && transfer.amount_reversed <= previous) return [];
+      await states.save({
+        ...state,
         stripeTransferId: transfer.id,
         amountCents: transfer.amount,
         amountReversedCents: transfer.amount_reversed,
-        destinationAccountId: destination,
-        payoutBatchId: transfer.metadata?.batchId ?? transfer.transfer_group ?? null,
-        welperId: transfer.metadata?.welperId ?? null,
+        destinationAccountId: typeof transfer.destination === 'string' ? transfer.destination : transfer.destination?.id ?? null,
+        payoutBatchId: state?.payoutBatchId ?? transfer.metadata?.batchId ?? transfer.transfer_group ?? null,
+        welperId: state?.welperId ?? transfer.metadata?.welperId ?? null,
         lastEventAt: new Date(),
       });
-    } else {
-      state.amountCents = transfer.amount;
-      state.amountReversedCents = transfer.amount_reversed;
-      state.destinationAccountId = destination;
-      state.lastEventAt = new Date();
-    }
-    await this.transferStateRepo.save(state);
 
-    let delta = Math.max(0, transfer.amount_reversed - previousReversed);
-    if (delta <= 0) return;
-    const tasks = await this.recoveryTaskRepo.find({
-      where: { stripeTransferId: transfer.id, status: In(['open', 'partial']) },
-      order: { createdAt: 'ASC' },
+      let delta = transfer.amount_reversed - previous;
+      if (delta <= 0) return [];
+      const tasks = await recoveries.find({
+        where: { stripeTransferId: transfer.id, status: In(['open', 'partial']) },
+        order: { createdAt: 'ASC' },
+        lock: { mode: 'pessimistic_write' },
+      });
+      const resolutionIds: string[] = [];
+      for (const task of tasks) {
+        if (delta <= 0) break;
+        const outstanding = Math.max(0, task.requiredReversalCents - task.recoveredCents);
+        const applied = Math.min(outstanding, delta);
+        task.recoveredCents += applied;
+        delta -= applied;
+        if (task.recoveredCents >= task.requiredReversalCents) {
+          task.status = 'completed';
+          task.completedAt = new Date();
+          resolutionIds.push(task.resolutionId);
+        } else {
+          task.status = 'partial';
+        }
+        await recoveries.save(task);
+      }
+      return resolutionIds;
     });
-    for (const task of tasks) {
-      if (delta <= 0) break;
-      const outstanding = Math.max(0, task.requiredReversalCents - task.recoveredCents);
-      const applied = Math.min(outstanding, delta);
-      task.recoveredCents += applied;
-      delta -= applied;
-      if (task.recoveredCents >= task.requiredReversalCents) {
-        task.status = 'completed';
-        task.completedAt = new Date();
-      } else {
-        task.status = 'partial';
-      }
-      await this.recoveryTaskRepo.save(task);
-      if (task.status === 'completed') {
-        const resolution = await this.resolutionRepo.findOne({ where: { id: task.resolutionId } });
-        const dispute = resolution
-          ? await this.disputeRepo.findOne({ where: { id: resolution.disputeId } })
-          : null;
-        if (resolution && dispute) await this.finalizeRefundResolution(dispute, resolution);
-      }
+
+    for (const id of completed) {
+      const resolution = await this.resolutionRepo.findOne({ where: { id } });
+      const dispute = resolution
+        ? await this.disputeRepo.findOne({ where: { id: resolution.disputeId } })
+        : null;
+      if (resolution && dispute) await this.finalizeRefundResolution(dispute, resolution);
     }
   }
 

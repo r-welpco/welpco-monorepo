@@ -3,6 +3,9 @@ import { randomUUID } from 'crypto';
 import type Stripe from 'stripe';
 import { DataSource } from 'typeorm';
 import { PaymentService } from '../src/domains/payment/payment.service';
+import { StripeOperationsService } from '../src/domains/payment/stripe-operations.service';
+import { PaymentRecoveryTask } from '../src/domains/payment/entities/payment-recovery-task.entity';
+import { StripeTransferState } from '../src/domains/payment/entities/stripe-transfer-state.entity';
 import { createE2EApp } from './helpers/e2e-app.helper';
 
 /**
@@ -61,6 +64,32 @@ describe('Stripe webhook event claim (e2e)', () => {
       }
     } finally {
       await app?.close();
+    }
+  });
+
+  it('applies concurrent transfer reversals once even if creation arrives late', async () => {
+    const operations = app.get(StripeOperationsService);
+    const tasks = dataSource.getRepository(PaymentRecoveryTask);
+    const states = dataSource.getRepository(StripeTransferState);
+    const stripeTransferId = `tr_e2e_${run}`;
+    const task = await tasks.save({
+      bookingId: randomUUID(),
+      resolutionId: randomUUID(),
+      stripeTransferId,
+      requiredReversalCents: 500,
+      stripeDashboardUrl: 'https://example.test',
+    });
+    try {
+      const deliver = (amount: number) => operations.syncTransfer({
+        id: stripeTransferId, amount: 500, amount_reversed: amount,
+      } as Stripe.Transfer);
+      await Promise.all([deliver(100), deliver(200), deliver(200), deliver(0)]);
+      await deliver(100);
+      expect(await states.findOneByOrFail({ stripeTransferId })).toMatchObject({ amountReversedCents: 200 });
+      expect(await tasks.findOneByOrFail({ id: task.id })).toMatchObject({ status: 'partial', recoveredCents: 200 });
+    } finally {
+      await tasks.delete(task.id);
+      await states.delete({ stripeTransferId });
     }
   });
 

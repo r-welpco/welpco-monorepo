@@ -110,11 +110,13 @@ export class StripeConnectService {
         bankAccount: null,
       };
     }
-    const status = this.isE2eConnectAccount(profile.stripeConnectAccountId)
-      ? this.e2eConnectStatus()
-      : await this.fetchAccountStatus(profile.stripeConnectAccountId);
+    const status = await this.getAccountStatus(profile.stripeConnectAccountId);
     await this.persistPayoutChoiceIfOnboardingComplete(profile, status);
     return status;
+  }
+
+  async getAccountStatus(accountId: string): Promise<StripeConnectStatus> {
+    return this.isE2eConnectAccount(accountId) ? this.e2eConnectStatus() : this.fetchAccountStatus(accountId);
   }
 
   async syncAccount(userId: string): Promise<StripeConnectStatus> {

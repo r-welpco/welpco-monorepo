@@ -3,6 +3,7 @@ import type Stripe from 'stripe';
 import { StripeOperationsService } from './stripe-operations.service';
 import { BookingRequest } from '../booking/entities/booking-request.entity';
 import { BookingServiceReceipt } from '../booking/entities/booking-service-receipt.entity';
+import { StripeTransferState } from './entities/stripe-transfer-state.entity';
 import { BookingPayment } from './entities/booking-payment.entity';
 import { PromoRedemption } from '../promotions/promo.entities';
 
@@ -26,6 +27,7 @@ describe('StripeOperationsService', () => {
     save: jest.fn(async (value) => value),
   };
   const transferStateRepo = {
+    manager: { transaction: jest.fn() },
     findOne: jest.fn(),
     create: jest.fn((value) => value),
     save: jest.fn(async (value) => value),
@@ -164,6 +166,10 @@ describe('StripeOperationsService', () => {
   });
 
   it('allocates transfer reversal deltas oldest-first and ignores duplicate events', async () => {
+    transferStateRepo.manager.transaction.mockImplementation(async work => work({
+      query: jest.fn(),
+      getRepository: (entity: unknown) => entity === StripeTransferState ? transferStateRepo : recoveryTaskRepo,
+    }));
     let transferState: Record<string, unknown> | null = null;
     transferStateRepo.findOne.mockImplementation(async () => transferState);
     transferStateRepo.save.mockImplementation(async (value) => {
@@ -198,6 +204,8 @@ describe('StripeOperationsService', () => {
     } as unknown as Stripe.Transfer;
 
     await service.syncTransfer(transfer);
+    // A delayed transfer.created must not make an already applied reversal count again.
+    await service.syncTransfer({ ...transfer, amount_reversed: 0 });
     await service.syncTransfer(transfer);
 
     expect(oldest.recoveredCents).toBe(600);

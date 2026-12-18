@@ -711,7 +711,7 @@ export class PayoutBatchService {
       return lines;
     });
 
-    const transferResults = await this.executeTransfers(batch, lockedLines, [], new Map());
+    const transferResults = await this.executeTransfers(batch, lockedLines, []);
     await this.finishExecution(batch, transferResults);
 
     return this.getBatchReview(batchId);
@@ -836,7 +836,7 @@ export class PayoutBatchService {
     batch: PayoutBatch,
     lines: WelperPayoutLedger[],
     priorResults: TransferResult[],
-    existingTransfers: Map<string, Stripe.Transfer>,
+    transfersOnResume?: Map<string, Stripe.Transfer>,
   ): Promise<TransferResult[]> {
     const linesByWelper = new Map<string, WelperPayoutLedger[]>();
     for (const line of lines) {
@@ -848,7 +848,7 @@ export class PayoutBatchService {
     const results = new Map<string, TransferResult>(priorResults.map((r) => [r.welperId, r]));
 
     for (const [welperId, welperLines] of linesByWelper) {
-      const result = await this.payWelper(batch, welperId, welperLines, existingTransfers.get(welperId));
+      const result = await this.payWelper(batch, welperId, welperLines, transfersOnResume);
       if (!result) continue;
       results.set(welperId, result);
       await this.recordExecutionProgress(batch, [...results.values()]);
@@ -861,7 +861,7 @@ export class PayoutBatchService {
     batch: PayoutBatch,
     welperId: string,
     lines: WelperPayoutLedger[],
-    existingTransfer: Stripe.Transfer | undefined,
+    transfersOnResume?: Map<string, Stripe.Transfer>,
   ): Promise<TransferResult | null> {
     const welperNetCents = lines.reduce((s, l) => s + l.welperNetCents, 0);
     if (welperNetCents <= 0) return null;
@@ -874,6 +874,7 @@ export class PayoutBatchService {
       };
     }
 
+    const existingTransfer = transfersOnResume?.get(welperId);
     if (existingTransfer) {
       try {
         return await this.adoptExistingTransfer(batch, welperId, lines, existingTransfer);
@@ -913,6 +914,14 @@ export class PayoutBatchService {
     }
 
     try {
+      // Approval already checked Connect. A stalled run can outlive that check.
+      if (transfersOnResume) {
+        const status = await this.stripeConnect.getAccountStatus(accountId);
+        if (!status.onboardingComplete || !status.payoutsEnabled) {
+          await this.markWelperLinesFailed(batch.id, welperId);
+          return { welperId, amountCents: welperNetCents, error: 'payouts_disabled' };
+        }
+      }
       const transfer = await this.transferWelperLinesAtomically(batch, welperId, lines, accountId);
       await this.notifyWelperPayoutSent(welperId);
       return { welperId, amountCents: transfer.amountCents, transferId: transfer.transferId };
