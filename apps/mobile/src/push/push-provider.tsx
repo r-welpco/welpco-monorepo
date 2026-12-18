@@ -56,7 +56,7 @@ export function PushProvider({ children }: { children: ReactNode }) {
         void queryClient.invalidateQueries({ queryKey: queryKeys.notificationList });
         if (data?.category === "message") {
           void queryClient.invalidateQueries({ queryKey: queryKeys.chatInbox });
-          if (bookingId) void queryClient.invalidateQueries({ queryKey: queryKeys.chatMessages(bookingId) });
+          if (bookingId) void queryClient.invalidateQueries({ queryKey: ["booking-chat-messages"] });
           return;
         }
         void queryClient.invalidateQueries({ queryKey: queryKeys.bookingsRoot });

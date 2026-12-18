@@ -29,6 +29,9 @@ export interface MessageThreadProps {
   onAttachment?: () => void;
   /** Composer input placeholder (e.g. i18n from the host app). */
   composerPlaceholder?: string;
+  sendLabel?: string;
+  sendingLabel?: string;
+  sendErrorMessage?: string;
 }
 
 /**
@@ -47,6 +50,9 @@ export function MessageThread({
   onSendMessage,
   onAttachment,
   composerPlaceholder,
+  sendLabel,
+  sendingLabel,
+  sendErrorMessage,
 }: MessageThreadProps) {
   const isEmpty = !loading && messages.length === 0;
   const isLoading = loading && messages.length === 0;
@@ -163,6 +169,9 @@ export function MessageThread({
             sending={sending}
             disabled={composerDisabled}
             placeholder={composerPlaceholder}
+            sendLabel={sendLabel}
+            sendingLabel={sendingLabel}
+            sendErrorMessage={sendErrorMessage}
           />
         </Box>
       </Flex>

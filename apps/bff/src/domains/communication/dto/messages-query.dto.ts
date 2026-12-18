@@ -7,6 +7,11 @@ const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 100;
 
 export class MessagesQueryDto {
+  @ApiPropertyOptional({ enum: ['conversation'] })
+  @IsOptional()
+  @IsIn(['conversation'])
+  scope?: 'conversation';
+
   @ApiPropertyOptional({ description: 'Page number (1-based)', default: DEFAULT_PAGE })
   @IsOptional()
   @Type(() => Number)

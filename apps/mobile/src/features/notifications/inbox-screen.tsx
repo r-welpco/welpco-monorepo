@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState } from "react";
 import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { notificationTarget } from "@welpco/domain";
+import { indexChatBookings } from "@welpco/api-client/services/communication-service";
 import type { NotificationItem } from "@welpco/api-client/services/notification-service";
 import {
   Button,
@@ -45,7 +46,7 @@ export function NotificationsInboxScreen() {
   const list = useNotifications();
   const format = useBookingFormat();
   const { items: conversations } = useChatInbox();
-  const visits = useMemo(() => new Map(conversations.map((item) => [item.bookingId, item])), [conversations]);
+  const visits = useMemo(() => indexChatBookings(conversations), [conversations]);
   const sentAt = useMemo(() => new Intl.DateTimeFormat(intlLocale, {
     month: "short", day: "numeric", hour: "numeric", minute: "2-digit",
   }), [intlLocale]);

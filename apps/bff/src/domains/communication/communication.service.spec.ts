@@ -30,6 +30,7 @@ describe('CommunicationService', () => {
   let messageRepo: jest.Mocked<Repository<Message>>;
   let bookingService: jest.Mocked<BookingService>;
 
+  const assertNotBlocked = jest.fn();
   const mockThreadRepo = {
     find: jest.fn().mockResolvedValue([]),
     findOne: jest.fn(),
@@ -126,7 +127,7 @@ describe('CommunicationService', () => {
         {
           provide: UserBlockService,
           useValue: {
-            assertNotBlocked: async () => undefined,
+            assertNotBlocked,
             stateBetween: async () => ({ blocked: false, blockedByMe: false }),
           },
         },
@@ -213,6 +214,11 @@ describe('CommunicationService', () => {
   });
 
   describe('getMessages', () => {
+    it('rejects a stranger before querying the shared history', async () => {
+      await expect(service.getMessages(BOOKING_ID, OTHER_USER_ID, 'customer', { scope: 'conversation' }))
+        .rejects.toThrow(ForbiddenException);
+    });
+
     it('should return empty list when no thread exists', async () => {
       mockBookingService.findById.mockResolvedValue({ id: BOOKING_ID });
       mockThreadRepo.findOne.mockResolvedValue(null);
@@ -327,6 +333,33 @@ describe('CommunicationService', () => {
       ]);
     });
 
+    it('shows ten bookings as one conversation and opens the latest messageable context', async () => {
+      const visits = Array.from({ length: 10 }, (_, i) => inboxBooking(String(i), OFFERING_A));
+      visits[0].status = BookingRequestStatus.IN_PROGRESS;
+      mockBookingRepo.find.mockResolvedValueOnce(visits);
+      mockThreadRepo.find.mockResolvedValueOnce([{ id: 'thread', bookingId: '9' }]);
+      mockMessageRepo.query.mockResolvedValueOnce([{ chat_thread_id: 'thread', content: 'Monday?',
+        created_at: new Date(), incoming: new Date(), sender_id: WELPER_ID }]);
+      const result = await service.listChatInbox(CUSTOMER_ID, 'customer', true);
+      expect(result).toHaveLength(1);
+      expect(result[0].bookings).toHaveLength(10);
+      expect(result[0]).toMatchObject({ bookingId: '9', lastMessagePreview: 'Monday?', unread: true });
+    });
+
+    it('groups repeat bookings, keeps closed history and preserves unread across bookings', async () => {
+      const closed = { ...inboxBooking('old', OFFERING_B), status: BookingRequestStatus.DECLINED };
+      const active = inboxBooking(BOOKING_ID, OFFERING_A);
+      mockBookingRepo.find.mockResolvedValueOnce([closed, active, { ...active, id: 'reverse', customerId: WELPER_ID, welperId: CUSTOMER_ID }]);
+      mockThreadRepo.find.mockResolvedValueOnce([{ id: 't', bookingId: 'old' }]);
+      mockMessageRepo.query.mockResolvedValueOnce([{ chat_thread_id: 't', content: 'History',
+        created_at: new Date(), incoming: new Date(), sender_id: CUSTOMER_ID }]);
+      const result = await service.listChatInbox(CUSTOMER_ID, 'customer', true);
+      expect(result).toHaveLength(2);
+      expect(result[0]).toMatchObject({ bookingId: BOOKING_ID, unread: true, lastMessagePreview: 'History',
+        bookings: [expect.objectContaining({ bookingId: 'old', open: false }), expect.objectContaining({ bookingId: BOOKING_ID, open: true })] });
+      expect(result[1].myRole).toBe('welper');
+    });
+
     it('sets offeringLabel per booking from one batched lookup, null when unknown', async () => {
       mockServiceOfferingService.findCategoryLabelsByIds.mockResolvedValue(
         new Map([[OFFERING_A, 'Pet Care · Dog Walks']]),
@@ -368,6 +401,14 @@ describe('CommunicationService', () => {
   });
 
   describe('sendMessage', () => {
+    it('refuses a blocked pair before writing any message', async () => {
+      mockBookingService.findById.mockResolvedValue({ id: BOOKING_ID });
+      assertNotBlocked.mockRejectedValueOnce(new Error('blocked'));
+      await expect(service.sendMessage(BOOKING_ID, CUSTOMER_ID, 'customer', { content: 'hello' }))
+        .rejects.toThrow('blocked');
+      expect(messageRepo.save).not.toHaveBeenCalled();
+    });
+
     it('should create message when user is participant', async () => {
       const thread = {
         id: THREAD_ID,

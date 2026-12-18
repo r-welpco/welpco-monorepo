@@ -58,9 +58,13 @@ type QuickReply = (typeof CUSTOMER_REPLIES)[number] | (typeof WELPER_REPLIES)[nu
  * thread read, and silences pushes for itself.
  */
 export function ThreadScreen() {
+  const { bookingId = "" } = useLocalSearchParams<{ bookingId: string }>();
+  return <Conversation key={bookingId} bookingId={bookingId} />;
+}
+
+function Conversation({ bookingId }: { bookingId: string }) {
   const t = useTranslations("mobile.chat.thread");
   const tInbox = useTranslations("mobile.chat.inbox");
-  const { bookingId = "" } = useLocalSearchParams<{ bookingId: string }>();
   const router = useRouter();
   const toast = useToast();
   const errorMessage = useErrorMessage();
@@ -74,16 +78,22 @@ export function ThreadScreen() {
 
   const booking = useBooking(bookingId);
   const inbox = useChatInbox();
-  const inboxItem = inbox.data?.find((item) => item.bookingId === bookingId);
+  const inboxItem = inbox.data?.find((item) => item.bookingId === bookingId || item.bookings?.some((b) => b.bookingId === bookingId));
+  const contexts = inboxItem?.bookings;
+  const choices = contexts?.filter((b) => b.open || b.bookingId === bookingId) ?? [];
   const thread = useChatMessages(bookingId, { poll: focused });
   const send = useSendMessage(bookingId);
-  const markRead = useMarkChatRead(bookingId);
+  const markRead = useMarkChatRead();
   // Only read for the block flags.
   const threadInfo = useChatThread(bookingId).data;
   const queryClient = useQueryClient();
   const tSafety = useTranslations("mobile.safety");
 
-  const [draft, setDraft] = useState("");
+  const [draft, updateDraft] = useState(() => queryClient.getQueryData<string>(["draft", myId, bookingId]) ?? "");
+  const setDraft = useCallback((value: string) => {
+    updateDraft(value);
+    queryClient.setQueryData(["draft", myId, bookingId], value);
+  }, [queryClient, myId, bookingId]);
   const [pending, setPending] = useState<PendingMessage[]>([]);
 
   // Who's on the other side, from the booking (or the inbox row while it loads).
@@ -97,37 +107,37 @@ export function ThreadScreen() {
   const appointment = booking.data ?? inboxItem;
   const subtitle = appointment
     ? [
-        appointment.scheduledDate && format.date({ scheduledDate: appointment.scheduledDate }),
-        formatClock(appointment.scheduledStartTime, intlLocale),
+        format.serviceName(appointment),
+        choices.length < 2 && format.date(appointment),
+        choices.length < 2 && formatClock(appointment.scheduledStartTime, intlLocale),
         format.statusLabel(appointment.status, iAmWelper),
       ].filter(Boolean).join(" · ")
     : "";
   const blocked = threadInfo?.blocked === true;
-  const canSend = (booking.data ? canMessageBookingParticipant(booking.data) : true) && !blocked;
+  const canSend = (booking.data ? canMessageBookingParticipant(booking.data) : false) && !blocked;
   const otherUserId = booking.data ? (iAmWelper ? booking.data.customerId : booking.data.welperId) : undefined;
 
   // Silence pushes for this conversation while it's on screen.
   useFocusEffect(
     useCallback(() => {
-      setOpenChat(bookingId);
+      setOpenChat(contexts?.map((b) => b.bookingId) ?? bookingId);
       return () => setOpenChat(null);
-    }, [bookingId]),
+    }, [bookingId, contexts]),
   );
 
-  // Mark read when opened and whenever a new message from the other side shows up.
-  const newest = thread.messages[0];
-  const lastMarked = useRef<string | null>(null);
+  const [visible, setVisible] = useState<string[]>([]);
+  const onVisible = useCallback(({ viewableItems }: { viewableItems: Array<{ item: ThreadItem }> }) => {
+    setVisible(viewableItems.flatMap(({ item }) => item.type === "message" ? [item.id] : []));
+  }, []);
+  const lastMarked = useRef("");
+  const { mutate } = markRead;
   useEffect(() => {
     if (!focused || !thread.isSuccess) return;
-    const marker = newest?.id ?? "empty";
-    if (lastMarked.current === marker) return;
-    if (newest && newest.senderId === myId && lastMarked.current !== null) {
-      lastMarked.current = marker;
-      return;
-    }
-    lastMarked.current = marker;
-    markRead.mutate();
-  }, [focused, markRead, myId, newest, thread.isSuccess]);
+    const ids = thread.messages.filter((msg) => msg.unread && visible.includes(msg.id)).map((msg) => msg.id);
+    if (!ids.length || lastMarked.current === ids.join()) return;
+    lastMarked.current = ids.join();
+    mutate(ids, { onError: () => { lastMarked.current = ""; } });
+  }, [focused, mutate, thread.isSuccess, thread.messages, visible, thread.dataUpdatedAt]);
 
   // The newest page is refetched while the screen is open, so this stays fresh.
   const otherLastReadAt = thread.data?.pages[0]?.otherLastReadAt;
@@ -172,7 +182,7 @@ export function ThreadScreen() {
     setDraft("");
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     void deliver(message);
-  }, [content, deliver, sendDisabled]);
+  }, [content, deliver, sendDisabled, setDraft]);
 
   const dayLabel = useCallback(
     (day: string) => {
@@ -201,6 +211,8 @@ export function ThreadScreen() {
           </Text>
         );
       }
+      const context = contexts && contexts.length > 1 && item.contextId
+        ? contexts.find((b) => b.bookingId === item.contextId) : null;
       const mine = item.mine;
       const failed = item.status === "failed";
       const bubble = (
@@ -231,61 +243,83 @@ export function ThreadScreen() {
         content: item.content,
       });
       return (
-        <View style={[styles.messageRow, mine ? styles.rowMine : styles.rowTheirs, item.groupStart ? styles.groupGap : null]}>
-          {failed ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`${label}. ${t("failed")}`}
-              onPress={() => {
-                const message = pending.find((p) => p.localId === item.id);
-                if (message) void deliver(message);
-              }}
-            >
-              {bubble}
-            </Pressable>
-          ) : (
-            <View accessible accessibilityLabel={item.seen ? `${label}. ${t("seen")}` : label}>
-              {bubble}
-            </View>
-          )}
-          {item.groupEnd || item.seen || item.status !== "sent" ? (
-            <Text size="1" color={failed ? "danger" : "muted"} style={mine ? styles.metaMine : styles.metaTheirs}>
-              {item.status === "sending" ? t("sending") : failed ? t("failed") : [item.groupEnd ? timeLabel(item.createdAt) : null, item.seen ? t("seen") : null].filter(Boolean).join(" · ")}
+        <View>
+          {context && (
+            <Text size="1" align="center" color="primary" weight="medium" style={{ paddingVertical: SPACE[2] }}>
+              {[format.serviceName(context), format.date(context), formatClock(context.scheduledStartTime, intlLocale)].filter(Boolean).join(" · ")}
             </Text>
-          ) : null}
+          )}
+          {item.startsUnread && <Text align="center" color="primary" weight="semibold">{t("newMessages")}</Text>}
+          <View style={[styles.messageRow, mine ? styles.rowMine : styles.rowTheirs, item.groupStart ? styles.groupGap : null]}>
+            {failed ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${label}. ${t("failed")}`}
+                onPress={() => {
+                  const message = pending.find((p) => p.localId === item.id);
+                  if (message) void deliver(message);
+                }}
+              >
+                {bubble}
+              </Pressable>
+            ) : (
+              <View accessible accessibilityLabel={item.seen ? `${label}. ${t("seen")}` : label}>
+                {bubble}
+              </View>
+            )}
+            {item.groupEnd || item.seen || item.status !== "sent" ? (
+              <Text size="1" color={failed ? "danger" : "muted"} style={mine ? styles.metaMine : styles.metaTheirs}>
+                {item.status === "sending" ? t("sending") : failed ? t("failed") : [item.groupEnd ? timeLabel(item.createdAt) : null, item.seen ? t("seen") : null].filter(Boolean).join(" · ")}
+              </Text>
+            ) : null}
+          </View>
         </View>
       );
     },
-    [colors, dayLabel, deliver, otherName, pending, t, timeLabel],
+    [contexts, format, intlLocale, colors, dayLabel, deliver, otherName, pending, t, timeLabel],
   );
 
   const openBooking = () =>
     router.push({ pathname: "/open", params: { target: encodeTarget({ kind: "booking", bookingId }) } });
 
   const header = (
-    <View style={styles.topBar}>
-      <IconButton icon="chevron-back" variant="surface" accessibilityLabel={t("back")} onPress={() => router.back()} />
-      <Pressable
-        style={styles.who}
-        onPress={openBooking}
-        accessibilityRole="button"
-        accessibilityLabel={[otherName, subtitle].filter(Boolean).join(", ")}
-        accessibilityHint={t("openBooking")}
-      >
-        <Avatar name={otherName} uri={otherPhoto} size="2" decorative />
-        <View style={styles.whoText}>
-          <Text weight="semibold" numberOfLines={1} accessibilityRole="header">
-            {otherName}
-          </Text>
-          {subtitle ? (
-            <Text size="1" color="muted">
-              {subtitle}
+    <View>
+      <View style={styles.topBar}>
+        <IconButton icon="chevron-back" variant="surface" accessibilityLabel={t("back")} onPress={() => router.back()} />
+        <Pressable
+          style={styles.who}
+          onPress={openBooking}
+          accessibilityRole="button"
+          accessibilityLabel={[otherName, subtitle].filter(Boolean).join(", ")}
+          accessibilityHint={t("openBooking")}
+        >
+          <Avatar name={otherName} uri={otherPhoto} size="2" decorative />
+          <View style={styles.whoText}>
+            <Text weight="semibold" numberOfLines={1} accessibilityRole="header">
+              {otherName}
             </Text>
-          ) : null}
-        </View>
-      </Pressable>
-      <IconButton icon="information-circle-outline" accessibilityLabel={t("openBooking")} onPress={openBooking} />
-      <PersonActionsButton userId={otherUserId} name={otherName} bookingId={bookingId} />
+            {subtitle ? (
+              <Text numberOfLines={2} size="1" color="muted">
+                {subtitle}
+              </Text>
+            ) : null}
+          </View>
+        </Pressable>
+        <IconButton icon="information-circle-outline" accessibilityLabel={t("openBooking")} onPress={openBooking} />
+        <PersonActionsButton userId={otherUserId} name={otherName} bookingId={bookingId} />
+      </View>
+      {choices.length > 1 && (
+        <ChipRow accessibilityLabel={t("context")}>
+          {choices.sort((a, b) => Number(b.bookingId === bookingId) - Number(a.bookingId === bookingId)).map((b) => (
+            <Chip key={b.bookingId} selected={b.bookingId === bookingId}
+              label={[format.date(b), formatClock(b.scheduledStartTime, intlLocale),
+                choices.some((other) => other.bookingId !== b.bookingId && other.scheduledDate === b.scheduledDate && other.scheduledStartTime === b.scheduledStartTime) && format.serviceName(b),
+              ].filter(Boolean).join(" · ")}
+              accessibilityLabel={[format.date(b), formatClock(b.scheduledStartTime, intlLocale), format.serviceName(b)].filter(Boolean).join(" · ")}
+              onPress={() => router.setParams({ bookingId: b.bookingId })} />
+          ))}
+        </ChipRow>
+      )}
     </View>
   );
 
@@ -334,6 +368,7 @@ export function ThreadScreen() {
     body = (
       <FlatList
         inverted
+        onViewableItemsChanged={onVisible}
         data={items}
         keyExtractor={(item) => item.key}
         renderItem={renderItem}

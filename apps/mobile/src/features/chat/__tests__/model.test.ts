@@ -24,6 +24,9 @@ const msg = (id: string, at: string, senderId = "other"): ChatMessage => ({
 });
 
 describe("unread", () => {
+  it("includes unread messages from another booking even after my own reply", () => {
+    expect(isUnread(item({ lastMessageSenderId: ME, unread: true }), ME)).toBe(true);
+  });
   it("is unread when the other side wrote after my last read", () => {
     expect(isUnread(item({}), ME)).toBe(true);
     expect(isUnread(item({ lastReadAt: "2026-11-07T09:00:00Z" }), ME)).toBe(true);
@@ -62,6 +65,14 @@ describe("mergeMessagePages", () => {
 });
 
 describe("buildThreadItems", () => {
+  it("breaks runs and respects receipts at booking boundaries", () => {
+    const rows = buildThreadItems([
+      { ...msg("new", "2026-11-07T10:03:00Z", ME), bookingId: "b", seen: false },
+      { ...msg("old", "2026-11-07T10:02:00Z", ME), bookingId: "a", seen: true },
+    ], [], ME);
+    expect(rows[0]).toMatchObject({ groupStart: true, contextId: "b", seen: false });
+    expect(rows[1]).toMatchObject({ groupEnd: true, contextId: "a", seen: true });
+  });
   it("groups runs by sender, puts pending sends at the bottom and separates days", () => {
     const items = buildThreadItems(
       [

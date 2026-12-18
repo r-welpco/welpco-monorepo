@@ -4,12 +4,13 @@ import {
   Logger,
   NotFoundException,
   BadRequestException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { ChatThread } from './entities/chat-thread.entity';
 import { Message } from './entities/message.entity';
-import { BookingRequest, BookingRequestStatus } from '../booking/entities/booking-request.entity';
+import { BookingRequest } from '../booking/entities/booking-request.entity';
 import { WelperProfile } from '../profile-management/entities/welper-profile.entity';
 import { CustomerProfile } from '../profile-management/entities/customer-profile.entity';
 import { BookingService } from '../booking/booking.service';
@@ -116,6 +117,18 @@ export class CommunicationService {
     return booking;
   }
 
+  private async ensureThread(bookingId: string): Promise<ChatThread> {
+    const existing = await this.threadRepo.findOne({ where: { bookingId } });
+    if (existing) return existing;
+    try {
+      return await this.threadRepo.save(this.threadRepo.create({ bookingId }));
+    } catch (err) {
+      // Both participants can open the same booking at once.
+      if ((err as { code?: string }).code !== '23505') throw err;
+      return this.threadRepo.findOneOrFail({ where: { bookingId } });
+    }
+  }
+
   async getOrCreateThread(
     bookingId: string,
     userId: string,
@@ -123,11 +136,7 @@ export class CommunicationService {
   ): Promise<ChatThreadDto> {
     await this.assertParticipant(bookingId, userId, accountType);
 
-    let thread = await this.threadRepo.findOne({ where: { bookingId } });
-    if (!thread) {
-      thread = this.threadRepo.create({ bookingId });
-      thread = await this.threadRepo.save(thread);
-    }
+    const thread = await this.ensureThread(bookingId);
 
     // Wave 2: return only the requesting user's lastReadAt — the other party's
     // cursor is private metadata.
@@ -186,6 +195,9 @@ export class CommunicationService {
     /** When the other participant last opened the chat, for "Seen". */
     otherLastReadAt: string | null;
   }> {
+    if (query.scope === 'conversation') {
+      return this.conversationMessages(bookingId, userId, query);
+    }
     await this.assertParticipant(bookingId, userId, accountType);
 
     const { page, limit, skip } = getMessagesQueryParams(query);
@@ -231,64 +243,80 @@ export class CommunicationService {
     };
   }
 
-  /**
-   * Bookings where the user is a participant (excludes declined/cancelled), with last chat message preview.
-   */
-  async listChatInbox(userId: string, _accountType: string): Promise<ChatInboxItemDto[]> {
-    const bookings = await this.bookingRepo.find({
-      where: [
-        {
-          customerId: userId,
-          status: In([
-            BookingRequestStatus.PENDING,
-            BookingRequestStatus.ACCEPTED,
-            BookingRequestStatus.IN_PROGRESS,
-            BookingRequestStatus.COMPLETED,
-            BookingRequestStatus.PAYMENT_RELEASED,
-            BookingRequestStatus.DISPUTED,
-            BookingRequestStatus.NO_SHOW,
-          ]),
-        },
-        {
-          welperId: userId,
-          status: In([
-            BookingRequestStatus.PENDING,
-            BookingRequestStatus.ACCEPTED,
-            BookingRequestStatus.IN_PROGRESS,
-            BookingRequestStatus.COMPLETED,
-            BookingRequestStatus.PAYMENT_RELEASED,
-            BookingRequestStatus.DISPUTED,
-            BookingRequestStatus.NO_SHOW,
-          ]),
-        },
-      ],
-      order: { updatedAt: 'DESC' },
-      take: 100,
+  private async conversationMessages(bookingId: string, userId: string, query: MessagesQueryDto) {
+    // Polling only needs the two participant IDs, not the full booking and payment details.
+    const anchor = await this.bookingRepo.findOne({
+      where: { id: bookingId },
+      select: { customerId: true, welperId: true },
     });
-
-    if (bookings.length === 0) {
-      return [];
+    if (!anchor) throw new NotFoundException('Booking not found');
+    if (anchor.customerId !== userId && anchor.welperId !== userId) {
+      throw new ForbiddenException('You are not a participant of this booking');
     }
+    const side = resolveChatSide(anchor, userId);
+    const { page, limit, skip } = getMessagesQueryParams(query);
+    const order = query.order === 'desc' ? 'DESC' : 'ASC';
+    const [messages, total] = await this.messageRepo.createQueryBuilder('message')
+      .innerJoinAndSelect('message.chatThread', 'thread')
+      .innerJoin(BookingRequest, 'booking', 'booking.id = thread.bookingId')
+      .where('booking.customerId = :customerId AND booking.welperId = :welperId', {
+        customerId: anchor.customerId, welperId: anchor.welperId,
+      })
+      .orderBy('message.createdAt', order).addOrderBy('message.id', order)
+      .offset(skip).limit(limit).getManyAndCount();
+
+    const data = messages.map((message) => {
+      const own = message.senderId === userId;
+      const reader = own ? (side === 'customer' ? 'welper' : 'customer') : side;
+      const cursor = pickLastReadAt(message.chatThread, reader);
+      const read = !!cursor && Date.parse(cursor) >= message.createdAt.getTime();
+      return {
+        id: message.id, senderId: message.senderId,
+        senderDisplayName: message.senderId === anchor.customerId ? 'Customer' : 'Welper',
+        bookingId: message.chatThread.bookingId, content: message.content,
+        createdAt: message.createdAt.toISOString(), seen: own && read, unread: !own && !read,
+      };
+    });
+    return { data, total, page, limit, totalPages: Math.ceil(total / limit), otherLastReadAt: null };
+  }
+
+  /** Advance only the caller's cursors, up to the messages actually displayed. */
+  async readMessages(userId: string, ids: string[]): Promise<void> {
+    await this.threadRepo.query(
+      `UPDATE chat_threads t SET
+         last_read_at_customer = CASE WHEN b.customer_id = $1 THEN GREATEST(t.last_read_at_customer, r.at) ELSE t.last_read_at_customer END,
+         last_read_at_welper = CASE WHEN b.welper_id = $1 THEN GREATEST(t.last_read_at_welper, r.at) ELSE t.last_read_at_welper END
+       FROM booking_requests b, (
+         SELECT chat_thread_id, max(created_at) AS at FROM messages
+         WHERE id = ANY($2::uuid[]) AND sender_id <> $1 GROUP BY chat_thread_id
+       ) r
+       WHERE t.id = r.chat_thread_id AND b.id = t.booking_id AND $1 IN (b.customer_id, b.welper_id)`,
+      [userId, ids],
+    );
+  }
+
+  async listChatInbox(userId: string, _accountType: string, grouped = false): Promise<ChatInboxItemDto[]> {
+    const bookings = await this.bookingRepo.find({
+      where: [{ customerId: userId }, { welperId: userId }],
+      select: { id: true, customerId: true, welperId: true, status: true, scheduledDate: true,
+        scheduledStartTime: true, serviceOfferingId: true, updatedAt: true, completedAt: true },
+      order: { updatedAt: 'DESC' },
+    });
+    if (!bookings.length) return [];
 
     const windowMinutes = await this.applicationSettings.getDisputeReportWindowMinutes();
-    const messageableBookings = bookings.filter((b) =>
+    const open = new Set(bookings.filter((b) =>
       isBookingParticipantMessagingOpen(b, windowMinutes),
-    );
-
-    if (messageableBookings.length === 0) {
-      return [];
-    }
-
-    const bookingIds = messageableBookings.map((b) => b.id);
+    ).map((b) => b.id));
     const threads = await this.threadRepo.find({
-      where: { bookingId: In(bookingIds) },
+      where: { bookingId: In(bookings.map((b) => b.id)) },
     });
     const threadByBookingId = new Map(threads.map((t) => [t.bookingId, t]));
 
     const threadIds = threads.map((t) => t.id);
     const lastByThreadId = new Map<
       string,
-      { content: string; createdAt: Date; senderId: string }
+      { content: string; createdAt: Date; senderId: string; incoming: Date | null }
     >();
 
     if (threadIds.length > 0) {
@@ -297,22 +325,29 @@ export class CommunicationService {
         content: string;
         created_at: Date;
         sender_id: string;
+        incoming: Date | null;
       }> = await this.messageRepo.query(
-        `SELECT DISTINCT ON (chat_thread_id) chat_thread_id, content, created_at, sender_id
+        `SELECT DISTINCT ON (chat_thread_id) chat_thread_id, content, created_at, sender_id,
+           max(created_at) FILTER (WHERE sender_id <> $2) OVER (PARTITION BY chat_thread_id) AS incoming
          FROM messages
          WHERE chat_thread_id = ANY($1)
-         ORDER BY chat_thread_id, created_at DESC`,
-        [threadIds],
+         ORDER BY chat_thread_id, created_at DESC, id DESC`,
+        [threadIds, userId],
       );
       for (const r of rows) {
         lastByThreadId.set(r.chat_thread_id, {
           content: r.content,
           createdAt: new Date(r.created_at),
           senderId: r.sender_id,
+          incoming: r.incoming,
         });
       }
     }
 
+    const messageableBookings = bookings.filter((b) => {
+      const thread = threadByBookingId.get(b.id);
+      return open.has(b.id) || (grouped && thread && lastByThreadId.has(thread.id));
+    });
     const items: ChatInboxItemDto[] = messageableBookings.map((booking) => {
       const thread = threadByBookingId.get(booking.id);
       const last = thread ? lastByThreadId.get(thread.id) : undefined;
@@ -340,6 +375,7 @@ export class CommunicationService {
         lastMessagePreview: last ? truncatePreview(last.content, INBOX_PREVIEW_MAX) : null,
         lastMessageSenderId: last?.senderId ?? null,
         sortAt,
+        unread: !!last?.incoming && (!lastReadAt || new Date(last.incoming).getTime() > Date.parse(lastReadAt)),
         lastReadAt,
       };
     });
@@ -400,8 +436,9 @@ export class CommunicationService {
     const welperById = new Map(welperProfiles.map((p) => [p.welperId, p]));
     const customerById = new Map(customerProfiles.map((p) => [p.customerId, p]));
 
+    const byId = new Map(messageableBookings.map((b) => [b.id, b]));
     for (const item of items) {
-      const booking = messageableBookings.find((b) => b.id === item.bookingId);
+      const booking = byId.get(item.bookingId);
       if (!booking) continue;
       item.offeringLabel = offeringLabelById.get(booking.serviceOfferingId) ?? null;
       if (booking.customerId === userId) {
@@ -421,7 +458,30 @@ export class CommunicationService {
       }
     }
 
-    return items;
+    if (!grouped) return items;
+
+    const groups = new Map<string, ChatInboxItemDto[]>();
+    for (const item of items) {
+      const key = `${item.myRole}:${item.otherPartyId}`;
+      const group = groups.get(key) ?? [];
+      group.push(item);
+      groups.set(key, group);
+    }
+    return Array.from(groups.values(), (group) => {
+      // Keep the preview independent from the booking selected for replies.
+      group.sort((a, b) => (b.lastMessageAt ?? '').localeCompare(a.lastMessageAt ?? ''));
+      const latest = group[0];
+      const contexts = group.map(({ bookingId, scheduledDate, scheduledStartTime, status, offeringLabel }) =>
+        ({ bookingId, scheduledDate, scheduledStartTime, status, offeringLabel, open: open.has(bookingId) }));
+      const active = latest.lastMessageAt && contexts[0].open ? contexts[0] :
+        contexts.find((c) => c.status === 'in_progress') ?? contexts.find((c) => c.open) ?? contexts[0];
+      return {
+        ...latest,
+        ...active,
+        bookings: contexts,
+        unread: group.some((item) => item.unread),
+      };
+    }).sort((a, b) => (b.lastMessageAt ?? '').localeCompare(a.lastMessageAt ?? ''));
   }
 
   async sendMessage(
@@ -438,11 +498,7 @@ export class CommunicationService {
       throw new BadRequestException('Message content cannot be empty');
     }
 
-    let thread = await this.threadRepo.findOne({ where: { bookingId } });
-    if (!thread) {
-      thread = this.threadRepo.create({ bookingId });
-      thread = await this.threadRepo.save(thread);
-    }
+    const thread = await this.ensureThread(bookingId);
 
     const message = this.messageRepo.create({
       chatThreadId: thread.id,
@@ -450,14 +506,10 @@ export class CommunicationService {
       content,
     });
     const saved = await this.messageRepo.save(message);
-    const savedDto = await this.toMessageDto(saved);
+    const savedDto = { ...await this.toMessageDto(saved), bookingId };
 
-    // NOTIFICATIONS-001 + NOTIFICATIONS-002 (Day 16 dispatch 2): notify the
-    // OTHER party in the thread. Sender doesn't get pinged for their own
-    // message. The 5-min `metadata.bookingId` dedup window in
-    // `NotificationService.send` keeps a fast back-and-forth from spamming
-    // the bell — first message in a 5-min window emits, the rest fold in.
-    {
+    // Notification failure must never turn a persisted message into a retry.
+    try {
       const recipientId =
         booking.customerId === userId ? booking.welperId : booking.customerId;
       const locale =
@@ -472,25 +524,21 @@ export class CommunicationService {
       // Honest body: keep a short preview so the recipient can triage from
       // the bell, but don't leak long content into email subject lines.
       const preview = saved.content.length > 80 ? `${saved.content.slice(0, 80)}…` : saved.content;
-      try {
-        await this.notificationService.send({
-          userId: recipientId,
-          category: NotificationCategory.MESSAGE,
-          title: locale === 'fr' ? 'Nouveau message' : 'New message',
-          body: preview,
-          metadata: { bookingId, messageId: saved.id, threadId: thread.id, actionUrl: link },
-          newMessageEmail: { messagesUrl: link },
-          // On the phone the sender's name reads better than "New message".
-          // The display name falls back to an email address; never push that.
-          push: savedDto.senderDisplayName && !savedDto.senderDisplayName.includes('@')
-            ? { title: savedDto.senderDisplayName }
-            : undefined,
-        });
-      } catch (err) {
-        this.logger.warn(
-          `Failed to emit message notification for ${recipientId}: ${(err as Error).message}`,
-        );
-      }
+      await this.notificationService.send({
+        userId: recipientId,
+        category: NotificationCategory.MESSAGE,
+        title: locale === 'fr' ? 'Nouveau message' : 'New message',
+        body: preview,
+        metadata: { bookingId, conversationId: `${booking.customerId}:${booking.welperId}`, messageId: saved.id, threadId: thread.id, actionUrl: link },
+        newMessageEmail: { messagesUrl: link },
+        // On the phone the sender's name reads better than "New message".
+        // The display name falls back to an email address; never push that.
+        push: savedDto.senderDisplayName && !savedDto.senderDisplayName.includes('@')
+          ? { title: savedDto.senderDisplayName }
+          : undefined,
+      });
+    } catch (err) {
+      this.logger.warn(`Failed to emit message notification: ${(err as Error).message}`);
     }
 
     return savedDto;

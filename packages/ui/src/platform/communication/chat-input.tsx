@@ -21,6 +21,8 @@ const CHAT_MESSAGE_COUNTER_THRESHOLD = Math.floor(
 
 export interface ChatInputProps {
   placeholder?: string;
+  sendLabel?: string;
+  sendingLabel?: string;
   disabled?: boolean;
   /**
    * Disables the input when the underlying message list is still loading the
@@ -38,6 +40,8 @@ export interface ChatInputProps {
 
 export function ChatInput({
   placeholder = "Type a message...",
+  sendLabel = "Send",
+  sendingLabel = "Sending...",
   disabled,
   loading,
   sending,
@@ -114,7 +118,7 @@ export function ChatInput({
             color={SEMANTIC_COLOR.primary}
             disabled={sendDisabled}
           >
-            {sending || pending ? "Sending..." : "Send"}
+            {sending || pending ? sendingLabel : sendLabel}
           </Button>
         </Flex>
         {sendFailed && (

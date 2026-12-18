@@ -1,12 +1,11 @@
 import { Illustration } from "@/components/illustration";
 import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
-import { FlatList, Pressable, RefreshControl, StyleSheet, View } from "react-native";
+import { FlatList, Pressable, RefreshControl, StyleSheet, TextInput, View } from "react-native";
 import { useIsFocused, useRouter } from "expo-router";
 import { onlineManager } from "@tanstack/react-query";
-import type { ChatInboxItem } from "@welpco/api-client/services/communication-service";
+import { matchesConversation, type ChatInboxItem } from "@welpco/api-client/services/communication-service";
 import {
   Avatar,
-  Badge,
   Callout,
   EmptyState,
   Heading,
@@ -50,7 +49,7 @@ export function bookingDay(day: string | null, intlLocale: string): string {
 
 /**
  * Messages tab, both modes (docs/mobile-phase-4-plan.md, P-D5): one row per
- * booking conversation, unread first in weight, newest on top.
+ * person, unread first in weight, newest on top.
  */
 export function InboxScreen() {
   const t = useTranslations("mobile.chat.inbox");
@@ -65,6 +64,9 @@ export function InboxScreen() {
   const online = useSyncExternalStore(subscribeOnline, () => onlineManager.isOnline());
   const [pulling, setPulling] = useState(false);
   const myId = account?.id;
+  const [search, setSearch] = useState("");
+  const visible = inbox.items.filter((item) =>
+    matchesConversation(item, search, (offeringLabel) => format.serviceName({ offeringLabel })));
 
   const onRefresh = useCallback(async () => {
     setPulling(true);
@@ -111,12 +113,11 @@ export function InboxScreen() {
         >
           <Avatar name={name} uri={item.otherPartyPhotoUrl} size="4" decorative />
           <View style={styles.rowText}>
-            <View style={styles.appointment}>
-              {appointment ? <Text color="primary" weight="semibold">{appointment}</Text> : null}
-              <Badge tone={format.statusTone(item.status)} size="1">{status}</Badge>
+            <View style={styles.rowTop}>
+              <Text weight="semibold" numberOfLines={1} style={styles.preview}>{name}</Text>
+              {when ? <Text style={styles.time} size="1" color="muted">{when}</Text> : null}
+              {unread ? <View style={[styles.dot, { backgroundColor: colors.roles.primary[9] }]} /> : null}
             </View>
-            <Text weight="medium">{name}</Text>
-            <Text size="2" color="muted">{service}</Text>
             <View style={styles.rowTop}>
               <Text
                 size="2"
@@ -127,9 +128,8 @@ export function InboxScreen() {
               >
                 {preview}
               </Text>
-              {when ? <Text style={styles.time} size="1" color="muted">{when}</Text> : null}
-              {unread ? <View style={[styles.dot, { backgroundColor: colors.roles.primary[9] }]} /> : null}
             </View>
+            <Text size="1" numberOfLines={1} color="muted">{[service, appointment].filter(Boolean).join(" · ")}</Text>
           </View>
         </Pressable>
       );
@@ -143,6 +143,11 @@ export function InboxScreen() {
         {t("title")}
       </Heading>
       <Text color="muted">{mode === "customer" ? t("subtitleCustomer") : t("subtitleWelper")}</Text>
+      {inbox.items.length > 0 && (
+        <TextInput value={search} onChangeText={setSearch} accessibilityLabel={t("search")}
+          placeholder={t("search")} placeholderTextColor={colors.textMuted} clearButtonMode="while-editing"
+          style={{ color: colors.text, borderColor: colors.border, borderWidth: 1, borderRadius: RADIUS.large, minHeight: 46, paddingHorizontal: SPACE[3], fontSize: 16 }} />
+      )}
       {!online ? <Callout tone="info">{t("offline")}</Callout> : null}
       {online && inbox.isError && inbox.items.length > 0 ? <Callout tone="info">{t("refreshError")}</Callout> : null}
     </View>
@@ -176,13 +181,13 @@ export function InboxScreen() {
   return (
     <Screen header={header} scroll={false} contentStyle={styles.content}>
       <FlatList
-        data={inbox.items}
-        keyExtractor={(item) => item.bookingId}
+        data={visible}
+        keyExtractor={(item) => item.otherPartyId}
         renderItem={renderItem}
         ItemSeparatorComponent={Separator}
         contentContainerStyle={inbox.items.length === 0 ? styles.emptyContainer : undefined}
         ListEmptyComponent={
-          <EmptyState
+          inbox.items.length ? <Text align="center">{t("noResults")}</Text> : <EmptyState
             illustration={<Illustration name="messages" />}
             title={t("emptyTitle")}
             message={mode === "customer" ? t("emptyCustomer") : t("emptyWelper")}

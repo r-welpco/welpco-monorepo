@@ -307,7 +307,8 @@ export class NotificationService {
 
     const bookingId = metadata?.bookingId as string | undefined;
     const kind = metadata?.kind as string | undefined;
-    const duplicate = Boolean(bookingId && (await this.isDuplicate(userId, category, bookingId, kind)));
+    const conversationId = category === NotificationCategory.MESSAGE ? metadata?.conversationId as string | undefined : undefined;
+    const duplicate = Boolean(bookingId && (await this.isDuplicate(userId, category, bookingId, kind, conversationId)));
     if (duplicate && category !== NotificationCategory.MESSAGE) {
       this.logger.debug(
         `Skipping duplicate notification userId=${userId} category=${category} bookingId=${bookingId} kind=${kind ?? ''}`,
@@ -445,8 +446,9 @@ export class NotificationService {
     }
     if (typeof metadata.actionUrl === 'string' && metadata.actionUrl) data.url = metadata.actionUrl;
 
+    const threadId = typeof metadata.conversationId === 'string' ? metadata.conversationId : data.bookingId;
     void this.pushNotificationService
-      .sendToUser(params.userId, { title, body, data, threadId: data.bookingId })
+      .sendToUser(params.userId, { title, body, data, threadId })
       .catch((err: Error) => {
         this.logger.warn(`Failed to send push to user ${params.userId}: ${err.message}`);
       });
@@ -457,6 +459,7 @@ export class NotificationService {
     category: string,
     bookingId: string,
     kind?: string,
+    conversationId?: string,
   ): Promise<boolean> {
     const since = new Date(Date.now() - DEDUP_WINDOW_MS);
     const qb = this.notificationRepo
@@ -464,7 +467,8 @@ export class NotificationService {
       .where('n.user_id = :userId', { userId })
       .andWhere('n.category = :category', { category })
       .andWhere('n.created_at > :since', { since })
-      .andWhere("n.metadata->>'bookingId' = :bookingId", { bookingId });
+      .andWhere(conversationId ? "n.metadata->>'conversationId' = :conversationId" : "n.metadata->>'bookingId' = :bookingId",
+        conversationId ? { conversationId } : { bookingId });
 
     if (kind) {
       qb.andWhere("COALESCE(n.metadata->>'kind', '') = :kind", { kind });

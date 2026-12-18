@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Theme } from "@radix-ui/themes";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { useUnreadConversationCount } from "@/components/next/lib/chat";
+import { useUnreadConversationCount } from "@/lib/hooks/use-booking-chat";
 import { ConfirmDialog } from "@/components/next/ui/dialog";
 import { performClientSignOut } from "@/lib/auth/client-sign-out";
 import { useDashboardUser, type DashboardServerUser } from "@/lib/hooks/use-dashboard-user";

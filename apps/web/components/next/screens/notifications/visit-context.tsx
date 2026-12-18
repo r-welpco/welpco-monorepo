@@ -1,9 +1,9 @@
 "use client";
 
-import { useNextChatInbox } from "@/components/next/lib/chat";
+import { useNextChatInbox } from "@/lib/hooks/use-booking-chat";
 import { useBookingStatusText } from "@/components/next/lib/booking-status";
 import { bookingLine, useMessagesText } from "../messages/messages-shared";
-import type { ChatInboxItem } from "@/lib/services/communication-service";
+import { indexChatBookings, type ChatInboxItem } from "@/lib/services/communication-service";
 import { useMemo } from "react";
 import { useDateFnsLocale } from "@/lib/i18n/date-fns-locale";
 import "./visit-context.css";
@@ -11,7 +11,7 @@ import "./visit-context.css";
 // Both notification lists can finish loading before the chat inbox.
 export function useNotificationVisits() {
   const { data } = useNextChatInbox();
-  return useMemo(() => new Map(data?.map((visit) => [visit.bookingId, visit])), [data]);
+  return useMemo(() => indexChatBookings(data), [data]);
 }
 
 export function VisitContext({ visit }: {

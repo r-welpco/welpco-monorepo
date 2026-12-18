@@ -118,17 +118,12 @@
 
 .nx-messages-meta {
   overflow: hidden;
-  font-size: 14px;
+  font-size: 12px;
   color: var(--nx-muted);
 }
 
-.nx-messages-appointment {
-  font-size: 15px;
-  color: var(--nx-primary);
-}
-
 .nx-messages-preview {
-  flex: 1;
+  flex: none;
   font-size: 14px;
   color: var(--nx-muted);
 }
@@ -136,15 +131,6 @@
 .nx-messages-row[data-unread="true"] .nx-messages-preview {
   color: var(--nx-text);
   font-weight: 600;
-}
-
-.nx-messages-row-foot {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  margin-bottom: 3px;
-  align-items: center;
-  min-width: 0;
 }
 
 .nx-messages-unread {
@@ -466,3 +452,43 @@
     white-space: nowrap;
   }
 }
+
+.nx-chat-search {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 12px;
+  background: var(--nx-surface);
+  border-bottom: 1px solid var(--nx-divider);
+}
+
+.nx-chat-context {
+  max-width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  border-radius: 12px;
+  padding: 0 8px;
+  background: var(--nx-tint);
+  color: var(--nx-accent-text);
+  border: 1px solid var(--nx-divider);
+  font: inherit;
+  text-overflow: ellipsis;
+}
+
+.nx-chat-divider, .nx-root a.nx-chat-marker {
+  align-self: center;
+  text-align: center;
+  color: var(--nx-accent-text);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 10px 6px;
+  overflow-wrap: anywhere;
+}
+
+.nx-chat-divider {
+  width: 100%;
+  border-top: 1px solid var(--nx-divider);
+  margin-top: 8px;
+}
+
+.nx-messages-log > * { flex-shrink: 0; }

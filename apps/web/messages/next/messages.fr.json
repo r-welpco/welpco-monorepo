@@ -32,5 +32,10 @@
     "runningLate": "J'ai quelques minutes de retard.",
     "onMyWayHome": "Je serai à la maison dans quelques minutes.",
     "seeYouSoon": "À bientôt."
-  }
+  },
+  "search": "Rechercher par nom ou service",
+  "noResults": "Aucune conversation trouvée",
+  "sayHello": "Commencer une conversation",
+  "context": "Réservation liée à la réponse",
+  "newMessages": "Nouveaux messages"
 }

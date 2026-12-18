@@ -11,7 +11,8 @@ export const MESSAGE_MAX_LENGTH = 4000;
 /** Bubbles from the same sender closer than this read as one group. */
 const GROUP_GAP_MS = 5 * 60 * 1000;
 
-export function isUnread(item: Pick<ChatInboxItem, "lastMessageAt" | "lastMessageSenderId" | "lastReadAt">, myId: string | undefined): boolean {
+export function isUnread(item: Pick<ChatInboxItem, "lastMessageAt" | "lastMessageSenderId" | "lastReadAt" | "unread">, myId: string | undefined): boolean {
+  if (item.unread != null) return !!myId && item.unread;
   if (!item.lastMessageAt || !myId || item.lastMessageSenderId === myId) return false;
   if (!item.lastReadAt) return true;
   return Date.parse(item.lastReadAt) < Date.parse(item.lastMessageAt);
@@ -53,6 +54,8 @@ export interface PendingMessage {
 export type ThreadItem =
   | {
       type: "message";
+      contextId?: string;
+      startsUnread?: boolean;
       key: string;
       id: string;
       content: string;
@@ -86,24 +89,26 @@ export function buildThreadItems(
   myId: string | undefined,
   otherLastReadAt?: string | null,
 ): ThreadItem[] {
-  type Row = { id: string; key: string; content: string; createdAt: string; mine: boolean; status: "sent" | "sending" | "failed" };
+  type Row = { bookingId?: string; read?: boolean; unread?: boolean; id: string; key: string; content: string; createdAt: string; mine: boolean; status: "sent" | "sending" | "failed" };
   const rows: Row[] = [
     ...[...pending]
       .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
       .map((p) => ({ id: p.localId, key: `local-${p.localId}`, content: p.content, createdAt: p.createdAt, mine: true, status: p.status })),
-    ...messages.map((m) => ({ id: m.id, key: m.id, content: m.content, createdAt: m.createdAt, mine: m.senderId === myId, status: "sent" as const })),
+    ...messages.map((m) => ({ bookingId: m.bookingId, read: m.seen, unread: m.unread, id: m.id, key: m.id, content: m.content, createdAt: m.createdAt, mine: m.senderId === myId, status: "sent" as const })),
   ];
 
   const sameGroup = (a: Row | undefined, b: Row | undefined) =>
     !!a &&
     !!b &&
+    a.bookingId === b.bookingId &&
     a.mine === b.mine &&
     dayKey(a.createdAt) === dayKey(b.createdAt) &&
     Math.abs(Date.parse(a.createdAt) - Date.parse(b.createdAt)) < GROUP_GAP_MS;
 
   const readAt = otherLastReadAt ? Date.parse(otherLastReadAt) : NaN;
-  const seenKey = rows.find((row) => row.mine && row.status === "sent" && Date.parse(row.createdAt) <= readAt)?.key;
+  const seenKey = rows.find((row) => row.mine && row.status === "sent" && (row.read ?? (Date.parse(row.createdAt) <= readAt)))?.key;
 
+  const firstUnread = [...rows].reverse().find((row) => row.unread);
   const items: ThreadItem[] = [];
   rows.forEach((row, i) => {
     const newer = rows[i - 1];
@@ -111,6 +116,8 @@ export function buildThreadItems(
     items.push({
       type: "message",
       ...row,
+      contextId: !older || older.bookingId !== row.bookingId || dayKey(older.createdAt) !== dayKey(row.createdAt) ? row.bookingId : undefined,
+      startsUnread: row === firstUnread,
       groupEnd: !sameGroup(row, newer),
       groupStart: !sameGroup(row, older),
       seen: row.key === seenKey,

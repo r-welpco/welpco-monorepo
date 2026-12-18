@@ -1,6 +1,12 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class ChatInboxItemDto {
+  @ApiPropertyOptional()
+  unread?: boolean;
+
+  @ApiPropertyOptional({ type: 'array', items: { type: 'object' } })
+  bookings?: Array<Pick<ChatInboxItemDto, 'bookingId' | 'scheduledDate' | 'scheduledStartTime' | 'offeringLabel' | 'status'> & { open: boolean }>;
+
   @ApiProperty()
   bookingId!: string;
 

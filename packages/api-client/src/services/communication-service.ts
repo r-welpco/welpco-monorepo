@@ -22,6 +22,9 @@ export interface ChatThread {
 }
 
 export interface ChatMessage {
+  bookingId?: string;
+  unread?: boolean;
+  seen?: boolean;
   id: string;
   senderId: string;
   senderDisplayName: string;
@@ -41,13 +44,18 @@ export interface ChatMessagesResponse {
 }
 
 export interface ChatMessagesParams {
+  scope?: "conversation";
   page?: number;
   limit?: number;
   /** `asc` (default): page 1 is the oldest messages. `desc`: page 1 is the newest. */
   order?: "asc" | "desc";
 }
 
+export type BookingContext = Pick<ChatInboxItem, "bookingId" | "status" | "scheduledDate" | "scheduledStartTime" | "offeringLabel"> & { open: boolean };
+
 export interface ChatInboxItem {
+  bookings?: BookingContext[];
+  unread?: boolean;
   bookingId: string;
   status: string;
   scheduledDate: string | null;
@@ -122,4 +130,31 @@ export async function getChatInbox(): Promise<ChatInboxItem[]> {
  */
 export async function markBookingChatRead(bookingId: string): Promise<ChatThread> {
   return apiClient.post<ChatThread>(`/api/bookings/${bookingId}/chat/read`);
+}
+
+export function getConversations() {
+  return apiClient.get<ChatInboxItem[]>("/api/chat/conversations");
+}
+
+export function readMessages(ids: string[]) {
+  return apiClient.post<{ ok: boolean }>("/api/chat/read", { ids });
+}
+
+export function matchesConversation(item: ChatInboxItem, search: string, service: (label?: string | null) => string) {
+  if (!search.trim()) return true;
+  const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const haystack = [item.otherPartyDisplayName, item.otherPartyFirstName,
+    ...(item.bookings ?? [item]).map((b) => service(b.offeringLabel))].join(" ");
+  return normalize(haystack).includes(normalize(search.trim()));
+}
+
+/** A notification can refer to any booking in a conversation. */
+export function indexChatBookings(items: readonly ChatInboxItem[] = []) {
+  const visits = new Map<string, ChatInboxItem>();
+  for (const item of items) {
+    for (const booking of item.bookings ?? [item]) {
+      visits.set(booking.bookingId, { ...item, ...booking });
+    }
+  }
+  return visits;
 }

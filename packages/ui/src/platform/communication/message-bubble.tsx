@@ -16,6 +16,8 @@ export interface MessageBubbleProps {
   timestamp: string;
   isOwn?: boolean;
   isRead?: boolean;
+  unreadId?: string;
+  receipt?: string;
 }
 
 export function MessageBubble({
@@ -25,9 +27,12 @@ export function MessageBubble({
   timestamp,
   isOwn = false,
   isRead = false,
+  unreadId,
+  receipt,
 }: MessageBubbleProps) {
   return (
     <Flex
+      data-unread-id={unreadId}
       gap="3"
       align="end"
       direction={isOwn ? "row-reverse" : "row"}
@@ -86,7 +91,7 @@ export function MessageBubble({
         </Box>
         {isOwn && (
           <Text size="1" color="gray" mt="1" style={{ textAlign: "right" }}>
-            {isRead ? "Read" : "Delivered"}
+            {receipt ?? (isRead ? "Read" : "Delivered")}
           </Text>
         )}
       </Box>

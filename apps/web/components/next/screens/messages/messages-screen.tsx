@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useState } from "react";
 import { orderConversations } from "@welpco/domain";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
 import { format, isToday } from "date-fns";
@@ -11,7 +11,7 @@ import type { Locale } from "date-fns";
 import { MessageCircle } from "lucide-react";
 import {
   Avatar,
-  Badge,
+  Input,
   BackLink,
   Card,
   EmptyState,
@@ -20,11 +20,11 @@ import {
   Page,
   PageHeader,
 } from "@/components/next/ui";
-import { bookingStatusTone, useBookingStatusText } from "@/components/next/lib/booking-status";
-import { isConversationUnread, useNextChatInbox } from "@/components/next/lib/chat";
+import { useBookingStatusText } from "@/components/next/lib/booking-status";
+import { isConversationUnread, useNextChatInbox } from "@/lib/hooks/use-booking-chat";
 import { useMessagesLabels } from "@/lib/i18n/use-dashboard-labels";
 import { useDateFnsLocale } from "@/lib/i18n/date-fns-locale";
-import type { ChatInboxItem } from "@/lib/services/communication-service";
+import { matchesConversation, type ChatInboxItem } from "@/lib/services/communication-service";
 import { useAuthStore } from "@/stores/authStore";
 import {
   bookingWhen,
@@ -36,27 +36,6 @@ import {
 } from "./messages-shared";
 import { MessagesThread } from "./messages-thread";
 import "./messages.css";
-
-const SPLIT_MQ = "(min-width: 768px)";
-
-function subscribeSplitMq(callback: () => void) {
-  const mq = window.matchMedia(SPLIT_MQ);
-  mq.addEventListener("change", callback);
-  return () => mq.removeEventListener("change", callback);
-}
-
-function getSplitMqSnapshot() {
-  return window.matchMedia(SPLIT_MQ).matches;
-}
-
-function getSplitMqServerSnapshot() {
-  return false;
-}
-
-/** True when the list and the thread fit side by side. */
-function useSplitPaneWide() {
-  return useSyncExternalStore(subscribeSplitMq, getSplitMqSnapshot, getSplitMqServerSnapshot);
-}
 
 function formatActivityTime(iso: string | null, dateLocale: Locale): string | null {
   if (!iso) return null;
@@ -143,18 +122,14 @@ function InboxRow({
       >
         <PartyAvatar src={item.otherPartyPhotoUrl} name={name} />
         <span className="nx-messages-row-text">
-          <span className="nx-messages-row-foot">
-            {when && <strong className="nx-messages-appointment">{when}</strong>}
-            <Badge tone={bookingStatusTone(item.status)}>{status}</Badge>
+          <span className="nx-messages-row-top">
+            <span className="nx-messages-name nx-messages-ellipsis">{name}</span>
+            {activity && <span className="nx-messages-time">{activity}</span>}
           </span>
-          <span className="nx-messages-name">{name}</span>
-          <span className="nx-messages-meta">{text.service(item.offeringLabel)}</span>
-          {preview && (
-            <span className="nx-messages-row-top">
-              <span className="nx-messages-preview nx-messages-ellipsis">{preview}</span>
-              {activity && <span className="nx-messages-time">{activity}</span>}
-            </span>
-          )}
+          <span className="nx-messages-preview nx-messages-ellipsis">{preview || t("sayHello")}</span>
+          <span className="nx-messages-meta nx-messages-ellipsis">
+            {text.service(item.offeringLabel)}{when && ` · ${when}`}
+          </span>
         </span>
         {unread ? <span className="nx-messages-unread" aria-hidden /> : null}
       </Link>
@@ -164,8 +139,7 @@ function InboxRow({
 
 export function MessagesScreen() {
   const params = useParams();
-  const router = useRouter();
-  const splitWide = useSplitPaneWide();
+  const [search, setSearch] = useState("");
   const { status: sessionStatus } = useSession();
   const user = useAuthStore((s) => s.user);
   const { data: inboxData, isLoading, isError, refetch } = useNextChatInbox();
@@ -184,13 +158,7 @@ export function MessagesScreen() {
   const statusLabel = useBookingStatusText();
   const dateLocale = useDateFnsLocale();
 
-  // Side by side, the first conversation opens by itself (as in the classic
-  // screen). On a phone the list is its own view, so it stays put.
-  const firstBookingId = inbox[0]?.bookingId;
-  useEffect(() => {
-    if (!user || isLoading || selectedBookingId != null || !splitWide) return;
-    if (firstBookingId) router.replace(`/dashboard/messages/${firstBookingId}`);
-  }, [user, isLoading, selectedBookingId, splitWide, firstBookingId, router]);
+  const visible = inbox.filter((item) => matchesConversation(item, search, text.service));
 
   if (!user) {
     return (
@@ -213,7 +181,7 @@ export function MessagesScreen() {
 
   const view = selectedBookingId ? "thread" : "list";
   const selectedItem = selectedBookingId
-    ? inbox.find((item) => item.bookingId === selectedBookingId)
+    ? inbox.find((item) => item.bookingId === selectedBookingId || item.bookings?.some((b) => b.bookingId === selectedBookingId))
     : undefined;
 
   return (
@@ -231,6 +199,12 @@ export function MessagesScreen() {
       <div className="nx-messages-layout" data-view={view}>
         <Card as="div" className="nx-messages-list">
           <nav aria-label={labels.conversations}>
+            {inbox.length > 0 && (
+              <div className="nx-chat-search">
+                <Input type="search" value={search} aria-label={t("search")} placeholder={t("search")}
+                  onChange={(event) => setSearch(event.currentTarget.value)} />
+              </div>
+            )}
             {isError && (
               <div className="nx-messages-pad">
                 <ErrorState
@@ -248,11 +222,12 @@ export function MessagesScreen() {
               </EmptyState>
             ) : (
               <ul className="nx-messages-items">
-                {inbox.map((item) => (
+                {!visible.length && <li className="nx-messages-pad">{t("noResults")}</li>}
+                {visible.map((item) => (
                   <InboxRow
-                    key={item.bookingId}
+                    key={`${item.myRole}-${item.otherPartyId}`}
                     item={item}
-                    isSelected={item.bookingId === selectedBookingId}
+                    isSelected={item === selectedItem}
                     currentUserId={user.id}
                     viewerRole={viewerRole}
                     labels={labels}

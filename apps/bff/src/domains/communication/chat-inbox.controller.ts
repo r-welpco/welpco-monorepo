@@ -1,4 +1,5 @@
-import { Controller, Get, UseGuards } from '@nestjs/common';
+import { ArrayMaxSize, ArrayNotEmpty, IsUUID } from 'class-validator';
+import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import {
   JwtAuthGuard,
@@ -7,6 +8,13 @@ import {
 } from '../../common/auth';
 import { CommunicationService } from './communication.service';
 import { ChatInboxItemDto } from './dto/chat-inbox-item.dto';
+
+class ReadMessagesDto {
+  @ArrayNotEmpty()
+  @ArrayMaxSize(100)
+  @IsUUID(undefined, { each: true })
+  ids!: string[];
+}
 
 interface AuthUser {
   userId: string;
@@ -21,6 +29,19 @@ interface AuthUser {
 @ApiBearerAuth('JWT-auth')
 export class ChatInboxController {
   constructor(private readonly communicationService: CommunicationService) {}
+
+  @Post('read')
+  async read(@CurrentUser() user: AuthUser, @Body() body: ReadMessagesDto) {
+    await this.communicationService.readMessages(user.userId, body.ids);
+    return { ok: true };
+  }
+
+  @Get('conversations')
+  @ApiOperation({ summary: 'One conversation per customer and Welper' })
+  @ApiResponse({ status: 200, type: [ChatInboxItemDto] })
+  conversations(@CurrentUser() user: AuthUser) {
+    return this.communicationService.listChatInbox(user.userId, user.effectiveRole, true);
+  }
 
   @Get('inbox')
   @ApiOperation({ summary: 'Chat inbox: participant bookings with last message preview' })

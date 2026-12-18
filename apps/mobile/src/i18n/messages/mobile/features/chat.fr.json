@@ -20,7 +20,9 @@
     "refreshError": "Actualisation impossible. Tirez vers le bas pour réessayer.",
     "offline": "Vous êtes hors ligne. Voici vos derniers messages.",
     "bookingOn": "Réservation du {date}",
-    "keepInWelpco": "Gardez vos échanges et vos paiements dans Welpco pour rester protégé."
+    "keepInWelpco": "Gardez vos échanges et vos paiements dans Welpco pour rester protégé.",
+    "search": "Rechercher par nom ou service",
+    "noResults": "Aucune conversation trouvée"
   },
   "thread": {
     "back": "Retour",
@@ -52,7 +54,9 @@
       "runningLate": "J'ai quelques minutes de retard.",
       "onMyWayHome": "Je serai à la maison dans quelques minutes.",
       "seeYouSoon": "À bientôt."
-    }
+    },
+    "context": "Réservation liée à la réponse",
+    "newMessages": "Nouveaux messages"
   },
   "button": {
     "message": "Écrire à {name}",

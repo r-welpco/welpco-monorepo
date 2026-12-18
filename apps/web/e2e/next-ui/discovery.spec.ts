@@ -210,7 +210,7 @@ test("a failed inbox read can be retried and the selected visit opens its own bo
   await loginCustomerNextUi(page);
   await page.emulateMedia({ reducedMotion: "reduce" });
   let unavailable = true;
-  await page.route("**/api/chat/inbox*", route => unavailable
+  await page.route("**/api/chat/conversations*", route => unavailable
     ? route.fulfill({ status: 503, json: { message: "Internal fixture error" } })
     : route.continue());
   await page.goto("/dashboard/messages");
@@ -219,7 +219,7 @@ test("a failed inbox read can be retried and the selected visit opens its own bo
   unavailable = false;
   await page.getByRole("button", { name: "Try again" }).click();
   const row = page.locator(".nx-messages-row").first();
-  await expect(row.locator(".nx-messages-appointment")).toBeVisible();
+  await expect(row.locator(".nx-messages-name")).toBeVisible();
   const path = await row.getAttribute("href");
   await row.focus();
   await page.keyboard.press("Enter");
@@ -300,14 +300,15 @@ test("alerts gain visit details when the inbox loads late and retain distinct se
     route.fulfill({ json: { items, total: 2, page: 1, limit: 50 } }));
   let release!: () => void;
   const ready = new Promise<void>(resolve => { release = resolve; });
-  await page.route("**/api/chat/inbox*", async route => {
+  await page.route("**/api/chat/conversations*", async route => {
     await ready;
     await route.fulfill({ json: [{
-      bookingId,
+      bookingId: "other-visit",
+      bookings: [{ bookingId, scheduledDate: "2026-12-16", scheduledStartTime: "09:00:00", offeringLabel: "Dog walks", status: "in_progress", open: true }],
       otherPartyDisplayName: "Jean G.",
       scheduledDate: "2026-12-16",
       scheduledStartTime: "09:00:00",
-      offeringLabel: "Dog walks",
+      offeringLabel: "Different visit",
       status: "in_progress",
       myRole: "customer",
     }] });

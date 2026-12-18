@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState, useCallback, useSyncExternalStore } from "react";
+import { useRef, useState, useCallback, useSyncExternalStore } from "react";
+import { useCategoryDisplayName } from "@/lib/i18n/category-display-name";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { Box } from "@welpco/ui/box";
@@ -21,10 +23,12 @@ import { format } from "date-fns";
 import { useAuthStore } from "@/stores/authStore";
 import { canMessageBookingParticipant } from "@/lib/booking/dispute-report-window";
 import {
-  useBookingChatMessages,
-  useSendBookingMessage,
-  useChatInbox,
-  useMarkBookingChatRead,
+  useNextChatMessages,
+  useNextSendMessage,
+  useNextChatInbox,
+  useBookingChatThread,
+  useVisibleChatReceipts,
+  isConversationUnread,
 } from "@/lib/hooks/use-booking-chat";
 import { useBookingById } from "@/lib/hooks/use-bookings";
 import { getStatusColor } from "@/lib/constants/booking";
@@ -35,26 +39,8 @@ import {
 } from "@/lib/i18n/use-dashboard-labels";
 import { useDateFnsLocale } from "@/lib/i18n/date-fns-locale";
 import type { Locale } from "date-fns";
-import type { ChatInboxItem } from "@/lib/services/communication-service";
+import { matchesConversation, type ChatInboxItem } from "@/lib/services/communication-service";
 import styles from "./messages-hub.module.css";
-
-/**
- * Wave 2 (BFF) inbox unread rule:
- *   `lastMessageAt` exists, was sent by the OTHER party, and is newer than the
- *   current user's `lastReadAt` (or `lastReadAt` is `null` — never opened).
- *
- * The server cursor replaced the previous `localStorage` cache so unread state
- * survives device switches and cache clears.
- */
-function isInboxRowUnread(item: ChatInboxItem, currentUserId: string): boolean {
-  if (!item.lastMessageAt || !item.lastMessageSenderId) return false;
-  if (item.lastMessageSenderId === currentUserId) return false;
-  if (item.lastReadAt == null) return true;
-  const lastMs = new Date(item.lastMessageAt).getTime();
-  const readMs = new Date(item.lastReadAt).getTime();
-  if (!Number.isFinite(lastMs) || !Number.isFinite(readMs)) return false;
-  return lastMs > readMs;
-}
 
 const SPLIT_MQ = "(min-width: 768px)";
 
@@ -107,6 +93,11 @@ function inboxCounterpartyName(
   );
 }
 
+function useServiceLabel() {
+  const category = useCategoryDisplayName();
+  return (label?: string | null) => label?.split(" · ").map(category).join(" · ") ?? "";
+}
+
 function InboxRow({
   item,
   isSelected,
@@ -124,7 +115,8 @@ function InboxRow({
   statusLabel?: (status: string) => string;
   dateLocale: Locale;
 }) {
-  const unread = isInboxRowUnread(item, currentUserId);
+  const serviceLabel = useServiceLabel();
+  const unread = isConversationUnread(item, currentUserId);
   const href = `/dashboard/messages/${item.bookingId}`;
 
   // Compose a descriptive aria-label so screen readers hear:
@@ -187,9 +179,7 @@ function InboxRow({
             ) : null}
           </Flex>
           <Text size="1" color="gray" highContrast>
-            {viewerRole === "welper"
-              ? welperMsg?.bookingRef(item.bookingId)
-              : `#${item.bookingId.slice(-8).toUpperCase()}`}{" "}
+            {serviceLabel(item.offeringLabel)}{" "}
             &middot; {formatDateSafe(item.scheduledDate, dateLocale)}
             {item.scheduledStartTime ? ` · ${item.scheduledStartTime}` : ""}
           </Text>
@@ -215,55 +205,51 @@ function InboxRow({
 }
 
 function MessagesThreadPane({
+  conversation,
   bookingId,
   currentUserId,
   welperMsg,
   statusLabel,
   dateLocale,
 }: {
+  conversation?: ChatInboxItem;
   bookingId: string;
   currentUserId: string;
   welperMsg?: ReturnType<typeof useWelperMessagesLabels>;
   statusLabel?: (status: string) => string;
   dateLocale: Locale;
 }) {
-  const [chatError, setChatError] = useState<string | null>(null);
   const { data: booking } = useBookingById(bookingId);
-  const {
-    data: chatMessagesData,
-    isLoading: chatMessagesLoading,
-    isFetching: chatMessagesFetching,
-  } = useBookingChatMessages(bookingId, { limit: 100 });
-  const sendMessageMutation = useSendBookingMessage(bookingId);
-  const markReadMutation = useMarkBookingChatRead(bookingId);
-  const markReadMutate = markReadMutation.mutate;
-
-  // Wave 2 (BFF): mark the thread read on open. Idempotent on the server, and
-  // optimistically clears the inbox row's unread dot via the mutation cache
-  // patch in `useMarkBookingChatRead`. Mark-on-open only — no scroll-based
-  // mark-read (intentional first cut, see the project brief).
-  useEffect(() => {
-    markReadMutate();
-  }, [bookingId, markReadMutate]);
-
-  const messageRows = chatMessagesData?.data;
-  const showThreadLoading = chatMessagesLoading || chatMessagesFetching;
-  const chatMessagesForThread = useMemo(() => {
-    if (showThreadLoading || !messageRows) return [];
-    return messageRows.map((msg) => ({
+  const thread = useNextChatMessages(bookingId);
+  const sendMessageMutation = useNextSendMessage(bookingId);
+  const { data: info } = useBookingChatThread(bookingId);
+  const log = useRef<HTMLDivElement>(null);
+  useVisibleChatReceipts(log, thread.dataUpdatedAt, thread.isSuccess);
+  const router = useRouter();
+  const t = useTranslations("dashboard.messages");
+  const serviceLabel = useServiceLabel();
+  const contexts = conversation?.bookings ?? [];
+  const choices = contexts.filter((b) => b.open || b.bookingId === bookingId);
+  const describe = (b: ChatInboxItem | NonNullable<ChatInboxItem["bookings"]>[number]) =>
+    [formatDateSafe(b.scheduledDate, dateLocale), b.scheduledStartTime?.slice(0, 5), serviceLabel(b.offeringLabel)].filter(Boolean).join(" · ");
+  const chatMessagesForThread = thread.messages.map((msg) => {
+    const context = contexts.find((b) => b.bookingId === msg.bookingId);
+    return {
       id: msg.id,
+      unreadId: msg.unread ? msg.id : undefined,
+      isRead: msg.seen,
+      receipt: msg.seen ? t("seen") : t("delivered"),
       message: msg.content,
-      sender: msg.senderDisplayName,
+      sender: msg.senderId === currentUserId ? t("you") : conversation?.otherPartyDisplayName ?? msg.senderDisplayName,
       senderId: msg.senderId,
-      senderAvatar: msg.senderPhotoUrl ?? undefined,
-      timestamp: format(new Date(msg.createdAt), "h:mm a", { locale: dateLocale }),
-    }));
-  }, [messageRows, showThreadLoading]);
-
-  const messagingOpen = booking ? canMessageBookingParticipant(booking) : false;
+      timestamp: [context && describe(context), format(new Date(msg.createdAt), "p", { locale: dateLocale })].filter(Boolean).join(" · "),
+    };
+  });
+  const messagingOpen = !!booking && canMessageBookingParticipant(booking) && !info?.blocked;
 
   return (
     <Flex direction="column" gap="3" className={styles.threadFlex}>
+      <Link href="/dashboard/messages">{t("conversations")}</Link>
       <Flex
         align="start"
         justify="between"
@@ -274,9 +260,7 @@ function MessagesThreadPane({
         <Flex direction="column" gap="2" style={{ minWidth: 0 }}>
           <Flex align="center" gap="3" wrap="wrap" aria-live="polite">
             <Heading as="h2" size="5" mb="0" trim="start">
-              {welperMsg
-                ? welperMsg.threadBooking(bookingId)
-                : `Booking #${bookingId.slice(-8).toUpperCase()}`}
+              {conversation?.otherPartyDisplayName ?? welperMsg?.threadBooking(bookingId)}
             </Heading>
             {booking?.status ? (
               <Badge
@@ -298,9 +282,16 @@ function MessagesThreadPane({
           </Link>
         </Button>
       </Flex>
-      {chatError ? (
+      {choices.length > 1 && (
+        <select aria-label={t("context")} value={bookingId} style={{ minHeight: 44, maxWidth: "100%" }}
+          onChange={(event) => router.replace(`/dashboard/messages/${event.target.value}`, { scroll: false })}>
+          {choices.map((b) => <option key={b.bookingId} value={b.bookingId}>{describe(b)}</option>)}
+        </select>
+      )}
+      {thread.hasNextPage && <Button disabled={thread.isFetchingNextPage} onClick={() => void thread.fetchNextPage()}>{t("earlier")}</Button>}
+      {thread.isError && !thread.data ? (
         <Callout.Root color={SEMANTIC_COLOR.danger} variant="surface" role="alert">
-          <Callout.Text>{chatError}</Callout.Text>
+          <Callout.Text>{welperMsg?.loadError}</Callout.Text>
         </Callout.Root>
       ) : null}
       {!messagingOpen && booking ? (
@@ -310,30 +301,21 @@ function MessagesThreadPane({
           </Callout.Text>
         </Callout.Root>
       ) : null}
-      <Box className={styles.threadInnerBox}>
+      <Box ref={log} className={styles.threadInnerBox}>
         <MessageThread
           compact
           messages={chatMessagesForThread}
           currentUserId={currentUserId}
-          loading={showThreadLoading}
+          loading={thread.isPending}
           sending={sendMessageMutation.isPending}
           composerDisabled={!messagingOpen}
           composerPlaceholder={welperMsg?.composerPlaceholder}
-          onSendMessage={
-            messagingOpen
-              ? (content) => {
-                  setChatError(null);
-                  sendMessageMutation.mutate(content, {
-                    onError: (err) =>
-                      setChatError(
-                        err instanceof Error
-                          ? err.message
-                          : (welperMsg?.sendFailed ?? ""),
-                      ),
-                  });
-                }
-              : undefined
-          }
+          onSendMessage={messagingOpen ? async (content) => {
+            await sendMessageMutation.mutateAsync(content);
+          } : undefined}
+          sendLabel={t("send")}
+          sendingLabel={t("sending")}
+          sendErrorMessage={welperMsg?.sendFailed}
         />
       </Box>
     </Flex>
@@ -345,7 +327,7 @@ export function MessagesHub() {
   const router = useRouter();
   const splitWide = useSplitPaneWide();
   const { user } = useAuthStore();
-  const { data: inbox = [], isLoading, isError, error } = useChatInbox();
+  const { data: inbox = [], isLoading, isError, error } = useNextChatInbox();
 
   const rawId = params?.bookingId;
   const idFromRoute = Array.isArray(rawId) ? rawId[0] : rawId;
@@ -358,12 +340,11 @@ export function MessagesHub() {
   const bookingStatusLabel = useBookingStatusLabel();
   const dateLocale = useDateFnsLocale();
 
-  useEffect(() => {
-    if (!user || isLoading || selectedBookingId != null) return;
-    if (inbox.length > 0) {
-      router.replace(`/dashboard/messages/${inbox[0].bookingId}`);
-    }
-  }, [user, isLoading, selectedBookingId, inbox, router]);
+  const t = useTranslations("dashboard.messages");
+  const serviceLabel = useServiceLabel();
+  const [search, setSearch] = useState("");
+  const selected = inbox.find((item) => item.bookingId === selectedBookingId ||
+    item.bookings?.some((b) => b.bookingId === selectedBookingId));
 
   const handleBackBookings = useCallback(() => {
     router.push("/dashboard/bookings");
@@ -405,11 +386,11 @@ export function MessagesHub() {
 
         <Flex
           gap="0"
-          direction={{ initial: "column", md: "row" }}
+          direction={splitWide ? "row" : "column"}
           className={styles.shell}
         >
           <Box
-            width={{ md: "380px" }}
+            style={{ display: !splitWide && selectedBookingId ? "none" : "flex", width: splitWide ? "34%" : "100%" }}
             className={`${styles.sidebar} ${splitWide ? styles.split : styles.stacked}`}
           >
             <Flex
@@ -421,9 +402,8 @@ export function MessagesHub() {
               <Text as="div" size="2" weight="bold">
                 {messagesLabels.conversations}
               </Text>
-              <Text as="div" size="1" color="gray" highContrast>
-                {messagesLabels.conversationsHint}
-              </Text>
+              <input type="search" aria-label={t("search")} placeholder={t("search")}
+                value={search} onChange={(event) => setSearch(event.currentTarget.value)} style={{ minHeight: 44 }} />
             </Flex>
             <Box className={styles.sidebarBody}>
               {isLoading ? (
@@ -474,11 +454,11 @@ export function MessagesHub() {
                 </Flex>
               ) : (
                 <ul className={styles.list}>
-                  {inbox.map((item) => (
+                  {inbox.filter((item) => matchesConversation(item, search, serviceLabel)).map((item) => (
                     <InboxRow
                       key={item.bookingId}
                       item={item}
-                      isSelected={item.bookingId === selectedBookingId}
+                      isSelected={item === selected}
                       currentUserId={user.id}
                       viewerRole={viewerRole}
                       welperMsg={messagesLabels}
@@ -495,10 +475,12 @@ export function MessagesHub() {
             direction="column"
             p="3"
             gap="3"
+            style={{ display: !splitWide && !selectedBookingId ? "none" : "flex" }}
             className={styles.threadPane}
           >
             {selectedBookingId && user.id ? (
               <MessagesThreadPane
+                conversation={selected}
                 key={selectedBookingId}
                 bookingId={selectedBookingId}
                 currentUserId={user.id}

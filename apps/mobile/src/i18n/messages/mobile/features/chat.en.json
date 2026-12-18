@@ -20,7 +20,9 @@
     "refreshError": "Couldn’t refresh. Pull down to try again.",
     "offline": "You're offline. Showing your last messages.",
     "bookingOn": "Booking on {date}",
-    "keepInWelpco": "Keep chats and payments in Welpco so you're covered."
+    "keepInWelpco": "Keep chats and payments in Welpco so you're covered.",
+    "search": "Search by name or service",
+    "noResults": "No matching conversations"
   },
   "thread": {
     "back": "Back",
@@ -52,7 +54,9 @@
       "runningLate": "I'm running a few minutes late.",
       "onMyWayHome": "I'll be home in a few minutes.",
       "seeYouSoon": "See you soon."
-    }
+    },
+    "context": "Booking for this reply",
+    "newMessages": "New messages"
   },
   "button": {
     "message": "Message {name}",

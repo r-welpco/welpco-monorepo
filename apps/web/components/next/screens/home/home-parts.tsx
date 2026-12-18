@@ -39,7 +39,7 @@ import {
 } from "@/lib/notifications/notification-card-mapper";
 import type { BookingItem } from "@/lib/services/booking-service";
 import { useAuthStore } from "@/stores/authStore";
-import { useUnreadConversationCount } from "@/components/next/lib/chat";
+import { useUnreadConversationCount } from "@/lib/hooks/use-booking-chat";
 import { bookingStatusTone, useBookingStatusText } from "@/components/next/lib/booking-status";
 
 /* ---------- shared prop shapes ---------- */

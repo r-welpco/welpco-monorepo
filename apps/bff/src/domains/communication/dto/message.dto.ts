@@ -1,6 +1,15 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class MessageDto {
+  @ApiPropertyOptional()
+  bookingId?: string;
+
+  @ApiPropertyOptional()
+  seen?: boolean;
+
+  @ApiPropertyOptional()
+  unread?: boolean;
+
   @ApiProperty({ description: 'Message ID' })
   id!: string;
 

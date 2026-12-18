@@ -2,7 +2,6 @@
 
 import {
   useCallback,
-  useEffect,
   useId,
   useLayoutEffect,
   useMemo,
@@ -10,6 +9,7 @@ import {
   useState,
   type FormEvent,
 } from "react";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import { isUserBlockedError } from "@welpco/api-client/services/user-safety-service";
@@ -27,10 +27,10 @@ import {
   Skeleton,
 } from "@/components/next/ui";
 import { bookingStatusTone } from "@/components/next/lib/booking-status";
-import { useNextChatMessages, useNextSendMessage } from "@/components/next/lib/chat";
+import { useNextChatMessages, useNextSendMessage } from "@/lib/hooks/use-booking-chat";
 import { UserSafetyMenu } from "@/components/next/safety/user-safety-menu";
 import { canMessageBookingParticipant } from "@/lib/booking/dispute-report-window";
-import { useBookingChatThread, useMarkBookingChatRead } from "@/lib/hooks/use-booking-chat";
+import { useBookingChatThread, useVisibleChatReceipts } from "@/lib/hooks/use-booking-chat";
 import { useBookingById } from "@/lib/hooks/use-bookings";
 import type { ChatInboxItem, ChatMessage } from "@/lib/services/communication-service";
 import {
@@ -68,6 +68,10 @@ interface LocalMessage {
 }
 
 interface ThreadRow {
+  bookingId?: string;
+  unreadId?: string;
+  showContext?: boolean;
+  seen?: boolean;
   /** Stable for the life of a message, from the moment it is typed. */
   key: string;
   localId: string | null;
@@ -103,7 +107,7 @@ function buildThreadRows(
 ): ThreadRow[] {
   type Base = Pick<
     ThreadRow,
-    "key" | "localId" | "senderName" | "content" | "createdAt" | "own" | "status"
+    "bookingId" | "unreadId" | "seen" | "key" | "localId" | "senderName" | "content" | "createdAt" | "own" | "status"
   > & { id: string | null };
 
   // A message sent from here keeps the key it was typed under.
@@ -120,6 +124,9 @@ function buildThreadRows(
     .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt) || (a.id < b.id ? -1 : 1))
     .map((message) => ({
       id: message.id,
+      bookingId: message.bookingId,
+      seen: message.seen,
+      unreadId: message.unread ? message.id : undefined,
       key: localKeyByServerId.get(message.id) ?? message.id,
       localId: null,
       senderName: message.senderDisplayName,
@@ -148,7 +155,7 @@ function buildThreadRows(
   for (const row of sent) {
     if (!row.own) continue;
     lastOwnKey = row.key;
-    if (Date.parse(row.createdAt) <= readAt) seenKey = row.key;
+    if (row.seen ?? (Date.parse(row.createdAt) <= readAt)) seenKey = row.key;
   }
 
   return all.map((row, index) => {
@@ -157,6 +164,7 @@ function buildThreadRows(
     const day = dayKey(row.createdAt);
     const sameRunAsNext =
       next !== undefined &&
+      next.bookingId === row.bookingId &&
       next.own === row.own &&
       next.status === row.status &&
       dayKey(next.createdAt) === day &&
@@ -165,6 +173,9 @@ function buildThreadRows(
       row.key === seenKey ? "seen" : row.key === lastOwnKey ? "delivered" : null;
     return {
       key: row.key,
+      bookingId: row.bookingId,
+      unreadId: row.unreadId,
+      showContext: previous?.bookingId !== row.bookingId || !previous || dayKey(previous.createdAt) !== day,
       localId: row.localId,
       senderName: row.senderName,
       content: row.content,
@@ -182,21 +193,28 @@ function buildThreadRows(
 }
 
 function Composer({
+  draftKey,
   disabled,
   placeholder,
   quickReplies,
   onSend,
 }: {
+  draftKey: string;
   disabled: boolean;
   placeholder: string;
-  /** Ready-made texts offered while the box is empty; one click sends it. */
+  /** Ready-made texts offered while the box is empty; one click fills it. */
   quickReplies: readonly string[];
   onSend: (content: string) => void;
 }) {
   const t = useTranslations("next.messages");
   const inputId = useId();
   const counterId = `${inputId}-counter`;
-  const [draft, setDraft] = useState("");
+  const cache = useQueryClient();
+  const [draft, update] = useState(() => cache.getQueryData<string>(["draft", draftKey]) ?? "");
+  function setDraft(value: string) {
+    update(value);
+    cache.setQueryData(["draft", draftKey], value);
+  }
 
   const overLimit = draft.length > MESSAGE_MAX_LENGTH;
   const showCounter = draft.length >= MESSAGE_COUNTER_THRESHOLD || overLimit;
@@ -218,7 +236,7 @@ function Composer({
               key={text}
               type="button"
               className="nx-messages-quick-chip"
-              onClick={() => onSend(text)}
+              onClick={() => setDraft(text)}
             >
               {text}
             </button>
@@ -296,34 +314,15 @@ export function MessagesThread({
   const { data: threadInfo } = useBookingChatThread(bookingId);
   const queryClient = useQueryClient();
   const { mutateAsync: sendAsync } = useNextSendMessage(bookingId);
-  const { mutate: markRead } = useMarkBookingChatRead(bookingId);
+  const router = useRouter();
+  const contexts = inboxItem?.bookings ?? [];
+  const choices = contexts.filter((b) => b.open || b.bookingId === bookingId);
+  const current = contexts.find((b) => b.bookingId === bookingId);
 
   const messages = thread.messages;
   const messagesLoading = thread.isPending;
   // A refresh that fails keeps what is already on screen.
   const messagesError = thread.isError && !thread.data;
-
-  // Opening a conversation marks it read (server side, idempotent), and so
-  // does a new message from the other person arriving while it is open; the
-  // hook clears the unread dot in the list straight away.
-  const newest = messages[messages.length - 1];
-  const newestId = newest?.id ?? null;
-  const newestIsMine = newest?.senderId === currentUserId;
-  const lastMarked = useRef<string | null>(null);
-  useEffect(() => {
-    if (lastMarked.current === null) {
-      lastMarked.current = thread.isSuccess ? (newestId ?? "empty") : "opening";
-      markRead();
-      return;
-    }
-    if (!thread.isSuccess) return;
-    const marker = newestId ?? "empty";
-    if (lastMarked.current === marker) return;
-    // The call made on opening already covers the first messages shown.
-    const arrived = lastMarked.current !== "opening" && !newestIsMine;
-    lastMarked.current = marker;
-    if (arrived) markRead();
-  }, [markRead, newestId, newestIsMine, thread.isSuccess]);
 
   // The newest page is refetched while the thread is open, so this stays fresh.
   const otherLastReadAt = thread.data?.pages[0]?.otherLastReadAt;
@@ -336,6 +335,8 @@ export function MessagesThread({
   // the reader is already at the bottom, and hold the place when earlier
   // messages are added above.
   const logRef = useRef<HTMLDivElement | null>(null);
+  useVisibleChatReceipts(logRef, thread.dataUpdatedAt, thread.isSuccess);
+  const firstUnread = rows.find((row) => row.unreadId);
   const stickToBottom = useRef(true);
   const previousHeight = useRef(0);
   const previousFirstKey = useRef<string | null>(null);
@@ -370,7 +371,7 @@ export function MessagesThread({
   );
 
   const blocked = threadInfo?.blocked === true;
-  const messagingOpen = booking ? canMessageBookingParticipant(booking) && !blocked : false;
+  const messagingOpen = !!booking && canMessageBookingParticipant(booking) && !blocked;
   const otherUserId = booking ? (iAmWelper ? booking.customerId : booking.welperId) : undefined;
   const status = booking?.status ?? inboxItem?.status;
   // A conversation opened by link may not be in the inbox; the booking then
@@ -381,9 +382,9 @@ export function MessagesThread({
   const heading =
     counterparty || nameFromBooking || text.otherPartyFallback(iAmWelper ? "welper" : "customer");
   const lineSource = {
-    offeringLabel: inboxItem?.offeringLabel ?? booking?.offeringLabel,
-    scheduledDate: inboxItem?.scheduledDate ?? booking?.scheduledDate ?? null,
-    scheduledStartTime: inboxItem?.scheduledStartTime ?? booking?.scheduledStartTime ?? null,
+    offeringLabel: current?.offeringLabel ?? booking?.offeringLabel,
+    scheduledDate: current?.scheduledDate ?? booking?.scheduledDate ?? null,
+    scheduledStartTime: current?.scheduledStartTime ?? booking?.scheduledStartTime ?? null,
   };
   const showEmpty = !messagesLoading && !messagesError && rows.length === 0;
   const sendFailedLabel = labels.sendFailed;
@@ -437,9 +438,14 @@ export function MessagesThread({
             {heading}
           </h2>
           <div className="nx-messages-thread-sub" aria-live="polite">
-            <span>
-              {bookingLine(lineSource, text, dateLocale)}
-            </span>
+            {choices.length > 1 ? (
+              <select className="nx-chat-context" aria-label={t("context")} value={bookingId}
+                onChange={(event) => router.replace(`/dashboard/messages/${event.target.value}`, { scroll: false })}>
+                {choices.map((b) => (
+                  <option key={b.bookingId} value={b.bookingId}>{bookingLine(b, text, dateLocale)}</option>
+                ))}
+              </select>
+            ) : <span>{bookingLine(lineSource, text, dateLocale)}</span>}
             {status ? (
               <Badge tone={bookingStatusTone(status)}>{statusLabel(status, iAmWelper)}</Badge>
             ) : null}
@@ -529,11 +535,15 @@ export function MessagesThread({
 
         {!messagesLoading && !messagesError
           ? rows.map((row) => {
+              const context = row.showContext && contexts.length > 1
+                ? contexts.find((b) => b.bookingId === row.bookingId) : undefined;
               const time = format(new Date(row.createdAt), "p", { locale: dateLocale });
               return (
                 <div key={row.key} style={{ display: "contents" }}>
                   {row.day ? <span className="nx-messages-day">{row.day}</span> : null}
-                  <p className="nx-messages-bubble" data-own={row.own} data-status={row.status}>
+                  {context && <a className="nx-chat-marker" href={`/dashboard/bookings/${context.bookingId}`}>{bookingLine(context, text, dateLocale)}</a>}
+                  {row === firstUnread && <span className="nx-chat-divider">{t("newMessages")}</span>}
+                  <p data-unread-id={row.unreadId} className="nx-messages-bubble" data-own={row.own} data-status={row.status}>
                     {row.senderName ? <span className="nx-sr">{row.senderName}: </span> : null}
                     {row.content}
                   </p>
@@ -568,6 +578,7 @@ export function MessagesThread({
       </div>
 
       <Composer
+        draftKey={`${currentUserId}:${bookingId}`}
         disabled={!messagingOpen || messagesLoading}
         placeholder={labels.composerPlaceholder}
         quickReplies={quickReplies}

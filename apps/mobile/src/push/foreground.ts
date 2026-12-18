@@ -5,15 +5,15 @@
  */
 import * as Notifications from "expo-notifications";
 
-let openChatBookingId: string | null = null;
+let openBookings: string[] = [];
 
 /** The conversation screen calls this while it's focused. */
-export function setOpenChat(bookingId: string | null): void {
-  openChatBookingId = bookingId;
+export function setOpenChat(bookingId: string | string[] | null): void {
+  openBookings = Array.isArray(bookingId) ? bookingId : bookingId ? [bookingId] : [];
 }
 
 export function isForOpenChat(data: Record<string, unknown> | undefined): boolean {
-  return !!openChatBookingId && data?.category === "message" && data?.bookingId === openChatBookingId;
+  return data?.category === "message" && typeof data.bookingId === "string" && openBookings.includes(data.bookingId);
 }
 
 let installed = false;

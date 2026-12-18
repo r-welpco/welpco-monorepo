@@ -7,10 +7,9 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import {
   getBookingChatMessages,
   getBookingChatThread,
-  getChatInbox,
-  markBookingChatRead,
+  getConversations,
+  readMessages,
   sendBookingMessage,
-  type ChatInboxItem,
   type ChatMessage,
   type ChatMessagesResponse,
 } from "@welpco/api-client/services/communication-service";
@@ -30,7 +29,7 @@ export function useChatInbox(options: { poll?: boolean } = {}) {
   const { mode, account } = useAuth();
   const query = useQuery({
     queryKey: queryKeys.chatInbox,
-    queryFn: getChatInbox,
+    queryFn: getConversations,
     refetchInterval: options.poll ? INBOX_POLL_MS : false,
     enabled: !!account,
   });
@@ -48,7 +47,7 @@ export function useUnreadChatCount(): number {
 export function useChatMessages(bookingId: string, options: { poll?: boolean } = {}) {
   const query = useInfiniteQuery({
     queryKey: queryKeys.chatMessages(bookingId),
-    queryFn: ({ pageParam }) => getBookingChatMessages(bookingId, { page: pageParam, limit: CHAT_PAGE_SIZE, order: "desc" }),
+    queryFn: ({ pageParam }) => getBookingChatMessages(bookingId, { page: pageParam, scope: "conversation", limit: CHAT_PAGE_SIZE, order: "desc" }),
     initialPageParam: 1,
     getNextPageParam: (last: ChatMessagesResponse) => (last.page < last.totalPages ? last.page + 1 : undefined),
     refetchInterval: options.poll ? THREAD_POLL_MS : false,
@@ -83,15 +82,10 @@ export function useSendMessage(bookingId: string) {
   });
 }
 
-export function useMarkChatRead(bookingId: string) {
+export function useMarkChatRead() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => markBookingChatRead(bookingId),
-    onSuccess: (thread) => {
-      queryClient.setQueryData(queryKeys.chatThread(bookingId), thread);
-      queryClient.setQueryData<ChatInboxItem[]>(queryKeys.chatInbox, (old) =>
-        old?.map((item) => (item.bookingId === bookingId ? { ...item, lastReadAt: thread.lastReadAt } : item)),
-      );
-    },
+    mutationFn: readMessages,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.chatInbox }),
   });
 }
