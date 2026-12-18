@@ -21,7 +21,7 @@ import { WelperPayoutLedgerService } from './welper-payout-ledger.service';
 import { NotificationService } from '../notification/notification.service';
 import { NotificationCategory } from '../notification/entities';
 import { getDisputeResolutionSummary } from '@welpco/email';
-import { settleCapturedServicePayment } from './payment-settlement';
+import { recordRefundTotal, settleCapturedServicePayment } from './payment-settlement';
 
 export type RefundAllocation = {
   paymentIntentId: string;
@@ -333,21 +333,14 @@ export class StripeOperationsService {
     }
     row = await this.bookingRefundRepo.save(row);
 
-    if (row.status === 'succeeded' && previousStatus !== 'succeeded') {
+    if (row.status === 'succeeded') {
       const succeededForPayment = await this.bookingRefundRepo.find({
         where: { stripePaymentIntentId: paymentIntentId, status: 'succeeded' },
       });
       const confirmedForPayment = succeededForPayment.reduce((sum, item) => sum + item.amountCents, 0);
-      const previousRefunded = payment.refundedAmountCents ?? 0;
-      payment.refundedAmountCents = confirmedForPayment;
-      const capturedAmount = payment.capturedAmountCents ?? payment.amountCents;
-      if (capturedAmount > 0 && confirmedForPayment >= capturedAmount) {
-        payment.fullyRefundedAt ??= new Date();
-      }
-      await this.bookingPaymentRepo.save(payment);
-      const refundDelta = Math.max(0, confirmedForPayment - previousRefunded);
+      // Retry even if the refund record survived an earlier ledger failure.
+      const refundDelta = await recordRefundTotal(this.bookingPaymentRepo.manager, payment, confirmedForPayment, this.ledgerService);
       if (refundDelta > 0) {
-        await this.ledgerService.applyRefundDelta(payment.bookingId, refundDelta);
         try {
           await this.notificationService.emitForUser(payment.customerId, {
             category: NotificationCategory.PAYMENT,
@@ -367,7 +360,7 @@ export class StripeOperationsService {
           this.logger.warn(`Failed to notify refund ${refund.id}: ${(err as Error).message}`);
         }
       }
-      await this.recordTaxReversal(row);
+      if (previousStatus !== 'succeeded' || !row.taxReversalStatus) await this.recordTaxReversal(row);
     }
     if (options?.reconcile !== false) {
       await this.reconcileRefundWorkflow(payment.bookingId);

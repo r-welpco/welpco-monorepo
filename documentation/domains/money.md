@@ -113,12 +113,12 @@ When the card needs 3-D Secure the status is `requires_action`; the customer com
   captured from it and the whole receipt total is charged as the second, off-session payment.
 - If capture fails, the receipt is kept, the customer is notified and a job retries
   (`booking/booking.service.ts:1636`, `payment/payment.service.ts:1779`).
-- When captured amounts cover the receipt total and no payment row is open or failed, the booking
+- When gross captured amounts exactly match the receipt total and no payment row is open or failed, the booking
   becomes `payment_released`, `paymentReleasedAt` is set once, the ledger row is written and the
   promo is redeemed (`payment/payment-settlement.ts:59`, `:75`, `:89`, `:93`, `:109`).
   This is settlement of the booking. A transfer to the welper and a bank payout are separate steps.
-  The current check also accepts excess captures. Flag any excess for review. Compare gross captures
-  to the receipt before subtracting refunds so a refund never looks like an unpaid balance.
+  A mismatch prevents settlement. Review excess captures before taking action. Refunds do not
+  create an unpaid balance.
 
 **Cancellation** (`booking/booking.service.ts:1742`, `payment/payment.service.ts:1343`):
 
@@ -133,6 +133,9 @@ When the card needs 3-D Secure the status is `requires_action`; the customer com
 | Cancel after capture | No automatic refund, only a log line (`booking/booking.service.ts:1782`) |
 | Notices | The other side is told by email, in-app and SMS. The person who cancelled gets a confirmation by email and in-app, no SMS; for a customer charged the late fee it says one hour is retained (`booking/booking.service.ts:1815`) |
 | Late fee and the welper | A captured fee gets a payout line (`payment/payment.service.ts:1432`, `payment/welper-payout-ledger.service.ts:227`), split like one normal hour: the welper gets one hour at their own rate, the platform keeps the service fee and holds the tax. The line is dated at the capture and follows the usual hold and Monday batch. No other cancelled booking has a line |
+
+If Stripe cancellation times out, the backend retrieves the PaymentIntent. An unconfirmed release
+leaves the payment open for reconciliation. The booking cancellation itself still stands.
 
 **Statuses.** Payment rows (`payment/entities/booking-payment.entity.ts:5`): `pending`,
 `requires_action`, `authorized`, `captured`, `canceled`, `failed` (from Stripe: `:1038`). The
@@ -158,6 +161,11 @@ rolls back the claim, but writes through other database connections can survive.
 handles background checks before the claim and transfer callbacks after it. Reconcile the actual
 payment and ledger before retrying an uncertain operation. A claim alone cannot establish that all
 effects completed or that callbacks arrived in order.
+
+Delayed authorization and failure events cannot replace a completed capture. Both charge and
+refund events update the cumulative refund and the payout line in one transaction. Only a committed
+increase triggers a refund notification.
+
 Stripe calls carry fixed keys: `booking-<id>-authorize-v2-<attempt>` (`:40`),
 `receipt-<receiptId>-capture-<pi>` (`:1588`), `receipt-<receiptId>-confirm-<pi>` (`:1628`),
 `payout-welper-<welperId>-<hash of line ids>` (`payment/payout-idempotency.util.ts:4`).

@@ -27,6 +27,7 @@ describe('PaymentService', () => {
   };
 
   const mockBookingPaymentRepo = {
+    update: jest.fn().mockResolvedValue({ affected: 1 }),
     find: jest.fn(),
     findOne: jest.fn(),
     save: jest.fn(),
@@ -45,6 +46,7 @@ describe('PaymentService', () => {
   };
 
   const mockDataSource = {
+    manager: { transaction: jest.fn() },
     transaction: jest.fn(),
     getRepository: jest.fn(() => mockReceiptRepo),
   };
@@ -249,47 +251,80 @@ describe('PaymentService', () => {
       expect(mockWelperPayoutLedger.upsertLedgerForReleasedBooking).toHaveBeenCalledTimes(1);
     });
 
+    function refundFixture() {
+      let saved = capturedHold();
+      mockBookingPaymentRepo.findOne.mockImplementation(async () => ({ ...saved }));
+      mockDataSource.manager.transaction.mockImplementation(async work => {
+        const current = { ...saved };
+        const result = await work({
+          getRepository: () => ({ findOneOrFail: async () => current, save: async () => current }),
+        });
+        saved = current;
+        return result;
+      });
+    }
+
     const refund = (cents: number) => service.syncBookingPaymentFromStripeCharge({
       payment_intent: 'pi_hold', amount: 800, amount_refunded: cents,
     } as Stripe.Charge);
 
     it('applies only the increase when partial refund notifications repeat', async () => {
-      mockBookingPaymentRepo.findOne.mockResolvedValue(capturedHold());
-      for (const cents of [100, 100, 300, 300]) await refund(cents);
-      expect(mockWelperPayoutLedger.applyRefundDelta.mock.calls).toEqual([['b1', 100], ['b1', 200]]);
+      refundFixture();
+      for (const cents of [100, 100, 300, 100, 300]) await refund(cents);
+      expect(mockWelperPayoutLedger.applyRefundDelta.mock.calls.map(([, amount]) => amount)).toEqual([100, 200]);
     });
 
-    // Known defects. Switch each case to a normal assertion with its Phase 1 fix.
-    it.failing('holds an excess capture for review', async () => {
+    it('holds an excess capture for review', async () => {
       expect(await settleWithBalance(201)).toBe(BookingRequestStatus.COMPLETED);
       expect(mockWelperPayoutLedger.upsertLedgerForReleasedBooking).not.toHaveBeenCalled();
     });
 
-    it.failing('keeps a captured hold captured after a delayed authorization event', async () => {
+    it('keeps a captured hold captured after a delayed authorization event', async () => {
       const row = capturedHold();
       mockBookingPaymentRepo.findOne.mockResolvedValue(row);
       mockBookingRepo.findOne.mockResolvedValue({ id: 'b1', status: BookingRequestStatus.PAYMENT_RELEASED });
       await service.syncPaymentIntentFromWebhook({ id: 'pi_hold', status: 'requires_capture' } as Stripe.PaymentIntent);
       expect(row.status).toBe(BookingPaymentRecordStatus.CAPTURED);
+      expect(mockBookingPaymentRepo.update).not.toHaveBeenCalled();
+      expect(mockBookingRepo.update).not.toHaveBeenCalled();
     });
 
-    it.failing('recovers the ledger adjustment on retry after an interrupted refund', async () => {
+    it('ignores a delayed failure notification for a captured payment', async () => {
+      mockWebhookClaim();
       mockBookingPaymentRepo.findOne.mockResolvedValue(capturedHold());
+      await service.processWebhookEvent({
+        id: 'evt_late_failure', type: 'payment_intent.payment_failed',
+        data: { object: { id: 'pi_hold', status: 'requires_payment_method' } },
+      } as Stripe.Event);
+      expect(mockBookingPaymentRepo.update).not.toHaveBeenCalled();
+      expect(mockBookingPaymentRepo.save).not.toHaveBeenCalled();
+      expect(mockNotificationService.emitForUser).not.toHaveBeenCalled();
+    });
+
+    it('recovers the ledger adjustment on retry after an interrupted refund', async () => {
+      refundFixture();
       mockWelperPayoutLedger.applyRefundDelta.mockRejectedValueOnce(new Error('ledger unavailable'));
       await expect(refund(200)).rejects.toThrow('ledger unavailable');
       await refund(200);
-      expect(mockWelperPayoutLedger.applyRefundDelta.mock.calls).toEqual([['b1', 200], ['b1', 200]]);
+      expect(mockWelperPayoutLedger.applyRefundDelta.mock.calls.map(([, amount]) => amount)).toEqual([200, 200]);
+      expect(mockNotificationService.emitForUser).toHaveBeenCalledTimes(1);
     });
 
-    it.failing('does not confirm a cancelled hold after a Stripe timeout', async () => {
+    it('does not confirm a cancelled hold after a Stripe timeout', async () => {
       const row = { ...capturedHold(), status: BookingPaymentRecordStatus.AUTHORIZED, capturedAt: null,
         capturedAmountCents: null };
       mockBookingPaymentRepo.find.mockResolvedValue([row]);
       mockBookingRepo.findOne.mockResolvedValue({ id: 'b1', status: BookingRequestStatus.CANCELLED });
       const cancel = jest.fn().mockRejectedValue(new Error('timeout'));
-      Object.assign(service, { stripe: { paymentIntents: { cancel } } });
+      const retrieve = jest.fn().mockResolvedValue({ status: 'requires_capture' });
+      Object.assign(service, { stripe: { paymentIntents: { cancel, retrieve } } });
       await service.onBookingCanceled('b1', { chargeLateCancellationFee: false });
-      expect(row.status).not.toBe(BookingPaymentRecordStatus.CANCELED);
+      expect(retrieve).toHaveBeenCalledWith('pi_hold');
+      expect(row.status).toBe(BookingPaymentRecordStatus.AUTHORIZED);
+      expect(mockBookingRepo.update).not.toHaveBeenCalled();
+      retrieve.mockResolvedValue({ status: 'canceled' });
+      await service.onBookingCanceled('b1', { chargeLateCancellationFee: false });
+      expect(row.status).toBe(BookingPaymentRecordStatus.CANCELED);
     });
   });
 
@@ -508,7 +543,7 @@ describe('PaymentService', () => {
       mockBookingPaymentRepo.save.mockImplementation(async (value) => value);
       const capture = jest.fn();
       const retrieve = jest.fn();
-      const cancel = jest.fn().mockResolvedValue({});
+      const cancel = jest.fn().mockResolvedValue({ status: 'canceled' });
       (service as unknown as { stripe: unknown }).stripe = {
         paymentIntents: { capture, retrieve, cancel },
       };
@@ -587,7 +622,7 @@ describe('PaymentService', () => {
           paymentIntents: {
             capture: jest.fn().mockResolvedValue({ status: 'succeeded' }),
             retrieve: jest.fn().mockResolvedValue({ status: holdStatus }),
-            cancel: jest.fn().mockResolvedValue({}),
+            cancel: jest.fn().mockResolvedValue({ status: 'canceled' }),
           },
         };
         (service as unknown as { stripe: unknown }).stripe = stripe;

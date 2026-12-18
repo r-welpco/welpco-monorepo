@@ -1,6 +1,6 @@
 import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, EntityManager, Repository } from 'typeorm';
+import { DataSource, EntityManager, In, IsNull, Not, Repository } from 'typeorm';
 import Stripe from 'stripe';
 import { ConfigService } from '@nestjs/config';
 import { createStripeClient } from './stripe-client';
@@ -26,7 +26,7 @@ import { WelperPayoutLedgerService } from './welper-payout-ledger.service';
 import { syncStripeFeeForPaymentIntent } from './stripe-fee.util';
 import { scheduledTimeToUtcMs } from '../booking/booking-schedule-time';
 import { PromotionsService } from '../promotions/promotions.service';
-import { settleCapturedServicePayment } from './payment-settlement';
+import { recordRefundTotal, settleCapturedServicePayment } from './payment-settlement';
 import {
   StripeOperationsService,
   type PaymentRecoveryTaskSummary,
@@ -199,9 +199,10 @@ export class PaymentService {
     row: BookingPayment,
   ): Promise<void> {
     if (booking.paymentAuthorizationRiskCode !== 'expires_before_service_buffer') return;
-    await this.tryCancelPaymentIntent(row.stripePaymentIntentId);
-    row.status = BookingPaymentRecordStatus.CANCELED;
-    await this.bookingPaymentRepo.save(row);
+    if (await this.tryCancelPaymentIntent(row.stripePaymentIntentId)) {
+      row.status = BookingPaymentRecordStatus.CANCELED;
+      await this.bookingPaymentRepo.save(row);
+    }
     booking.paymentAuthorizationStatus = 'failed';
     booking.paymentAuthorizationFailureCode = 'authorization_window_too_short';
     booking.paymentAuthorizationFailureMessage =
@@ -790,7 +791,7 @@ export class PaymentService {
         row.cancellationSource = 'payment_authorization_deadline';
         row.cancellationFeeCents = 0;
         row.cancellationReason = 'Payment authorization was not completed before the service deadline';
-        row.paymentAuthorizationStatus = 'canceled';
+        // onBookingCanceled records release only once Stripe confirms it.
         row.paymentAuthorizationLeaseUntil = null;
         return repo.save(row);
       });
@@ -1092,12 +1093,19 @@ export class PaymentService {
     }
   }
 
-  private async tryCancelPaymentIntent(paymentIntentId: string): Promise<void> {
-    if (!this.stripe) return;
+  private async tryCancelPaymentIntent(paymentIntentId: string): Promise<boolean> {
+    if (!this.stripe) return false;
     try {
-      await this.stripe.paymentIntents.cancel(paymentIntentId);
+      const result = await this.stripe.paymentIntents.cancel(paymentIntentId);
+      return result.status === 'canceled';
     } catch (e) {
-      this.logger.warn(`Could not cancel PI ${paymentIntentId}: ${(e as Error).message}`);
+      // A lost response can mean Stripe already released the hold.
+      this.logger.warn(`Could not confirm cancellation of PI ${paymentIntentId}: ${(e as Error).message}`);
+      try {
+        return (await this.stripe.paymentIntents.retrieve(paymentIntentId)).status === 'canceled';
+      } catch {
+        return false;
+      }
     }
   }
 
@@ -1131,9 +1139,9 @@ export class PaymentService {
           row.stripePaymentIntentId,
         );
         if (synced) {
-          row.stripeFeeCents = feeCents;
-          row.stripeBalanceTransactionId = balanceTransactionId;
-          await this.bookingPaymentRepo.save(row);
+          await this.bookingPaymentRepo.update(row.id, {
+            stripeFeeCents: feeCents, stripeBalanceTransactionId: balanceTransactionId,
+          });
         }
       } catch (err) {
         this.logger.warn(
@@ -1143,14 +1151,16 @@ export class PaymentService {
     }
   }
 
-  async syncPaymentIntentFromWebhook(pi: Stripe.PaymentIntent): Promise<void> {
+  async syncPaymentIntentFromWebhook(pi: Stripe.PaymentIntent, failed = false): Promise<void> {
     const row = await this.bookingPaymentRepo.findOne({
       where: { stripePaymentIntentId: pi.id },
     });
     if (!row) return;
-    const previousStatus = row.status;
+    const alreadyCaptured = !!row.capturedAt || row.status === BookingPaymentRecordStatus.CAPTURED;
+    // Late authorization or failure events cannot undo a completed capture.
+    if (pi.status !== 'succeeded' && alreadyCaptured) return;
     row.status = this.mapStripePiStatusToRecord(pi.status);
-    if (pi.last_payment_error && pi.status === 'requires_payment_method') {
+    if (failed || (pi.last_payment_error && pi.status === 'requires_payment_method')) {
       row.status = BookingPaymentRecordStatus.FAILED;
     }
     if (row.paymentKind === BookingPaymentKind.HOLD && this.stripe) {
@@ -1164,7 +1174,7 @@ export class PaymentService {
       }
     }
     if (pi.status === 'succeeded') {
-      row.capturedAt = new Date();
+      row.capturedAt ??= new Date();
       if (row.capturedAmountCents == null && typeof pi.amount_received === 'number') {
         row.capturedAmountCents = pi.amount_received;
       }
@@ -1180,7 +1190,27 @@ export class PaymentService {
         }
       }
     }
-    await this.bookingPaymentRepo.save(row);
+    // Check again in the write in case capture committed during the Stripe lookup.
+    // Only update PI fields so a concurrent refund cannot be overwritten.
+    const result = await this.bookingPaymentRepo.update({
+      stripePaymentIntentId: pi.id,
+      ...(pi.status === 'succeeded' ? {} : {
+        capturedAt: IsNull(),
+        status: Not(In([BookingPaymentRecordStatus.CAPTURED, BookingPaymentRecordStatus.CANCELED])),
+      }),
+    }, {
+      status: row.status,
+      stripeChargeId: row.stripeChargeId,
+      cardBrand: row.cardBrand,
+      authorizationExpiresAt: row.authorizationExpiresAt,
+      ...(pi.status === 'succeeded' ? {
+        capturedAt: row.capturedAt,
+        capturedAmountCents: row.capturedAmountCents,
+        stripeFeeCents: row.stripeFeeCents,
+        stripeBalanceTransactionId: row.stripeBalanceTransactionId,
+      } : {}),
+    });
+    if (!result.affected) return;
     const latestHold =
       row.paymentKind === BookingPaymentKind.HOLD ? await this.findHoldPayment(row.bookingId) : null;
     const booking = await this.bookingRepo.findOne({ where: { id: row.bookingId } });
@@ -1241,6 +1271,7 @@ export class PaymentService {
         },
       );
     }
+    if (failed) await this.emitPaymentFailed(row, pi.last_payment_error?.message ?? null);
     if (booking && authorizationExpired) {
       await this.emitDeferredAuthorizationFailure(
         booking,
@@ -1252,7 +1283,7 @@ export class PaymentService {
       // CAPTURED transition, not on every retry of `succeeded`. The dedup
       // window (5 min, scoped to bookingId) belt-and-suspenders this against
       // the in-process capture path also having emitted moments earlier.
-      if (previousStatus !== BookingPaymentRecordStatus.CAPTURED) {
+      if (!alreadyCaptured) {
         await this.emitPaymentCaptured(row);
       }
       await this.tryCompletePaymentReleasedForBooking(row.bookingId);
@@ -1412,14 +1443,9 @@ export class PaymentService {
       booking?.cancellationSource === 'customer';
     let lateFeeCaptured = false;
 
-    if (booking) {
-      booking.paymentAuthorizationStatus = 'canceled';
-      booking.paymentAuthorizationLeaseUntil = null;
-      await this.saveAuthorizationState(booking);
-    }
-
+    let cancellationUnconfirmed = false;
     for (const row of rows) {
-      if (row.capturedAt) {
+      if (row.capturedAt || row.status === BookingPaymentRecordStatus.CAPTURED) {
         continue;
       }
       if (row.status === BookingPaymentRecordStatus.CANCELED || row.status === BookingPaymentRecordStatus.FAILED) {
@@ -1466,15 +1492,17 @@ export class PaymentService {
         }
       }
 
-      if (stripe && row.stripePaymentIntentId) {
-        try {
-          await stripe.paymentIntents.cancel(row.stripePaymentIntentId);
-        } catch (e) {
-          this.logger.warn(`Could not cancel PI ${row.stripePaymentIntentId}: ${(e as Error).message}`);
-        }
+      if (row.stripePaymentIntentId && !(await this.tryCancelPaymentIntent(row.stripePaymentIntentId))) {
+        cancellationUnconfirmed = true;
+        continue;
       }
       row.status = BookingPaymentRecordStatus.CANCELED;
       await this.bookingPaymentRepo.save(row);
+    }
+    if (booking && !cancellationUnconfirmed) {
+      booking.paymentAuthorizationStatus = 'canceled';
+      booking.paymentAuthorizationLeaseUntil = null;
+      await this.saveAuthorizationState(booking);
     }
     return { lateFeeCents: lateFeeCaptured ? (booking?.cancellationFeeCents ?? 0) : 0 };
   }
@@ -1557,7 +1585,9 @@ export class PaymentService {
 
     if (receiptTotalCents <= 0) {
       if (hold?.status === BookingPaymentRecordStatus.AUTHORIZED && hold.stripePaymentIntentId) {
-        await this.tryCancelPaymentIntent(hold.stripePaymentIntentId);
+        if (!(await this.tryCancelPaymentIntent(hold.stripePaymentIntentId))) {
+          throw new BadRequestException('Could not confirm release of the payment hold.');
+        }
         hold.status = BookingPaymentRecordStatus.CANCELED;
         await paymentRepo.save(hold);
       }
@@ -1968,21 +1998,8 @@ export class PaymentService {
     });
     if (!row) return;
 
-    const previouslyRefunded = row.refundedAmountCents ?? 0;
-    row.refundedAmountCents = charge.amount_refunded;
-    if (charge.amount > 0 && charge.amount_refunded >= charge.amount) {
-      row.fullyRefundedAt = new Date();
-    }
-    await this.bookingPaymentRepo.save(row);
-
-    // NOTIFICATIONS-001: emit a refund notification on the DELTA (so a charge
-    // that goes from 5000c refunded → 5000c again doesn't double-emit, but a
-    // 0 → 5000 transition does). Only when there's actually money on the way.
-    const delta = charge.amount_refunded - previouslyRefunded;
-    if (delta > 0) {
-      await this.emitRefundIssued(row, delta);
-      await this.welperPayoutLedgerService.applyRefundDelta(row.bookingId, delta);
-    }
+    const delta = await recordRefundTotal(this.dataSource.manager, row, charge.amount_refunded, this.welperPayoutLedgerService);
+    if (delta > 0) await this.emitRefundIssued(row, delta);
   }
 
   async processWebhookEvent(event: Stripe.Event): Promise<void> {
@@ -2055,19 +2072,7 @@ export class PaymentService {
         break;
       }
       case 'payment_intent.payment_failed': {
-        const pi = event.data.object as Stripe.PaymentIntent;
-        await this.syncPaymentIntentFromWebhook(pi);
-        const row = await this.bookingPaymentRepo.findOne({
-          where: { stripePaymentIntentId: pi.id },
-        });
-        if (row) {
-          row.status = BookingPaymentRecordStatus.FAILED;
-          await this.bookingPaymentRepo.save(row);
-          // NOTIFICATIONS-001: surface the failure to the customer so they
-          // can fix the card before the welper accepts (auth phase) or the
-          // capture is retried.
-          await this.emitPaymentFailed(row, pi.last_payment_error?.message ?? null);
-        }
+        await this.syncPaymentIntentFromWebhook(event.data.object as Stripe.PaymentIntent, true);
         break;
       }
       case 'charge.refunded': {

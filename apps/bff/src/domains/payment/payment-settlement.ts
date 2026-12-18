@@ -76,7 +76,7 @@ export async function settleCapturedServicePayment(
     captured.reduce(
       (sum, row) => sum + (row.capturedAmountCents ?? row.amountCents),
       0,
-    ) < receipt.totalCents
+    ) !== receipt.totalCents
   )
     return null;
 
@@ -108,4 +108,29 @@ export async function settleCapturedServicePayment(
   );
   if (booking.promo) await redeemPromo();
   return { booking, newlyReleased, ledger, currency: receipt.currency };
+}
+
+/** Both charge and refund events report cumulative totals. Only a committed increase counts. */
+export function recordRefundTotal(
+  manager: EntityManager,
+  payment: BookingPayment,
+  totalCents: number,
+  ledger: WelperPayoutLedgerService,
+): Promise<number> {
+  return manager.transaction(async tx => {
+    // Same lock order as settlement, including across different charges for one booking.
+    const lock = { mode: "pessimistic_write" as const };
+    await tx.getRepository(BookingRequest).findOneOrFail({ where: { id: payment.bookingId }, lock });
+    const payments = tx.getRepository(BookingPayment);
+    const current = await payments.findOneOrFail({ where: { id: payment.id }, lock });
+    const delta = totalCents - (current.refundedAmountCents ?? 0);
+    if (delta <= 0) return 0;
+    current.refundedAmountCents = totalCents;
+    if (totalCents >= (current.capturedAmountCents ?? current.amountCents)) {
+      current.fullyRefundedAt ??= new Date();
+    }
+    await payments.save(current);
+    await ledger.applyRefundDelta(current.bookingId, delta, tx);
+    return delta;
+  });
 }

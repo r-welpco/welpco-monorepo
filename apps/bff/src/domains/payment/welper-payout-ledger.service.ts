@@ -64,9 +64,9 @@ export class WelperPayoutLedgerService {
           row.stripePaymentIntentId,
         );
         if (synced) {
-          row.stripeFeeCents = feeCents;
-          row.stripeBalanceTransactionId = balanceTransactionId;
-          await this.bookingPaymentRepo.save(row);
+          await this.bookingPaymentRepo.update(row.id, {
+            stripeFeeCents: feeCents, stripeBalanceTransactionId: balanceTransactionId,
+          });
           totalFee += feeCents;
         } else {
           allSynced = false;
@@ -79,17 +79,19 @@ export class WelperPayoutLedgerService {
     return { totalFeeCents: totalFee, allSynced };
   }
 
-  async recalculateBatchTotals(batchId: string): Promise<void> {
-    const batch = await this.batchRepo.findOne({ where: { id: batchId } });
+  async recalculateBatchTotals(batchId: string, manager?: EntityManager): Promise<void> {
+    const batches = manager?.getRepository(PayoutBatch) ?? this.batchRepo;
+    const ledger = manager?.getRepository(WelperPayoutLedger) ?? this.ledgerRepo;
+    const batch = await batches.findOne({ where: { id: batchId } });
     if (!batch) return;
-    const lines = await this.ledgerRepo.find({
+    const lines = await ledger.find({
       where: {
         payoutBatchId: batchId,
         status: WelperPayoutLedgerStatus.SCHEDULED,
       },
     });
     applyTotalsToBatch(batch, computeTotalsFromLines(lines));
-    await this.batchRepo.save(batch);
+    await batches.save(batch);
   }
 
   /** Create or refresh ledger row when customer payment is fully captured. */
@@ -147,10 +149,14 @@ export class WelperPayoutLedgerService {
     const welperGrossCents = computeWelperGrossCentsFromCustomerSubtotal(originalSubtotalCents);
     const platformGrossCents = receipt.subtotalCents - welperGrossCents;
     let welperRefundCents = existing?.welperRefundCents ?? 0;
-    if (receipt.discountCents > 0) {
+    if (!existing || receipt.discountCents > 0) {
       const payments = await (manager ? manager.getRepository(BookingPayment) : this.bookingPaymentRepo).find({ where: { bookingId: booking.id } });
       const refundedCents = payments.reduce((sum, payment) => sum + (payment.refundedAmountCents ?? 0), 0);
-      welperRefundCents = Math.max(welperRefundCents, promoWelperRefundCents(welperGrossCents, refundedCents, receipt.totalCents));
+      // A refund can arrive before settlement creates the first ledger line.
+      const share = receipt.discountCents > 0
+        ? promoWelperRefundCents(welperGrossCents, refundedCents, receipt.totalCents)
+        : computeWelperRefundShareCents(refundedCents, receipt.subtotalCents, receipt.totalCents);
+      welperRefundCents = Math.max(welperRefundCents, share);
     }
     const welperNetCents = Math.max(0, welperGrossCents - welperRefundCents);
 
@@ -317,9 +323,10 @@ export class WelperPayoutLedgerService {
   }
 
   /** Apply incremental customer refund to welper ledger share. */
-  async applyRefundDelta(bookingId: string, refundDeltaCents: number): Promise<void> {
+  async applyRefundDelta(bookingId: string, refundDeltaCents: number, manager: EntityManager): Promise<void> {
     if (refundDeltaCents <= 0) return;
-    const row = await this.ledgerRepo.findOne({ where: { bookingId } });
+    const ledger = manager.getRepository(WelperPayoutLedger);
+    const row = await ledger.findOne({ where: { bookingId }, lock: { mode: 'pessimistic_write' } });
     if (!row) return;
     if (row.status === WelperPayoutLedgerStatus.TRANSFERRED) {
       this.logger.warn(`Refund after transfer for booking ${bookingId}; manual ops required`);
@@ -327,38 +334,14 @@ export class WelperPayoutLedgerService {
     }
 
     if (row.discountCents > 0) {
-      const batchId = await this.ledgerRepo.manager.transaction(async manager => {
-        // Match payout/dispute lock ordering: booking first, then its ledger.
-        await manager.getRepository(BookingRequest).findOne({ where: { id: bookingId }, lock: { mode: 'pessimistic_write' } });
-        const repo = manager.getRepository(WelperPayoutLedger);
-        const locked = await repo.findOne({ where: { bookingId }, lock: { mode: 'pessimistic_write' } });
-        if (!locked || locked.status === WelperPayoutLedgerStatus.TRANSFERRED) return null;
-        const payments = await manager.getRepository(BookingPayment).find({ where: { bookingId } });
-        const refunded = payments.reduce((sum, payment) => sum + (payment.refundedAmountCents ?? 0), 0);
-        locked.welperRefundCents = Math.max(locked.welperRefundCents ?? 0, promoWelperRefundCents(locked.welperGrossCents, refunded, locked.customerTotalCents));
-        locked.welperNetCents = Math.max(0, locked.welperGrossCents - locked.welperRefundCents);
-        const previousBatch = locked.payoutBatchId;
-        if (locked.welperNetCents <= 0) {
-          locked.status = WelperPayoutLedgerStatus.EXCLUDED;
-          locked.exclusionReason = 'fully_refunded';
-          locked.payoutBatchId = null;
-        } else if (locked.status === WelperPayoutLedgerStatus.SCHEDULED) {
-          locked.status = WelperPayoutLedgerStatus.PENDING;
-          locked.payoutBatchId = null;
-        }
-        await repo.save(locked);
-        return previousBatch;
-      });
-      if (batchId) await this.recalculateBatchTotals(batchId);
-      return;
+      const payments = await manager.getRepository(BookingPayment).find({ where: { bookingId } });
+      const refunded = payments.reduce((sum, payment) => sum + (payment.refundedAmountCents ?? 0), 0);
+      row.welperRefundCents = Math.max(row.welperRefundCents ?? 0,
+        promoWelperRefundCents(row.welperGrossCents, refunded, row.customerTotalCents));
+    } else {
+      const share = computeWelperRefundShareCents(refundDeltaCents, row.customerSubtotalCents, row.customerTotalCents);
+      row.welperRefundCents = Math.min(row.welperGrossCents, (row.welperRefundCents ?? 0) + share);
     }
-
-    const welperShare = computeWelperRefundShareCents(
-      refundDeltaCents,
-      row.customerSubtotalCents,
-      row.customerTotalCents,
-    );
-    row.welperRefundCents = Math.min(row.welperGrossCents, (row.welperRefundCents ?? 0) + welperShare);
     row.welperNetCents = Math.max(0, row.welperGrossCents - row.welperRefundCents);
 
     const batchId = row.payoutBatchId;
@@ -371,10 +354,8 @@ export class WelperPayoutLedgerService {
       row.payoutBatchId = null;
     }
 
-    await this.ledgerRepo.save(row);
-    if (batchId) {
-      await this.recalculateBatchTotals(batchId);
-    }
+    await ledger.save(row);
+    if (batchId) await this.recalculateBatchTotals(batchId, manager);
   }
 
   async releaseScheduledLinesFromBatch(batchId: string): Promise<void> {

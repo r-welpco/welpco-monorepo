@@ -185,6 +185,7 @@ const url = process.env.PROMO_TEST_DATABASE_URL;
           stripeDefaultPaymentMethodId: "pm_test",
         }),
         syncCapturedPaymentStripeFees: async () => {},
+        emitRefundIssued: jest.fn(),
         emitPaymentCaptured: async () => {},
         emitBookingPaymentReleased: async () => {},
         emitWelperPayoutQueued: async () => {},
@@ -193,6 +194,7 @@ const url = process.env.PROMO_TEST_DATABASE_URL;
         booking,
         receipt,
         holdId,
+        ledger,
         calls,
         payment,
         loseResponse: () => {
@@ -234,6 +236,39 @@ const url = process.env.PROMO_TEST_DATABASE_URL;
           .getRepository(WelperPayoutLedger)
           .countBy({ bookingId: booking.id }),
       ).toBe(1);
+    });
+
+    it("rolls the refund and ledger back together, then applies concurrent retries once", async () => {
+      const { payment, params, ledger, holdId, booking } = await fixture();
+      await payment.captureForServiceReceipt(params);
+      const charge = { payment_intent: holdId, amount_refunded: 300 } as Stripe.Charge;
+      const sync = () => payment.syncBookingPaymentFromStripeCharge(charge);
+      const readPayment = () => db.getRepository(BookingPayment).findOneByOrFail({ stripePaymentIntentId: holdId });
+      const readLine = () => db.getRepository(WelperPayoutLedger).findOneByOrFail({ bookingId: booking.id });
+      const write = jest.spyOn(ledger, "applyRefundDelta");
+      write.mockImplementationOnce(async () => { throw new Error("interrupted"); });
+      await expect(sync()).rejects.toThrow("interrupted");
+      expect((await readPayment()).refundedAmountCents).toBeNull();
+      expect((await readLine()).welperRefundCents).toBe(0);
+      await Promise.all([sync(), sync()]);
+      expect((await readPayment()).refundedAmountCents).toBe(300);
+      expect((await readLine()).welperRefundCents).toBe(400);
+      expect(write).toHaveBeenCalledTimes(2);
+    });
+
+    it("cannot overwrite a capture committed during webhook processing", async () => {
+      const { payment, booking, holdId } = await fixture();
+      const rows = db.getRepository(BookingPayment);
+      const where = { stripePaymentIntentId: holdId };
+      Object.assign(payment, {
+        authorizationMetadata: async () => {
+          await rows.update(where, { status: BookingPaymentRecordStatus.CAPTURED, capturedAt: new Date() });
+          return {};
+        },
+      });
+      await payment.syncPaymentIntentFromWebhook({ id: holdId, status: "requires_capture" } as Stripe.PaymentIntent);
+      expect((await rows.findOneByOrFail(where)).status).toBe(BookingPaymentRecordStatus.CAPTURED);
+      expect((await db.getRepository(BookingRequest).findOneByOrFail({ id: booking.id })).paymentAuthorizationStatus).toBeNull();
     });
 
     it("recovers a rolled-back capture transaction using the same Stripe intent and saved receipt", async () => {
