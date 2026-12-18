@@ -189,7 +189,8 @@ export class PaymentService {
         paymentAuthorizationAttemptCount: booking.paymentAuthorizationAttemptCount,
         paymentAuthorizationFailureCode: booking.paymentAuthorizationFailureCode,
         paymentAuthorizationFailureMessage: booking.paymentAuthorizationFailureMessage,
-        paymentAuthorizationLeaseUntil: booking.paymentAuthorizationLeaseUntil,
+        // While pending, only the accept operation owns the lease, including through Stripe callbacks.
+        ...(booking.status === BookingRequestStatus.PENDING ? {} : { paymentAuthorizationLeaseUntil: booking.paymentAuthorizationLeaseUntil }),
       },
     );
   }
@@ -1267,7 +1268,7 @@ export class PaymentService {
           paymentAuthorizationExpiresAt: booking.paymentAuthorizationExpiresAt,
           paymentAuthorizationRiskCode: booking.paymentAuthorizationRiskCode,
           ...(retryDueAt ? { paymentAuthorizationDueAt: retryDueAt } : {}),
-          paymentAuthorizationLeaseUntil: null,
+          ...(booking.status === BookingRequestStatus.PENDING ? {} : { paymentAuthorizationLeaseUntil: null }),
         },
       );
     }

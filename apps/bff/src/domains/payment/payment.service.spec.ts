@@ -388,6 +388,7 @@ describe('PaymentService', () => {
       await expect(service.prepareAuthorizationForAcceptance(booking.id)).resolves.toBe('scheduled');
 
       expect(booking.paymentAuthorizationStatus).toBe('scheduled');
+      expect(mockBookingRepo.update.mock.calls[0][1]).not.toHaveProperty('paymentAuthorizationLeaseUntil');
       expect(booking.paymentAuthorizationDueAt?.toISOString()).toBe('2026-06-18T12:00:00.000Z');
       expect(booking.paymentAuthorizationDeadlineAt?.toISOString()).toBe('2026-06-20T12:00:00.000Z');
       jest.useRealTimers();
@@ -411,6 +412,27 @@ describe('PaymentService', () => {
 
       expect(authorize).toHaveBeenCalledWith(booking.id);
       jest.useRealTimers();
+    });
+
+    it('releases a reserved promo once without a fee when accepted payment authorization expires', async () => {
+      const booking = { id: 'deadline', status: BookingRequestStatus.ACCEPTED, promo: { code: 'SAVE' } };
+      const qb = {
+        setLock: jest.fn().mockReturnThis(), setOnLocked: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(), andWhere: jest.fn().mockReturnThis(), orderBy: jest.fn().mockReturnThis(),
+        getOne: jest.fn().mockResolvedValueOnce(booking).mockResolvedValue(null),
+      };
+      const manager = { getRepository: () => ({ createQueryBuilder: () => qb, save: async () => booking }) };
+      mockDataSource.transaction.mockImplementation(async fn => fn(manager));
+      const release = jest.spyOn(service, 'onBookingCanceled').mockResolvedValue({ lateFeeCents: 0 });
+      const promotions = (service as unknown as { promotionsService: PromotionsService }).promotionsService;
+
+      await expect(service.cancelExpiredAuthorizationBookings()).resolves.toEqual({ canceled: 1 });
+      expect(qb.where).toHaveBeenCalledWith('booking.status = :status', { status: 'accepted' });
+      expect(booking).toMatchObject({ status: 'cancelled', cancellationSource: 'payment_authorization_deadline', cancellationFeeCents: 0 });
+      expect(promotions.transition).toHaveBeenCalledWith(manager, booking.id, 'released');
+      expect(promotions.transition).toHaveBeenCalledTimes(1);
+      expect(release).toHaveBeenCalledWith(booking.id, { chargeLateCancellationFee: false });
+      expect(release).toHaveBeenCalledTimes(1);
     });
 
     it('claims scheduled work with skip-locked database locking', async () => {

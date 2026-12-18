@@ -4,6 +4,7 @@ import { ProfileVisibility } from '../profile-management/entities/profile-visibi
 import { ProfileCompletionStatus } from '../profile-management/entities/profile-completion-status.enum';
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   Logger,
@@ -1362,26 +1363,14 @@ export class BookingService {
     await this.backgroundCheckService.assertCanAcceptBookings(welperId);
     await this.assertPayoutAccountReady(welperId);
 
-    let idempotentAlreadyAccepted: BookingRequest | null = null;
-
-    await this.dataSource.transaction(async (manager) => {
-      const bookingRepo = manager.getRepository(BookingRequest);
-      const booking = await bookingRepo
-        .createQueryBuilder('b')
-        .setLock('pessimistic_write')
-        .where('b.id = :id', { id: bookingId })
-        .getOne();
-      if (!booking) {
-        throw new NotFoundException('Booking not found');
-      }
-      if (booking.welperId !== welperId) {
-        throw new ForbiddenException('You are not authorized to manage this booking');
-      }
-      if (booking.status === BookingRequestStatus.ACCEPTED) {
-        idempotentAlreadyAccepted = booking;
-        return;
-      }
+    const leaseUntil = new Date(Date.now() + 5 * 60_000);
+    const alreadyAccepted = await this.dataSource.transaction(async (manager) => {
+      const booking = await this.getBookingForWelperLocked({ manager }, bookingId, welperId);
+      if (booking.status === BookingRequestStatus.ACCEPTED) return booking;
       validateTransition(booking.status, BookingRequestStatus.ACCEPTED);
+      if (booking.paymentAuthorizationLeaseUntil && booking.paymentAuthorizationLeaseUntil.getTime() > Date.now()) {
+        throw new ConflictException('This booking is already being accepted.');
+      }
 
       await this.checkPendingSchedule(manager, booking);
       if (booking.scheduledDate && booking.scheduledStartTime && booking.scheduledEndTime) {
@@ -1394,30 +1383,29 @@ export class BookingService {
           bookingId,
         );
       }
+      // Claim payment preparation while the row is locked. Stripe runs outside this transaction.
+      await manager.getRepository(BookingRequest).update(bookingId, { paymentAuthorizationLeaseUntil: leaseUntil });
+      return null;
     });
 
-    if (idempotentAlreadyAccepted) {
-      return this.toResponse(idempotentAlreadyAccepted, welperId, 'welper');
-    }
-
-    await this.paymentService.prepareAuthorizationForAcceptance(bookingId);
+    if (alreadyAccepted) return this.toResponse(alreadyAccepted, welperId, 'welper');
 
     let saved: BookingRequest;
+    let releaseHoldOnFailure = false;
+    let acceptedHere = false;
     try {
+      await this.paymentService.prepareAuthorizationForAcceptance(bookingId);
+      releaseHoldOnFailure = true;
       saved = await this.withTransaction(async (queryRunner) => {
-        const bookingRepo = queryRunner.manager.getRepository(BookingRequest);
-        const booking = await bookingRepo
-          .createQueryBuilder('b')
-          .setLock('pessimistic_write')
-          .where('b.id = :id', { id: bookingId })
-          .getOne();
-        if (!booking) {
-          throw new NotFoundException('Booking not found');
-        }
-        if (booking.welperId !== welperId) {
-          throw new ForbiddenException('You are not authorized to manage this booking');
+        const booking = await this.getBookingForWelperLocked(queryRunner, bookingId, welperId);
+        if (booking.status === BookingRequestStatus.ACCEPTED) return booking;
+        if (booking.status === BookingRequestStatus.PENDING && booking.paymentAuthorizationLeaseUntil &&
+            booking.paymentAuthorizationLeaseUntil.getTime() !== leaseUntil.getTime()) {
+          releaseHoldOnFailure = false;
+          throw new ConflictException('Another acceptance is in progress.');
         }
         if (booking.status !== BookingRequestStatus.PENDING) {
+          releaseHoldOnFailure = booking.status === BookingRequestStatus.CANCELLED || booking.status === BookingRequestStatus.DECLINED;
           throw new BadRequestException(
             'This booking is no longer pending (it may have been cancelled). Payment hold was released if applicable.',
           );
@@ -1428,14 +1416,24 @@ export class BookingService {
         await this.checkPendingSchedule(queryRunner.manager, booking);
         booking.status = BookingRequestStatus.ACCEPTED;
         booking.acceptedAt = new Date();
+        booking.paymentAuthorizationLeaseUntil = null;
 
-        return bookingRepo.save(booking);
+        acceptedHere = true;
+        return queryRunner.manager.getRepository(BookingRequest).save(booking);
       });
     } catch (e) {
-      await this.paymentService.onBookingCanceled(bookingId);
+      try {
+        if (releaseHoldOnFailure) await this.paymentService.onBookingCanceled(bookingId);
+      } finally {
+        await this.bookingRepo.update(
+          { id: bookingId, paymentAuthorizationLeaseUntil: leaseUntil },
+          { paymentAuthorizationLeaseUntil: null },
+        );
+      }
       throw e;
     }
 
+    if (!acceptedHere) return this.toResponse(saved, welperId, 'welper');
     this.logger.log(`Booking ${bookingId} accepted by welper ${welperId}`);
     const welperName = await this.resolvePersonDisplayName('welper', saved.welperId);
     const customerName = await this.resolvePersonDisplayName('customer', saved.customerId);
@@ -1842,7 +1840,7 @@ export class BookingService {
   async cancel(
     bookingId: string,
     userId: string,
-    accountType: string,
+    _accountType: string,
     reason?: string,
     timezoneOffsetMinutes?: number,
     options: { silent?: boolean } = {},
@@ -1860,7 +1858,8 @@ export class BookingService {
       if (booking.customerId !== userId && booking.welperId !== userId) {
         throw new ForbiddenException('You are not authorized to cancel this booking');
       }
-      const role = accountType.toLowerCase() === 'welper' ? ('welper' as const) : ('customer' as const);
+      // A Welper can switch modes. The participant on this booking determines the fee.
+      const role = booking.welperId === userId ? ('welper' as const) : ('customer' as const);
       if (role === 'welper' && booking.status === BookingRequestStatus.PENDING) {
         throw new BadRequestException(
           'Pending booking requests must be declined by the welper, not cancelled.',
@@ -1905,9 +1904,9 @@ export class BookingService {
       booking.cancellationFeeCents = 0;
       booking.cancellationReason = reason ?? null;
 
-      return { booking: await bookingRepo.save(booking), chargeLateCancellationFee };
+      return { booking: await bookingRepo.save(booking), chargeLateCancellationFee, role };
     });
-    const role = accountType.toLowerCase() === 'welper' ? ('welper' as const) : ('customer' as const);
+    const { role } = saved;
     this.logger.log(`Booking ${bookingId} cancelled by ${role} ${userId}`);
     const cancelPayment = await this.paymentService.onBookingCanceled(saved.booking.id, {
       chargeLateCancellationFee: saved.chargeLateCancellationFee,
@@ -2047,23 +2046,37 @@ export class BookingService {
       throw error;
     }
 
+    const pending = { id: saved.id, status: BookingRequestStatus.PENDING };
     try {
       await this.paymentService.prepareAuthorizationForAcceptance(saved.id);
     } catch (error) {
       this.logger.warn(`Series visit ${saved.id} could not be authorised: ${String(error)}`);
-      await this.bookingRepo.update(saved.id, {
+      const cancelled = await this.bookingRepo.update(pending, {
         status: BookingRequestStatus.CANCELLED,
         cancelledAt: new Date(),
         cancellationSource: 'payment_authorization_deadline',
         cancellationReason: 'Payment authorization could not be prepared for this visit',
       });
-      await this.paymentService.onBookingCanceled(saved.id);
-      return { skipped: 'payment' };
+      if (cancelled.affected) {
+        await this.paymentService.onBookingCanceled(saved.id);
+        return { skipped: 'payment' };
+      }
+      return this.settleChangedSeriesVisit(saved.id);
     }
 
-    await this.bookingRepo.update(saved.id, { status: BookingRequestStatus.ACCEPTED, acceptedAt: new Date() });
+    const accepted = await this.bookingRepo.update(pending, { status: BookingRequestStatus.ACCEPTED, acceptedAt: new Date() });
+    if (!accepted.affected) return this.settleChangedSeriesVisit(saved.id);
     this.logger.log(`Series ${input.seriesId}: visit ${saved.id} created for ${input.date}`);
     return { booking: { ...saved, status: BookingRequestStatus.ACCEPTED } as BookingRequest };
+  }
+
+  private async settleChangedSeriesVisit(id: string): Promise<{ skipped: 'exists' }> {
+    // A cancellation may have finished before its new hold was recorded.
+    const visit = await this.bookingRepo.findOne({ where: { id }, select: { status: true } });
+    if (visit?.status === BookingRequestStatus.CANCELLED || visit?.status === BookingRequestStatus.DECLINED) {
+      await this.paymentService.onBookingCanceled(id);
+    }
+    return { skipped: 'exists' };
   }
 
   /**

@@ -29,6 +29,7 @@ describe('BookingService', () => {
   let service: BookingService;
 
   const mockBookingRepo = {
+    update: jest.fn(),
     create: jest.fn(),
     save: jest.fn(),
     findOne: jest.fn(),
@@ -155,6 +156,7 @@ describe('BookingService', () => {
   };
 
   let txBookingRepo: {
+    update: jest.Mock;
     create: jest.Mock;
     save: jest.Mock;
     createQueryBuilder: jest.Mock;
@@ -167,6 +169,7 @@ describe('BookingService', () => {
     txQueryBuilder.getCount.mockResolvedValue(0);
 
     txBookingRepo = {
+      update: jest.fn(),
       create: jest.fn(),
       save: jest.fn(),
       createQueryBuilder: jest.fn().mockReturnValue(txQueryBuilder),
@@ -868,6 +871,40 @@ describe('BookingService', () => {
       expect(txBookingRepo.save).not.toHaveBeenCalled();
     });
 
+    it('keeps the winning acceptance and hold when another accept finishes during authorization', async () => {
+      mockWelperProfileService.findByWelperId.mockResolvedValue({ payoutMethodChoice: PayoutMethodChoice.STRIPE });
+      const pending = makePendingBooking();
+      txQueryBuilder.getOne.mockResolvedValueOnce(pending)
+        .mockResolvedValueOnce({ ...pending, status: BookingRequestStatus.ACCEPTED });
+
+      await expect(service.accept('b1', 'w1', 'welper')).resolves.toMatchObject({ status: 'accepted' });
+      expect(mockPaymentService.onBookingCanceled).not.toHaveBeenCalled();
+      expect(txBookingRepo.save).not.toHaveBeenCalled();
+      expect(mockNotificationService.emitForUser).not.toHaveBeenCalled();
+    });
+
+    it('leaves a newer authorization attempt alone if the original lease expired', async () => {
+      mockWelperProfileService.findByWelperId.mockResolvedValue({ payoutMethodChoice: PayoutMethodChoice.STRIPE });
+      const pending = makePendingBooking();
+      txQueryBuilder.getOne.mockResolvedValueOnce(pending)
+        .mockResolvedValueOnce({ ...pending, paymentAuthorizationLeaseUntil: new Date(Date.now() + 600_000) });
+      await expect(service.accept('b1', 'w1', 'welper')).rejects.toMatchObject({ status: 409 });
+      expect(mockPaymentService.onBookingCanceled).not.toHaveBeenCalled();
+      expect(txBookingRepo.save).not.toHaveBeenCalled();
+    });
+
+    it.each([BookingRequestStatus.CANCELLED, BookingRequestStatus.DECLINED])(
+      'releases the hold when the booking was %s during authorization', async (status) => {
+        mockWelperProfileService.findByWelperId.mockResolvedValue({ payoutMethodChoice: PayoutMethodChoice.STRIPE });
+        const pending = makePendingBooking();
+        txQueryBuilder.getOne.mockResolvedValueOnce(pending).mockResolvedValueOnce({ ...pending, status });
+
+        await expect(service.accept('b1', 'w1', 'welper')).rejects.toThrow('no longer pending');
+        expect(mockPaymentService.onBookingCanceled).toHaveBeenCalledWith('b1');
+        expect(txBookingRepo.save).not.toHaveBeenCalled();
+      },
+    );
+
     it('trusts the stored payout choice when there is no Connect account to ask', async () => {
       mockWelperProfileService.findByWelperId.mockResolvedValue({
         firstName: 'Test',
@@ -1037,6 +1074,30 @@ describe('BookingService', () => {
       afterEach(() => {
         mockPaymentService.onBookingCanceled.mockResolvedValue(undefined);
       });
+
+      it.each([
+        ['w1', 'customer', 'welper', false],
+        ['c1', 'welper', 'customer', true],
+      ] as const)('uses the booking role when %s cancels in %s mode', async (id, mode, role, charge) => {
+        const booking = startingSoon();
+        const notify = notice();
+        await service.cancel(booking.id, id, mode);
+        expect(mockPaymentService.onBookingCanceled).toHaveBeenCalledWith(booking.id, { chargeLateCancellationFee: charge });
+        expect(booking).toMatchObject({ cancellationSource: role });
+        expect(notify.mock.calls[0][3]).toMatchObject({ cancelledByRole: role });
+      });
+
+      it.each([[0, true], [1439, true], [1440, false], [-1, false]] as const)(
+        'applies the fee rule %i minutes before the scheduled start', async (minutes, charge) => {
+          jest.useFakeTimers().setSystemTime(new Date('2030-06-01T14:00:00Z').getTime() - minutes * 60_000);
+          Object.assign(startingSoon(), {
+            scheduledDate: '2030-06-01', scheduledStartTime: '10:00', timezoneName: 'America/Toronto',
+          });
+          notice();
+          await service.cancel('late-b1', 'c1', 'customer');
+          expect(mockPaymentService.onBookingCanceled).toHaveBeenCalledWith('late-b1', { chargeLateCancellationFee: charge });
+        },
+      );
 
       it('says a fee is retained when the customer cancels late and the fee was captured', async () => {
         startingSoon();

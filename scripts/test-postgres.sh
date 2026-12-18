@@ -20,6 +20,7 @@ for attempt in {1..60}; do
     export AWS_S3_REGION=ca-central-1 AWS_S3_BUCKET=disposable-test GOOGLE_MAPS_API_KEY=test-placeholder
     jest --runInBand --config ./test/jest-e2e.json \
       '(stripe-webhook-claim|payout-resume|payout-unpayable-welper|late-fee-payout)[.]e2e-spec[.]ts$'
+    jest --runInBand --config ./test/jest-e2e.json booking-adhoc-availability -t 'booking lifecycle'
     exit 0
   fi
   sleep 1

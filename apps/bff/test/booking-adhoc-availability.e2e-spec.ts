@@ -22,6 +22,10 @@ import { DayOfWeek } from '../src/domains/profile-management/entities/day-of-wee
 import { RecurringPattern } from '../src/domains/profile-management/entities/recurring-pattern.enum';
 import { ServiceCategory } from '../src/domains/content-management/entities/service-category.entity';
 import { BookingRequest, BookingRequestStatus } from '../src/domains/booking/entities/booking-request.entity';
+import { BookingService } from '../src/domains/booking/booking.service';
+import { PaymentService } from '../src/domains/payment/payment.service';
+import { BackgroundCheckService } from '../src/domains/safety-verification/background-check.service';
+import { PayoutMethodChoice } from '../src/domains/profile-management/entities/payout-method-choice.enum';
 import { BookingTaxService } from '../src/domains/payment/booking-tax.service';
 import { NotificationService } from '../src/domains/notification/notification.service';
 import { TestAuthHelper } from './helpers/test-auth.helper';
@@ -266,6 +270,70 @@ describe('Booking an ad-hoc-only welper (e2e)', () => {
   it('still rejects a welper without rows who is not ad-hoc-only', async () => {
     const res = await book(regularWelper.id, regularOfferingId, DATE, '10:00', '12:00').expect(400);
     expect(res.body.message).toMatch(/not available in the welper's schedule/);
+  });
+
+  describe('booking lifecycle', () => {
+    it('allows retry after a failure but only one acceptance can prepare a hold at a time', async () => {
+      const { body } = await book(adHocWelper.id, adHocOfferingId, '2030-07-24', '10:00', '12:00').expect(201);
+      await dataSource.getRepository(WelperProfile).update({ welperId: adHocWelper.id }, {
+        payoutMethodChoice: PayoutMethodChoice.STRIPE,
+      });
+      const accept = () => app.get(BookingService).accept(body.id, adHocWelper.id, 'welper');
+      const background = jest.spyOn(app.get(BackgroundCheckService), 'assertCanAcceptBookings').mockResolvedValue(undefined);
+      const payments = app.get(PaymentService);
+      const release = jest.spyOn(payments, 'onBookingCanceled');
+      let overlap: unknown;
+      const prepare = jest.spyOn(payments, 'prepareAuthorizationForAcceptance')
+        .mockRejectedValueOnce(new Error('temporary failure'))
+        .mockImplementationOnce(async () => {
+          overlap = await accept().catch(error => error);
+          return 'scheduled' as const;
+        })
+        .mockResolvedValue('scheduled');
+      try {
+        await expect(accept()).rejects.toThrow('temporary failure');
+        const result = await accept().catch(error => error);
+        expect(prepare).toHaveBeenCalledTimes(2);
+        expect(overlap).toMatchObject({ status: 409 });
+        expect(result).toMatchObject({ status: 'accepted' });
+        await expect(accept()).resolves.toMatchObject({ status: 'accepted' });
+        expect(prepare).toHaveBeenCalledTimes(2);
+        expect(release).not.toHaveBeenCalled();
+      } finally {
+        prepare.mockRestore();
+        release.mockRestore();
+        background.mockRestore();
+      }
+    });
+
+    it.each([true, false])('preserves a recurring visit cancellation during payment preparation (success: %s)', async (success) => {
+      const payments = app.get(PaymentService);
+      const repo = dataSource.getRepository(BookingRequest);
+      const seriesId = randomUUID();
+      const prepare = jest.spyOn(payments, 'prepareAuthorizationForAcceptance').mockImplementationOnce(async (id) => {
+        await repo.update(id, {
+          status: BookingRequestStatus.CANCELLED, cancellationSource: 'customer', cancelledAt: new Date(),
+        });
+        if (!success) throw new Error('authorization failed');
+        return 'scheduled' as const;
+      });
+      try {
+        const result = await app.get(BookingService).createSeriesVisit({
+          seriesId, customerId: customer.id, welperId: adHocWelper.id, offeringId: adHocOfferingId,
+          answers: {}, notes: null, date: success ? '2030-07-10' : '2030-07-17',
+          startTime: '10:00', endTime: '11:00', durationMinutes: 60,
+          timezoneOffsetMinutes: null, timezoneName: 'America/Toronto',
+        });
+        expect(prepare).toHaveBeenCalledTimes(1);
+        expect(await repo.findOneByOrFail({ seriesId })).toMatchObject({
+          status: BookingRequestStatus.CANCELLED, cancellationSource: 'customer', acceptedAt: null,
+          paymentAuthorizationStatus: 'canceled',
+        });
+        expect(result).toEqual({ skipped: 'exists' });
+      } finally {
+        prepare.mockRestore();
+      }
+    });
   });
 
   it('serializes simultaneous requests and allows an adjacent visit', async () => {
