@@ -49,6 +49,7 @@ export function WelperCalendar({ userId, date }: Props) {
   function go(next: string) {
     if (busy || !parseDateOnly(next)) return;
     setEditing(false);
+    setAll(false);
     setRemoving("");
     add.reset();
     remove.reset();
@@ -56,7 +57,7 @@ export function WelperCalendar({ userId, date }: Props) {
   }
 
   return (
-    <Page>
+    <Page className="nx-agenda-page">
       <PageHeader title={t("title")} actions={
         <LinkBtn href={list} variant="secondary" size="sm"><List size={17} aria-hidden />{t("list")}</LinkBtn>
       } />

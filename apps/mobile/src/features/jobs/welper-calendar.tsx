@@ -37,6 +37,7 @@ export function WelperCalendar({ today, open }: { today: Date; open: (job: Booki
   function go(next: string) {
     if (busy) return;
     setEditing(false);
+    setAll(false);
     setRemoving("");
     add.reset();
     remove.reset();

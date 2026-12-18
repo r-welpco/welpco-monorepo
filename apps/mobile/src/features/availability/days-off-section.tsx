@@ -274,8 +274,7 @@ function HolidaysSheet({ visible, calendarId, daysOff, intlLocale, onClose }: Ho
 
 /**
  * Days off (W-D4): upcoming blocked dates with remove, plus sheets to add one
- * (single day or range) and to toggle provincial holidays. Needs a saved
- * schedule with at least one slot (the calendar row the BFF attaches them to).
+ * (single day or range) and to toggle provincial holidays.
  */
 export function DaysOffSection({ calendarId, intlLocale }: { calendarId: string | null; intlLocale: string }) {
   const t = useTranslations("mobile.availability.daysOff");

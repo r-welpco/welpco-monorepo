@@ -1,3 +1,7 @@
+.nx-agenda-page .nx-page-head-text { flex-basis: auto; }
+.nx-agenda-page .nx-page-head { align-items: center; gap: 10px; }
+.nx-agenda { padding: 24px; }
+.nx-agenda-form .nx-field { flex-basis: 128px; }
 .nx-agenda,
 .nx-agenda-form {
   display: flex;
@@ -128,6 +132,10 @@ a.nx-agenda-item:hover { border-color: var(--nx-primary); }
 }
 
 @media (max-width: 850px) {
+  .nx-agenda { padding: 14px; gap: 14px; }
+  .nx-agenda-bar:first-child { justify-content: center; }
+  .nx-agenda-bar:first-child > strong { text-align: center; flex-basis: 100%; }
+  .nx-agenda-bar:first-child .nx-agenda-actions { width: 100%; justify-content: space-between; }
   .nx-agenda-grid { gap: 3px; }
   .nx-agenda-grid > button { min-height: 0; padding: 10px 0; font-size: 11px; }
   .nx-agenda-grid strong { width: 26px; line-height: 26px; }
@@ -138,5 +146,12 @@ a.nx-agenda-item:hover { border-color: var(--nx-primary); }
   .nx-agenda-key { font-size: 12px; }
   .nx-agenda-item { padding: 12px; }
   .nx-agenda-item strong { flex-basis: 100%; }
+  .nx-agenda-form { padding: 12px; gap: 12px; }
   .nx-agenda-form input[type="time"] { min-width: 0; max-width: 100%; }
+}
+
+@media (max-width: 370px) {
+  .nx-agenda { padding: 10px; }
+  .nx-agenda-key { gap: 6px; font-size: 11px; }
+  .nx-agenda-page .nx-page-head .nx-h1 { font-size: 22px; }
 }
