@@ -44,27 +44,44 @@ export function StarsInput({
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
   const shown = hovered ?? value;
 
-  function choose(next: number) {
+  function selectRating(next: number) {
     onChange(next);
+    if (!window.matchMedia("(prefers-reduced-motion: no-preference)").matches) return;
+    // Echo the native star ripple only on a choice, never while hovering or reading a review.
+    refs.current.forEach((button, index) => {
+      const star = button?.querySelector("svg");
+      if (!star) return;
+      star.getAnimations().forEach((animation) => animation.cancel());
+      if (index < next) {
+        star.animate(
+          [{ transform: "scale(1)" }, { transform: "scale(1.16)" }, { transform: "scale(1)" }],
+          { duration: 210, delay: index * 32, easing: "ease-out" },
+        );
+      }
+    });
+  }
+
+  function chooseAndFocus(next: number) {
+    selectRating(next);
     refs.current[next - 1]?.focus();
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLButtonElement>, star: number) {
     if (event.key === "ArrowRight" || event.key === "ArrowUp") {
       event.preventDefault();
-      choose(Math.min(5, star + 1));
+      chooseAndFocus(Math.min(5, star + 1));
     } else if (event.key === "ArrowLeft" || event.key === "ArrowDown") {
       event.preventDefault();
-      choose(Math.max(1, star - 1));
+      chooseAndFocus(Math.max(1, star - 1));
     } else if (event.key === "Home") {
       event.preventDefault();
-      choose(1);
+      chooseAndFocus(1);
     } else if (event.key === "End") {
       event.preventDefault();
-      choose(5);
+      chooseAndFocus(5);
     } else if (event.key === " " || event.key === "Enter") {
       event.preventDefault();
-      onChange(star);
+      selectRating(star);
     }
   }
 
@@ -94,7 +111,7 @@ export function StarsInput({
               aria-label={starLabel(star)}
               tabIndex={checked || (!value && star === 1) ? 0 : -1}
               disabled={disabled}
-              onClick={() => onChange(star)}
+              onClick={() => selectRating(star)}
               onMouseEnter={() => setHovered(star)}
               onKeyDown={(event) => onKeyDown(event, star)}
             >

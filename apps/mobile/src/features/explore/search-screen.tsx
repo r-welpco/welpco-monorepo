@@ -1,3 +1,4 @@
+import { Illustration } from "@/components/illustration";
 import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { Pressable, FlatList, Platform, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -359,7 +360,7 @@ export function SearchScreen() {
         }
         ListEmptyComponent={
           <EmptyState
-            icon="search-outline"
+            illustration={<Illustration name="search" />}
             title={selected.length
               ? t("noServiceMatches", { services: selected.map((item) => categoryName(item.name)).join(", ") })
               : ts("emptyTitle")}

@@ -16,7 +16,7 @@
     "errors": {
       "offline": "Impossible de joindre Welpco. Vérifiez votre connexion et réessayez.",
       "tooManyAttempts": "Trop de tentatives. Attendez quelques minutes, puis réessayez.",
-      "roleLocked": "Votre rôle est fixé une fois vos renseignements ajoutés. Pour utiliser l’autre rôle, créez un nouveau compte avec une autre adresse courriel."
+      "roleLocked": "Votre rôle est fixé une fois vos renseignements enregistrés."
     },
     "signup": {
       "finishContinue": "Continuer",

@@ -17,7 +17,7 @@ import { FORM_SPACING, SEMANTIC_COLOR } from "@welpco/ui/tokens";
 import { ApiClientError } from "@/lib/api/client";
 import { completeSignupAndRedirect } from "@/lib/auth/complete-signup-and-redirect";
 import { clearTokenCache } from "@/lib/api/get-token";
-import { safeNextPath } from "@/lib/auth/safe-next";
+import { safeNextPath, withNext } from "@/lib/auth/safe-next";
 import {
   getRegisterEscapeTarget,
   isOnlyDeferredSetupMissing,
@@ -56,7 +56,7 @@ export default function FinishPageClient() {
           return;
         }
         if (body?.nextStep) {
-          router.replace(`/register/step/${stepNameToSlug(body.nextStep)}`);
+          router.replace(withNext(`/register/step/${stepNameToSlug(body.nextStep)}`, nextRaw));
           return;
         }
         setErrorMessage(t("errors.finishFailed"));
@@ -86,7 +86,7 @@ export default function FinishPageClient() {
       getRegisterEscapeTarget(signupState, null) === "dashboard";
     if (!welperEscape && signupState.nextStep) {
       router.replace(
-        `/register/step/${stepNameToSlug(signupState.nextStep)}`,
+        withNext(`/register/step/${stepNameToSlug(signupState.nextStep)}`, nextRaw),
       );
       return;
     }

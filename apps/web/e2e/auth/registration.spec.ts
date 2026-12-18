@@ -57,7 +57,7 @@ test.describe('@auth Signup wizard — customer happy path', () => {
 
     await page.waitForURL(/\/dashboard/, { timeout: 30_000 });
     expect(page.url()).toContain('/dashboard');
-    await expect(page.getByText(/required steps done|Finish your profile/i).first()).toBeVisible({
+    await expect(page.getByText(/required steps done|Finish your profile|Let['’]s get you ready to book/i).first()).toBeVisible({
       timeout: 15_000,
     });
     // Email verification is asked for here, not during signup.
@@ -91,7 +91,7 @@ test.describe('@auth Signup wizard — welper happy path', () => {
     await page.waitForURL(/\/dashboard/, { timeout: 30_000 });
     expect(page.url()).toContain('/dashboard');
     await expect(page.getByRole('navigation').first()).toBeVisible();
-    await expect(page.getByText(/required steps done/i).first()).toBeVisible({
+    await expect(page.getByText(/required steps done|Let['’]s get you live/i).first()).toBeVisible({
       timeout: 15_000,
     });
   });
@@ -138,7 +138,7 @@ test.describe('@auth Signup wizard — drop and resume', () => {
       await fillIdentityStep(later, { first: 'Riley', last: 'Resume' });
 
       await later.waitForURL(/\/dashboard/, { timeout: 30_000 });
-      await expect(later.getByText(/required steps done|Finish your profile/i).first()).toBeVisible({
+      await expect(later.getByText(/required steps done|Finish your profile|Let['’]s get you ready to book/i).first()).toBeVisible({
         timeout: 15_000,
       });
     } finally {

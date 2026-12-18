@@ -11,6 +11,7 @@ import { performClientSignOut } from "@/lib/auth/client-sign-out";
 import { useDashboardUser, type DashboardServerUser } from "@/lib/hooks/use-dashboard-user";
 import { useUnreadCount } from "@/lib/hooks/use-notifications";
 import { useCustomerProfile, useWelperProfile } from "@/lib/hooks/use-profile";
+import { useResolvedThemeAppearance } from "@/lib/hooks/use-resolved-theme-appearance";
 import { useRoleSwitch } from "@/lib/hooks/use-role-switch";
 import { useDashboardLocale } from "@/lib/i18n/dashboard-locale";
 import { NextFooter } from "./footer";
@@ -27,6 +28,7 @@ export interface NextShellProps {
 /** Frame of the redesigned dashboard: top bar, page area, footer. */
 export function NextShell({ children, user: serverUser }: NextShellProps) {
   const router = useRouter();
+  const appearance = useResolvedThemeAppearance();
   const queryClient = useQueryClient();
   const { user } = useDashboardUser(serverUser);
   const role: NextRole = user.role === "welper" ? "welper" : "customer";
@@ -64,7 +66,7 @@ export function NextShell({ children, user: serverUser }: NextShellProps) {
   return (
     // Nested theme: shared Radix widgets (dialogs, forms) pick up the rounder
     // controls of the redesign, including when they render in a portal.
-    <Theme radius="large" hasBackground={false}>
+    <Theme appearance={appearance} radius="large" hasBackground={false}>
     <div className="nx-root" data-ui="next" data-role={role}>
       <NextBodyFont />
       <NextHeader

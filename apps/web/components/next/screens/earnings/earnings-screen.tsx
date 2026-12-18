@@ -2,7 +2,6 @@
 
 import { useMemo } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Banknote } from "lucide-react";
 import { cadLocale, formatCadFromCents, parseDateOnly } from "@welpco/domain";
 
 import {
@@ -130,7 +129,7 @@ export function EarningsScreen() {
       <EarningsWeeks items={items} complete={!earnings.hasNextPage} />
 
       {items.length === 0 ? (
-        <EmptyState icon={<Banknote size={28} />} title={t("emptyTitle")}>
+        <EmptyState illustration="earnings" title={t("emptyTitle")}>
           {t("emptyMessage")}
         </EmptyState>
       ) : (

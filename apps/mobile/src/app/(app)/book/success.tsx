@@ -1,4 +1,4 @@
-import { Image } from "expo-image";
+import { Illustration } from "@/components/illustration";
 import { StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { formatOfferingCategoryLabel } from "@welpco/domain";
@@ -56,7 +56,7 @@ export default function BookingSuccess() {
       }
     >
       <Card tone="brand" style={styles.art}>
-        <Image source={require("../../../../assets/art/calendar.png")} style={styles.calendar} accessible={false} />
+        <Illustration name="sent" />
         <View style={styles.hero} accessible accessibilityRole="header" accessibilityLabel={`${t("title")}. ${t("message", { name: welperName })}`}>
           <Heading size="7" color="onBrand">{t("title")}</Heading>
           <Text color="onBrandMuted">{t("message", { name: welperName })}</Text>
@@ -82,7 +82,6 @@ export default function BookingSuccess() {
 
 const styles = StyleSheet.create({
   art: { padding: SPACE["5"], gap: SPACE["3"] },
-  calendar: { width: 96, height: 72 },
   hero: { gap: SPACE["2"] },
   next: { gap: SPACE["4"] },
 });

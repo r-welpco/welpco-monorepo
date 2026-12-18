@@ -1,3 +1,4 @@
+import { Illustration } from "@/components/illustration";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useOnline } from "@/lib/use-online";
 import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
@@ -129,8 +130,7 @@ export default function RequestsTab() {
         refreshControl={<RefreshControl refreshing={pulling} onRefresh={onRefresh} tintColor={colors.roles.primary[9]} />}
         ListEmptyComponent={
           <EmptyState
-            icon="checkmark-done-outline"
-            color="success"
+            illustration={<Illustration name="requests" />}
             title={t("emptyTitle")}
             message={t("emptyMessage")}
             actionLabel={t("updateAvailability")}

@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { useId, useMemo } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { Bell, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import {
   Btn,
   Callout,
@@ -138,7 +138,7 @@ export function NotificationsScreen() {
           </div>
         ) : showEmpty ? (
           <EmptyState
-            icon={<Bell size={24} />}
+            illustration="notifications"
             title={showAll ? labels.emptyAllTitle : labels.emptyUnreadTitle}
           >
             {showAll ? labels.emptyAllDescription : labels.emptyUnreadDescription}

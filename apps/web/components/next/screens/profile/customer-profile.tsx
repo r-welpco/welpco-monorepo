@@ -5,7 +5,6 @@ import { replaceTab } from "@/components/next/lib/replace-tab";
 import { useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
-import { Heart } from "lucide-react";
 import {
   Avatar,
   Btn,
@@ -232,7 +231,7 @@ function Favorites({
   if (favorites.length === 0) {
     return (
       <Card>
-        <EmptyState icon={<Heart size={28} />} title={labels.emptyTitle}>
+        <EmptyState illustration="favorites" title={labels.emptyTitle}>
           {labels.emptyDescription}
         </EmptyState>
       </Card>

@@ -16,7 +16,7 @@
     "errors": {
       "offline": "Can't reach Welpco. Check your connection and try again.",
       "tooManyAttempts": "Too many attempts. Wait a few minutes, then try again.",
-      "roleLocked": "Your role is set once you've added your details. To use the other role, create a new account with a different email."
+      "roleLocked": "Your role is set once you’ve saved your details."
     },
     "signup": {
       "finishContinue": "Continue",

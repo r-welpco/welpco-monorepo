@@ -330,11 +330,12 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .nx-bn-done-mark { animation: nx-confirm-in 200ms ease-out; }
+  .nx-bn-done-mark { animation: nx-confirm-in 360ms ease-out; }
 }
 
 @keyframes nx-confirm-in {
-  from { opacity: 0; transform: translateY(4px) scale(0.94); }
+  from { opacity: 0; transform: translateY(6px) scale(.84) rotate(-6deg); }
+  65% { opacity: 1; transform: scale(1.05) rotate(2deg); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
@@ -604,6 +605,22 @@
     border-color: var(--nx-divider);
     color: var(--nx-muted);
     cursor: default;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .nx-bn-progress button[aria-current] {
+      position: relative;
+      border-color: var(--nx-divider);
+    }
+    .nx-bn-progress button[aria-current]::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 -4px;
+      height: 4px;
+      background: var(--nx-primary);
+      transform-origin: left;
+      animation: nx-fill 230ms ease-out;
+    }
   }
 
   .nx-bn-request, .nx-bn-continue {

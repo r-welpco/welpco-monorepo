@@ -246,7 +246,7 @@ export function AccountRecoveryForm({
             align="center"
             justify="end"
             mt={FORM_SPACING.submitGap}
-            direction={{ initial: "column", sm: "row" }}
+            direction={{ initial: "column-reverse", sm: "row" }}
           >
             {onCancel && (
               <Button
@@ -255,7 +255,7 @@ export function AccountRecoveryForm({
                 color="gray"
                 size="2"
                 onClick={onCancel}
-                style={{ width: "100%", flex: 1, minWidth: 0 }}
+                style={{ width: "100%", flex: "1 1 auto", minWidth: 0, minHeight: 44 }}
               >
                 {labels.cancel}
               </Button>
@@ -267,7 +267,7 @@ export function AccountRecoveryForm({
               size="2"
               disabled={loading || Boolean(successMessage) || Boolean(submitDisabled)}
               title={submitDisabled ? submitTitle : undefined}
-              style={{ width: "100%", flex: 1, minWidth: 0 }}
+              style={{ width: "100%", flex: "1 1 auto", minWidth: 0, minHeight: 44 }}
             >
               {hideRecoveryMethod ? (
                 labels.sendResetLink

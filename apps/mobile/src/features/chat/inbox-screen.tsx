@@ -1,3 +1,4 @@
+import { Illustration } from "@/components/illustration";
 import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
 import { FlatList, Pressable, RefreshControl, StyleSheet, View } from "react-native";
 import { useIsFocused, useRouter } from "expo-router";
@@ -182,7 +183,7 @@ export function InboxScreen() {
         contentContainerStyle={inbox.items.length === 0 ? styles.emptyContainer : undefined}
         ListEmptyComponent={
           <EmptyState
-            icon="chatbubbles-outline"
+            illustration={<Illustration name="messages" />}
             title={t("emptyTitle")}
             message={mode === "customer" ? t("emptyCustomer") : t("emptyWelper")}
           />

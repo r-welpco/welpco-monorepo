@@ -42,9 +42,6 @@ const LINE_ICONS: Record<string, LucideIcon> = {
   wallet: Wallet,
 };
 
-/** Slow enough to read a slide twice; someone filling in a form is not watching. */
-const ADVANCE_MS = 12000;
-
 function initials(name: string): string {
   return name
     .split(/\s+/)
@@ -151,7 +148,7 @@ export function RegisterTourPanel({
   const locale = useLocale() as Locale;
   const setKey = role ?? "generic";
   const slides = tour.sets[setKey] ?? tour.sets.generic;
-  const carousel = useEduCarousel(slides.length, true, setKey, ADVANCE_MS);
+  const carousel = useEduCarousel(slides.length, false, setKey);
   const { index, paused } = carousel;
 
   return (
@@ -186,9 +183,13 @@ export function RegisterTourPanel({
                 aria-label={t("slideOf", { current: i + 1, total: slides.length })}
                 aria-hidden={isActive ? undefined : true}
               >
-                <div className={styles.art} aria-hidden="true">
-                  <TourArt art={slide.art} />
-                </div>
+                {setKey === "generic" && i === 0 ? (
+                  <div className={`${styles.art} nx-auth-neighbourhood`} aria-hidden="true" />
+                ) : (
+                  <div className={styles.art} aria-hidden="true">
+                    <TourArt art={slide.art} />
+                  </div>
+                )}
                 <h2 className={styles.title}>{slide.title}</h2>
                 <p className={styles.body}>{slide.body}</p>
               </div>

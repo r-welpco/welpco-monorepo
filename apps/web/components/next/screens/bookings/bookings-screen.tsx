@@ -234,7 +234,7 @@ export function BookingsScreen() {
       ) : bookings.length === 0 ? (
         <Card as="div">
           <EmptyState
-            icon={<CalendarDays size={40} />}
+            illustration={group === "upcoming" ? (isWelper ? "jobs" : "bookings") : "history"}
             title={labels.emptyTitle}
             action={
               isCustomer ? (

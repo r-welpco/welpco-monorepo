@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { localizedPath } from "@/i18n/locale-routes";
 import { useAppRouter } from "@/lib/i18n/use-app-router";
 import { useSession } from "next-auth/react";
 import { useLocale, useTranslations } from "next-intl";
@@ -67,17 +68,17 @@ export default function RegisterPageClient() {
     }
 
     if (state.nextStep) {
-      router.replace(`/register/step/${stepNameToSlug(state.nextStep)}`);
+      router.replace(withNext(`/register/step/${stepNameToSlug(state.nextStep)}`, nextRaw));
       return;
     }
 
-    router.replace("/register/finish");
+    router.replace(withNext("/register/finish", nextRaw));
   }, [status, canResumeSignup, isPending, state, router, nextRaw]);
 
   const handleBegin = async (values: EmailPasswordStepValues) => {
     setError(null);
     if (turnstileEnabled && !turnstileToken) {
-      setError("Complete the human verification challenge.");
+      setError(t("errors.turnstileComplete"));
       return;
     }
 
@@ -93,9 +94,7 @@ export default function RegisterPageClient() {
         setError(t("errors.accountExists"));
         return;
       }
-      setError(
-        err instanceof Error ? err.message : t("errors.createFailed"),
-      );
+      setError(t("errors.createFailed"));
     }
   };
 
@@ -153,6 +152,7 @@ export default function RegisterPageClient() {
       action="signup_begin"
       resetKey={turnstileResetKey}
       onToken={setTurnstileToken}
+      loadErrorMessage={t("errors.turnstileLoadFailed")}
     />
   );
 
@@ -166,7 +166,7 @@ export default function RegisterPageClient() {
         loading={beginSignup.isPending}
         error={error}
         onSubmit={handleBegin}
-        onSignIn={() => router.push(withNext("/login", nextRaw))}
+        signInHref={localizedPath(withNext("/login", nextRaw), localeFromUseLocale(uiLocale))}
       />
       {version !== "next" && verification}
     </Flex>

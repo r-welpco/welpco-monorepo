@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useSignupState } from "@/lib/hooks/use-signup";
 import { useSession } from "next-auth/react";
 import { hasApiSession } from "@/lib/auth/has-api-session";
 import { RegisterSessionBanner } from "./register-session-banner";
@@ -16,10 +17,11 @@ import { AuthBackground } from "@/components/layout/auth-frame";
 import { useAuthUi } from "@/lib/auth/auth-ui";
 import { SEMANTIC_COLOR } from "@welpco/ui/tokens";
 import { stripLocale } from "@/i18n/locale-routes";
-import type { SelectedRole } from "@welpco/types";
+import type { SelectedRole, SignupStateDto } from "@welpco/types";
 import { RegisterEduContext } from "./register-edu-context";
 import { RegisterEduPanel } from "./edu-panel/register-edu-panel";
 import { RegisterTourPanel } from "./edu-panel/register-tour-panel";
+import { stepSlugToName } from "./step-name-utils";
 import styles from "./register-layout.module.css";
 
 function stripRegisterPath(pathname: string): string {
@@ -28,28 +30,21 @@ function stripRegisterPath(pathname: string): string {
 
 /** Key of the short note the redesign shows with a sign-up step. */
 function tipKeyFor(registerPath: string): string | null {
-  if (registerPath === "/register") return "begin";
+  if (registerPath.endsWith("/select-role")) return null;
   if (registerPath === "/register/finish") return "finish";
   const step = registerPath.match(/^\/register\/step\/([^/]+)$/);
   return step ? step[1] : null;
 }
-import { useSignupState } from "@/lib/hooks/use-signup";
 
-/** Matches BFF signup wizard length before role is picked. */
-const WELPER_SIGNUP_STEP_TOTAL = 3;
+// Match native before a role is chosen. Welpers get a third step for their bio.
+const DEFAULT_STEP_TOTAL = 2;
 
-function signupProgressTotals(state: {
-  selectedRole: string | null;
-  requiredSteps: unknown[];
-  completedSteps: unknown[];
-}): { totalSteps: number; stepIndex: number; progressPct: number } {
-  const totalSteps = state.selectedRole
-    ? state.requiredSteps.length
-    : WELPER_SIGNUP_STEP_TOTAL;
-  const stepIndex = Math.min(state.completedSteps.length + 1, totalSteps);
-  const progressPct = Math.round(
-    (state.completedSteps.length / Math.max(totalSteps, 1)) * 100,
-  );
+function signupProgressTotals(state: SignupStateDto, path: string) {
+  const totalSteps = state.selectedRole ? state.requiredSteps.length : DEFAULT_STEP_TOTAL;
+  const current = stepSlugToName(path.split("/").pop() ?? "");
+  const position = current ? state.requiredSteps.indexOf(current) : -1;
+  const stepIndex = position >= 0 ? position + 1 : Math.min(state.completedSteps.length + 1, totalSteps);
+  const progressPct = Math.round((stepIndex / Math.max(totalSteps, 1)) * 100);
   return { totalSteps, stepIndex, progressPct };
 }
 
@@ -98,8 +93,8 @@ export default function RegisterLayoutClient({
   const eduContextValue = useMemo(() => ({ setPreviewRole }), []);
 
   const { totalSteps, stepIndex, progressPct } = state
-    ? signupProgressTotals(state)
-    : { totalSteps: WELPER_SIGNUP_STEP_TOTAL, stepIndex: 1, progressPct: 0 };
+    ? signupProgressTotals(state, registerPath)
+    : { totalSteps: DEFAULT_STEP_TOTAL, stepIndex: 1, progressPct: 0 };
 
   return (
     <RegisterEduContext.Provider value={eduContextValue}>
@@ -110,7 +105,7 @@ export default function RegisterLayoutClient({
         data-register-panel={showEduPanel ? "" : undefined}
       >
         <div className={styles.formColumn}>
-          <AuthBackground>
+          <AuthBackground scene={registerPath === "/register" ? "join" : undefined}>
             <Container size="2" style={{ width: "100%" }}>
               <Flex direction="column" gap="5" style={{ width: "100%" }}>
                 {showCompactPanel ? (
@@ -122,9 +117,7 @@ export default function RegisterLayoutClient({
                     <RegisterEduPanel role={effectiveRole} variant="compact" />
                   </Box>
                 ) : null}
-                <Box mx="auto" style={{ width: "100%", maxWidth: "560px" }}>
-                  <RegisterStaleSessionGuard />
-                </Box>
+                <RegisterStaleSessionGuard />
                 {showSessionBanner ? (
                   <Box
                     mx="auto"
@@ -169,11 +162,10 @@ export default function RegisterLayoutClient({
                   </Box>
                 ) : null}
 
-                {tipKey === "begin" && stepNote}
                 <Flex justify="center" style={{ width: "100%" }}>
                   {children}
                 </Flex>
-                {tipKey !== "begin" && stepNote}
+                {stepNote}
               </Flex>
             </Container>
           </AuthBackground>

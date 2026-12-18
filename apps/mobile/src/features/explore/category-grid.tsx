@@ -1,6 +1,6 @@
 import { Image } from "expo-image";
 import { useMemo } from "react";
-import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Animated, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useRouter } from "expo-router";
 import {
   EmptyState,
@@ -9,6 +9,7 @@ import {
   SPACE,
   Skeleton,
   Text,
+  usePressScale,
   useTheme,
 } from "@welpco/ui-native";
 import { useDiscoveryCategories, type DiscoveryCategory } from "@/data/discovery";
@@ -35,6 +36,7 @@ function rowsOf<T>(items: readonly T[], columns: number): T[][] {
 
 function CategoryTile({ category }: { category: DiscoveryCategory }) {
   const router = useRouter();
+  const press = usePressScale();
   const paths = useBrowsePaths();
   const { colors } = useTheme();
   const t = useTranslations("dashboard.search.hero");
@@ -45,6 +47,7 @@ function CategoryTile({ category }: { category: DiscoveryCategory }) {
   const warm = /paw|leaf|sparkles|hammer/.test(icon);
   return (
     <Pressable
+      {...press.handlers}
       onPress={() => router.push(paths.search({ categoryId: category.id }))}
       accessibilityRole="button"
       accessibilityLabel={label}
@@ -52,9 +55,10 @@ function CategoryTile({ category }: { category: DiscoveryCategory }) {
       style={styles.cell}
     >
       {({ pressed }) => (
-        <View
+        <Animated.View
           style={[
             styles.tile,
+            press.style,
             {
               backgroundColor: pressed ? colors.roles.neutral[3] : colors.surface,
               borderColor: colors.border,
@@ -70,7 +74,7 @@ function CategoryTile({ category }: { category: DiscoveryCategory }) {
           <Text size="2" weight="semibold" style={styles.cell}>
             {label}
           </Text>
-        </View>
+        </Animated.View>
       )}
     </Pressable>
   );

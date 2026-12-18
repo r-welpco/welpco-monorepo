@@ -198,3 +198,93 @@
     zoom: min(1, calc((100vw - 76px) / 300px));
   }
 }
+
+/* A stable silhouette keeps the fields in place as the artwork loads. */
+.nx-auth-art {
+  width: min(75%, 268px);
+  height: clamp(96px, 16vh, 134px);
+  margin-bottom: 12px;
+  background: center bottom / contain no-repeat;
+}
+.nx-auth .nx-auth-neighbourhood,
+.nx-auth-art:is([data-scene="welcome"], [data-scene="join"]) {
+  background: url("../../../../../assets/illustrations/welcome.svg") center / contain no-repeat;
+  box-shadow: none;
+}
+.nx-auth-art[data-scene="key"] {
+  background-image: url("../../../../../assets/illustrations/key.svg");
+  height: clamp(88px, 13vh, 112px);
+}
+.nx-auth .rt-Heading:is(h1, h2) { text-wrap: balance; }
+.nx-auth .rt-Card :is(h1, h2).rt-Heading {
+  font-size: clamp(23px, 3vw, 28px);
+  line-height: 1.16;
+  letter-spacing: -.035em;
+}
+.nx-auth .rt-Card .rt-Text:is([role="alert"], [id$="-strength"]) {
+  display: block;
+  line-height: 1.4;
+}
+.nx-auth .rt-CalloutRoot { overflow-wrap: anywhere; }
+.nx-auth .auth-switch { flex-wrap: wrap; row-gap: 2px; }
+.nx-auth .rt-Card a.rt-Link {
+  text-underline-offset: 3px;
+  text-decoration: underline;
+  text-decoration-color: currentColor;
+}
+.nx-auth .rt-Card a.rt-Link:hover { text-decoration-thickness: 2px; }
+.nx-auth .rt-TextFieldRoot:focus-within {
+  outline: 2px solid var(--nx-accent-text);
+  outline-offset: 1px;
+}
+.nx-auth :is(#role-customer, #role-welper)::before {
+  content: "";
+  display: block;
+  width: 92px;
+  height: 58px;
+  margin-bottom: 12px;
+  background: center / contain no-repeat;
+}
+.nx-auth #role-customer::before { background-image: url("../../../../../assets/illustrations/search.svg"); }
+.nx-auth #role-welper::before { background-image: url("../../../../../assets/illustrations/jobs.svg"); }
+.nx-auth [id^="role-"][role="radio"][aria-checked="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 12px 12px auto auto;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--nx-primary);
+  background: var(--nx-primary);
+  box-shadow: inset 0 0 0 3px var(--nx-surface);
+}
+.nx-auth [id^="role-"][role="radio"] { position: relative; }
+@media (min-width: 1024px) {
+  .nx-auth-art[data-scene="join"] { display: none; }
+  .nx-auth [data-register-panel] .nx-auth-frame:has(#signup-email) {
+    min-height: 100svh;
+    justify-content: center;
+  }
+  .nx-auth-frame:has(#signup-email) > .rt-Container { flex: none; }
+}
+@media (max-width: 640px) {
+  .nx-auth-main { padding-top: 10px; padding-bottom: 28px; }
+  .nx-auth-art { height: 88px; }
+  .nx-auth :is(#role-customer, #role-welper)::before {
+    float: left;
+    width: 60px;
+    height: 44px;
+    margin: 0 10px 0 0;
+  }
+  .nx-auth [role="radio"] h3 { padding-right: 18px; }
+}
+@media (max-width: 360px), (max-height: 730px) {
+  .nx-auth-art { display: none; }
+  .nx-auth .auth-switch { flex-direction: column; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nx-auth-art { animation: nx-scene-arrive 260ms ease-out; }
+  .nx-auth [role="radio"]::before { transition: transform 160ms ease-out; }
+  .nx-auth [role="radio"][aria-checked="true"]::before { transform: translateY(-3px); }
+  .nx-auth .rt-Button:active:not(:disabled) { transform: scale(.985); }
+}

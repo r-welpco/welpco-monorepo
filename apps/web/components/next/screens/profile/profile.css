@@ -48,6 +48,14 @@
   background: var(--nx-primary);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .nx-profile-progress > span {
+    transform-origin: left;
+    animation: nx-fill 320ms ease-out;
+    transition: width 240ms ease-out;
+  }
+}
+
 .nx-profile-status {
   margin: 0;
   display: flex;

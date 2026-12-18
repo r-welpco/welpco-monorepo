@@ -390,11 +390,13 @@ export function Callout({
 }
 
 export function EmptyState({
+  illustration,
   icon,
   title,
   children,
   action,
 }: {
+  illustration?: "bookings" | "history" | "search" | "favorites" | "messages" | "notifications" | "earnings" | "jobs" | "requests";
   icon?: ReactNode;
   title: ReactNode;
   children?: ReactNode;
@@ -402,7 +404,9 @@ export function EmptyState({
 }) {
   return (
     <div className="nx-empty">
-      {icon ? (
+      {illustration ? (
+        <span key={illustration} className="nx-scene" data-art={illustration} aria-hidden />
+      ) : icon ? (
         <span className="nx-empty-icon" aria-hidden>
           {icon}
         </span>

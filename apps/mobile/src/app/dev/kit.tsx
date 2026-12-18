@@ -1,3 +1,4 @@
+import { Illustration } from "@/components/illustration";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { RefreshControl, StyleSheet, View } from "react-native";
 import { Redirect } from "expo-router";
@@ -342,7 +343,7 @@ function Gallery() {
           </View>
         ) : (
           <EmptyState
-            icon="calendar-outline"
+            illustration={<Illustration name="bookings" />}
             title="No bookings yet"
             message="Your upcoming bookings will show up here."
             actionLabel="Browse services"

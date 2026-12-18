@@ -7,7 +7,7 @@ import { formatClockRange, formatDay } from "@/components/next/lib/clock";
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { MapPin, Users2 } from "lucide-react";
+import { MapPin } from "lucide-react";
 import { ConfirmDialog, Dialog } from "@/components/next/ui/dialog";
 import { customerHourlyChargeFromWelperRate } from "@welpco/ui/pricing/welper-customer-rate";
 import { useAuthStore } from "@/stores/authStore";
@@ -267,7 +267,7 @@ export function JobDetailScreen({ jobId }: { jobId: string }) {
               />
             </div>
           ) : applicationsCount === 0 ? (
-            <EmptyState icon={<Users2 size={24} />} title={labels.detail.noApplicationsTitle}>
+            <EmptyState illustration="requests" title={labels.detail.noApplicationsTitle}>
               {labels.detail.noApplicationsDescription}
             </EmptyState>
           ) : (

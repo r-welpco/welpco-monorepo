@@ -57,8 +57,7 @@ export interface EmailPasswordStepProps {
   error?: string | null;
   labels?: EmailPasswordStepLabels;
   onSubmit: (values: EmailPasswordStepValues) => void | Promise<void>;
-  /** Optional callback for the "Sign in" link in the secondary CTA row. */
-  onSignIn?: () => void;
+  signInHref?: string;
 }
 
 function createSchema(labels: EmailPasswordStepLabels) {
@@ -81,7 +80,7 @@ function scorePassword(
   password: string,
   labels: EmailPasswordStepLabels,
 ): PasswordStrength {
-  if (!password) return { score: 0, label: "" };
+  if (password.length < 8) return { score: 0, label: labels.strengthTooShort };
   let score = 0;
   if (password.length >= 8) score += 1;
   if (password.length >= 12) score += 1;
@@ -105,7 +104,7 @@ export function EmailPasswordStep({
   error,
   labels: labelsProp,
   onSubmit,
-  onSignIn,
+  signInHref,
 }: EmailPasswordStepProps) {
   const labels = labelsProp ?? DEFAULT_EMAIL_PASSWORD_LABELS;
   const schema = useMemo(() => createSchema(labels), [labels]);
@@ -241,11 +240,11 @@ export function EmailPasswordStep({
               aria-describedby={
                 form.formState.errors.password
                   ? "signup-password-error"
-                  : "signup-password-strength"
+                  : passwordValue ? "signup-password-strength" : undefined
               }
               {...form.register("password")}
             />
-            {passwordValue && passwordValue.length > 0 && (
+            {passwordValue && !form.formState.errors.password && (
               <Box mt={FORM_SPACING.helperGap}>
                 <Progress
                   value={strengthPct}
@@ -266,7 +265,7 @@ export function EmailPasswordStep({
                   mt={FORM_SPACING.labelGap}
                 >
                   {strength.label}
-                  {strength.score < 3 && labels.strengthHint}
+                  {strength.score > 0 && strength.score < 3 && labels.strengthHint}
                 </Text>
               </Box>
             )}
@@ -296,20 +295,12 @@ export function EmailPasswordStep({
         </form>
         {afterForm}
 
-        {onSignIn && (
-          <Flex align="center" justify="center" gap="2">
+        {signInHref && (
+          <Flex align="center" justify="center" gap="2" className="auth-switch">
             <Text size="2" color="gray">
               {labels.alreadyHaveAccount}
             </Text>
-            <Link
-              size="2"
-              weight="medium"
-              onClick={(e) => {
-                e.preventDefault();
-                onSignIn();
-              }}
-              style={{ cursor: "pointer" }}
-            >
+            <Link size="2" weight="medium" href={signInHref}>
               {labels.signIn}
             </Link>
           </Flex>

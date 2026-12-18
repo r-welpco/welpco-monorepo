@@ -1,3 +1,4 @@
+import { Illustration } from "@/components/illustration";
 import { useCallback, useMemo, useState } from "react";
 import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -173,7 +174,7 @@ export function NotificationsInboxScreen() {
             if (list.hasNextPage && !list.isFetchingNextPage) void list.fetchNextPage();
           }}
           ListEmptyComponent={
-            <EmptyState icon="notifications-outline" title={t("emptyTitle")} message={t("emptyMessage")} />
+            <EmptyState illustration={<Illustration name="notifications" />} title={t("emptyTitle")} message={t("emptyMessage")} />
           }
           ListFooterComponent={
             list.isFetchingNextPage ? (

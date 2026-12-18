@@ -12,11 +12,11 @@
     },
     "login": {
       "title": "Bon retour",
-      "subtitle": "Connectez-vous pour continuer.",
+      "subtitle": "Utilisez le courriel de votre compte Welpco.",
       "email": "Courriel",
       "password": "Mot de passe",
       "forgotPassword": "Mot de passe oublié?",
-      "rememberMe": "Se souvenir de moi",
+      "rememberMe": "Mémoriser mon courriel",
       "signIn": "Se connecter",
       "signingIn": "Connexion…",
       "newToWelpco": "Nouveau sur Welpco?",
@@ -45,17 +45,17 @@
     "register": {
       "begin": {
         "title": "Créez votre compte",
-        "description": "Choisissez votre courriel et mot de passe. Nous enverrons un lien de vérification en arrière-plan — vous pouvez continuer pendant qu'il arrive.",
+        "description": "Vous recevrez un lien par courriel. Vous pouvez continuer sans attendre.",
         "email": "Courriel",
         "password": "Mot de passe",
         "passwordPlaceholder": "Au moins 8 caractères",
         "passwordStrengthAria": "Force du mot de passe",
-        "strengthTooShort": "Trop court",
+        "strengthTooShort": "Utilisez au moins 8 caractères.",
         "strengthWeak": "Faible",
         "strengthFair": "Passable",
         "strengthGood": "Bon",
         "strengthStrong": "Fort",
-        "strengthHint": ". Ajoutez des chiffres, symboles et une longueur plus grande pour le renforcer.",
+        "strengthHint": ". Ajoutez des chiffres ou des symboles.",
         "creatingAccount": "Création du compte…",
         "alreadyHaveAccount": "Vous avez déjà un compte?",
         "signInLink": "Se connecter",
@@ -66,7 +66,9 @@
         },
         "errors": {
           "accountExists": "Un compte existe déjà pour ce courriel. Connectez-vous ou utilisez un autre courriel.",
-          "createFailed": "Impossible de créer votre compte. Réessayez dans un instant."
+          "createFailed": "Impossible de créer votre compte. Réessayez dans un instant.",
+          "turnstileComplete": "Complétez la vérification anti-robot.",
+          "turnstileLoadFailed": "La vérification anti-robot n'a pas pu se charger. Vérifiez votre connexion et réessayez."
         },
         "resumingAria": "Chargement de votre progression d'inscription",
         "retry": "Réessayer",
@@ -82,7 +84,7 @@
         "staleSessionAction": "Se reconnecter",
         "saveAndContinueLater": "Enregistrer et continuer plus tard",
         "saveAndContinueLaterAria": "Enregistrer et continuer plus tard",
-        "progressSavedHint": "Votre progression est enregistrée. Reconnectez-vous pour reprendre ici.",
+        "progressSavedHint": "Progression enregistrée. Reconnectez-vous pour continuer.",
         "signupProgressAria": "Progression de l'inscription : {percent} %"
       },
       "finish": {
@@ -98,12 +100,12 @@
       "steps": {
         "selectRole": {
           "title": "Qu'est-ce qui vous amène sur Welpco?",
-          "description": "Choisissez une option. Vous pourrez changer plus tard en créant un nouveau compte avec un autre courriel — la plupart des gens gardent leur choix initial.",
+          "description": "Les Welpers peuvent aussi réserver de l’aide avec le même compte.",
           "radiogroupAriaLabel": "Choisissez votre rôle",
           "customerTitle": "Trouver de l'aide",
-          "customerDescription": "Réservez des Welpers de confiance dans votre région pour le ménage, les soins, les courses et plus.",
+          "customerDescription": "Réservez de l’aide pour vos tâches du quotidien.",
           "welperTitle": "Devenir Welper",
-          "welperDescription": "Fixez vos horaires, vos tarifs et gagnez auprès de clients qui ont besoin de vos compétences.",
+          "welperDescription": "Offrez vos services à vos tarifs, selon votre horaire.",
           "customerDisabledDescription": "L'inscription client arrive bientôt. Pour l'instant, Welpco est ouvert aux Welpers.",
           "validation": {
             "required": "Choisissez une option pour continuer."
@@ -111,7 +113,7 @@
         },
         "identity": {
           "title": "Parlez-nous de vous",
-          "description": "Nous utilisons ces renseignements pour confirmer les réservations et vous joindre au sujet de votre compte. Ils ne sont jamais affichés publiquement sans votre accord.",
+          "description": "Ces renseignements servent à confirmer vos réservations et à vous joindre au sujet de votre compte.",
           "firstName": "Prénom",
           "lastName": "Nom",
           "firstNamePlaceholder": "Jordan",
@@ -158,7 +160,7 @@
         },
         "welperBio": {
           "title": "Présentez-vous aux clients",
-          "description": "Quelques phrases sur votre travail, ce que vous aimez et pour qui vous êtes un excellent choix. C'est la première chose que les gens lisent sur votre profil — parlez avec votre voix.",
+          "description": "Décrivez vos services, votre clientèle et ce que vous aimez dans votre travail.",
           "bioLabel": "Votre bio",
           "bioPlaceholder": "Que faites-vous, pour qui, et pourquoi êtes-vous bon dans ce domaine?",
           "charCount": "{count} caractères",
@@ -312,7 +314,7 @@
     },
     "forgotPassword": {
       "title": "Mot de passe oublié?",
-      "description": "Entrez le courriel de votre compte. Nous vous enverrons un lien pour en définir un nouveau.",
+      "description": "Entrez votre courriel pour recevoir un lien de réinitialisation.",
       "email": "Courriel",
       "submit": "Envoyer le lien",
       "submitting": "Envoi…",

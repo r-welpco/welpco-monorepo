@@ -22,7 +22,7 @@ import { useSearchUpdates } from "@/lib/search/use-search-updates";
 import { useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useLocale, useTranslations } from "next-intl";
-import { MapPin, SearchX, SlidersHorizontal, X } from "lucide-react";
+import { MapPin, SlidersHorizontal, X } from "lucide-react";
 import {
   SEARCH_PRICE_MAX,
   SEARCH_PRICE_MIN,
@@ -1153,9 +1153,9 @@ export function SearchScreen() {
         ) : null}
 
         {showEmpty ? (
-          <Card>
+          <Card className="nx-search-empty">
             <EmptyState
-              icon={<SearchX size={24} />}
+              illustration="search"
               title={searchLabels.emptyTitle}
               action={
                 <div className="nx-row nx-gap-2" style={{ justifyContent: "center" }}>

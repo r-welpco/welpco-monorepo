@@ -56,7 +56,7 @@ export default function ResetPasswordPageClient() {
 
   if (!token) {
     return (
-      <AuthBackground>
+      <AuthBackground scene="key">
         <Card size="4" variant="surface" style={{ width: "100%", maxWidth: "480px", minWidth: 0 }}>
           <Flex direction="column" gap="4" style={{ minWidth: 0 }}>
             <Box>
@@ -86,7 +86,7 @@ export default function ResetPasswordPageClient() {
 
   if (success) {
     return (
-      <AuthBackground>
+      <AuthBackground scene="key">
         <Card size="4" variant="surface" style={{ width: "100%", maxWidth: "480px", minWidth: 0 }}>
           <Flex direction="column" gap="4" style={{ minWidth: 0 }}>
             <Box>
@@ -107,7 +107,7 @@ export default function ResetPasswordPageClient() {
   }
 
   return (
-    <AuthBackground>
+    <AuthBackground scene="key">
       <PasswordReset
         labels={labels}
         defaultValues={email ? { email } : undefined}

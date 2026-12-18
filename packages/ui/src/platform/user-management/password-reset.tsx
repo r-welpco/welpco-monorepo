@@ -91,7 +91,7 @@ export function PasswordReset({
         </Box>
 
         {error && (
-          <Callout.Root color={SEMANTIC_COLOR.danger} variant="surface">
+          <Callout.Root role="alert" color={SEMANTIC_COLOR.danger} variant="surface">
             <Callout.Text>{error}</Callout.Text>
           </Callout.Root>
         )}
@@ -186,12 +186,12 @@ export function PasswordReset({
             )}
           </Box>
 
-          <Flex gap="2" mt={FORM_SPACING.submitGap}>
-            <Button type="submit" loading={loading} size="2" color={SEMANTIC_COLOR.primary} disabled={loading}>
+          <Flex direction={{ initial: "column", sm: "row" }} gap="2" mt={FORM_SPACING.submitGap}>
+            <Button type="submit" style={{ flexGrow: 1, minHeight: 44 }} loading={loading} size="2" color={SEMANTIC_COLOR.primary} disabled={loading}>
               {labels.updatePassword}
             </Button>
             {onCancel && (
-              <Button type="button" size="2" variant="soft" color="gray" disabled={loading} onClick={onCancel}>
+              <Button type="button" style={{ minHeight: 44 }} size="2" variant="soft" color="gray" disabled={loading} onClick={onCancel}>
                 {labels.cancel}
               </Button>
             )}

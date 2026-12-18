@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
-import { BrandMark } from "@/features/explore/top-bar";
 import { StyleSheet, View } from "react-native";
+import { Illustration } from "@/components/illustration";
 import { useRouter } from "expo-router";
 import { API_ERROR_CODES, apiErrorCode, HUMAN_CHECK_ACTIONS } from "@welpco/api-client";
 import {
@@ -94,11 +94,8 @@ export default function SignUpScreen() {
   return (
     <Screen centered header={<BackHeader label={tb("back")} />}>
       <View style={styles.header}>
-        <View style={styles.mark}>
-          <BrandMark size={44} />
-        </View>
+        <Illustration name="welcome" />
         <Heading size="7">{t("title")}</Heading>
-        <Text weight="medium">{tb("roles")}</Text>
         <Text color="muted">{t("description")}</Text>
       </View>
 
@@ -169,7 +166,6 @@ export default function SignUpScreen() {
 
 const styles = StyleSheet.create({
   header: { gap: FORM_SPACING.titleGap },
-  mark: { marginBottom: 12 },
   fields: { gap: FORM_SPACING.fieldGap },
   formError: { gap: SPACE["3"] },
 });

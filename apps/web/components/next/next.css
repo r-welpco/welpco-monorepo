@@ -798,6 +798,8 @@ button.nx-list-row {
   .nx-btn:active:not(:disabled, [aria-disabled="true"]) {
     transform: translateY(1px);
   }
+
+  .nx-chip:active:not(:disabled) { transform: scale(.96); }
 }
 
 .nx-btn-sm,
@@ -1153,16 +1155,36 @@ textarea.nx-input {
   background: var(--nx-tint-border);
 }
 
-/* Keep the contextual glyph beside a small neighbourhood illustration. */
-.nx-empty > .nx-empty-icon {
-  margin-inline-start: 74px;
+/* Local artwork shared with native. Reserve its space before the SVG loads. */
+.nx-scene {
+  display: block;
+  width: min(100%, clamp(144px, 18vw, 184px));
+  aspect-ratio: 200 / 128;
+  background: center / contain no-repeat;
 }
-.nx-empty > .nx-empty-icon::before {
-  inset: auto auto -6px -86px;
-  width: 100px;
-  height: 68px;
-  border-radius: 0;
-  background: url("/art/neighbourhood.svg") left bottom / contain no-repeat;
+
+.nx-scene[data-art="bookings"] { background-image: url("../../../../assets/illustrations/bookings.svg"); }
+.nx-scene[data-art="history"] { background-image: url("../../../../assets/illustrations/history.svg"); }
+.nx-scene[data-art="search"] { background-image: url("../../../../assets/illustrations/search.svg"); }
+.nx-scene[data-art="favorites"] { background-image: url("../../../../assets/illustrations/favorites.svg"); }
+.nx-scene[data-art="messages"] { background-image: url("../../../../assets/illustrations/messages.svg"); }
+.nx-scene[data-art="notifications"] { background-image: url("../../../../assets/illustrations/notifications.svg"); }
+.nx-scene[data-art="earnings"] { background-image: url("../../../../assets/illustrations/earnings.svg"); }
+.nx-scene[data-art="jobs"] { background-image: url("../../../../assets/illustrations/jobs.svg"); }
+.nx-scene[data-art="requests"] { background-image: url("../../../../assets/illustrations/requests.svg"); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .nx-scene { animation: nx-scene-arrive 260ms ease-out; }
+}
+
+@keyframes nx-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes nx-scene-arrive {
+  from { opacity: 0; transform: translateY(6px) scale(.97); }
+  to { opacity: 1; transform: none; }
 }
 
 .nx-skeleton {
@@ -1221,6 +1243,22 @@ textarea.nx-input {
   color: var(--nx-accent-text);
   font-weight: 600;
   border-bottom-color: var(--nx-primary);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nx-tab[aria-selected="true"] {
+    position: relative;
+    border-bottom-color: transparent;
+  }
+
+  .nx-tab[aria-selected="true"]::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 -2px;
+    height: 2px;
+    background: var(--nx-primary);
+    animation: nx-fill 170ms ease-out;
+  }
 }
 
 .nx-stat {

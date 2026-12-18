@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
-import { BrandMark } from "@/features/explore/top-bar";
 import { StyleSheet, View } from "react-native";
+import { Illustration } from "@/components/illustration";
 import { useRouter } from "expo-router";
 import { ApiClientError } from "@welpco/api-client";
 import {
@@ -66,9 +66,7 @@ export default function LoginScreen() {
   return (
     <Screen centered header={<BackHeader label={tb("back")} />}>
       <View style={styles.header}>
-        <View style={styles.mark}>
-          <BrandMark size={44} />
-        </View>
+        <Illustration name="welcome" />
         <Heading size="7">{t("title")}</Heading>
         <Text color="muted">{t("subtitle")}</Text>
       </View>
@@ -131,6 +129,5 @@ export default function LoginScreen() {
 
 const styles = StyleSheet.create({
   header: { gap: FORM_SPACING.titleGap },
-  mark: { marginBottom: 12 },
   fields: { gap: FORM_SPACING.fieldGap },
 });

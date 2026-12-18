@@ -7,7 +7,8 @@ import { useTranslations } from "next-intl";
 import { performClientSignOut } from "@/lib/auth/client-sign-out";
 import { hasApiSession } from "@/lib/auth/has-api-session";
 import { hasFrenchPrefix } from "@/i18n/locale-routes";
-import { usePathname } from "next/navigation";
+import { withNext } from "@/lib/auth/safe-next";
+import { usePathname, useSearchParams } from "next/navigation";
 import { Callout } from "@welpco/ui/callout";
 import { Button } from "@welpco/ui/button";
 import { Flex } from "@welpco/ui/flex";
@@ -21,6 +22,7 @@ export function RegisterStaleSessionGuard() {
   const { status, data: session } = useSession();
   const queryClient = useQueryClient();
   const pathname = usePathname() ?? "/";
+  const loginPath = withNext(hasFrenchPrefix(pathname) ? "/fr/login" : "/login", useSearchParams().get("next"));
   const t = useTranslations("auth.register.chrome");
   const clearedRef = useRef(false);
 
@@ -30,9 +32,8 @@ export function RegisterStaleSessionGuard() {
   useEffect(() => {
     if (!isStale || clearedRef.current) return;
     clearedRef.current = true;
-    const loginPath = hasFrenchPrefix(pathname) ? "/fr/login" : "/login";
     void performClientSignOut({ callbackUrl: loginPath, queryClient });
-  }, [isStale, pathname, queryClient]);
+  }, [isStale, loginPath, queryClient]);
 
   if (!isStale) {
     return null;
@@ -46,7 +47,6 @@ export function RegisterStaleSessionGuard() {
           size="2"
           variant="soft"
           onClick={() => {
-            const loginPath = hasFrenchPrefix(pathname) ? "/fr/login" : "/login";
             void performClientSignOut({ callbackUrl: loginPath, queryClient });
           }}
         >

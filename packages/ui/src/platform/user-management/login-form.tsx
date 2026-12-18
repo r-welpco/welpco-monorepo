@@ -29,8 +29,8 @@ export interface LoginFormProps {
   error?: string;
   labels?: LoginFormLabels;
   onSubmit?: (values: LoginFormValues) => void | Promise<void>;
-  onForgotPassword?: () => void;
-  onSignUp?: () => void;
+  forgotPasswordHref?: string;
+  signUpHref?: string;
 }
 
 function createSchema(labels: LoginFormLabels) {
@@ -49,8 +49,8 @@ export function LoginForm({
   error,
   labels: labelsProp,
   onSubmit,
-  onForgotPassword,
-  onSignUp,
+  forgotPasswordHref,
+  signUpHref,
 }: LoginFormProps) {
   const labels = labelsProp ?? DEFAULT_LOGIN_FORM_LABELS;
   const schema = useMemo(() => createSchema(labels), [labels]);
@@ -77,7 +77,7 @@ export function LoginForm({
     >
       <Flex direction="column" gap="5" style={{ minWidth: 0 }}>
         <Box>
-          <Heading size="6" trim="start" mb={FORM_SPACING.titleGap}>
+          <Heading as="h1" size="6" trim="start" mb={FORM_SPACING.titleGap}>
             {labels.title}
           </Heading>
           <Text size="2" color="gray">
@@ -86,12 +86,12 @@ export function LoginForm({
         </Box>
 
         {error && (
-          <Callout.Root color={SEMANTIC_COLOR.danger} variant="surface">
+          <Callout.Root role="alert" color={SEMANTIC_COLOR.danger} variant="surface">
             <Callout.Text>{error}</Callout.Text>
           </Callout.Root>
         )}
 
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} noValidate>
           <Box mb={FORM_SPACING.fieldGap}>
             <Text as="label" size="2" weight="medium" htmlFor="login-email" mb={FORM_SPACING.labelGap}>
               {labels.email}
@@ -125,22 +125,14 @@ export function LoginForm({
                 {labels.password}
                 <Text as="span" color={SEMANTIC_COLOR.danger} ml="1" aria-hidden="true">*</Text>
               </Text>
-              {onForgotPassword && (
-                <Link
-                  size="2"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    onForgotPassword();
-                  }}
-                  style={{ cursor: "pointer" }}
-                >
+              {forgotPasswordHref && (
+                <Link size="2" href={forgotPasswordHref}>
                   {labels.forgotPassword}
                 </Link>
               )}
             </Flex>
             <PasswordField
               id="login-password"
-              placeholder={labels.passwordPlaceholder}
               autoComplete="current-password"
               size="2"
               aria-required="true"
@@ -180,20 +172,12 @@ export function LoginForm({
           </Button>
         </form>
 
-        {onSignUp && (
-          <Flex align="center" justify="center" gap="2">
+        {signUpHref && (
+          <Flex align="center" justify="center" gap="2" className="auth-switch">
             <Text size="2" color="gray" highContrast>
               {labels.newToWelpco}
             </Text>
-            <Link
-              size="2"
-              weight="medium"
-              href="#"
-              onClick={(e) => {
-                e.preventDefault();
-                onSignUp();
-              }}
-            >
+            <Link size="2" weight="medium" href={signUpHref}>
               {labels.createAccount}
             </Link>
           </Flex>

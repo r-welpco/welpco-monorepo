@@ -84,6 +84,14 @@ button.nx-notifications-row:focus-visible {
   background: var(--nx-primary);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .nx-notifications-item { transition: background-color 180ms ease-out; }
+  .nx-notifications-dot {
+    transition: transform 180ms ease-out, background-color 180ms ease-out, box-shadow 180ms ease-out;
+  }
+  .nx-notifications-item:not([data-unread="true"]) .nx-notifications-dot { transform: scale(0); }
+}
+
 .nx-notifications-text {
   flex: 1 1 auto;
   min-width: 0;

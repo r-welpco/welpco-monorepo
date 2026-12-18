@@ -1,3 +1,4 @@
+import { Illustration } from "@/components/illustration";
 import { useMemo, useState } from "react";
 import { RefreshControl, StyleSheet, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
@@ -157,7 +158,7 @@ export function EarningsScreen() {
           ) : null}
 
           {items.length === 0 ? (
-            <EmptyState icon="cash-outline" title={t("emptyTitle")} message={t("emptyMessage")} />
+            <EmptyState illustration={<Illustration name="earnings" />} title={t("emptyTitle")} message={t("emptyMessage")} />
           ) : (
             <ListSection header={t("historyHeader")}>
               {items.map((item) => {

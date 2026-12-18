@@ -1,3 +1,4 @@
+import { Illustration } from "@/components/illustration";
 import { useNow } from "@/features/jobs/use-now";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useOnline } from "@/lib/use-online";
@@ -195,7 +196,7 @@ export default function BookingsTab() {
         ListEmptyComponent={
           isFetchingNextPage || hasNextPage ? undefined : segment === "upcoming" ? (
             <EmptyState
-              icon="calendar-outline"
+              illustration={<Illustration name="bookings" />}
               title={t("emptyUpcomingTitle")}
               message={t("emptyUpcomingMessage")}
               actionLabel={t("findWelper")}
@@ -203,7 +204,7 @@ export default function BookingsTab() {
             />
           ) : (
             <EmptyState
-              icon="time-outline"
+              illustration={<Illustration name="history" />}
               title={t("emptyPastTitle")}
               message={t("emptyPastMessage")}
               actionLabel={t("findWelper")}

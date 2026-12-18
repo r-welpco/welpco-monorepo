@@ -10,6 +10,27 @@ async function expectVisibleHeading(page: Page) {
   expect((await heading.boundingBox())!.y).toBeGreaterThanOrEqual(header!.y + header!.height);
 }
 
+test('empty bookings follow dark mode and reduced motion on a narrow phone', async ({ page }) => {
+  await loginCustomerNextUi(page);
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  await page.addInitScript(() => {
+    localStorage.setItem('welpco-personalization', JSON.stringify({ version: 1, themeMode: 'dark' }));
+  });
+  await page.route('**/api/bookings?*', route => route.fulfill({
+    json: { data: [], page: 1, totalPages: 1, total: 0 },
+  }));
+  await page.goto('/dashboard/bookings');
+  await expect(page.locator('.radix-themes.dark > .nx-root')).toBeVisible();
+  const scene = page.locator('.nx-scene[data-art="bookings"]');
+  await expect(scene).toBeVisible();
+  await expect(scene).toHaveAttribute('aria-hidden', 'true');
+  await expect(scene).toHaveCSS('animation-name', 'none');
+  await expect(page.locator('.nx-empty a')).toBeInViewport({ ratio: 1 });
+  await page.getByRole('button', { name: /^Past/ }).click();
+  await expect(page.locator('.nx-scene[data-art="history"]')).toBeVisible();
+});
+
 test('payment tab stays visible on direct entry, keyboard navigation and resize', async ({ page }) => {
   await loginCustomerNextUi(page);
   await page.setViewportSize({ width: 320, height: 740 });

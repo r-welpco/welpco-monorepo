@@ -790,11 +790,11 @@
     },
     "login": {
       "title": "Welcome back",
-      "subtitle": "Sign in to continue.",
+      "subtitle": "Sign in with your Welpco email.",
       "email": "Email",
       "password": "Password",
       "forgotPassword": "Forgot password?",
-      "rememberMe": "Remember me",
+      "rememberMe": "Remember my email",
       "signIn": "Sign in",
       "signingIn": "Signing in...",
       "newToWelpco": "New to Welpco?",
@@ -823,17 +823,17 @@
     "register": {
       "begin": {
         "title": "Create your account",
-        "description": "Set your email and password. We'll send a verification link in the background — you can keep going while it arrives.",
+        "description": "We’ll email you a verification link. You can finish signing up while you wait.",
         "email": "Email",
         "password": "Password",
         "passwordPlaceholder": "At least 8 characters",
         "passwordStrengthAria": "Password strength",
-        "strengthTooShort": "Too short",
+        "strengthTooShort": "Use at least 8 characters.",
         "strengthWeak": "Weak",
         "strengthFair": "Fair",
         "strengthGood": "Good",
         "strengthStrong": "Strong",
-        "strengthHint": ". Mix in numbers, symbols, and a longer length to strengthen it.",
+        "strengthHint": ". Try a longer password with numbers or symbols.",
         "creatingAccount": "Creating your account...",
         "alreadyHaveAccount": "Already have an account?",
         "signInLink": "Sign in",
@@ -844,7 +844,9 @@
         },
         "errors": {
           "accountExists": "An account already exists for that email. Sign in instead, or use a different email.",
-          "createFailed": "We couldn't create your account. Try again in a moment."
+          "createFailed": "We couldn't create your account. Try again in a moment.",
+          "turnstileComplete": "Complete the human verification challenge.",
+          "turnstileLoadFailed": "Human verification could not load. Check your connection and try again."
         },
         "resumingAria": "Loading your signup progress",
         "retry": "Try again",
@@ -860,7 +862,7 @@
         "staleSessionAction": "Sign in again",
         "saveAndContinueLater": "Save and continue later",
         "saveAndContinueLaterAria": "Save and continue later",
-        "progressSavedHint": "Your progress is saved. Sign back in to pick up here.",
+        "progressSavedHint": "Progress saved. Sign back in to continue later.",
         "signupProgressAria": "Signup progress: {percent}%"
       },
       "eduPanel": {
@@ -1073,12 +1075,12 @@
       "steps": {
         "selectRole": {
           "title": "What brings you to Welpco?",
-          "description": "Pick one. You can switch later by creating a new account with a different email — most people stick with what they pick here.",
+          "description": "Welpers can also book help with the same account.",
           "radiogroupAriaLabel": "Choose your role",
           "customerTitle": "Find help",
-          "customerDescription": "Book trusted Welpers in your area for cleaning, care, errands, and more.",
+          "customerDescription": "Book local help for everyday tasks.",
           "welperTitle": "Become a Welper",
-          "welperDescription": "Set your own hours, your own rates, and earn from clients who need your skills.",
+          "welperDescription": "Offer services at your own rates and hours.",
           "customerDisabledDescription": "Customer sign-up is coming soon. For now, Welpco is open to Welpers.",
           "validation": {
             "required": "Pick one to continue."
@@ -1086,7 +1088,7 @@
         },
         "identity": {
           "title": "Tell us who you are",
-          "description": "We use these details to confirm bookings and reach you about your account. They're never shown publicly without your say-so.",
+          "description": "We use these details to confirm bookings and contact you about your account.",
           "firstName": "First name",
           "lastName": "Last name",
           "firstNamePlaceholder": "Jordan",
@@ -1133,7 +1135,7 @@
         },
         "welperBio": {
           "title": "Tell customers who you are",
-          "description": "A few sentences about your work, what you love about it, and who you're a great fit for. This is the first thing people read on your profile — speak in your own voice.",
+          "description": "Tell customers what you do, who you help and what you enjoy about your work.",
           "bioLabel": "Your bio",
           "bioPlaceholder": "What do you do, who do you do it for, and why are you good at it?",
           "charCount": "{count} characters",
@@ -1331,7 +1333,7 @@
     },
     "forgotPassword": {
       "title": "Forgot your password?",
-      "description": "Enter the email on your account. We'll send you a link to set a new one.",
+      "description": "Enter your email to get a password reset link.",
       "email": "Email",
       "submit": "Send reset link",
       "submitting": "Sending...",

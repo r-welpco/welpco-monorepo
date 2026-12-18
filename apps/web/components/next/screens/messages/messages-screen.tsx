@@ -243,7 +243,7 @@ export function MessagesScreen() {
             {isLoading ? (
               <ListSkeleton rows={4} label={t("loadingConversations")} />
             ) : inbox.length === 0 ? (
-              !isError && <EmptyState icon={<MessageCircle size={24} />} title={labels.emptyTitle}>
+              !isError && <EmptyState illustration="messages" title={labels.emptyTitle}>
                 {labels.emptyDescription}
               </EmptyState>
             ) : (

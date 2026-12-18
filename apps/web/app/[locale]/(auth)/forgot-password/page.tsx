@@ -54,10 +54,10 @@ function ForgotPasswordPageClient() {
       setPasswordResetEmail(values.email);
       setPasswordResetSent(true);
       setSentEmail(values.email);
-    } catch (err) {
+    } catch {
       setTurnstileResetKey((key) => key + 1);
       setTurnstileToken(null);
-      setError(err instanceof Error ? err.message : t("errors.sendFailed"));
+      setError(t("errors.sendFailed"));
     } finally {
       setLoading(false);
     }
@@ -68,7 +68,7 @@ function ForgotPasswordPageClient() {
   };
 
   return (
-    <AuthBackground>
+    <AuthBackground scene="key">
       <AccountRecoveryForm
         title={t("title")}
         description={t("description")}

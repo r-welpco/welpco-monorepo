@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useSession } from "next-auth/react";
+import { isAuthRoute } from "@/i18n/locale-routes";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { localeFromUseLocale } from "@/lib/i18n/app-locale";
 import { updatePreferredLocale } from "@/lib/services/user-service";
@@ -26,7 +27,9 @@ export function LanguageSwitcher({ className }: { className?: string }) {
   const handleLocaleChange = (code: (typeof LOCALES)[number]) => {
     if (code === locale) return;
     persistLocaleCookie(code);
-    router.replace(pathname, { locale: code });
+    // Auth URLs carry the booking destination or a one-time recovery link.
+    const href = isAuthRoute(pathname) ? pathname + window.location.search : pathname;
+    router.replace(href, { locale: code });
     if (status === "authenticated") {
       void updatePreferredLocale(localeFromUseLocale(code)).catch(() => {
         // Non-blocking — UI locale still updates via router

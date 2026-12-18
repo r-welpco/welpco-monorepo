@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import type { SemanticRole } from "../theme/colors";
 import { useTheme } from "../theme/theme-provider";
@@ -7,6 +8,8 @@ import { Icon, type IconName } from "./icon";
 import { Heading, Text } from "./text";
 
 export interface EmptyStateProps {
+  /** Decorative artwork for full-screen states. Replaces the small icon disc. */
+  illustration?: ReactNode;
   icon?: IconName;
   /** Tint of the icon disc (default primary). */
   color?: SemanticRole;
@@ -25,6 +28,7 @@ export interface EmptyStateProps {
 
 /** Icon, headline, one sentence and an optional next step. */
 export function EmptyState({
+  illustration,
   icon,
   color = "primary",
   title,
@@ -41,7 +45,7 @@ export function EmptyState({
   const disc = compact ? 56 : 72;
   return (
     <View style={[styles.container, { paddingVertical: compact ? SPACE["5"] : SPACE["8"] }, style]}>
-      {icon ? (
+      {illustration ?? (icon ? (
         <View
           style={[
             styles.disc,
@@ -61,7 +65,7 @@ export function EmptyState({
           ) : null}
           <Icon name={icon} size={compact ? 26 : 32} color={tint[11]} />
         </View>
-      ) : null}
+      ) : null)}
       <View style={styles.copy}>
         <Heading size={compact ? "4" : "5"} align="center">
           {title}

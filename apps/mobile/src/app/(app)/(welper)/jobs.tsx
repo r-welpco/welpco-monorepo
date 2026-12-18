@@ -1,3 +1,4 @@
+import { Illustration } from "@/components/illustration";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useOnline } from "@/lib/use-online";
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from "react-native";
@@ -168,14 +169,14 @@ export default function JobsTab() {
         ListEmptyComponent={
           isFetchingNextPage || hasNextPage || showPinned ? undefined : segment === "upcoming" ? (
             <EmptyState
-              icon="briefcase-outline"
+              illustration={<Illustration name="jobs" />}
               title={t("emptyUpcomingTitle")}
               message={t("emptyUpcomingMessage")}
               actionLabel={t("seeRequests")}
               onAction={() => router.navigate("/requests")}
             />
           ) : (
-            <EmptyState icon="time-outline" title={t("emptyPastTitle")} message={t("emptyPastMessage")} />
+            <EmptyState illustration={<Illustration name="history" />} title={t("emptyPastTitle")} message={t("emptyPastMessage")} />
           )
         }
         ListFooterComponent={

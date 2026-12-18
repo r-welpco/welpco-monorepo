@@ -14,6 +14,7 @@ import { Box } from "@welpco/ui/box";
 import { SEMANTIC_COLOR } from "@welpco/ui/tokens";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
+import { localizedPath } from "@/i18n/locale-routes";
 import { useAppRouter } from "@/lib/i18n/use-app-router";
 import { signIn, useSession } from "next-auth/react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -151,24 +152,16 @@ export default function LoginPageClient() {
     [router, updateSession, nextPath, nextRaw, t, uiLocale, queryClient],
   );
 
-  const handleForgotPassword = useCallback(() => {
-    router.push(withNext("/forgot-password", nextRaw));
-  }, [router, nextRaw]);
-
-  const handleSignUp = useCallback(() => {
-    router.push(withNext("/register", nextRaw));
-  }, [router, nextRaw]);
-
   if (status === "loading") {
     return (
-      <AuthBackground>
+      <AuthBackground scene="welcome">
         <Flex justify="center" align="center" style={{ minHeight: "40vh" }} />
       </AuthBackground>
     );
   }
 
   return (
-    <AuthBackground>
+    <AuthBackground scene="welcome">
       <Flex direction="column" align="center" gap="4" width="100%">
         {showPasswordResetMessage && !alreadySignedIn ? (
           <Box width="100%" maxWidth="480px">
@@ -199,8 +192,8 @@ export default function LoginPageClient() {
             loading={loading}
             error={error || undefined}
             onSubmit={handleSubmit}
-            onForgotPassword={handleForgotPassword}
-            onSignUp={handleSignUp}
+            forgotPasswordHref={localizedPath(withNext("/forgot-password", nextRaw), localeFromUseLocale(uiLocale))}
+            signUpHref={localizedPath(withNext("/register", nextRaw), localeFromUseLocale(uiLocale))}
           />
         )}
       </Flex>

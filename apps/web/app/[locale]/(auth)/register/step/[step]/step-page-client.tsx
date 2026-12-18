@@ -138,11 +138,11 @@ export default function StepPageClient({ slug }: { slug: string }) {
     if (getRegisterEscapeTarget(state, stepName)) return;
     if (isAllowedSignupStep(stepName, state)) return;
     if (state.nextStep) {
-      router.replace(`/register/step/${stepNameToSlug(state.nextStep)}`);
+      router.replace(withNext(`/register/step/${stepNameToSlug(state.nextStep)}`, nextRaw));
     } else {
-      router.replace("/register/finish");
+      router.replace(withNext("/register/finish", nextRaw));
     }
-  }, [state, stepName, router]);
+  }, [state, stepName, router, nextRaw]);
 
   // Only block on the first load. Background refetches (e.g. tab focus) must not
   // replace the step with a spinner — that unmounts react-hook-form and clears input.
@@ -206,9 +206,9 @@ export default function StepPageClient({ slug }: { slug: string }) {
 
   const advanceTo = (next: SignupStepName | null) => {
     if (!next) {
-      router.replace("/register/finish");
+      router.replace(withNext("/register/finish", nextRaw));
     } else {
-      router.replace(`/register/step/${stepNameToSlug(next)}`);
+      router.replace(withNext(`/register/step/${stepNameToSlug(next)}`, nextRaw));
     }
   };
 
@@ -259,7 +259,7 @@ export default function StepPageClient({ slug }: { slug: string }) {
         error={submitError ?? completeIdentity.error?.message ?? null}
         onBack={
           backStep
-            ? () => router.replace(`/register/step/${stepNameToSlug(backStep)}`)
+            ? () => router.replace(withNext(`/register/step/${stepNameToSlug(backStep)}`, nextRaw))
             : undefined
         }
         onSubmit={(values: IdentityStepSubmitValues) =>
@@ -294,7 +294,7 @@ export default function StepPageClient({ slug }: { slug: string }) {
         }
         onBack={
           backStep
-            ? () => router.replace(`/register/step/${stepNameToSlug(backStep)}`)
+            ? () => router.replace(withNext(`/register/step/${stepNameToSlug(backStep)}`, nextRaw))
             : undefined
         }
         onSubmit={(values: WelperBioStepValues) =>

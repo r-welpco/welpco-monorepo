@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { PastDate } from "@/components/next/ui/past-date";
-import { ChevronRight, FileText, Plus, Search, X } from "lucide-react";
+import { ChevronRight, Plus, X } from "lucide-react";
 import { CustomerPreviewDialog } from "@/components/next/ui/customer-preview-dialog";
 import { useAuthStore } from "@/stores/authStore";
 import { useBrowseJobPostings, useMyJobPostings } from "@/lib/hooks/use-job-posting";
@@ -314,7 +314,7 @@ export function MarketplaceScreen() {
 
       {!isLoading && !isError && jobs.length === 0 && !emptyGroup ? (
         <EmptyState
-          icon={isCustomer ? <FileText size={28} /> : <Search size={28} />}
+          illustration={isCustomer || !hasFilters ? "jobs" : "search"}
           title={
             isCustomer
               ? labels.list.empty.customerTitle
