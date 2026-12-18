@@ -159,7 +159,8 @@ function Conversation({ bookingId }: { bookingId: string }) {
           toast.show({ message: tSafety("conversationClosed"), tone: "danger" });
           return;
         }
-        toast.show({ message: errorMessage(error, t("failed")), tone: "danger" });
+        // The failed bubble keeps its retry action. A later poll may confirm delivery.
+        toast.show({ message: errorMessage(error, t("failed")), tone: "danger", duration: 4000 });
       }
     },
     [bookingId, errorMessage, queryClient, send, t, tSafety, toast],
