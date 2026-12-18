@@ -324,3 +324,20 @@ export async function getServiceQuestions(
   );
   return normalizeServiceQuestions(raw);
 }
+
+export interface BookingOpenings {
+  flexible: boolean;
+  zone: string;
+  days: { date: string; windows: { startTime: string; endTime: string }[] }[];
+}
+
+export function bookingOpeningsQuery(welperId: string | null | undefined, from: string) {
+  return {
+    queryKey: ["booking-openings", welperId, from] as const,
+    enabled: !!welperId,
+    queryFn: () => apiClient.get<BookingOpenings>(`/api/bookings/availability/${welperId}`, { params: { from } }),
+    staleTime: 0,
+    retry: 1,
+    refetchInterval: 60_000,
+  };
+}

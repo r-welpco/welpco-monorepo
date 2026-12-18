@@ -1,3 +1,4 @@
+import { ProfileCompletionStatus } from '../src/domains/profile-management/entities/profile-completion-status.enum';
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { DataSource, In } from 'typeorm';
@@ -97,6 +98,7 @@ describe('Booking an ad-hoc-only welper (e2e)', () => {
         firstName: 'Ada',
         lastName: 'Hoc',
         availabilityAdHocOnly: adHocOnly,
+        profileCompletionStatus: ProfileCompletionStatus.COMPLETE,
       }),
     );
     const offeringRepo = dataSource.getRepository(ServiceOffering);
@@ -135,6 +137,13 @@ describe('Booking an ad-hoc-only welper (e2e)', () => {
         scheduledEndTime: end,
         durationMinutes: 120,
       });
+
+  const openings = (id: string, from = DATE) => request(app.getHttpServer())
+    .get('/api/bookings/availability/' + id)
+    .query({ from })
+    .set('Authorization', 'Bearer ' + authHelper.generateAccessToken({
+      id: customer.id, email: customer.email, accountType: customer.accountType,
+    }));
 
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -266,6 +275,19 @@ describe('Booking an ad-hoc-only welper (e2e)', () => {
     await book(adHocWelper.id, adHocOfferingId, BLACKOUT_DATE, '11:00', '13:00').expect(201);
   });
 
+  it('returns only free intervals, with pending visits and time off excluded', async () => {
+    const { body } = await openings(adHocWithBlackout.id).expect(200);
+    expect(body.flexible).toBe(true);
+    expect(body.days).toHaveLength(14);
+    expect(body.days[0]).toEqual({
+      date: DATE,
+      windows: [{ startTime: '00:00', endTime: '10:00' }, { startTime: '12:00', endTime: '23:59' }],
+    });
+    expect(body.days[1].windows).toEqual([]);
+    expect(JSON.stringify(body)).not.toContain(customer.id);
+    await openings(adHocWithBlackout.id, '2030-02-30').expect(400);
+  });
+
   it('keeps time off when changing and removing all weekly hours', async () => {
     const service = app.get(AvailabilityService);
     const id = adHocWithBlackout.id;
@@ -274,6 +296,11 @@ describe('Booking an ad-hoc-only welper (e2e)', () => {
       recurringPattern: RecurringPattern.WEEKLY, available: true,
     };
     await service.update(id, [slot], id);
+    const { body } = await openings(id).expect(200);
+    expect(body.flexible).toBe(false);
+    expect(body.days[0].windows).toEqual([]);
+    expect(body.days[1].windows).toEqual([]);
+    expect(body.days[8].windows).toEqual([{ startTime: '09:00', endTime: '17:00' }]);
     await service.update(id, [{ ...slot, endTime: '16:00' }], id);
     expect(await service.isSlotAvailable(id, BLACKOUT_DATE, '10:00', '11:00')).toBe(false);
     await service.update(id, [], id);

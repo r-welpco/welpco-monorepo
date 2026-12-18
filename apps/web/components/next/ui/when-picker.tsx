@@ -36,12 +36,16 @@ function toTime(minutes: number): string {
  * for any other day.
  */
 export function DayChips({
+  openings,
+  today,
   value,
   onChange,
   schedule,
 }: {
   value: string;
   onChange: (iso: string) => void;
+  openings?: { date: string; starts: string[] }[];
+  today?: string;
   /** Leave out when no Welper is chosen yet: every day is open. */
   schedule?: WeeklyHoursSchedule;
 }) {
@@ -53,18 +57,19 @@ export function DayChips({
     const month = new Intl.DateTimeFormat(locale, { month: "short" });
     const start = new Date();
     return Array.from({ length: DAYS_AHEAD }, (_, index) => {
-      const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + index);
+      const entry = openings?.[index];
+      const date = entry ? new Date(entry.date + "T12:00:00") : new Date(start.getFullYear(), start.getMonth(), start.getDate() + index);
       const iso = isoDay(date);
       return {
         iso,
-        top: index === 0 ? t("today") : weekday.format(date).replace(".", ""),
+        top: (today ? iso === today : index === 0) ? t("today") : weekday.format(date).replace(".", ""),
         day: date.getDate(),
         month: month.format(date).replace(".", ""),
         label: full.format(date),
-        open: schedule ? weeklyHoursForDate(schedule, iso).length > 0 : true,
+        open: entry ? entry.starts.length > 0 : schedule ? weeklyHoursForDate(schedule, iso).length > 0 : true,
       };
     });
-  }, [locale, schedule, t]);
+  }, [locale, schedule, t, openings, today]);
 
   return (
     <div className="nx-when-days" role="group" aria-label={t("pickDay")}>

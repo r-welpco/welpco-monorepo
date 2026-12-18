@@ -35,6 +35,19 @@ function toHHmm(t: string): string {
   return typeof t === 'string' && t.length >= 5 ? t.slice(0, 5) : t;
 }
 
+function effectiveOn(slot: AvailabilityCalendar, date: string): boolean {
+  return (!slot.effectiveDateStart || new Date(slot.effectiveDateStart).toISOString().slice(0, 10) <= date) &&
+    (!slot.effectiveDateEnd || new Date(slot.effectiveDateEnd).toISOString().slice(0, 10) >= date);
+}
+
+function blockedOn(daysOff: AvailabilityException[], date: string): boolean {
+  return daysOff.some((day) => {
+    const start = new Date(day.date).toISOString().slice(0, 10);
+    const end = day.endDate ? new Date(day.endDate).toISOString().slice(0, 10) : start;
+    return start <= date && date <= end;
+  });
+}
+
 @Injectable()
 export class AvailabilityService {
   constructor(
@@ -233,39 +246,33 @@ export class AvailabilityService {
     });
 
     const dateOnly = date.slice(0, 10);
-    let slotMatches = false;
-    for (const cal of calendars) {
-      const calStart = toHHmm(cal.startTime as string);
-      const calEnd = toHHmm(cal.endTime as string);
-      if (cal.effectiveDateStart != null) {
-        const startStr =
-          cal.effectiveDateStart instanceof Date
-            ? cal.effectiveDateStart.toISOString().slice(0, 10)
-            : String(cal.effectiveDateStart).slice(0, 10);
-        if (dateOnly < startStr) continue;
-      }
-      if (cal.effectiveDateEnd != null) {
-        const endStr =
-          cal.effectiveDateEnd instanceof Date
-            ? cal.effectiveDateEnd.toISOString().slice(0, 10)
-            : String(cal.effectiveDateEnd).slice(0, 10);
-        if (dateOnly > endStr) continue;
-      }
-      if (calStart <= reqStart && calEnd >= reqEnd) {
-        slotMatches = true;
-        break;
-      }
-    }
+    const slotMatches = calendars.some((slot) => effectiveOn(slot, dateOnly) &&
+      toHHmm(slot.startTime) <= reqStart && toHHmm(slot.endTime) >= reqEnd);
     if (!slotMatches && !(await this.isAdHocOnlyWithoutWeeklyHours(welperId, calendars, slots, profiles))) {
       return false;
     }
 
     const daysOff = await exceptions.find({ where: { welperId, available: false } });
-    return !daysOff.some((day) => {
-      const start = new Date(day.date).toISOString().slice(0, 10);
-      const end = day.endDate ? new Date(day.endDate).toISOString().slice(0, 10) : start;
-      return start <= dateOnly && dateOnly <= end;
+    return !blockedOn(daysOff, dateOnly);
+  }
+
+  /** Load the whole picker with two reads, including dates with no hours. */
+  async workingHours(profile: WelperProfile, dates: string[]) {
+    const welperId = profile.welperId;
+    const [hours, daysOff] = await Promise.all([
+      this.availabilityRepository.find({ where: { welperId, available: true }, order: { startTime: 'ASC' } }),
+      this.exceptionRepository.find({ where: { welperId, available: false } }),
+    ]);
+    const flexible = profile.availabilityAdHocOnly && hours.length === 0;
+    const days = dates.map((date) => {
+      const weekday = DAY_NAMES[new Date(date + 'T12:00Z').getUTCDay()];
+      const windows = blockedOn(daysOff, date) ? [] : flexible
+        ? [{ startTime: '00:00', endTime: '23:59' }]
+        : hours.filter((slot) => slot.dayOfWeek === weekday && effectiveOn(slot, date))
+            .map((slot) => ({ startTime: toHHmm(slot.startTime), endTime: toHHmm(slot.endTime) }));
+      return { date, windows };
     });
+    return { flexible, days };
   }
 
   /**

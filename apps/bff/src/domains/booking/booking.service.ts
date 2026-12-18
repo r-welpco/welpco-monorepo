@@ -1,3 +1,7 @@
+import { addDays, todayIn } from './booking-series-schedule';
+import { isWelperAccountMarketplaceEligible } from '../service-discovery/welper-marketplace-eligibility.util';
+import { ProfileVisibility } from '../profile-management/entities/profile-visibility.enum';
+import { ProfileCompletionStatus } from '../profile-management/entities/profile-completion-status.enum';
 import {
   BadRequestException,
   ForbiddenException,
@@ -9,7 +13,7 @@ import {
   forwardRef,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, EntityManager, In, IsNull, QueryRunner, Repository } from 'typeorm';
+import { Between, DataSource, EntityManager, In, IsNull, QueryRunner, Repository } from 'typeorm';
 import { BookingRequest, BookingRequestStatus } from './entities/booking-request.entity';
 import { BookingServiceReceipt } from './entities/booking-service-receipt.entity';
 import { CreateBookingRequestDto } from './dto/create-booking-request.dto';
@@ -77,6 +81,7 @@ import { promoPricing } from '../promotions/promo-pricing';
 
 /** Hours before scheduled time when free cancellation is no longer possible */
 const FREE_CANCELLATION_HOURS = 24;
+const BUSY_STATUSES = [BookingRequestStatus.PENDING, BookingRequestStatus.ACCEPTED, BookingRequestStatus.IN_PROGRESS];
 const MAX_RECEIPT_BILLING_MINUTES = 720;
 /** Check-in opens this long before service; late check-in remains supported. */
 const SERVICE_START_EARLY_WINDOW_MINUTES = 60;
@@ -708,6 +713,52 @@ export class BookingService {
     } finally {
       await queryRunner.release();
     }
+  }
+
+  async openWindows(customerId: string, welperId: string, from?: string) {
+    if (from !== undefined && (typeof from !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(from) ||
+        !Number.isFinite(Date.parse(from)) || addDays(from, 0) !== from)) {
+      throw new BadRequestException('Invalid start date');
+    }
+    await this.userBlockService.assertNotBlocked(customerId, welperId);
+    const [profile, account, customer] = await Promise.all([
+      this.welperProfileService.findByWelperId(welperId),
+      this.usersService.findById(welperId),
+      this.customerProfileService.findByCustomerId(customerId),
+    ]);
+    if (profile.profileVisibility !== ProfileVisibility.PUBLIC ||
+        profile.profileCompletionStatus !== ProfileCompletionStatus.COMPLETE ||
+        !isWelperAccountMarketplaceEligible(account)) {
+      throw new NotFoundException('Welper profile not found');
+    }
+    const zone = serviceTimeZone(customer.address?.state);
+    const today = todayIn(zone);
+    const first = from && from > today ? from : today;
+    const dates = Array.from({ length: 14 }, (_, i) => addDays(first, i));
+    const [schedule, busy] = await Promise.all([
+      this.availabilityService.workingHours(profile, dates),
+      this.bookingRepo.find({
+        where: { welperId, status: In(BUSY_STATUSES), scheduledDate: Between(first, dates[13]) },
+        select: { scheduledDate: true, scheduledStartTime: true, scheduledEndTime: true },
+      }),
+    ]);
+
+    // Only return open time. A visit ending exactly at the requested start is fine.
+    for (const day of schedule.days) {
+      for (const visit of busy) {
+        if (visit.scheduledDate !== day.date || !visit.scheduledStartTime || !visit.scheduledEndTime) continue;
+        const start = visit.scheduledStartTime.slice(0, 5);
+        const end = visit.scheduledEndTime.slice(0, 5);
+        day.windows = day.windows.flatMap((slot) => {
+          if (start >= slot.endTime || end <= slot.startTime) return [slot];
+          const parts = [];
+          if (slot.startTime < start) parts.push({ ...slot, endTime: start });
+          if (slot.endTime > end) parts.push({ ...slot, startTime: end });
+          return parts;
+        });
+      }
+    }
+    return { ...schedule, zone };
   }
 
   // ─── Create ───────────────────────────────────────────────────────────
@@ -2234,11 +2285,7 @@ export class BookingService {
       .where('b.welper_id = :welperId', { welperId })
       .andWhere('b.scheduled_date = :date', { date })
       .andWhere('b.status IN (:...activeStatuses)', {
-        activeStatuses: [
-          BookingRequestStatus.PENDING,
-          BookingRequestStatus.ACCEPTED,
-          BookingRequestStatus.IN_PROGRESS,
-        ],
+        activeStatuses: BUSY_STATUSES,
       })
       .andWhere('b.scheduled_start_time < :endTime', { endTime })
       .andWhere('b.scheduled_end_time > :startTime', { startTime });

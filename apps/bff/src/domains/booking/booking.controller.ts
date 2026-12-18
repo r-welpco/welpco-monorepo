@@ -4,6 +4,7 @@ import {
   Post,
   Patch,
   Param,
+  ParseUUIDPipe,
   Body,
   Query,
   UseGuards,
@@ -70,6 +71,18 @@ export class BookingController {
   }
 
   // ─── List & Detail ────────────────────────────────────────────────────
+
+  @Get('availability/:welperId')
+  @UseGuards(RolesGuard)
+  @Roles('customer')
+  @ApiOperation({ summary: 'Open windows for the next fourteen service days' })
+  availability(
+    @CurrentUser() user: AuthUser,
+    @Param('welperId', ParseUUIDPipe) welperId: string,
+    @Query('from') from?: string,
+  ) {
+    return this.bookingService.openWindows(user.userId, welperId, from);
+  }
 
   @Get()
   @ApiOperation({ summary: 'List bookings for current user (with filters)' })

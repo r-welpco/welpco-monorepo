@@ -1,3 +1,5 @@
+import { useQuery } from "@tanstack/react-query";
+import { bookingOpeningsQuery } from "@welpco/api-client/services/booking-service";
 import { useNow } from "@/features/jobs/use-now";
 import { useCustomerProfile } from "@/data/profile";
 import { SearchAddressNotice } from "@/features/booking/search-address-notice";
@@ -5,7 +7,7 @@ import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
-import { formatCad, isWithinWeeklyHours, parseDateOnly, serviceTodayIso, zonedStartMs, weeklyHoursForDate } from "@welpco/domain";
+import { formatCad, fromMinutes, openingRangeStart, parseDateOnly, serviceTodayIso, toMinutes, visitOptions, zonedStartMs } from "@welpco/domain";
 import {
   Banner,
   BottomBar,
@@ -25,8 +27,8 @@ import { useBookingFlow } from "@/features/booking/booking-flow";
 import { BookingStepScreen } from "@/features/booking/components/booking-step-screen";
 import { RepeatSection } from "@/features/booking/components/repeat-section";
 import { useFormatDuration } from "@/features/booking/copy";
-import { timesForSlot, TIME_STEP_MINUTES } from "@/features/booking/draft";
-import { formatTimeRange, formatWeekday, useDateLocale } from "@/features/booking/format";
+import { TIME_STEP_MINUTES } from "@/features/booking/draft";
+import { formatTimeOfDay, useDateLocale } from "@/features/booking/format";
 import { repeatEndProblem } from "@/features/booking/repeat";
 import { useLocale, useTranslations } from "@/i18n";
 
@@ -42,7 +44,7 @@ export default function WhenStep() {
   const locale = useLocale();
   const dateLocale = useDateLocale();
   const formatDuration = useFormatDuration();
-  const { draft, dispatch, welper, welperName, durationMinutes, price } = useBookingFlow();
+  const { draft, dispatch, welperName, durationMinutes, price } = useBookingFlow();
   const [showErrors, setShowErrors] = useState(false);
 
   const zone = useCustomerProfile().data?.serviceTimeZone;
@@ -75,13 +77,30 @@ export default function WhenStep() {
   const windowError = draft.startTime && draft.endTime ? errors.endTime : undefined;
   const shown = (field: TimesField) => (showErrors ? errors[field] : field === "endTime" ? windowError : undefined);
 
-  const availability = welper?.weeklyAvailability;
-  const schedule = availability?.schedule;
-  const adHocOnly = !!availability?.adHocOnly;
-  const slots = draft.date ? weeklyHoursForDate(schedule, draft.date) : [];
-  const weekday = formatWeekday(draft.date, dateLocale);
-  const outsideHours =
-    parsed.success && !adHocOnly && !!schedule && !isWithinWeeklyHours(schedule, draft.date ?? "", draft.startTime ?? "", draft.endTime ?? "");
+  const [preferredMinutes, setPreferredMinutes] = useState(60);
+  const length = durationMinutes && !windowError ? durationMinutes : preferredMinutes;
+  const { data: openings, isError, refetch } = useQuery(
+    bookingOpeningsQuery(draft.welperId, openingRangeStart(serviceDay, draft.date)),
+  );
+  const options = useMemo(
+    () => visitOptions(openings, draft.date, draft.startTime, length, now),
+    [openings, draft.date, draft.startTime, length, now],
+  );
+  const nearest = options.day?.nearest;
+  const nextDate = options.next?.date;
+  const unavailable = parsed.success && !past && !options.day?.fits;
+  const dayLabel = (date: string) => new Intl.DateTimeFormat(dateLocale, {
+    weekday: "short", day: "numeric", month: "short",
+  }).format(parseDateOnly(date)!);
+
+  function chooseTime(startTime: string, minutes: number) {
+    const end = (toMinutes(startTime) ?? 0) + minutes;
+    if (end >= 1440) {
+      dispatch({ type: "clearTimes" });
+    } else {
+      dispatch({ type: "useSlot", startTime, endTime: fromMinutes(end) });
+    }
+  }
 
   const today = parseDateOnly(serviceDay) ?? undefined;
   const estimate =
@@ -90,7 +109,7 @@ export default function WhenStep() {
       : undefined;
 
   function onContinue() {
-    if (!parsed.success || past || repeatEndProblem(draft)) {
+    if (!parsed.success || past || !openings || isError || unavailable || repeatEndProblem(draft)) {
       setShowErrors(true);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
       return;
@@ -118,7 +137,7 @@ export default function WhenStep() {
             ) : undefined
           }
         >
-          <Button onPress={onContinue}>{tf("continue")}</Button>
+          <Button disabled={!openings || isError || unavailable || past || !!draft.slotError} onPress={onContinue}>{tf("continue")}</Button>
         </BottomBar>
       }
     >
@@ -127,6 +146,60 @@ export default function WhenStep() {
       ) : null}
       <SearchAddressNotice postalCode={draft.search?.postalCode} editable />
       {draft.slotError ? <Banner tone="danger" title={t("slotErrorTitle")} message={draft.slotError} /> : null}
+
+      <Card style={styles.hours}>
+        <Text weight="semibold">{t("length")}</Text>
+        <ChipRow bleed={false} accessibilityLabel={t("length")}>
+          {[60, 120, 180, 240].map((minutes) => (
+            <Chip key={minutes} label={formatDuration(minutes)} selected={length === minutes} onPress={() => {
+              setPreferredMinutes(minutes);
+              if (draft.startTime) chooseTime(draft.startTime, minutes);
+            }} />
+          ))}
+        </ChipRow>
+        {isError ? (
+          <>
+            <Text color="muted">{t("loadFailed")}</Text>
+            <Button variant="soft" onPress={() => void refetch()}>{t("retry")}</Button>
+          </>
+        ) : !openings ? <Text color="muted">{t("checking")}</Text> : (
+          <>
+            <ChipRow bleed={false} accessibilityLabel={tn("dateLabel")}>
+              {options.days.map(({ date, starts }) => (
+                <Chip key={date} label={dayLabel(date)} disabled={!starts.length} selected={draft.date === date}
+                  onPress={() => dispatch({ type: "setDate", date })} />
+              ))}
+            </ChipRow>
+            {openings.flexible && <Text size="2" color="muted">{t("byRequest", { name: welperName })}</Text>}
+            {!options.next || options.day?.starts.length === 0 ? (
+              <>
+                <Text color="muted">{t("noTimes")}</Text>
+                {nextDate && <Button size="2" variant="soft" onPress={() => dispatch({ type: "setDate", date: nextDate })}>
+                  {t("tryDay", { day: dayLabel(nextDate) })}
+                </Button>}
+              </>
+            ) : unavailable ? (
+              <>
+                <Banner tone="warning" title={t("slotErrorTitle")} message={t("taken")} />
+                {nearest && <Button size="2" variant="soft" onPress={() => chooseTime(nearest, length)}>
+                  {t("tryDay", { day: formatTimeOfDay(nearest, dateLocale) })}
+                </Button>}
+              </>
+            ) : !draft.date ? <Text color="muted">{t("pickDay")}</Text> : null}
+            {!!options.day?.starts.length && (
+              <>
+                <Text weight="semibold">{t("starts")}</Text>
+                <ChipRow bleed={false} accessibilityLabel={t("starts")}>
+                  {options.day.starts.map((time) => (
+                    <Chip key={time} label={formatTimeOfDay(time, dateLocale)} selected={time === draft.startTime}
+                      onPress={() => chooseTime(time, length)} />
+                  ))}
+                </ChipRow>
+              </>
+            )}
+          </>
+        )}
+      </Card>
 
       <Card style={styles.fields}>
         <DateField
@@ -148,12 +221,12 @@ export default function WhenStep() {
               label={tn("startTimeLabel")}
               required
               value={draft.startTime}
-              onChange={(time) => dispatch({ type: "setStartTime", time })}
+              onChange={(time) => dispatch({ type: "setStartTime", time, duration: length })}
               placeholder={t("startPlaceholder")}
               locale={dateLocale}
               doneLabel={tc("done")}
               minuteInterval={TIME_STEP_MINUTES}
-              initialPickerTime={slots[0]?.startTime.slice(0, 5) ?? "09:00"}
+              initialPickerTime={options.day?.starts[0] ?? "09:00"}
               error={past ? t("errors.pastTime") : shown("startTime")}
             />
           </View>
@@ -185,50 +258,6 @@ export default function WhenStep() {
 
       <RepeatSection showErrors={showErrors} />
 
-      {outsideHours && welperName ? (
-        <Banner tone="warning" title={t("outsideTitle", { name: welperName })} message={t("outsideMessage")} />
-      ) : null}
-
-      {welper ? (
-        <Card style={styles.hours}>
-          {!draft.date ? (
-            <Text color="muted">{t("pickDate", { name: welperName })}</Text>
-          ) : adHocOnly ? (
-            <Text color="muted">{t("byRequest", { name: welperName })}</Text>
-          ) : (
-            <>
-              <Text weight="semibold">{t("hoursTitle", { name: welperName, weekday })}</Text>
-              {slots.length > 0 ? (
-                <>
-                  <ChipRow bleed={false} accessibilityLabel={t("hoursTitle", { name: welperName, weekday })}>
-                    {slots.map((slot) => {
-                      const range = formatTimeRange(slot.startTime, slot.endTime, dateLocale);
-                      const times = timesForSlot(slot);
-                      return (
-                        <Chip
-                          key={`${slot.startTime}-${slot.endTime}`}
-                          label={range}
-                          icon="time-outline"
-                          disabled={!times}
-                          accessibilityHint={t("useSlotHint")}
-                          onPress={times ? () => dispatch({ type: "useSlot", ...times }) : undefined}
-                        />
-                      );
-                    })}
-                  </ChipRow>
-                  <Text size="2" color="muted">
-                    {t("hoursHint")}
-                  </Text>
-                </>
-              ) : (
-                <Text size="2" color="muted">
-                  {t("noHours", { weekday })}
-                </Text>
-              )}
-            </>
-          )}
-        </Card>
-      ) : null}
     </BookingStepScreen>
   );
 }

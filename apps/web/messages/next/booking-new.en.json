@@ -118,7 +118,6 @@
   },
   "flow": {
     "pastTime": "Choose a future start time at the service address.",
-    "outsideHours": "This time is outside {name}’s listed hours. Check availability or choose another time.",
     "checkTime": "Check time",
     "fromSearch": "From your search · You can change this time. Nothing is reserved yet.",
     "checkArea": "Check the service address",
@@ -137,6 +136,16 @@
     "chooseTime": "Choose a time",
     "edit": "Edit",
     "answers": "Service details",
-    "editAnswers": "Edit answers"
+    "editAnswers": "Edit answers",
+    "length": "How long do you need?",
+    "starts": "Suggested start times",
+    "checking": "Checking availability…",
+    "loadFailed": "We couldn’t check these times.",
+    "retry": "Try again",
+    "noTimes": "No openings for this length. Try another day or a shorter visit.",
+    "taken": "That time is unavailable. Choose another start time or day.",
+    "pickDay": "Choose a day to see start times.",
+    "byRequest": "{name} confirms each request. Pick a time to suggest.",
+    "tryDay": "Try {day}"
   }
 }

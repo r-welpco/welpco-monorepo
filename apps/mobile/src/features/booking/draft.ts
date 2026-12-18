@@ -75,7 +75,8 @@ export type DraftAction =
   | { type: "selectCategory"; categoryId: string | null; auto?: boolean }
   | { type: "setAnswer"; questionId: string; value: AnswerValue }
   | { type: "setDate"; date: string }
-  | { type: "setStartTime"; time: string }
+  | { type: "clearTimes" }
+  | { type: "setStartTime"; time: string; duration?: number }
   | { type: "setEndTime"; time: string }
   /** Fill start/end from one of the welper's hours (chip tap). */
   | { type: "useSlot"; startTime: string; endTime: string }
@@ -180,10 +181,20 @@ export function bookingDraftReducer(state: BookingDraft, action: DraftAction): B
     case "setDate":
       return { ...state, date: action.date, slotError: null, touched: true };
 
+    case "clearTimes":
+      return { ...state, startTime: null, endTime: null, endEdited: false, slotError: null, touched: true };
+
     case "setStartTime": {
       const startTime = snapTime(action.time);
       if (!startTime) return state;
       const start = toMinutes(startTime) ?? 0;
+      if (action.duration) {
+        const until = start + action.duration;
+        return {
+          ...state, startTime, endTime: until <= LATEST_END_MINUTES ? fromMinutes(until) : null,
+          endEdited: false, slotError: null, touched: true,
+        };
+      }
       const end = toMinutes(state.endTime);
       // Keep a hand-picked end unless the new start makes it impossible.
       const keepEnd = state.endEdited && end !== null && end > start;

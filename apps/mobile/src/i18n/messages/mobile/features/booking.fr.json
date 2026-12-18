@@ -50,14 +50,7 @@
     "startPlaceholder": "Début",
     "endPlaceholder": "Fin",
     "duration": "Durée : {duration}",
-    "hoursTitle": "Disponibilités de {name} le {weekday}",
-    "hoursHint": "Touchez une plage pour l’utiliser.",
-    "useSlotHint": "Remplit l’heure de début et de fin",
-    "noHours": "Aucune disponibilité indiquée le {weekday}. Les demandes hors des heures indiquées sont souvent refusées.",
-    "byRequest": "{name} travaille sur demande, sans horaire fixe. Cette personne vous dira si le moment lui convient.",
-    "pickDate": "Choisissez une date : les disponibilités de {name} s'afficheront ici",
-    "outsideTitle": "En dehors des heures indiquées par {name}",
-    "outsideMessage": "Vous pouvez quand même envoyer la demande, mais elle risque d’être refusée. Choisissez si possible un moment dans ses disponibilités.",
+    "byRequest": "{name} confirme chaque demande. Choisissez une heure à proposer.",
     "slotErrorTitle": "Ce moment n’est pas disponible",
     "estimate": "Env. {amount} avant taxes · {duration}",
     "errors": {
@@ -69,7 +62,16 @@
       "endTimeRequired": "Choisissez une heure de fin.",
       "timeInvalid": "Choisissez une heure valide."
     },
-    "estimateNote": "Avant taxes · {duration}"
+    "estimateNote": "Avant taxes · {duration}",
+    "length": "De combien de temps avez-vous besoin ?",
+    "starts": "Heures de début suggérées",
+    "checking": "Vérification des disponibilités…",
+    "loadFailed": "Impossible de vérifier ces heures.",
+    "retry": "Réessayer",
+    "noTimes": "Aucune plage pour cette durée. Essayez une autre date ou une visite plus courte.",
+    "tryDay": "Essayer le {day}",
+    "taken": "Cette plage est indisponible. Choisissez une autre heure ou une autre date.",
+    "pickDay": "Choisissez une date pour voir les heures de début."
   },
   "review": {
     "title": "Vérifier et envoyer",

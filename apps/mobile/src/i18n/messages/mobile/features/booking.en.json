@@ -50,14 +50,7 @@
     "startPlaceholder": "Start",
     "endPlaceholder": "End",
     "duration": "Duration: {duration}",
-    "hoursTitle": "{name}'s hours on {weekday}",
-    "hoursHint": "Tap a time to use it.",
-    "useSlotHint": "Fills in the start and end times",
-    "noHours": "No hours listed on {weekday}. Requests outside listed hours are usually declined.",
-    "byRequest": "{name} works by request, so there are no set hours. They'll let you know if the time works.",
-    "pickDate": "Pick a date to see {name}'s hours.",
-    "outsideTitle": "Outside {name}'s listed hours",
-    "outsideMessage": "You can still send it, but requests outside listed hours are often declined. Pick a time within their hours if you can.",
+    "byRequest": "{name} confirms each request. Pick a time to suggest.",
     "slotErrorTitle": "That time isn't available",
     "estimate": "Est. {amount} before tax · {duration}",
     "errors": {
@@ -69,7 +62,16 @@
       "endTimeRequired": "Choose an end time.",
       "timeInvalid": "Choose a valid time."
     },
-    "estimateNote": "Before tax · {duration}"
+    "estimateNote": "Before tax · {duration}",
+    "length": "How long do you need?",
+    "starts": "Suggested start times",
+    "checking": "Checking availability…",
+    "loadFailed": "We couldn’t check these times.",
+    "retry": "Try again",
+    "noTimes": "No openings for this length. Try another day or a shorter visit.",
+    "tryDay": "Try {day}",
+    "taken": "That time is unavailable. Choose another start time or day.",
+    "pickDay": "Choose a day to see start times."
   },
   "review": {
     "title": "Review and request",

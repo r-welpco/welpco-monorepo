@@ -1,12 +1,17 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
+import { bookingOpeningsQuery } from "@/lib/services/booking-service";
 import { useRouter } from "next/navigation";
 import { bookingOrigin, restoreBookingOrigin } from "@/lib/search/profile-return";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useServiceQuestionCopy } from "@/lib/i18n/service-question-copy";
 import { useLocale, useNow, useTranslations } from "next-intl";
 import {
-  isWithinWeeklyHours,
+  visitOptions,
+  fromMinutes,
+  toMinutes,
+  openingRangeStart,
   searchPostalCode,
   serviceTodayIso,
   zonedStartMs,
@@ -33,12 +38,12 @@ import {
   StepDot,
   Textarea,
 } from "@/components/next/ui";
-import { formatClockRange, formatDay, parseDay } from "@/components/next/lib/clock";
+import { formatClock, formatClockRange, formatDay, parseDay } from "@/components/next/lib/clock";
 import { Select } from "@/components/next/ui/select";
 import { EmailVerificationDialog } from "@/components/next/ui/email-verification-dialog";
 import { QuestionField } from "@/components/next/ui/question-field";
 import { WeekTable } from "@/components/next/ui/week";
-import { DayChips, DurationChips, ExactWhen, StartChips } from "@/components/next/ui/when-picker";
+import { DayChips, ExactWhen } from "@/components/next/ui/when-picker";
 import { ApiClientError } from "@/lib/api/client";
 import { publicWelperDisplayName } from "@/lib/display-name";
 import { useBookableAction } from "@/lib/hooks/use-bookable-action";
@@ -205,14 +210,14 @@ export function BookingNewScreen({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [stage, setStage] = useState(1);
   const questionCopy = useServiceQuestionCopy();
-  const showStage = (next: number) => {
+  const showStage = useCallback((next: number) => {
     setStage(next);
     requestAnimationFrame(() => {
       const section = document.getElementById(next === 3 ? "booking-summary" : "booking-step-" + next);
       section?.focus({ preventScroll: true });
       section?.scrollIntoView({ block: "start", behavior: "instant" });
     });
-  };
+  }, []);
   useEffect(() => {
     if (submitError) document.getElementById("booking-failure")?.focus();
   }, [submitError]);
@@ -426,10 +431,21 @@ export function BookingNewScreen({
   }, [durationMinutes, durationOutOfBounds, selectedOffering]);
 
   const now = useNow({ updateInterval: 30_000 }).getTime();
+  const today = serviceTodayIso(readiness.serviceTimeZone, now);
+  const [preferredMinutes, setPreferredMinutes] = useState(60);
+  const length = durationMinutes && !durationOutOfBounds ? durationMinutes : preferredMinutes;
+  const { data: openings, isError: loadFailed, refetch: refreshTimes } = useQuery(
+    bookingOpeningsQuery(confirmation ? null : welperId, openingRangeStart(today, scheduledDate)),
+  );
+  const options = useMemo(
+    () => visitOptions(openings, scheduledDate, startTime, length, now),
+    [openings, scheduledDate, startTime, length, now],
+  );
+  const fits = !!options.day?.fits && !loadFailed;
   const startMs = zonedStartMs(scheduledDate, startTime, readiness.serviceTimeZone);
   const inPast = startMs !== null && startMs <= now;
   const canSubmit =
-    !inPast &&
+    fits && !inPast &&
     !!welperId &&
     promo.canSubmit &&
     !!selectedOffering &&
@@ -564,6 +580,11 @@ export function BookingNewScreen({
           }
           return;
         }
+        if (e instanceof Error && /scheduling conflict|not available in the welper|start time must be in the future/i.test(e.message)) {
+          void refreshTimes();
+          showStage(2);
+          return;
+        }
         setSubmitError(e instanceof Error ? e.message : bookingLabels.createFailed);
       }
     };
@@ -578,6 +599,8 @@ export function BookingNewScreen({
     await submitBooking();
   }, [
     canSubmit,
+    refreshTimes,
+    showStage,
     promo,
     tPromo,
     bookingLabels,
@@ -723,8 +746,6 @@ export function BookingNewScreen({
 
   // ── Main render ──────────────────────────────────────────────────────
 
-  const today = serviceTodayIso(readiness.serviceTimeZone, now);
-
   const submitLabel =
     oneHourHoldSubtotal !== null ? bookingLabels.submitRequest : bookingLabels.submitContinue;
 
@@ -742,9 +763,20 @@ export function BookingNewScreen({
   const selectedTime = !timeError && day && startTime && endTime
     ? [formatDay(day, locale, { short: true }), formatClockRange(startTime, endTime, locale)].join(" · ")
     : null;
-  const schedule = profile.weeklyAvailability?.schedule;
-  const outsideHours = selectedTime && !profile.weeklyAvailability?.adHocOnly && schedule?.some((d) => d.slots.length) &&
-    !isWithinWeeklyHours(schedule, scheduledDate, startTime, endTime);
+  const unavailable = !!selectedTime && !!openings && !fits;
+  const nextDate = options.next?.date;
+  const nearest = options.day?.nearest;
+  const noTimes = options.day?.starts.length === 0 || (openings && !options.next);
+  function chooseStart(time: string, minutes: number) {
+    const end = (toMinutes(time) ?? 0) + minutes;
+    setStartTime(time);
+    setEndTime(end < 1440 ? fromMinutes(end) : "");
+    setSubmitError(null);
+  }
+  function chooseDate(date: string) {
+    setScheduledDate(date);
+    setSubmitError(null);
+  }
   const timeDescribedBy = timeError ? "booking-time-error" : "booking-time-hint";
 
   const showQuestionsBody =
@@ -753,7 +785,7 @@ export function BookingNewScreen({
 
   const serviceReady = !!selectedOffering && !!serviceCategoryId && questionsReady &&
     areRequiredServiceQuestionsAnswered(displayQuestions, answers);
-  const scheduleReady = !!selectedTime && !repeatError && requiredQuestionsAnswered;
+  const scheduleReady = fits && !!selectedTime && !repeatError && requiredQuestionsAnswered;
   const answerRows = buildAnswerDisplayRows(displayQuestions, answers, { copy: questionCopy });
   const savedPostal = searchPostalCode(readiness.postalCode);
   const areaNotice = initial?.postalCode && savedPostal && initial.postalCode !== savedPostal
@@ -956,32 +988,64 @@ export function BookingNewScreen({
             />
           </details>
         ) : null}
-        {outsideHours && <Callout tone="amber">{t("flow.outsideHours", { name: displayName })}</Callout>}
-        <DayChips
-          value={scheduledDate}
-          schedule={profile.weeklyAvailability?.adHocOnly ? undefined : schedule}
-          onChange={(iso) => {
-            setScheduledDate(iso);
-            setSubmitError(null);
-          }}
-        />
-        <StartChips
-          date={scheduledDate}
-          schedule={profile.weeklyAvailability?.adHocOnly ? undefined : schedule}
-          value={startTime}
-          onChange={(time) => {
-            setStartTime(time);
-            setSubmitError(null);
-          }}
-        />
-        <DurationChips
-          start={startTime}
-          end={endTime}
-          onChange={(time) => {
-            setEndTime(time);
-            setSubmitError(null);
-          }}
-        />
+        <div className="nx-when-row" role="group" aria-label={t("flow.length")}>
+          <span className="nx-when-row-label">{t("flow.length")}</span>
+          <div className="nx-when-chips">
+            {[60, 120, 180, 240].map((minutes) => (
+              <button type="button" key={minutes} className="nx-chip nx-when-chip"
+                aria-pressed={length === minutes}
+                onClick={() => {
+                  setPreferredMinutes(minutes);
+                  if (startTime) chooseStart(startTime, minutes);
+                }}>
+                {minutes / 60} h
+              </button>
+            ))}
+          </div>
+        </div>
+        {loadFailed ? (
+          <Callout tone="amber">
+            {t("flow.loadFailed")} <button type="button" className="nx-link" onClick={() => void refreshTimes()}>{t("flow.retry")}</button>
+          </Callout>
+        ) : !openings ? <p role="status">{t("flow.checking")}</p> : (
+          <>
+            <DayChips value={scheduledDate} today={today} openings={options.days} onChange={chooseDate} />
+            {openings.flexible && <p className="nx-hint">{t("flow.byRequest", { name: displayName })}</p>}
+            <div aria-live="polite" hidden={!noTimes && !unavailable && !!scheduledDate}>
+              {noTimes ? (
+                <Callout tone="amber">
+                  {t("flow.noTimes")}{" "}
+                  {nextDate && <button type="button" className="nx-link" onClick={() => chooseDate(nextDate)}>
+                    {t("flow.tryDay", { day: formatDay(parseDay(nextDate)!, locale, { short: true }) })}
+                  </button>}
+                </Callout>
+              ) : unavailable ? (
+                <Callout tone="amber">
+                  {t("flow.taken")}{" "}
+                  {nearest && <button type="button" className="nx-link" onClick={() => chooseStart(nearest, length)}>
+                    {t("flow.tryDay", { day: formatClock(nearest, locale) })}
+                  </button>}
+                </Callout>
+              ) : !scheduledDate ? <span className="nx-hint">{t("flow.pickDay")}</span> : null}
+            </div>
+            {!!options.day?.starts.length && (
+              <div className="nx-when-row" role="group" aria-label={t("flow.starts")}>
+                <span className="nx-when-row-label">{t("flow.starts")}</span>
+                <div className="nx-when-chips">
+                  {options.day.starts.map((time) => (
+                    <button key={time} type="button" className="nx-chip nx-when-chip" aria-pressed={time === startTime}
+                      onClick={() => chooseStart(time, length)}>
+                      {formatClock(time, locale)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </>
+        )}
+        {fits && selectedTime && !fromSearch && (
+          <div className="nx-bn-intent" role="status"><strong>{selectedTime}</strong></div>
+        )}
         <ExactWhen forceOpen={!!timeError}>
         <FormLine>
           <Field
@@ -1144,7 +1208,7 @@ export function BookingNewScreen({
         })
       : null;
 
-  const summaryReason = readiness.blockReason || repeatError || (!canSubmit && missingText);
+  const summaryReason = readiness.blockReason || repeatError || timeError || (loadFailed && t("flow.loadFailed")) || (unavailable && t("flow.taken")) || (!canSubmit && missingText);
   const side = (
     <section
       id="booking-summary"

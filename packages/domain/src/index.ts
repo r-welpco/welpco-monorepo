@@ -11,6 +11,7 @@ export * from "./booking-status";
 export * from "./booking-amount";
 export * from "./booking-search";
 export * from "./booking-window";
+export * from "./booking-openings";
 export * from "./category-utils";
 export * from "./customer-booking-readiness";
 export * from "./customer-setup-groups";

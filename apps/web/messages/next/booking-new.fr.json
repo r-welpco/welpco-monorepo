@@ -118,7 +118,6 @@
   },
   "flow": {
     "pastTime": "Choisissez une heure de début à venir à l’adresse du service.",
-    "outsideHours": "Cet horaire est en dehors des heures indiquées par {name}. Vérifiez les disponibilités ou choisissez un autre horaire.",
     "checkTime": "Voir l’heure",
     "fromSearch": "Horaire de votre recherche · Modifiable, sans réservation pour le moment.",
     "checkArea": "Vérifiez l’adresse du service",
@@ -137,6 +136,16 @@
     "chooseTime": "Choisir l’heure",
     "edit": "Modifier",
     "answers": "Détails du service",
-    "editAnswers": "Modifier les réponses"
+    "editAnswers": "Modifier les réponses",
+    "length": "De combien de temps avez-vous besoin ?",
+    "starts": "Heures de début suggérées",
+    "checking": "Vérification des disponibilités…",
+    "loadFailed": "Impossible de vérifier ces heures.",
+    "retry": "Réessayer",
+    "noTimes": "Aucune plage pour cette durée. Essayez une autre date ou une visite plus courte.",
+    "taken": "Cette plage est indisponible. Choisissez une autre heure ou une autre date.",
+    "pickDay": "Choisissez une date pour voir les heures de début.",
+    "byRequest": "{name} confirme chaque demande. Choisissez une heure à proposer.",
+    "tryDay": "Essayer le {day}"
   }
 }
