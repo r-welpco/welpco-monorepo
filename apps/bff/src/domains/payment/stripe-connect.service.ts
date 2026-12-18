@@ -192,13 +192,18 @@ export class StripeConnectService {
       const detailsSubmitted = account.details_submitted === true;
       const chargesEnabled = account.charges_enabled === true;
       const payoutsEnabled = account.payouts_enabled === true;
+      // Stripe can keep the account enabled after a bank rejects a CAD payout.
+      const failedBank = account.external_accounts?.data.some(
+        (bank) => bank.object === 'bank_account' && bank.currency === 'cad' &&
+          bank.default_for_currency && bank.status === 'errored',
+      );
       const onboardingComplete =
         detailsSubmitted && (chargesEnabled || payoutsEnabled);
       return {
         hasAccount: true,
         onboardingComplete,
         chargesEnabled,
-        payoutsEnabled,
+        payoutsEnabled: payoutsEnabled && !failedBank,
         detailsSubmitted,
         bankAccount: payoutBankAccount(account.external_accounts?.data),
       };
