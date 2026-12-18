@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useRouter } from "expo-router";
 import { Linking, Platform } from "react-native";
 import { googleCalendarUrl, visitCalendarEvent, type BookingWindow } from "@welpco/domain";
 import { ListItem, ListSection, useToast } from "@welpco/ui-native";
@@ -8,6 +9,8 @@ type Props = { booking: BookingWindow & { id: string }; service: string; now: nu
 
 export function AddToCalendar({ booking, service, now }: Props) {
   const t = useTranslations("mobile.bookings.calendar");
+  const subscription = useTranslations("mobile.bookings.subscription");
+  const router = useRouter();
   const toast = useToast();
   const [opening, setOpening] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -46,6 +49,7 @@ export function AddToCalendar({ booking, service, now }: Props) {
           }
         }}
       />
+      <ListItem icon="sync-outline" title={subscription("all")} onPress={() => router.push("/account/calendar")} />
     </ListSection>
   );
 }

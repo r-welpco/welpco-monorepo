@@ -41,7 +41,7 @@ export function AddToCalendar({ booking, service, when, now }: Props) {
             <Download size={16} aria-hidden />{t("file")}
           </a>
           <LinkBtn href="/dashboard/settings?tab=calendar" variant="tint" block>
-            {subscription("title")}
+            {subscription("all")}
           </LinkBtn>
         </div>
       </Dialog>

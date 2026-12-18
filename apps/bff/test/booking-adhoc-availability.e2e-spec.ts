@@ -345,15 +345,18 @@ describe('Booking an ad-hoc-only welper (e2e)', () => {
     await api.post(path).expect(401);
     await api.delete(path).expect(401);
     await feed('invalid').expect(404);
+    const status = async () => (await api.get(path).set('Authorization', auth(customer)).expect(200)).body;
     const { body: { key } } = await enable(customer);
     expect((await enable(customer)).body.key).toBe(key);
     expect((await api.get(path).set('Authorization', auth(customer))).body.key).toBe(key);
     const { body: { key: other } } = await enable(regularWelper);
     const { body: { key: welper } } = await enable(adHocWelper);
     await feed(key.slice(0, -1) + (key.endsWith('a') ? 'b' : 'a')).expect(404);
+    expect((await status()).lastRequestedAt).toBeNull();
     const { body: booking } = await book(adHocWelper.id, adHocOfferingId, '2030-07-01', '10:00', '12:00').expect(201);
     const repo = dataSource.getRepository(BookingRequest);
     expect((await feed(key).expect(200)).text).not.toContain(booking.id);
+    expect(Date.parse((await status()).lastRequestedAt)).toBeGreaterThan(0);
     await repo.update(booking.id, { status: BookingRequestStatus.ACCEPTED });
     for (const access of [key, welper]) {
       const { text } = await feed(access).expect(200).expect('Content-Type', /text\/calendar/).expect('Cache-Control', /no-store/);
@@ -362,6 +365,9 @@ describe('Booking an ad-hoc-only welper (e2e)', () => {
       expect(text).toContain('DTEND:20300701T160000Z');
       expect(text).not.toMatch(/LOCATION|ATTENDEE|DESCRIPTION|Casey|example.test/);
       expect(text).not.toContain(customer.id);
+      expect(text).not.toContain(access);
+      expect(text.replace(/\r\n /g, '')).toContain('URL:http://localhost:8080/dashboard/bookings/' + booking.id);
+      for (const line of text.split('\r\n')) expect(Buffer.byteLength(line)).toBeLessThanOrEqual(75);
     }
     expect((await feed(other).expect(200)).text).not.toContain(booking.id);
     await repo.update(booking.id, { status: BookingRequestStatus.CANCELLED });
@@ -370,6 +376,7 @@ describe('Booking an ad-hoc-only welper (e2e)', () => {
     await feed(key).expect(404);
     await feed(welper).expect(200);
     expect((await enable(customer)).body.key).not.toBe(key);
+    expect((await status()).lastRequestedAt).toBeNull();
     await feed(key).expect(404);
     await dataSource.getRepository(UserAccount).update(regularWelper.id, { status: AccountStatus.SUSPENDED });
     await feed(other).expect(404);

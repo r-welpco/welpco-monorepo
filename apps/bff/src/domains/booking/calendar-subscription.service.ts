@@ -28,8 +28,13 @@ export class CalendarSubscriptionService {
   }
 
   async get(userId: string) {
-    const [row] = await this.db.query('SELECT id FROM calendar_subscriptions WHERE user_id = $1', [userId]);
-    return { key: row ? row.id + '.' + this.signature(row.id) : null };
+    const [row] = await this.db.query(
+      'SELECT id, last_requested_at FROM calendar_subscriptions WHERE user_id = $1', [userId],
+    );
+    return {
+      key: row ? row.id + '.' + this.signature(row.id) : null,
+      lastRequestedAt: row?.last_requested_at ?? null,
+    };
   }
 
   async enable(userId: string) {
@@ -39,7 +44,7 @@ export class CalendarSubscriptionService {
 
   async revoke(userId: string) {
     await this.db.query('DELETE FROM calendar_subscriptions WHERE user_id = $1', [userId]);
-    return { key: null };
+    return { key: null, lastRequestedAt: null };
   }
 
   async feed(key: unknown) {
@@ -50,18 +55,25 @@ export class CalendarSubscriptionService {
 
     // A left join distinguishes a valid, empty calendar from a revoked subscription.
     const visits: Visit[] = await this.db.query(`
+      WITH subscription AS (
+        UPDATE calendar_subscriptions s SET last_requested_at = statement_timestamp()
+        FROM user_accounts u
+        WHERE s.id = $1 AND u.id = s.user_id AND u.status = 'Active'
+        RETURNING s.user_id
+      )
       SELECT b.id, b.scheduled_date::text AS day, b.scheduled_start_time AS start,
              b.scheduled_end_time AS finish, b.timezone_name AS zone, b.updated_at AS updated
-      FROM calendar_subscriptions s
-      JOIN user_accounts u ON u.id = s.user_id AND u.status = 'Active'
+      FROM subscription s
       LEFT JOIN booking_requests b ON (b.customer_id = s.user_id OR b.welper_id = s.user_id)
         AND b.status IN ('accepted', 'in_progress') AND b.scheduled_date >= CURRENT_DATE - 1
-      WHERE s.id = $1
       ORDER BY b.scheduled_date, b.scheduled_start_time, b.id
     `, [parts[1]]);
     if (!visits.length) throw new NotFoundException();
 
     const now = Date.now();
+    const frontend = this.config.get<string>('FRONTEND_URL')?.trim();
+    const web = frontend && URL.canParse(frontend) ? new URL(frontend) : null;
+    const includeUrl = web && (web.protocol === 'https:' || (web.protocol === 'http:' && web.hostname === 'localhost'));
     const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Welpco//Visits//EN', 'X-WR-CALNAME:Welpco'];
     for (const visit of visits) {
       if (!visit.id || !visit.start || !visit.finish || !visit.zone || !isValidIanaTimeZone(visit.zone)) continue;
@@ -70,7 +82,14 @@ export class CalendarSubscriptionService {
       if (end <= now || end <= start) continue;
       // Use the same UID as the one-time export. Only times and opaque identifiers leave Welpco.
       lines.push('BEGIN:VEVENT', 'UID:' + visit.id + '@welpco.com', 'DTSTAMP:' + utc(visit.updated),
-        'DTSTART:' + utc(start), 'DTEND:' + utc(end), 'SUMMARY:Welpco', 'CLASS:PRIVATE', 'END:VEVENT');
+        'DTSTART:' + utc(start), 'DTEND:' + utc(end), 'SUMMARY:Welpco', 'CLASS:PRIVATE');
+      // Only link to the normal, authenticated visit page. Never include the subscription key.
+      if (includeUrl) {
+        // URL.origin and the UUID are ASCII. Allow for the continuation space (RFC 5545).
+        const property = 'URL:' + web.origin + '/dashboard/bookings/' + visit.id;
+        lines.push(property.match(/.{1,74}/g)!.join('\r\n '));
+      }
+      lines.push('END:VEVENT');
     }
     return [...lines, 'END:VCALENDAR', ''].join('\r\n');
   }

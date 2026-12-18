@@ -1,25 +1,29 @@
 import { useCallback, useState } from "react";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import * as Clipboard from "expo-clipboard";
-import { calendarLink } from "@welpco/api-client/services/calendar-service";
-import { Button, Callout, Card, Heading, IconButton, Screen, SPACE, Text, useToast } from "@welpco/ui-native";
-import { useTranslations } from "@/i18n";
+import { calendarSubscription, calendarProviders, type CalendarProvider, type CalendarSubscription } from "@welpco/api-client/services/calendar-service";
+import { Button, Callout, Card, Heading, IconButton, Screen, SegmentedControl, SPACE, Text, useToast } from "@welpco/ui-native";
+import { formatInstant } from "@/features/bookings/schedule";
+import { dateLocale, useLocale, useTranslations } from "@/i18n";
 import { API_URL } from "@/lib/config";
 
 export default function CalendarSubscriptionScreen() {
   const t = useTranslations("mobile.bookings.subscription");
   const router = useRouter();
   const toast = useToast();
-  const [link, setLink] = useState<string | null>();
+  const [data, setData] = useState<CalendarSubscription>();
+  const link = data?.link;
+  const [provider, setProvider] = useState<CalendarProvider>(Platform.OS === "ios" ? "apple" : "google");
+  const lastRequest = formatInstant(data?.lastRequestedAt, dateLocale(useLocale()));
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [confirm, setConfirm] = useState(false);
 
   useFocusEffect(useCallback(() => {
     let active = true;
-    calendarLink(API_URL).then(value => {
-      if (active) { setLink(value); setFailed(false); setConfirm(false); }
+    calendarSubscription(API_URL).then(value => {
+      if (active) { setData(value); setFailed(false); setConfirm(false); }
     }, () => { if (active) setFailed(true); });
     return () => { active = false; };
   }, []));
@@ -27,7 +31,7 @@ export default function CalendarSubscriptionScreen() {
   async function update(action: "get" | "enable" | "revoke") {
     setBusy(true);
     try {
-      setLink(await calendarLink(API_URL, action));
+      setData(await calendarSubscription(API_URL, action));
       setConfirm(false);
       setFailed(false);
       if (action === "revoke") toast.show({ message: t("revoked"), tone: "neutral" });
@@ -64,9 +68,17 @@ export default function CalendarSubscriptionScreen() {
               <Callout tone="danger">{t("failed")}</Callout>
               <Button disabled={busy} onPress={() => void update("get")}>{t("retry")}</Button>
             </>
-          ) : link === undefined ? <Text>{t("loading")}</Text> : (
+          ) : !data ? <Text>{t("loading")}</Text> : (
             <>
-              {link && <Callout tone="success" title={t("active")}>{t("steps")}</Callout>}
+              {link && !confirm && (
+                <>
+                  <Heading size="4">{t("choose")}</Heading>
+                  <SegmentedControl<CalendarProvider>
+                    accessibilityLabel={t("choose")} segments={calendarProviders} value={provider} onChange={setProvider}
+                  />
+                  <Text size="2" accessibilityLiveRegion="polite">{t(provider)}</Text>
+                </>
+              )}
               <Text size="2" color="muted">{t("privacy")}</Text>
               {!link ? (
                 <Button disabled={busy} onPress={() => void update("enable")}>{t("create")}</Button>
@@ -78,8 +90,16 @@ export default function CalendarSubscriptionScreen() {
                 </>
               ) : (
                 <>
-                  <Button onPress={() => void copy()}>{t("copy")}</Button>
-                  <Button variant="ghost" color="neutral" onPress={() => setConfirm(true)}>{t("stop")}</Button>
+                  <Button disabled={busy} onPress={() => void copy()}>{t("copy")}</Button>
+                  <Callout
+                    tone={lastRequest ? "success" : "info"}
+                    accessibilityLiveRegion="polite"
+                    title={lastRequest ? t("last", { time: lastRequest }) : t("waiting")}
+                  >
+                    {lastRequest ? t("requestedHelp") : t("waitingHelp")}
+                  </Callout>
+                  <Button variant="soft" loading={busy} onPress={() => void update("get")}>{t("check")}</Button>
+                  <Button variant="ghost" color="neutral" disabled={busy} onPress={() => setConfirm(true)}>{t("stop")}</Button>
                 </>
               )}
             </>

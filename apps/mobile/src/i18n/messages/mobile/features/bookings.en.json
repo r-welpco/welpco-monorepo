@@ -1,11 +1,9 @@
 {
   "subscription": {
     "title": "Calendar subscription",
-    "intro": "See your upcoming confirmed visits in your calendar app. Changes and cancellations appear when the app refreshes.",
-    "privacy": "Keep this link private. Anyone with it can see visit times for this account, including both roles. Names, addresses and service details stay in Welpco.",
+    "intro": "Follow all confirmed visits in a read-only calendar. Changes appear when your calendar app refreshes.",
+    "privacy": "Anyone with this link can see your visit times as a customer and a Welper. Names, addresses and service details stay private.",
     "create": "Create private link",
-    "active": "Private link active",
-    "steps": "Copy the link, then choose Subscribe by URL in your calendar app. This calendar is read-only.",
     "copy": "Copy private link",
     "copied": "Link copied",
     "stop": "Revoke link",
@@ -16,7 +14,17 @@
     "failed": "Couldn’t load your calendar link. Please try again.",
     "copyFailed": "Couldn’t copy the link.",
     "loading": "Loading calendar…",
-    "back": "Account"
+    "back": "Account",
+    "all": "Subscribe to all visits",
+    "choose": "Choose your calendar",
+    "apple": "On iPhone, open Calendar → Calendars → Add Calendar → Add Subscription Calendar. On Mac, use File → New Calendar Subscription. Paste the link and subscribe.",
+    "google": "On a computer, open Google Calendar. Next to Other calendars, choose + → From URL. Paste the link and select Add calendar.",
+    "outlook": "In Outlook on the web, open Calendar → Add calendar → Subscribe from web. Paste the link, name the calendar and save.",
+    "waiting": "No requests recorded yet",
+    "last": "Last request · {time}",
+    "check": "Check status",
+    "waitingHelp": "After subscribing, check here to see when your calendar requests the schedule.",
+    "requestedHelp": "A calendar or link preview requested your schedule. Check your calendar app to confirm the visits appear."
   },
   "calendar": {
     "add": "Add to calendar",

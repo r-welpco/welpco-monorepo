@@ -2,29 +2,33 @@
 
 import { useEffect, useState } from "react";
 import { Check, Copy, Link2, ShieldCheck } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import "@/lib/api/client";
-import { calendarLink } from "@welpco/api-client/services/calendar-service";
-import { BackLink, Btn, Callout, Input, Page, PageHeader, Section } from "@/components/next/ui";
+import { calendarSubscription, calendarProviders, type CalendarProvider, type CalendarSubscription } from "@welpco/api-client/services/calendar-service";
+import { formatMoment } from "@/components/next/lib/clock";
+import { BackLink, Btn, Callout, Chips, Input, Page, PageHeader, Section } from "@/components/next/ui";
 
 const origin = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000";
 
 export default function CalendarSubscription() {
   const t = useTranslations("next.settings.subscription");
-  const [link, setLink] = useState<string | null>();
+  const [data, setData] = useState<CalendarSubscription>();
+  const link = data?.link;
+  const [provider, setProvider] = useState<CalendarProvider>("google");
+  const lastRequest = formatMoment(data?.lastRequestedAt, useLocale());
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<"confirm" | "copied" | "copyFailed" | "revoked" | "failed" | null>(null);
 
   useEffect(() => {
     let active = true;
-    calendarLink(origin).then(value => { if (active) setLink(value); }, () => { if (active) setNotice("failed"); });
+    calendarSubscription(origin).then(value => { if (active) setData(value); }, () => { if (active) setNotice("failed"); });
     return () => { active = false; };
   }, []);
 
   async function update(action: "get" | "enable" | "revoke") {
     setBusy(true);
     try {
-      setLink(await calendarLink(origin, action));
+      setData(await calendarSubscription(origin, action));
       setNotice(action === "revoke" ? "revoked" : null);
     } catch {
       setNotice("failed");
@@ -52,9 +56,15 @@ export default function CalendarSubscription() {
           <Callout tone="red" role="alert" action={<Btn size="sm" loading={busy} onClick={() => void update("get")}>{t("retry")}</Btn>}>
             {t("failed")}
           </Callout>
-        ) : link === undefined ? <span role="status">{t("loading")}</span> : (
+        ) : !data ? <span role="status">{t("loading")}</span> : (
           <>
-            {link && <Callout tone="green" title={t("active")} role="status">{t("steps")}</Callout>}
+            {link && notice !== "confirm" && (
+              <>
+                <h2 className="nx-h2">{t("choose")}</h2>
+                <Chips<CalendarProvider> label={t("choose")} options={calendarProviders} value={provider} onChange={setProvider} />
+                <span aria-live="polite">{t(provider)}</span>
+              </>
+            )}
             <div className="nx-subscription-privacy">
               <ShieldCheck size={22} aria-hidden />
               <span>{t("privacy")}</span>
@@ -77,14 +87,24 @@ export default function CalendarSubscription() {
                 </>
               ) : (
                 <>
-                  <Btn onClick={() => void copy()}>
+                  <Btn disabled={busy} onClick={() => void copy()}>
                     {notice === "copied" ? <Check size={18} aria-hidden /> : <Copy size={18} aria-hidden />}
                     <span aria-live="polite">{t(notice === "copied" ? "copied" : "copy")}</span>
                   </Btn>
-                  <Btn variant="secondary" onClick={() => setNotice("confirm")}>{t("stop")}</Btn>
+                  <Btn variant="secondary" disabled={busy} onClick={() => setNotice("confirm")}>{t("stop")}</Btn>
                 </>
               )}
             </div>
+            {link && notice !== "confirm" && (
+              <Callout
+                tone={lastRequest ? "green" : "gray"}
+                role="status"
+                title={lastRequest ? t("last", { time: lastRequest }) : t("waiting")}
+                action={<Btn variant="secondary" size="sm" loading={busy} onClick={() => void update("get")}>{t("check")}</Btn>}
+              >
+                {lastRequest ? t("requestedHelp") : t("waitingHelp")}
+              </Callout>
+            )}
           </>
         )}
       </Section>
