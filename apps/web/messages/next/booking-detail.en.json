@@ -1,4 +1,10 @@
 {
+  "calendar": {
+    "add": "Add to calendar",
+    "once": "This visit only. Changes and cancellations won’t sync.",
+    "google": "Google Calendar",
+    "file": "Apple Calendar, Outlook (.ics)"
+  },
   "change": {
     "intro": "Bookings can’t be edited directly.",
     "messageCustomer": "Message the customer on Welpco to agree on a new time or details.",

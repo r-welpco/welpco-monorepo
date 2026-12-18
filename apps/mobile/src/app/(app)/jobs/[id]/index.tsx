@@ -28,6 +28,7 @@ import { useJob } from "@/data/jobs";
 import { buildAnswerRows, createQuestionCopy, formatServiceAddress } from "@/features/bookings/answers";
 import { InfoCard } from "@/features/bookings/info-card";
 import { receiptBreakdown } from "@/features/bookings/receipt";
+import { AddToCalendar } from "@/features/bookings/add-to-calendar";
 import { SeriesCard } from "@/features/bookings/series-card";
 import { jobSummary, useRequestAmount } from "@/features/jobs/use-job-format";
 import { deviceTimeZone, timeZoneLabel } from "@/features/bookings/schedule";
@@ -260,6 +261,8 @@ export default function JobDetailScreen() {
           onAnswer={() => router.push({ pathname: "/jobs/[id]/answer", params: { id: booking.id } })}
         />
       ) : null}
+
+      {ready && <AddToCalendar key={booking.id} booking={booking} service={service} now={now} />}
 
       {ready && booking.seriesId ? (
         <SeriesCard

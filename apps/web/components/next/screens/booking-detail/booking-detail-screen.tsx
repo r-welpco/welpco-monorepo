@@ -102,6 +102,7 @@ import { ReportDialog } from "./report-dialog";
 import { ReviewDialog } from "./review-dialog";
 import { StarsInput } from "@/components/next/ui/stars";
 import { DisputeStatusPill } from "../disputes/dispute-status";
+import { AddToCalendar } from "./add-to-calendar";
 import { BookingTimeline } from "./timeline";
 import { SeriesCard } from "./series-card";
 import "./booking-detail.css";
@@ -769,6 +770,7 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
           <Badge tone={bookingStatusTone(booking.status)}>
             {bookingStatusText(booking.status, isWelper)}
           </Badge>
+          <AddToCalendar key={booking.id} booking={booking} service={serviceTitle} when={whenLine} now={now} />
         </div>
         <h1 className="nx-h1">{pageTitle.replaceAll(" · ", "\u00a0· ")}</h1>
         <p className="nx-lead nx-visit-schedule">

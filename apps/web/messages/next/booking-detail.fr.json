@@ -1,4 +1,10 @@
 {
+  "calendar": {
+    "add": "Ajouter au calendrier",
+    "once": "Cette visite seulement. Les changements et annulations ne seront pas synchronisés.",
+    "google": "Google Agenda",
+    "file": "Calendrier Apple, Outlook (.ics)"
+  },
   "change": {
     "intro": "Les réservations ne peuvent pas être modifiées directement.",
     "messageCustomer": "Écrivez au client sur Welpco pour convenir d’un nouvel horaire ou de nouveaux détails.",

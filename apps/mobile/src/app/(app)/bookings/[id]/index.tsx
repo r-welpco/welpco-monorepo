@@ -36,6 +36,7 @@ import {
 import { buildAnswerRows, createQuestionCopy, formatServiceAddress } from "@/features/bookings/answers";
 import { CancelSheet } from "@/features/bookings/cancel-sheet";
 import { InfoCard } from "@/features/bookings/info-card";
+import { AddToCalendar } from "@/features/bookings/add-to-calendar";
 import { SeriesCard } from "@/features/bookings/series-card";
 import { deviceTimeZone, showPastDate, timeZoneLabel } from "@/features/bookings/schedule";
 import { useNow } from "@/features/jobs/use-now";
@@ -214,6 +215,8 @@ export default function BookingDetailScreen() {
       <Callout tone={CALLOUT_TONE[status.tone] ?? "info"} title={status.title} accessibilityLiveRegion="polite">
         {status.body}
       </Callout>
+
+      {ready && <AddToCalendar key={booking.id} booking={booking} service={service} now={now} />}
 
       {ready && booking.seriesId ? (
         <SeriesCard

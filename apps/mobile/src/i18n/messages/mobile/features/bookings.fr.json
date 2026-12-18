@@ -1,4 +1,11 @@
 {
+  "calendar": {
+    "add": "Ajouter au calendrier",
+    "once": "Cette visite seulement. Les changements et annulations ne seront pas synchronisés.",
+    "google": "Google Agenda",
+    "saved": "Ajouté au calendrier",
+    "failed": "Impossible d’ouvrir votre calendrier. Réessayez ou utilisez le site de Welpco."
+  },
   "list": {
     "title": "Réservations",
     "segmentsLabel": "Afficher les réservations",

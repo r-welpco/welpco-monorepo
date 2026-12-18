@@ -1,4 +1,11 @@
 {
+  "calendar": {
+    "add": "Add to calendar",
+    "once": "This visit only. Changes and cancellations won’t sync.",
+    "google": "Google Calendar",
+    "saved": "Added to calendar",
+    "failed": "Couldn’t open your calendar. Try again or use Welpco on the web."
+  },
   "list": {
     "title": "Bookings",
     "segmentsLabel": "Show bookings",
