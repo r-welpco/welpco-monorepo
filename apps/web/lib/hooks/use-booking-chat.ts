@@ -121,7 +121,8 @@ export function useNextChatMessages(bookingId: string) {
 export function useNextSendMessage(bookingId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (content: string) => sendBookingMessage(bookingId, content),
+    mutationFn: ({ content, localId }: { content: string; localId: string }) =>
+      sendBookingMessage(bookingId, content, localId),
     onSuccess: (message) => {
       queryClient.setQueryData<MessagePages>(messagesKey(bookingId), (old) => {
         const first = old?.pages[0];

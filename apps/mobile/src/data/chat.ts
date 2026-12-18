@@ -69,7 +69,8 @@ export function useChatThread(bookingId: string) {
 export function useSendMessage(bookingId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (content: string) => sendBookingMessage(bookingId, content),
+    mutationFn: ({ content, localId }: { content: string; localId: string }) =>
+      sendBookingMessage(bookingId, content, localId),
     onSuccess: (message: ChatMessage) => {
       // Show it at once; the next refetch confirms the order.
       queryClient.setQueryData<InfiniteMessages>(queryKeys.chatMessages(bookingId), (old) => {

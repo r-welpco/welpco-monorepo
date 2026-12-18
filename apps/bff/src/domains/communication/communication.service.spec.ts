@@ -43,6 +43,8 @@ describe('CommunicationService', () => {
   };
 
   const mockMessageRepo = {
+    insert: jest.fn(),
+    findOne: jest.fn(),
     query: jest.fn().mockResolvedValue([]),
     create: jest.fn(),
     save: jest.fn(),
@@ -401,6 +403,29 @@ describe('CommunicationService', () => {
   });
 
   describe('sendMessage', () => {
+    it('returns the original message after a lost response without notifying again', async () => {
+      const dto = { clientMessageId: '158df27b-d550-4b92-9468-dc7912047808', content: 'Hello' };
+      const saved = { id: dto.clientMessageId, chatThreadId: THREAD_ID, senderId: CUSTOMER_ID,
+        content: dto.content, createdAt: new Date() };
+      mockBookingService.findById.mockResolvedValue({ id: BOOKING_ID });
+      mockThreadRepo.findOne.mockResolvedValue({ id: THREAD_ID, bookingId: BOOKING_ID });
+      mockMessageRepo.create.mockImplementation((data) => ({ ...data, createdAt: saved.createdAt }));
+      mockMessageRepo.insert.mockResolvedValueOnce({}).mockRejectedValueOnce({ code: '23505' })
+        .mockRejectedValueOnce({ code: '23505' }).mockRejectedValueOnce({ code: '23505' });
+      mockMessageRepo.findOne.mockResolvedValueOnce(saved).mockResolvedValueOnce(saved).mockResolvedValueOnce(null);
+      const send = (content = dto.content) => service.sendMessage(BOOKING_ID, CUSTOMER_ID, 'customer', { ...dto, content });
+      const first = await send();
+      expect(first.id).toBe(dto.clientMessageId);
+      await expect(send()).resolves.toEqual(first);
+      expect(mockMessageRepo.findOne).toHaveBeenCalledWith({
+        where: { id: dto.clientMessageId, chatThreadId: THREAD_ID, senderId: CUSTOMER_ID },
+      });
+      await expect(send('Changed')).rejects.toThrow('Message ID already used');
+      await expect(send()).rejects.toThrow('Message ID already used');
+      expect(mockNotificationService.send).toHaveBeenCalledTimes(1);
+      expect(mockMessageRepo.save).not.toHaveBeenCalled();
+    });
+
     it('refuses a blocked pair before writing any message', async () => {
       mockBookingService.findById.mockResolvedValue({ id: BOOKING_ID });
       assertNotBlocked.mockRejectedValueOnce(new Error('blocked'));

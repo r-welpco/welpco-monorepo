@@ -65,6 +65,13 @@ describe("mergeMessagePages", () => {
 });
 
 describe("buildThreadItems", () => {
+  it("reconciles a failed send when polling confirms delivery", () => {
+    const sent = msg("id", "2026-11-07T10:03:00Z", ME);
+    const rows = buildThreadItems([sent], [
+      { localId: sent.id, createdAt: sent.createdAt, content: sent.content, status: "failed" },
+    ], ME);
+    expect(rows.filter((row) => row.type === "message")).toEqual([expect.objectContaining({ status: "sent" })]);
+  });
   it("breaks runs and respects receipts at booking boundaries", () => {
     const rows = buildThreadItems([
       { ...msg("new", "2026-11-07T10:03:00Z", ME), bookingId: "b", seen: false },

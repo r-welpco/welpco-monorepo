@@ -87,8 +87,6 @@ interface ThreadRow {
   receipt: Receipt | null;
 }
 
-let localSeq = 0;
-
 function dayKey(iso: string): string {
   return format(new Date(iso), "yyyy-MM-dd");
 }
@@ -136,7 +134,7 @@ function buildThreadRows(
       status: "sent",
     }));
   const unsent: Base[] = local
-    .filter((item) => !item.delivered)
+    .filter((item) => !item.delivered && !serverIds.has(item.localId))
     .map((item) => ({
       id: null,
       key: `local-${item.localId}`,
@@ -396,7 +394,7 @@ export function MessagesThread({
         list.map((item) => (item.localId === localId ? { ...item, status: "sending" } : item)),
       );
       try {
-        const delivered = await sendAsync(content);
+        const delivered = await sendAsync({ localId, content });
         setLocal((list) =>
           list.map((item) => (item.localId === localId ? { ...item, delivered } : item)),
         );
@@ -421,7 +419,7 @@ export function MessagesThread({
   );
 
   const handleSend = (content: string) => {
-    const localId = `${Date.now()}-${localSeq++}`;
+    const localId = crypto.randomUUID();
     stickToBottom.current = true;
     setLocal((list) => [
       ...list,
@@ -459,7 +457,7 @@ export function MessagesThread({
         </div>
       </div>
 
-      {chatError || (!messagingOpen && booking) ? (
+      {(chatError && rows.some((row) => row.status === "failed")) || (!messagingOpen && booking) ? (
         <div className="nx-messages-notices">
           {chatError && !blocked ? (
             <Callout tone="red" role="alert">

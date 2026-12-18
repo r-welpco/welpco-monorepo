@@ -91,7 +91,7 @@ export function buildThreadItems(
 ): ThreadItem[] {
   type Row = { bookingId?: string; read?: boolean; unread?: boolean; id: string; key: string; content: string; createdAt: string; mine: boolean; status: "sent" | "sending" | "failed" };
   const rows: Row[] = [
-    ...[...pending]
+    ...pending.filter((p) => !messages.some((msg) => msg.id === p.localId))
       .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
       .map((p) => ({ id: p.localId, key: `local-${p.localId}`, content: p.content, createdAt: p.createdAt, mine: true, status: p.status })),
     ...messages.map((m) => ({ bookingId: m.bookingId, read: m.seen, unread: m.unread, id: m.id, key: m.id, content: m.content, createdAt: m.createdAt, mine: m.senderId === myId, status: "sent" as const })),

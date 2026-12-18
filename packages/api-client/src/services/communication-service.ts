@@ -110,11 +110,12 @@ export async function getBookingChatMessages(
 /** Send a message in the booking chat. */
 export async function sendBookingMessage(
   bookingId: string,
-  content: string
+  content: string,
+  clientMessageId?: string
 ): Promise<ChatMessage> {
   return apiClient.post<ChatMessage>(
     `/api/bookings/${bookingId}/chat/messages`,
-    { content }
+    { content, clientMessageId }
   );
 }
 

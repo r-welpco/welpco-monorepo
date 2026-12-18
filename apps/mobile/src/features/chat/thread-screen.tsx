@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { useFocusEffect, useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { uuid } from "expo";
 import * as Haptics from "expo-haptics";
 import { useQueryClient } from "@tanstack/react-query";
 import { isUserBlockedError } from "@welpco/api-client/services/user-safety-service";
@@ -43,8 +44,6 @@ import { useErrorMessage } from "@/lib/errors";
 import { queryKeys } from "@/data/keys";
 import { setOpenChat } from "@/push/foreground";
 import { buildThreadItems, dayKey, MESSAGE_MAX_LENGTH, type PendingMessage, type ThreadItem } from "./model";
-
-let localSeq = 0;
 
 /** Suggested texts above an empty message box; a tap fills the box, it doesn't send. */
 const CUSTOMER_REPLIES = ["thanks", "onMyWayHome", "runningLate", "seeYouSoon"] as const;
@@ -150,7 +149,7 @@ function Conversation({ bookingId }: { bookingId: string }) {
     async (message: PendingMessage) => {
       setPending((list) => list.map((p) => (p.localId === message.localId ? { ...p, status: "sending" } : p)));
       try {
-        await send.mutateAsync(message.content);
+        await send.mutateAsync(message);
         setPending((list) => list.filter((p) => p.localId !== message.localId));
       } catch (error) {
         setPending((list) => list.map((p) => (p.localId === message.localId ? { ...p, status: "failed" } : p)));
@@ -173,7 +172,7 @@ function Conversation({ bookingId }: { bookingId: string }) {
   const onSend = useCallback(() => {
     if (sendDisabled) return;
     const message: PendingMessage = {
-      localId: `${Date.now()}-${localSeq++}`,
+      localId: uuid.v4(),
       content,
       createdAt: new Date().toISOString(),
       status: "sending",

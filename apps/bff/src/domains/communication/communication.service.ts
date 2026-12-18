@@ -5,6 +5,7 @@ import {
   NotFoundException,
   BadRequestException,
   ForbiddenException,
+  ConflictException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
@@ -505,7 +506,27 @@ export class CommunicationService {
       senderId: userId,
       content,
     });
-    const saved = await this.messageRepo.save(message);
+    let saved: Message;
+    if (dto.clientMessageId) {
+      // Insert only. A retried send must never update an existing message.
+      message.id = dto.clientMessageId;
+      try {
+        await this.messageRepo.insert(message);
+        saved = message;
+      } catch (err) {
+        if ((err as { code?: string }).code !== '23505') throw err;
+        const previous = await this.messageRepo.findOne({
+          where: { id: message.id, chatThreadId: thread.id, senderId: userId },
+        });
+        if (!previous || previous.content !== content) {
+          throw new ConflictException('Message ID already used');
+        }
+        // Already persisted. Do not dispatch another notification.
+        return { ...await this.toMessageDto(previous), bookingId };
+      }
+    } else {
+      saved = await this.messageRepo.save(message);
+    }
     const savedDto = { ...await this.toMessageDto(saved), bookingId };
 
     // Notification failure must never turn a persisted message into a retry.

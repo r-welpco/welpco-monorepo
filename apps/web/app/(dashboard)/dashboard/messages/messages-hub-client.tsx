@@ -222,6 +222,7 @@ function MessagesThreadPane({
   const { data: booking } = useBookingById(bookingId);
   const thread = useNextChatMessages(bookingId);
   const sendMessageMutation = useNextSendMessage(bookingId);
+  const attempt = useRef<{ content: string; localId: string } | null>(null);
   const { data: info } = useBookingChatThread(bookingId);
   const log = useRef<HTMLDivElement>(null);
   useVisibleChatReceipts(log, thread.dataUpdatedAt, thread.isSuccess);
@@ -311,7 +312,11 @@ function MessagesThreadPane({
           composerDisabled={!messagingOpen}
           composerPlaceholder={welperMsg?.composerPlaceholder}
           onSendMessage={messagingOpen ? async (content) => {
-            await sendMessageMutation.mutateAsync(content);
+            if (attempt.current?.content !== content) {
+              attempt.current = { content, localId: crypto.randomUUID() };
+            }
+            await sendMessageMutation.mutateAsync(attempt.current);
+            attempt.current = null;
           } : undefined}
           sendLabel={t("send")}
           sendingLabel={t("sending")}
