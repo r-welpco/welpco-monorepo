@@ -70,7 +70,7 @@
     "retry": "Réessayer",
     "noTimes": "Aucune plage pour cette durée. Essayez une autre date ou une visite plus courte.",
     "tryDay": "Essayer le {day}",
-    "taken": "Cette plage est indisponible. Choisissez une autre heure ou une autre date.",
+    "taken": "Choisissez une autre heure ou une autre date.",
     "pickDay": "Choisissez une date pour voir les heures de début."
   },
   "review": {

@@ -28,7 +28,7 @@ import { BookingStepScreen } from "@/features/booking/components/booking-step-sc
 import { RepeatSection } from "@/features/booking/components/repeat-section";
 import { useFormatDuration } from "@/features/booking/copy";
 import { TIME_STEP_MINUTES } from "@/features/booking/draft";
-import { formatTimeOfDay, useDateLocale } from "@/features/booking/format";
+import { formatTimeOfDay, useDateLocale, visitLabel } from "@/features/booking/format";
 import { repeatEndProblem } from "@/features/booking/repeat";
 import { useLocale, useTranslations } from "@/i18n";
 
@@ -121,7 +121,7 @@ export default function WhenStep() {
     <BookingStepScreen
       step={2}
       title={t("title")}
-      subtitle={t("subtitle")}
+      subtitle={visitLabel(draft, dateLocale) || t("subtitle")}
       footer={
         <BottomBar
           aside={
@@ -145,7 +145,7 @@ export default function WhenStep() {
         <Text color="primary" weight="medium" size="2">{tf("fromSearch")}</Text>
       ) : null}
       <SearchAddressNotice postalCode={draft.search?.postalCode} editable />
-      {draft.slotError ? <Banner tone="danger" title={t("slotErrorTitle")} message={draft.slotError} /> : null}
+      {draft.slotError && !unavailable ? <Banner tone="danger" title={t("slotErrorTitle")} message={draft.slotError} /> : null}
 
       <Card style={styles.hours}>
         <Text weight="semibold">{t("length")}</Text>

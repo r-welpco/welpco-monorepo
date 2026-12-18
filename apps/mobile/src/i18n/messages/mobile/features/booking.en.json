@@ -70,7 +70,7 @@
     "retry": "Try again",
     "noTimes": "No openings for this length. Try another day or a shorter visit.",
     "tryDay": "Try {day}",
-    "taken": "That time is unavailable. Choose another start time or day.",
+    "taken": "Choose another start time or day.",
     "pickDay": "Choose a day to see start times."
   },
   "review": {
