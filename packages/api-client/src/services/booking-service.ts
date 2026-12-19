@@ -74,6 +74,8 @@ export interface ConfirmServiceReceiptResponse {
 }
 
 export interface MoveDetails {
+  latest?: string | null;
+  reusesHold?: boolean;
   earliest: string;
   originalStart: string;
   pending: { id: string; proposedStart: string; expiresAt: string; mine: boolean } | null;

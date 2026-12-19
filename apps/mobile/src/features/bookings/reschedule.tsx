@@ -3,6 +3,7 @@ import { parseDateOnly } from "@welpco/domain";
 import { Button, Card, Chip, ChipRow, DateField, TimeField, SPACE, Text } from "@welpco/ui-native";
 import { useLocale, useTranslations } from "@/i18n";
 import { formatTimeOfDay, useDateLocale } from "@/features/booking/format";
+import { ApiClientError } from "@welpco/api-client";
 import { useState } from "react";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { openingRangeStart, serviceTodayIso, visitOptions, zonedStartMs } from "@welpco/domain";
@@ -19,9 +20,11 @@ export function Reschedule({ booking, move }: { booking: BookingItem; move: Move
   const { pending } = move;
   const earliest = Date.parse(move.earliest);
   const minimum = serviceTodayIso(zone, earliest);
+  const latest = move.latest ? Date.parse(move.latest) : undefined;
+  const maximum = latest == null ? undefined : serviceTodayIso(zone, latest);
   const from = openingRangeStart(minimum, date);
   const options = useQuery(moveOpeningsQuery(booking.id, from, editing && !pending));
-  const { day, next } = visitOptions(options.data, date, time, booking.durationMinutes!, earliest);
+  const { day, next } = visitOptions(options.data, date, time, booking.durationMinutes!, earliest, latest);
   const original = Date.parse(move.originalStart);
   const same = zonedStartMs(date, time, zone) === original;
   const when = (iso: string) => new Intl.DateTimeFormat(locale, {
@@ -40,10 +43,10 @@ export function Reschedule({ booking, move }: { booking: BookingItem; move: Move
   });
   const busy = change.isPending;
   const pick = (value: string) => { setDate(value); setTime(""); change.reset(); };
-  const problem = change.isError ? t("error") : time && same ? t("same")
+  const problem = change.isError ? t(change.error instanceof ApiClientError && change.error.statusCode === 503 ? "temporary" : "error") : time && same ? t("same")
     : time && options.data && !day?.fits ? t("invalid") : null;
   const success = change.isSuccess && !pending && change.variables !== "request"
-    ? t(change.variables === "accept" ? "accepted" : "kept") : null;
+    ? t(change.variables === "accept" ? (move.reusesHold ? "holdSuccess" : "accepted") : "kept") : null;
   const title = pending ? t(pending.mine ? "mine" : "theirs") : t("title");
 
   const dateLocale = useDateLocale();
@@ -64,8 +67,10 @@ export function Reschedule({ booking, move }: { booking: BookingItem; move: Move
         </>
       ) : (
         <>
+          {move.latest && <Text color="muted">{t("limited", { when: when(move.latest) })}</Text>}
           <DateField label={t("date")} value={date || null} onChange={value => pick(value ?? "")}
             placeholder={t("date")} locale={dateLocale} doneLabel={t("done")}
+            maximumDate={maximum ? parseDateOnly(maximum) ?? undefined : undefined}
             minimumDate={parseDateOnly(minimum) ?? undefined} initialPickerDate={parseDateOnly(minimum) ?? undefined} />
           <TimeField label={t("time")} value={time || null} onChange={value => setTime(value ?? "")}
             placeholder={t("time")} locale={dateLocale} doneLabel={t("done")} minuteInterval={15}
@@ -82,7 +87,7 @@ export function Reschedule({ booking, move }: { booking: BookingItem; move: Move
             </ChipRow>
           ) : (
             <>
-              {date && <Text>{t("empty")}</Text>}
+              {!next && move.latest ? <Text>{t("none")}</Text> : date && <Text>{t("empty")}</Text>}
               {next && <Button variant="ghost" onPress={() => pick(next.date)}>
                 {parseDateOnly(next.date)!.toLocaleDateString(dateLocale, { weekday: "long", month: "short", day: "numeric" })}
               </Button>}
@@ -91,6 +96,7 @@ export function Reschedule({ booking, move }: { booking: BookingItem; move: Move
         </>
       )}
       <Text color="muted" size="2">{t("note")}</Text>
+      {move.reusesHold && <Text size="2">{t("hold")}</Text>}
       {problem && <Text accessibilityLiveRegion="polite">{problem}</Text>}
       {!pending?.mine && <Button disabled={busy || (!pending && (!day?.fits || same || options.isError))}
         onPress={() => change.mutate(pending ? "accept" : "request")}>{t(pending ? "accept" : "request")}</Button>}

@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, ServiceUnavailableException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, In, IsNull, Not, Repository } from 'typeorm';
 import Stripe from 'stripe';
@@ -163,11 +163,37 @@ export class PaymentService {
     };
   }
 
+  // This is a read-only check. Rescheduling must never call the recovery or release paths.
+  async verifyRescheduleHold(hold: BookingPayment): Promise<void> {
+    const customer = await this.userRepo.findOne({ where: { id: hold.customerId }, select: { stripeCustomerId: true } });
+    const stripe = this.requireStripe();
+    let pi: Stripe.PaymentIntent;
+    let metadata: Awaited<ReturnType<PaymentService['authorizationMetadata']>>;
+    try {
+      pi = await stripe.paymentIntents.retrieve(hold.stripePaymentIntentId, { expand: ['latest_charge'] });
+      metadata = await this.authorizationMetadata(stripe, pi);
+    } catch {
+      throw new ServiceUnavailableException('Unable to verify this appointment right now. Try again.');
+    }
+    const customerId = typeof pi.customer === 'string' ? pi.customer : pi.customer?.id;
+    if (!customer?.stripeCustomerId || customerId !== customer.stripeCustomerId ||
+      pi.id !== hold.stripePaymentIntentId || pi.status !== 'requires_capture' || pi.capture_method !== 'manual' ||
+      pi.metadata.bookingId !== hold.bookingId || pi.metadata.customerId !== hold.customerId ||
+      pi.metadata.welperId !== hold.welperId || pi.currency !== hold.currency ||
+      pi.amount_capturable !== hold.amountCents || pi.amount !== hold.amountCents || pi.amount_received !== 0 ||
+      !metadata.chargeId || metadata.chargeId !== hold.stripeChargeId || !metadata.expiresAt ||
+      metadata.expiresAt.getTime() !== hold.authorizationExpiresAt?.getTime()) {
+      throw new ConflictException('The appointment can no longer be moved.');
+    }
+  }
+
+  latestCoveredEnd(expiresAt: Date): number {
+    return expiresAt.getTime() - this.authorizationCaptureBufferHours * 3600000;
+  }
+
   private authorizationRiskCode(booking: BookingRequest, expiresAt: Date | null): string | null {
     if (!expiresAt) return 'capture_before_missing';
-    const safeThrough =
-      this.bookingScheduleUtcMs(booking, true) + this.authorizationCaptureBufferHours * 60 * 60 * 1000;
-    return expiresAt.getTime() >= safeThrough ? null : 'expires_before_service_buffer';
+    return this.latestCoveredEnd(expiresAt) >= this.bookingScheduleUtcMs(booking, true) ? null : 'expires_before_service_buffer';
   }
 
   /**

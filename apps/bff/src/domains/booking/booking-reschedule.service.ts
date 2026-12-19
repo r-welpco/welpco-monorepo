@@ -4,7 +4,8 @@ import { DataSource, EntityManager, LessThanOrEqual } from 'typeorm';
 import { BookingRequest, BookingRequestStatus } from './entities/booking-request.entity';
 import { BookingReschedule } from './entities/booking-reschedule.entity';
 import { PaymentService } from '../payment/payment.service';
-import { BookingPayment } from '../payment/entities/booking-payment.entity';
+import { BOOKING_HOLD_DURATION_HOURS } from './booking-pricing';
+import { BookingPayment, BookingPaymentKind, BookingPaymentRecordStatus } from '../payment/entities/booking-payment.entity';
 import { JobPosting } from '../job-posting/entities/job-posting.entity';
 import { NotificationService } from '../notification/notification.service';
 import { NotificationCategory, NotificationChannel } from '../notification/entities';
@@ -56,16 +57,38 @@ export class BookingRescheduleService {
   private async eligibility(b: BookingRequest, manager: EntityManager) {
     if (b.status !== BookingRequestStatus.ACCEPTED || b.seriesId || !b.timezoneName ||
       !b.scheduledDate || !b.scheduledStartTime || !b.scheduledEndTime || !b.durationMinutes ||
-      b.paymentAuthorizationStatus !== 'scheduled' || !b.paymentAuthorizationDueAt ||
-      b.paymentAuthorizationAttemptCount || b.paymentAuthorizationLastAttemptAt ||
-      b.paymentAuthorizationLeaseUntil || b.paymentAuthorizationExpiresAt || b.paymentAuthorizationFailureCode) return null;
+      b.paymentAuthorizationLeaseUntil || b.paymentAuthorizationFailureCode || b.paymentAuthorizationRiskCode) return null;
     const original = scheduledTimeToUtcMs(b.scheduledDate, b.scheduledStartTime, null, b.timezoneName);
-    const lead = Math.max(day, original - this.payments.authorizationTiming(original).dueAt.getTime());
-    const cutoff = Math.min(b.paymentAuthorizationDueAt.getTime(), original - lead);
-    if (cutoff <= Date.now() ||
-      await manager.existsBy(JobPosting, { bookingId: b.id }) ||
-      await manager.existsBy(BookingPayment, { bookingId: b.id })) return null;
-    return { original, cutoff, lead };
+    const timing = this.payments.authorizationTiming(original);
+    const now = Date.now();
+    if (original <= now + day || await manager.existsBy(JobPosting, { bookingId: b.id })) return null;
+
+    if (b.paymentAuthorizationStatus === 'scheduled') {
+      if (!b.paymentAuthorizationDueAt || b.paymentAuthorizationAttemptCount || b.paymentAuthorizationLastAttemptAt ||
+        b.paymentAuthorizationExpiresAt || await manager.existsBy(BookingPayment, { bookingId: b.id })) return null;
+      const lead = Math.max(day, original - timing.dueAt.getTime());
+      const cutoff = Math.min(b.paymentAuthorizationDueAt.getTime(), original - lead);
+      return cutoff > now ? { original, cutoff, lead, hold: null, latest: null } : null;
+    }
+
+    if (b.paymentAuthorizationStatus !== 'authorized' || !b.paymentAuthorizationExpiresAt) return null;
+    const query = manager.createQueryBuilder(BookingPayment, 'p')
+      .where('p.booking_id = :id', { id: b.id }).orderBy('p.created_at', 'DESC');
+    if (manager.queryRunner?.isTransactionActive) query.setLock('pessimistic_write');
+    const [hold, ...older] = await query.getMany();
+    // The original, tax-inclusive one-hour hold is authoritative for an unchanged service.
+    const minimum = Math.round(Number(b.hourlyRate) * BOOKING_HOLD_DURATION_HOURS * 100);
+    if (!hold || hold.paymentKind !== BookingPaymentKind.HOLD || hold.status !== BookingPaymentRecordStatus.AUTHORIZED ||
+      hold.customerId !== b.customerId || hold.welperId !== b.welperId || !hold.stripeChargeId ||
+      !hold.stripePaymentIntentId || hold.currency !== 'cad' || !(minimum > 0) || hold.amountCents < minimum ||
+      hold.capturedAt || hold.capturedAmountCents || hold.refundedAmountCents || hold.captureEligibleAt ||
+      hold.authorizationExpiresAt?.getTime() !== b.paymentAuthorizationExpiresAt.getTime() ||
+      older.some(row => row.status !== BookingPaymentRecordStatus.FAILED && row.status !== BookingPaymentRecordStatus.CANCELED)) return null;
+
+    const lead = Math.max(day, original - timing.deadlineAt.getTime());
+    const cutoff = original - lead;
+    const latest = this.payments.latestCoveredEnd(b.paymentAuthorizationExpiresAt) - b.durationMinutes * 60000;
+    return cutoff > now && original <= latest ? { original, cutoff, lead, hold, latest } : null;
   }
 
   async detail(id: string, user: string) {
@@ -73,11 +96,16 @@ export class BookingRescheduleService {
     const eligible = await this.eligibility(b, this.db.manager);
     if (!eligible) return null;
     const proposal = await this.db.manager.findOneBy(BookingReschedule, { bookingId: id, status: 'pending' });
-    const pending = proposal && proposal.expiresAt.getTime() > Date.now() ? {
+    const pending = proposal && proposal.holdPaymentId === (eligible.hold?.id ?? null) &&
+      proposal.expiresAt.getTime() > Date.now() ? {
       id: proposal.id, proposedStart: proposal.proposedStart, expiresAt: proposal.expiresAt,
       mine: proposal.requestedBy === user,
     } : null;
-    return { pending, earliest: new Date(Date.now() + eligible.lead), originalStart: new Date(eligible.original) };
+    return {
+      pending, earliest: new Date(Date.now() + eligible.lead), originalStart: new Date(eligible.original),
+      latest: eligible.latest == null ? null : new Date(eligible.latest),
+      reusesHold: !!eligible.hold && user === b.customerId,
+    };
   }
 
   async openings(id: string, user: string, from?: string) {
@@ -94,7 +122,7 @@ export class BookingRescheduleService {
     const end = String(Math.floor(minutes / 60)).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0');
     const offset = assertSchedule(input.date, input.time, end, b.durationMinutes!, zone);
     const start = scheduledTimeToUtcMs(input.date, input.time, offset, zone);
-    if (start === eligible.original) throw unavailable();
+    if (start === eligible.original || (eligible.latest != null && start > eligible.latest)) throw unavailable();
     const fields = {
       scheduledDate: input.date, scheduledStartTime: input.time, scheduledEndTime: end, timezoneOffsetMinutes: offset,
     };
@@ -102,7 +130,7 @@ export class BookingRescheduleService {
     const now = Date.now();
     const expires = Math.min(now + day, eligible.cutoff, start - eligible.lead);
     if (expires <= now) throw unavailable();
-    return { fields, original: eligible.original, start, expires };
+    return { fields, original: eligible.original, start, expires, hold: eligible.hold };
   }
 
   async request(id: string, user: string, input: MoveTime) {
@@ -114,7 +142,7 @@ export class BookingRescheduleService {
       await repo.update({ ...pending, expiresAt: LessThanOrEqual(new Date()) }, { status: 'expired', resolvedAt: new Date() });
       if (await repo.existsBy(pending)) throw new ConflictException('A request is already pending.');
       const move = await repo.save(repo.create({
-        ...pending, requestedBy: user, originalStart: new Date(target.original),
+        ...pending, holdPaymentId: target.hold?.id ?? null, requestedBy: user, originalStart: new Date(target.original),
         proposedStart: new Date(target.start), expiresAt: new Date(target.expires),
       }));
       return { b, move };
@@ -123,7 +151,21 @@ export class BookingRescheduleService {
     return { id: move.id };
   }
 
+  // Check Stripe before acquiring database locks. Recheck the same hold under lock below.
+  private async verifyProposal(id: string, user: string, requestId: string) {
+    const move = await this.db.manager.findOneBy(BookingReschedule, { bookingId: id, id: requestId, status: 'pending' });
+    if (!move || move.expiresAt.getTime() <= Date.now()) throw unavailable();
+    if (move.requestedBy === user) throw new ForbiddenException();
+    if (!move.holdPaymentId) return null;
+    const b = await this.load(id, user);
+    const hold = (await this.eligibility(b, this.db.manager))?.hold;
+    if (!hold || hold.id !== move.holdPaymentId) throw unavailable();
+    await this.payments.verifyRescheduleHold(hold);
+    return hold;
+  }
+
   async respond(id: string, user: string, requestId: string, { action }: MoveResponse) {
+    const verified = action === 'accept' ? await this.verifyProposal(id, user, requestId) : null;
     const { b, move } = await this.db.transaction(async manager => {
       const b = await this.load(id, user, manager);
       const move = await manager.findOne(BookingReschedule, {
@@ -135,9 +177,15 @@ export class BookingRescheduleService {
         const target = await this.target(manager, b, localTime(move.proposedStart, b.timezoneName!));
         if (target.original !== move.originalStart.getTime() || target.start !== move.proposedStart.getTime() ||
           move.expiresAt.getTime() <= Date.now()) throw unavailable();
+        const hold = target.hold;
+        if ((hold?.id ?? null) !== move.holdPaymentId || verified?.id !== hold?.id ||
+          verified?.stripePaymentIntentId !== hold?.stripePaymentIntentId ||
+          verified?.stripeChargeId !== hold?.stripeChargeId || verified?.amountCents !== hold?.amountCents ||
+          verified?.authorizationExpiresAt?.getTime() !== hold?.authorizationExpiresAt?.getTime()) throw unavailable();
         const { dueAt, deadlineAt } = this.payments.authorizationTiming(target.start);
         await manager.update(BookingRequest, id, {
-          ...target.fields, paymentAuthorizationDueAt: dueAt, paymentAuthorizationDeadlineAt: deadlineAt,
+          ...target.fields, paymentAuthorizationDeadlineAt: deadlineAt,
+          ...(hold ? {} : { paymentAuthorizationDueAt: dueAt }),
         });
       }
       move.status = action === 'accept' ? 'accepted' : action === 'withdraw' ? 'withdrawn' : 'declined';
@@ -153,7 +201,13 @@ export class BookingRescheduleService {
     const due = await this.db.transaction(async manager => {
       const rows = await manager.createQueryBuilder(BookingReschedule, 'm')
         .innerJoinAndSelect('m.booking', 'b')
-        .where("m.status = 'pending' AND (m.expires_at <= CURRENT_TIMESTAMP OR b.status <> 'accepted' OR b.payment_authorization_status IS DISTINCT FROM 'scheduled')")
+        .where(`m.status = 'pending' AND (m.expires_at <= CURRENT_TIMESTAMP OR b.status <> 'accepted'
+          OR b.payment_authorization_status IS DISTINCT FROM
+            CASE WHEN m.hold_payment_id IS NULL THEN 'scheduled' ELSE 'authorized' END
+          OR (m.hold_payment_id IS NOT NULL AND NOT EXISTS (
+            SELECT 1 FROM booking_payments p WHERE p.id = m.hold_payment_id
+              AND p.booking_id = b.id AND p.status = 'authorized'
+          )))`)
         .setLock('pessimistic_write', undefined, ['m']).setOnLocked('skip_locked').limit(50).getMany();
       if (rows.length) await manager.update(BookingReschedule, rows.map(row => row.id), {
         status: 'expired', resolvedAt: new Date(),

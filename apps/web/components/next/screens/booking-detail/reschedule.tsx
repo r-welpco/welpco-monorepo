@@ -5,6 +5,7 @@ import { CalendarClock } from "lucide-react";
 import { Btn, Section, Field, Input } from "@/components/next/ui";
 import { DayChips } from "@/components/next/ui/when-picker";
 import { formatClock } from "@/components/next/lib/clock";
+import { ApiClientError } from "@/lib/api/client";
 import { useState } from "react";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { openingRangeStart, serviceTodayIso, visitOptions, zonedStartMs } from "@welpco/domain";
@@ -22,9 +23,11 @@ export function Reschedule({ booking, move }: { booking: BookingItem; move: Move
   const now = useNow().getTime();
   const earliest = Date.parse(move.earliest);
   const minimum = serviceTodayIso(zone, earliest);
+  const latest = move.latest ? Date.parse(move.latest) : undefined;
+  const maximum = latest == null ? undefined : serviceTodayIso(zone, latest);
   const from = openingRangeStart(minimum, date);
   const options = useQuery(moveOpeningsQuery(booking.id, from, editing && !pending));
-  const { day, days } = visitOptions(options.data, date, time, booking.durationMinutes!, earliest);
+  const { day, days } = visitOptions(options.data, date, time, booking.durationMinutes!, earliest, latest);
   const original = Date.parse(move.originalStart);
   const same = zonedStartMs(date, time, zone) === original;
   const when = (iso: string) => new Intl.DateTimeFormat(locale, {
@@ -43,10 +46,10 @@ export function Reschedule({ booking, move }: { booking: BookingItem; move: Move
   });
   const busy = change.isPending;
   const pick = (value: string) => { setDate(value); setTime(""); change.reset(); };
-  const problem = change.isError ? t("error") : time && same ? t("same")
+  const problem = change.isError ? t(change.error instanceof ApiClientError && change.error.statusCode === 503 ? "temporary" : "error") : time && same ? t("same")
     : time && options.data && !day?.fits ? t("invalid") : null;
   const success = change.isSuccess && !pending && change.variables !== "request"
-    ? t(change.variables === "accept" ? "accepted" : "kept") : null;
+    ? t(change.variables === "accept" ? (move.reusesHold ? "holdSuccess" : "accepted") : "kept") : null;
   const title = pending ? t(pending.mine ? "mine" : "theirs") : t("title");
 
   if (!pending && !editing) return (
@@ -65,10 +68,11 @@ export function Reschedule({ booking, move }: { booking: BookingItem; move: Move
         </>
       ) : (
         <>
+          {move.latest && <p className="nx-muted">{t("limited", { when: when(move.latest) })}</p>}
           {days.length > 0 && <DayChips value={date} onChange={pick} openings={days} today={serviceTodayIso(zone, now)} />}
           <div className="nx-row nx-gap-2">
             <Field flex="1" label={t("date")}>{({ id }) => (
-              <Input id={id} type="date" min={minimum} value={date} disabled={busy} onChange={event => pick(event.target.value)} />
+              <Input id={id} type="date" min={minimum} max={maximum} value={date} disabled={busy} onChange={event => pick(event.target.value)} />
             )}</Field>
             <Field flex="1" label={t("time")}>{({ id }) => (
               <Input id={id} type="time" value={time} disabled={busy || !date} onChange={event => setTime(event.target.value)} />
@@ -77,7 +81,7 @@ export function Reschedule({ booking, move }: { booking: BookingItem; move: Move
           <p className="nx-small nx-muted">{t("zone", { zone })}</p>
           {options.isFetching ? <p role="status">{t("loading")}</p> : options.isError ? (
             <Btn variant="secondary" onClick={() => void options.refetch()}>{t("retry")}</Btn>
-          ) : day && (day.starts.length ? (
+          ) : move.latest && !days.some(item => item.starts.length) ? <p>{t("none")}</p> : day && (day.starts.length ? (
             <div className="nx-when-chips" role="group" aria-label={t("available")}>
               {day.starts.map(start => <button key={start} type="button" className="nx-chip nx-when-chip"
                 aria-pressed={time === start} disabled={busy || zonedStartMs(date, start, zone) === original}
@@ -87,6 +91,7 @@ export function Reschedule({ booking, move }: { booking: BookingItem; move: Move
         </>
       )}
       <p className="nx-muted">{t("note")}</p>
+      {move.reusesHold && <p>{t("hold")}</p>}
       {problem && <p role="alert">{problem}</p>}
       <div className="nx-row nx-gap-2 nx-booking-detail-btns">
         {!pending?.mine && <Btn disabled={busy || (!pending && (!day?.fits || same || options.isError))}

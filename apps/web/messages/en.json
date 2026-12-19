@@ -2602,6 +2602,11 @@
     },
     "bookingsDetail": {
       "move": {
+        "hold": "Your existing card hold stays in place. No additional hold is needed.",
+        "holdSuccess": "New time confirmed. Your existing card hold stays in place.",
+        "temporary": "We couldn’t verify the change right now. Your original time is still booked. Try again shortly.",
+        "limited": "Choose a time that starts by {when}.",
+        "none": "No other times are available. Your current appointment is still confirmed.",
         "open": "Reschedule",
         "title": "Suggest a new time",
         "mine": "Waiting for a reply",

@@ -837,6 +837,11 @@
     },
     "bookingsDetail": {
       "move": {
+        "hold": "Le montant déjà réservé sur votre carte reste le même. Aucune nouvelle autorisation n’est nécessaire.",
+        "holdSuccess": "Nouvel horaire confirmé. Le montant réservé sur votre carte reste le même.",
+        "temporary": "La vérification est temporairement indisponible. Votre horaire initial reste confirmé. Réessayez dans un instant.",
+        "limited": "Choisissez une heure de début au plus tard le {when}.",
+        "none": "Aucun autre horaire disponible. Votre rendez-vous actuel reste confirmé.",
         "open": "Déplacer le rendez-vous",
         "title": "Proposer un nouvel horaire",
         "mine": "En attente de réponse",

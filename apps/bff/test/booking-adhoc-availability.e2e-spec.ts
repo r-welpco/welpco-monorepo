@@ -26,6 +26,7 @@ import { JobPosting } from '../src/domains/job-posting/entities/job-posting.enti
 import { BookingRescheduleService } from '../src/domains/booking/booking-reschedule.service';
 import { BookingReschedule } from '../src/domains/booking/entities/booking-reschedule.entity';
 import { BookingService } from '../src/domains/booking/booking.service';
+import { BookingPayment, BookingPaymentRecordStatus } from '../src/domains/payment/entities/booking-payment.entity';
 import { PaymentService } from '../src/domains/payment/payment.service';
 import { BackgroundCheckService } from '../src/domains/safety-verification/background-check.service';
 import { PayoutMethodChoice } from '../src/domains/profile-management/entities/payout-method-choice.enum';
@@ -283,6 +284,80 @@ describe('Booking an ad-hoc-only welper (e2e)', () => {
       await repo.update(body.id, { status: BookingRequestStatus.ACCEPTED, acceptedAt: new Date() });
       return repo.findOneByOrFail({ id: body.id });
     };
+
+    async function authorized(date: string, expires: string) {
+      const b = await accepted(date);
+      const expiry = new Date(expires);
+      await dataSource.manager.update(BookingRequest, b.id, {
+        paymentAuthorizationStatus: 'authorized', paymentAuthorizationExpiresAt: expiry, paymentAuthorizationAttemptCount: 1,
+      });
+      const holds = dataSource.getRepository(BookingPayment);
+      const hold = await holds.save(holds.create({
+        customerId: b.customerId, welperId: b.welperId, bookingId: b.id, amountCents: 4312, currency: 'cad',
+        stripePaymentIntentId: 'pi_' + b.id, stripeChargeId: 'ch_' + b.id,
+        status: BookingPaymentRecordStatus.AUTHORIZED, authorizationExpiresAt: expiry,
+      }));
+      return { b, hold };
+    }
+
+    it('reuses the same authorization through the exact capture buffer and preserves its history', async () => {
+      const { b, hold } = await authorized('2030-09-04', '2030-09-05T22:00:00Z');
+      const moves = app.get(BookingRescheduleService);
+      const clock = jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2030-09-03T13:00:00Z'));
+      const verify = jest.spyOn(app.get(PaymentService), 'verifyRescheduleHold').mockResolvedValue(undefined);
+      try {
+        expect(await moves.detail(b.id, customer.id)).toMatchObject({
+          reusesHold: true, latest: new Date('2030-09-05T14:00Z'),
+        });
+        expect((await moves.detail(b.id, b.welperId))?.reusesHold).toBe(false);
+        for (const input of [{ date: '2030-09-04', time: '09:00' }, { date: '2030-09-05', time: '10:01' }]) {
+          await expect(moves.request(b.id, b.welperId, input)).rejects.toMatchObject({ status: 409 });
+        }
+        const req = await moves.request(b.id, b.welperId, { date: '2030-09-05', time: '10:00' });
+        expect((await moves.detail(b.id, customer.id))?.pending?.expiresAt).toEqual(new Date('2030-09-03T14:00Z'));
+        expect(await moves.expire()).toBe(0);
+        expect(verify).not.toHaveBeenCalled();
+        const accept = () => moves.respond(b.id, customer.id, req.id, { action: 'accept' });
+        verify.mockRejectedValueOnce(new Error('Stripe unavailable'));
+        await expect(accept()).rejects.toThrow('Stripe unavailable');
+        expect((await dataSource.manager.findOneByOrFail(BookingRequest, { id: b.id })).scheduledDate).toBe(b.scheduledDate);
+        await expect(accept()).resolves.toEqual({ status: 'accepted' });
+        expect(await dataSource.manager.findOneByOrFail(BookingRequest, { id: b.id })).toMatchObject({
+          scheduledDate: '2030-09-05', paymentAuthorizationDueAt: b.paymentAuthorizationDueAt,
+          paymentAuthorizationDeadlineAt: new Date('2030-09-04T14:00Z'),
+          paymentAuthorizationStatus: 'authorized', paymentAuthorizationAttemptCount: 1,
+          paymentAuthorizationExpiresAt: hold.authorizationExpiresAt, acceptedAt: b.acceptedAt,
+        });
+        expect(await dataSource.manager.findBy(BookingPayment, { bookingId: b.id })).toMatchObject([
+          { id: hold.id, stripePaymentIntentId: hold.stripePaymentIntentId, status: 'authorized', updatedAt: hold.updatedAt },
+        ]);
+      } finally {
+        clock.mockRestore();
+        verify.mockRestore();
+      }
+    });
+
+    it('blocks a webhook cancellation or replacement between the Stripe read and approval', async () => {
+      const { b, hold } = await authorized('2030-09-07', '2030-09-09T22:00Z');
+      const moves = app.get(BookingRescheduleService);
+      const req = await moves.request(b.id, customer.id, { date: '2030-09-08', time: '11:00' });
+      const verify = jest.spyOn(app.get(PaymentService), 'verifyRescheduleHold').mockImplementationOnce(async () => {
+        await dataSource.manager.update(BookingPayment, hold.id, { status: BookingPaymentRecordStatus.CANCELED });
+      });
+      try {
+        const approve = () => moves.respond(b.id, b.welperId, req.id, { action: 'accept' });
+        await expect(approve()).rejects.toMatchObject({ status: 409 });
+        await dataSource.manager.save(BookingPayment, {
+          ...hold, id: randomUUID(), stripePaymentIntentId: 'pi_replaced_' + b.id, createdAt: new Date(Date.now() + 1),
+        });
+        await expect(approve()).rejects.toMatchObject({ status: 409 });
+        expect(verify).toHaveBeenCalledTimes(1);
+        expect(await moves.expire()).toBe(1);
+        expect((await dataSource.manager.findOneByOrFail(BookingRequest, { id: b.id })).scheduledDate).toBe(b.scheduledDate);
+      } finally {
+        verify.mockRestore();
+      }
+    });
 
     it('moves the same booking once across DST and shifts only the deferred payment dates', async () => {
       const b = await accepted('2030-03-08');

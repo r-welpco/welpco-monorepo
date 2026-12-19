@@ -13,12 +13,16 @@ export function openingRangeStart(today: string, selected: string | null) {
 /** Keep exact inputs valid between the suggested starts. Endpoints may touch. */
 export function visitOptions(
   openings: Openings | undefined, selected: string | null, start: string | null, duration: number, now: number,
+  latestStart?: number,
 ) {
   const zone = openings?.zone;
   const today = serviceTodayIso(zone, now);
   const local = new Date(now + (zone ? timeZoneOffsetMs(zone, now) : -new Date(now).getTimezoneOffset() * 60000));
   const nextMinute = local.getUTCHours() * 60 + local.getUTCMinutes() + 1;
   const requested = toMinutes(start);
+  const lastDate = latestStart == null ? null : serviceTodayIso(zone, latestStart);
+  const lastMinute = latestStart == null ? null :
+    Math.floor((latestStart + (zone ? timeZoneOffsetMs(zone, latestStart) : -new Date(latestStart).getTimezoneOffset() * 60000) - Date.parse(lastDate!)) / 60000);
   const days = (openings?.days ?? []).map(({ date, windows }) => {
     const starts = new Set<number>();
     let fits = false;
@@ -29,13 +33,15 @@ export function visitOptions(
       if (!transition || !zone) return true;
       const a = zonedStartMs(date, fromMinutes(minute), zone);
       const b = zonedStartMs(date, fromMinutes(minute + duration), zone);
-      return a !== null && b !== null && b - a === duration * 60000 &&
+      return a !== null && b !== null && (latestStart == null || a <= latestStart) && b - a === duration * 60000 &&
         a + timeZoneOffsetMs(zone, a) === midnight + minute * 60000 &&
         b + timeZoneOffsetMs(zone, b) === midnight + (minute + duration) * 60000;
     };
     for (const window of windows) {
       const first = Math.max(toMinutes(window.startTime) ?? 0, date === today ? nextMinute : 0);
-      const last = Math.min(1439, toMinutes(window.endTime) ?? 0) - duration;
+      if (lastDate && date > lastDate) continue;
+      const last = Math.min(Math.min(1439, toMinutes(window.endTime) ?? 0) - duration,
+        date === lastDate ? lastMinute! : 1439);
       if (date < today || first > last) continue;
       if (requested !== null && requested >= first && requested <= last && validClock(requested)) {
         fits = true;

@@ -9,6 +9,8 @@ export class BookingReschedule {
   @Column({ name: 'booking_id', type: 'uuid' }) bookingId!: string;
   @ManyToOne(() => BookingRequest, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'booking_id' }) booking?: BookingRequest;
+  // Null means the request was made before any authorization.
+  @Column({ name: 'hold_payment_id', type: 'uuid', nullable: true }) holdPaymentId!: string | null;
   @Column({ name: 'requested_by', type: 'uuid' }) requestedBy!: string;
   @Column({ name: 'original_start', type: 'timestamptz' }) originalStart!: Date;
   @Column({ name: 'proposed_start', type: 'timestamptz' }) proposedStart!: Date;

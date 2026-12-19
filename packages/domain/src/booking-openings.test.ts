@@ -12,6 +12,14 @@ const openings = {
 };
 
 describe("customer scheduling", () => {
+  it("clips chips and typed times at the last covered start in the service zone", () => {
+    const latest = Date.parse("2027-01-04T18:00:00Z");
+    const { day, days } = visitOptions(openings, "2027-01-04", "13:00", 60, now, latest);
+    expect(day?.fits).toBe(true);
+    expect(day?.starts).toEqual(["09:15", "10:00", "12:00", "13:00"]);
+    expect(days[2]?.starts).toEqual([]);
+    expect(visitOptions(openings, "2027-01-04", "13:01", 60, now, latest).day?.fits).toBe(false);
+  });
   it("removes past times and preserves both edges of a booked hour", () => {
     const { day } = visitOptions(openings, "2027-01-04", "11:00", 60, now);
     expect(day?.fits).toBe(false);

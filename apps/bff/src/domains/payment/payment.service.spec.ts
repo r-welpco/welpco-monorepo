@@ -179,6 +179,48 @@ describe('PaymentService', () => {
     service = module.get(PaymentService);
   });
 
+  describe('read-only authorization check for a time change', () => {
+    const hold = {
+      bookingId: 'booking', customerId: 'customer', welperId: 'welper', stripeChargeId: 'ch_test',
+      stripePaymentIntentId: 'pi_test', currency: 'cad', amountCents: 5650,
+      authorizationExpiresAt: new Date(1900000000000),
+    } as BookingPayment;
+    const live = {
+      id: 'pi_test', status: 'requires_capture', capture_method: 'manual', customer: 'cus_test',
+      amount: 5650, amount_capturable: 5650, amount_received: 0, currency: 'cad',
+      metadata: { bookingId: 'booking', customerId: 'customer', welperId: 'welper' },
+      latest_charge: { id: 'ch_test', payment_method_details: { card: { capture_before: 1900000000 } } },
+    };
+    const retrieve = jest.fn();
+    beforeEach(() => {
+      mockUserRepo.findOne.mockResolvedValueOnce({ stripeCustomerId: 'cus_test' });
+      (service as unknown as { stripe: unknown }).stripe = { paymentIntents: { retrieve } };
+    });
+
+    it('only reads the existing Stripe intent with its charge', async () => {
+      retrieve.mockResolvedValueOnce(live);
+      await expect(service.verifyRescheduleHold(hold)).resolves.toBeUndefined();
+      expect(retrieve).toHaveBeenCalledWith('pi_test', { expand: ['latest_charge'] });
+      expect(mockBookingPaymentRepo.save).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      { status: 'succeeded' }, { status: 'canceled' }, { status: 'processing' }, { status: 'requires_action' },
+      { amount_capturable: 5600 }, { amount_received: 1 }, { currency: 'usd' }, { customer: 'cus_other' },
+      { metadata: { ...live.metadata, bookingId: 'other' } }, { latest_charge: { id: 'ch_test' } },
+      { latest_charge: { ...live.latest_charge, id: 'ch_other' } },
+    ])('blocks a changed or unverified intent %j', async patch => {
+      retrieve.mockResolvedValueOnce({ ...live, ...patch });
+      await expect(service.verifyRescheduleHold(hold)).rejects.toMatchObject({ status: 409 });
+    });
+
+    it('reports a transient Stripe outage without touching the hold', async () => {
+      retrieve.mockRejectedValueOnce(new Error('timeout'));
+      await expect(service.verifyRescheduleHold(hold)).rejects.toMatchObject({ status: 503 });
+      expect(mockBookingPaymentRepo.save).not.toHaveBeenCalled();
+    });
+  });
+
   /**
    * The webhook claim transaction: `claimed` says whether this delivery got the
    * event id row. Returns what happened to the transaction.
