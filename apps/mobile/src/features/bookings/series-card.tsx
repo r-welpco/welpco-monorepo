@@ -1,11 +1,10 @@
 import { useState } from "react";
 import { Alert, Pressable, StyleSheet, View } from "react-native";
 import { parseDateOnly } from "@welpco/domain";
-import type { BookingSeriesVisitState } from "@welpco/api-client/services/booking-series-service";
+import type { BookingSeries, BookingSeriesVisitState } from "@welpco/api-client/services/booking-series-service";
 import { Badge, Button, Callout, Card, Chip, Divider, Heading, Icon, SPACE, Text, type BadgeProps } from "@welpco/ui-native";
 import {
   useAcceptBookingSeries,
-  useBookingSeries,
   useConfirmBookingSeries,
   useStopBookingSeries,
 } from "@/data/booking-series";
@@ -24,7 +23,7 @@ const STATE_TONE: Record<BookingSeriesVisitState, NonNullable<BadgeProps["tone"]
 };
 
 export interface SeriesCardProps {
-  seriesId: string;
+  series: BookingSeries;
   /** The visit this screen shows, so it is not linked to itself. */
   bookingId: string;
   isWelper: boolean;
@@ -38,17 +37,14 @@ export interface SeriesCardProps {
  * The recurring booking a visit belongs to: its pattern, the coming visits,
  * and the actions on the series as a whole. Same rules as web.
  */
-export function SeriesCard({ seriesId, bookingId, isWelper, otherName, onSkipVisit, onOpenVisit }: SeriesCardProps) {
+export function SeriesCard({ series, bookingId, isWelper, otherName, onSkipVisit, onOpenVisit }: SeriesCardProps) {
   const t = useTranslations("mobile.bookings.series");
   const locale = useDateLocale();
-  const { data: series } = useBookingSeries(seriesId);
   const accept = useAcceptBookingSeries();
   const stop = useStopBookingSeries();
   const confirm = useConfirmBookingSeries();
   const [leftOut, setLeftOut] = useState<string[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-
-  if (!series) return null;
 
   const format = (iso: string, options: Intl.DateTimeFormatOptions) => {
     const date = parseDateOnly(iso);

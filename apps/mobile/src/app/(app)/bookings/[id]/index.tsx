@@ -38,6 +38,7 @@ import { buildAnswerRows, createQuestionCopy, formatServiceAddress } from "@/fea
 import { CancelSheet } from "@/features/bookings/cancel-sheet";
 import { InfoCard } from "@/features/bookings/info-card";
 import { AddToCalendar } from "@/features/bookings/add-to-calendar";
+import { useBookingSeries } from "@/data/booking-series";
 import { SeriesCard } from "@/features/bookings/series-card";
 import { deviceTimeZone, showPastDate, timeZoneLabel } from "@/features/bookings/schedule";
 import { useNow } from "@/features/jobs/use-now";
@@ -83,6 +84,8 @@ export default function BookingDetailScreen() {
   const booking = query.data;
   // List rows seed the screen; actions wait for the full detail.
   const ready = !!booking && !query.isPlaceholderData;
+  const seriesId = ready ? booking.seriesId : undefined;
+  const series = useBookingSeries(seriesId);
   const reviewsOpen = !!booking && canReviewBooking(booking.status);
   const review = useBookingReview(bookingId, ready && reviewsOpen);
   const dispute = useBookingDispute(bookingId, ready && canHaveDispute(booking?.status));
@@ -94,13 +97,14 @@ export default function BookingDetailScreen() {
     try {
       await Promise.all([
         query.refetch(),
+        seriesId ? series.refetch() : null,
         reviewsOpen ? review.refetch() : null,
         canHaveDispute(query.data?.status) ? dispute.refetch() : null,
       ]);
     } finally {
       setPulling(false);
     }
-  }, [dispute, query, review, reviewsOpen]);
+  }, [dispute, query, review, reviewsOpen, series, seriesId]);
 
   const goBack = useCallback(() => {
     if (router.canGoBack()) router.back();
@@ -227,9 +231,9 @@ export default function BookingDetailScreen() {
 
       {ready && <AddToCalendar key={booking.id} booking={booking} service={service} now={now} />}
 
-      {ready && booking.seriesId ? (
+      {series.data ? (
         <SeriesCard
-          seriesId={booking.seriesId}
+          series={series.data}
           bookingId={booking.id}
           isWelper={false}
           otherName={name}

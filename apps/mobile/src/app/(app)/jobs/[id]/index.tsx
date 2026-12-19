@@ -30,6 +30,7 @@ import { buildAnswerRows, createQuestionCopy, formatServiceAddress } from "@/fea
 import { InfoCard } from "@/features/bookings/info-card";
 import { receiptBreakdown } from "@/features/bookings/receipt";
 import { AddToCalendar } from "@/features/bookings/add-to-calendar";
+import { useBookingSeries } from "@/data/booking-series";
 import { SeriesCard } from "@/features/bookings/series-card";
 import { jobSummary, useRequestAmount } from "@/features/jobs/use-job-format";
 import { deviceTimeZone, timeZoneLabel } from "@/features/bookings/schedule";
@@ -88,6 +89,8 @@ export default function JobDetailScreen() {
   const booking = query.data;
   // List rows seed the screen; actions wait for the full detail.
   const ready = !!booking && !query.isPlaceholderData;
+  const seriesId = ready ? booking.seriesId : undefined;
+  const series = useBookingSeries(seriesId);
   const questions = useBookingQuestions(ready ? booking : undefined);
   const dispute = useBookingDispute(bookingId, ready && canHaveDispute(booking?.status));
   const report = dispute.data ?? null;
@@ -104,11 +107,11 @@ export default function JobDetailScreen() {
   const onRefresh = useCallback(async () => {
     setPulling(true);
     try {
-      await query.refetch();
+      await Promise.all([query.refetch(), seriesId ? series.refetch() : null]);
     } finally {
       setPulling(false);
     }
-  }, [query]);
+  }, [query, series, seriesId]);
 
   const goBack = useCallback(() => {
     if (router.canGoBack()) router.back();
@@ -273,9 +276,9 @@ export default function JobDetailScreen() {
 
       {ready && <AddToCalendar key={booking.id} booking={booking} service={service} now={now} />}
 
-      {ready && booking.seriesId ? (
+      {series.data ? (
         <SeriesCard
-          seriesId={booking.seriesId}
+          series={series.data}
           bookingId={booking.id}
           isWelper
           otherName={name}
