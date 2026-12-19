@@ -31,7 +31,7 @@ const created = { "createdAt:desc": "Newest first", "createdAt:asc": "Oldest fir
 export const lists: Record<ListKind, Config> = {
   users: {
     key: "search",
-    placeholder: "Email or user ID",
+    placeholder: "Name, email, phone, @handle or ID",
     fields: [
       { key: "accountType", label: "Account type", options: named(["Customer", "Welper", "Admin"]) },
       { key: "status", label: "Status", options: named(["Pending", "Active", "Suspended", "Deactivated"]) },

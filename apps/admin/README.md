@@ -12,7 +12,7 @@ pnpm --filter @welpco/admin dev    # or `pnpm dev:admin` from the repo root for 
 ## Workspace
 
 Use ⌘K or Ctrl+K from any signed-in screen to find a section, a user by
-email or ID, or a booking by full ID. Arrow keys select a result, Enter
+name, email, phone, Welper handle or ID, or a booking by full ID. Arrow keys select a result, Enter
 opens it and Escape returns focus. Lookups use the existing admin API.
 The appearance menu follows the system until you choose Light or Dark.
 

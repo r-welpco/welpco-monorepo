@@ -14,6 +14,8 @@ export type BackgroundCheckStatusFilter = (typeof BACKGROUND_CHECK_STATUSES)[num
 export interface AdminUserRow {
   id: string;
   email: string;
+  displayName?: string | null;
+  handle?: string | null;
   accountType: string;
   status: string;
   emailVerified: boolean;

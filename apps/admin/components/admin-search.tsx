@@ -5,7 +5,7 @@ import { ArrowUpRight, CalendarDays, Headset, Search, UserRound, X, type LucideI
 import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import { ADMIN_NAV_GROUPS } from "@/lib/admin-nav";
-import { isBookingReference } from "@/lib/record-list";
+import { isBookingReference, lists } from "@/lib/record-list";
 import { searchAdminBookings } from "@/lib/services/admin-booking-service";
 import { listAdminSupportTickets, statuses } from "@/lib/services/admin-support-tickets-service";
 import { listAdminUsers } from "@/lib/services/admin-users-service";
@@ -40,10 +40,9 @@ export function AdminSearch() {
   const reference = term.replace(/^#/, "");
   const validReference = isBookingReference(reference);
   const findBooking = (scope === "All" || scope === "Bookings") && validReference;
-  const referenceOnly = term.startsWith("#") || (validReference && term.length === 8);
   const isLink = /^(?:https?:)?\//i.test(term);
-  const findUser = (scope === "Users" || (scope === "All" && !sections.length && !referenceOnly))
-    && !isLink && term.length >= 3 && /[a-z0-9]/i.test(term);
+  const findUser = (scope === "Users" || (scope === "All" && !term.startsWith("#")))
+    && !isLink && term.length >= 2 && /[\p{L}\p{N}]/u.test(term);
   const findTicket = scope === "Tickets" ? !isLink && term.length >= 3 && term.length <= 255 : scope === "All" && validReference;
   const ready = settled === term;
   const userQuery = findUser && ready ? term : "";
@@ -94,7 +93,8 @@ export function AdminSearch() {
   if (!busy && !expired && users.isSuccess) {
     for (const user of users.data.users) {
       results.push({
-        label: user.email, detail: `User · ${user.accountType} · ${user.status}`,
+        label: user.displayName || user.email,
+        detail: [user.displayName && user.email, user.handle && "@" + user.handle, `User · ${user.accountType} · ${user.status}`].filter(Boolean).join(" · "),
         Icon: UserRound, href: "/users/" + encodeURIComponent(user.id),
       });
     }
@@ -109,7 +109,7 @@ export function AdminSearch() {
   const hint = isLink ? "Paste a user, booking or ticket link from this site." : scope === "Bookings" || (scope === "All" && term.startsWith("#"))
     ? "Enter the first eight characters or the full ID."
     : scope === "Tickets" ? "Enter at least three characters to find tickets."
-    : scope === "Pages" ? "No matching pages." : "Enter at least three characters to find users.";
+    : scope === "Pages" ? "No matching pages." : "Enter at least two characters to find users.";
 
   function selectScope(next: Scope) {
     setScope(next);
@@ -165,8 +165,8 @@ export function AdminSearch() {
         <div className="search-panel">
           <div className="search-field">
             <Search size={20} />
-            <input type="text" aria-label="Search pages, user emails or IDs" autoComplete="off" spellCheck={false}
-              placeholder={{ All: "Page, email, ID or link", Users: "Email or user ID", Bookings: "Full ID or first 8 chars", Tickets: "Subject, email or ID", Pages: "Find a page" }[scope]} ref={input} value={text}
+            <input type="text" aria-label="Search pages, users, bookings or tickets" autoComplete="off" spellCheck={false}
+              placeholder={{ All: "Name, email, phone, @handle, ID, page or link", Users: lists.users.placeholder, Bookings: "Full ID or first 8 chars", Tickets: "Subject, email or ID", Pages: "Find a page" }[scope]} ref={input} value={text}
               role="combobox" aria-controls="search-options" aria-expanded aria-autocomplete="list"
               aria-activedescendant={selected ? `choice-${index}` : undefined}
               onPaste={event => {

@@ -11,6 +11,7 @@ const now = "2026-12-15T15:00:00Z";
 const people = [
   ...Array.from({ length: 25 }, (_, i) => ({
     ...admin, id: "100000" + String(i).padStart(2, "0") + admin.id.slice(8),
+    ...(i === 1 && { displayName: "Félix Li", handle: "li-home" }),
     email: "a" + i + (i === 0 ? "x".repeat(55) : "") + "@example.test",
     accountType: "Welper", backgroundCheckStatus: i === 0 ? "Failed" : "Passed",
     createdAt: now, discoverable: i !== 0,
@@ -300,7 +301,9 @@ const api = createServer((req, res) => {
     if (state.failUsers) return reply({}, 503);
     const search = query.get("search") || "";
     const matches = people.filter((person) =>
-      (person.email.includes(search) || person.id === search) &&
+      (person.email.includes(search) || person.id === search ||
+        ("displayName" in person && person.displayName?.includes(search)) ||
+        ("handle" in person && "@" + person.handle === search)) &&
       (["accountType", "backgroundCheckStatus", "discoverable", "status"] as const)
         .every((key) => !query.has(key) || String(person[key]) === query.get(key)));
     const offset = Number(query.get("offset"));

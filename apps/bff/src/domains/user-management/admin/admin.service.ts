@@ -39,6 +39,8 @@ export type AdminUserListRow = UserAccount & {
   signupStepsCompleted: number | null;
   signupStepsRequired: number | null;
   profilePhotoUrl: string | null;
+  displayName: string | null;
+  handle: string | null;
   /** Welper only: ready to appear in search and receive job requests. */
   discoverable: boolean | null;
 };
@@ -511,10 +513,10 @@ export class AdminService {
     return visibilityByUserId;
   }
 
-  private async loadProfilePhotoUrlsByUserIds(
+  private async loadListProfiles(
     users: UserAccount[],
-  ): Promise<Map<string, string | null>> {
-    const photoByUserId = new Map<string, string | null>();
+  ) {
+    const profiles = new Map<string, CustomerProfile | WelperProfile>();
     const customerIds = users
       .filter((u) => u.accountType === AccountType.CUSTOMER)
       .map((u) => u.id);
@@ -527,11 +529,11 @@ export class AdminService {
         where: { customerId: In(customerIds) },
         select: {
           customerId: true,
-          profilePhotoUrl: true
+          firstName: true, lastName: true, profilePhotoUrl: true,
         },
       });
       for (const row of rows) {
-        photoByUserId.set(row.customerId, row.profilePhotoUrl ?? null);
+        profiles.set(row.customerId, row);
       }
     }
 
@@ -539,23 +541,23 @@ export class AdminService {
       const rows = await this.welperProfileRepository.find({
         where: { welperId: In(welperIds) },
         select: {
-          welperId: true,
-          profilePhotoUrl: true
+          welperId: true, handle: true,
+          firstName: true, lastName: true, profilePhotoUrl: true,
         },
       });
       for (const row of rows) {
-        photoByUserId.set(row.welperId, row.profilePhotoUrl ?? null);
+        profiles.set(row.welperId, row);
       }
     }
 
-    return photoByUserId;
+    return profiles;
   }
 
   private async enrichUsersForList(users: UserAccount[]): Promise<AdminUserListRow[]> {
     const paymentMap = await this.backgroundCheckService.getPaymentSummaryByUserIds(
       users.map((u) => u.id),
     );
-    const photoByUserId = await this.loadProfilePhotoUrlsByUserIds(users);
+    const profiles = await this.loadListProfiles(users);
     const visibilityByUserId = await this.loadWelperProfileVisibilityByUserIds(users);
     const signupCounts = await Promise.all(
       users.map((user) => this.getSignupStepCountsForList(user)),
@@ -565,6 +567,7 @@ export class AdminService {
       const payment = paymentMap.get(user.id);
       const isWelper = user.accountType === AccountType.WELPER;
       const steps = signupCounts[index];
+      const profile = profiles.get(user.id);
       const profileVisibility = visibilityByUserId.get(user.id);
       return {
         ...user,
@@ -573,7 +576,9 @@ export class AdminService {
           user.verificationStatus?.backgroundCheckStatus ?? null,
         signupStepsCompleted: steps.completed,
         signupStepsRequired: steps.required,
-        profilePhotoUrl: photoByUserId.get(user.id) ?? null,
+        profilePhotoUrl: profile?.profilePhotoUrl ?? null,
+        displayName: [profile?.firstName, profile?.lastName].filter(Boolean).join(' ') || null,
+        handle: profile && 'handle' in profile ? profile.handle ?? null : null,
         discoverable: this.isWelperDiscoverable(user, profileVisibility),
       };
     });
@@ -635,11 +640,32 @@ export class AdminService {
       if (uuidRe.test(rawSearch)) {
         queryBuilder.andWhere('user.id = :searchId', { searchId: rawSearch });
       } else {
-        // Match literal email characters, including underscores and percent signs.
-        const escaped = rawSearch.replace(/[%_\\]/g, '\\$&');
-        queryBuilder.andWhere('LOWER(user.email) LIKE LOWER(:like)', {
-          like: `%${escaped}%`,
-        });
+        joinWelperProfile();
+        queryBuilder.leftJoin(CustomerProfile, 'customer_profile', 'customer_profile.customer_id = user.id');
+
+        // Keep LIKE wildcards literal and fold accents without requiring a database extension.
+        const contains = (value: string) => '%' + value.replace(/[%_\\]/g, '\\$&') + '%';
+        const matches = ['user.email ILIKE :like', 'welper_profile.handle ILIKE :handle'];
+        const params: Record<string, string> = {
+          like: contains(rawSearch),
+          handle: contains(rawSearch.replace(/^@(?=.)/, '')),
+          name: contains(rawSearch.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ')),
+        };
+        if (/^[a-f\d]{8}(?:-[a-f\d-]*)?$/i.test(rawSearch)) {
+          matches.push('CAST(user.id AS text) ILIKE :prefix');
+          params.prefix = rawSearch + '%';
+        }
+        const digits = rawSearch.replace(/\D/g, '');
+        const phone = digits.length >= 3 && /^\+?[\d\s().-]+$/.test(rawSearch);
+        for (const alias of ['customer_profile', 'welper_profile']) {
+          const fullName = `concat_ws(' ', ${alias}.first_name, ${alias}.last_name)`;
+          matches.push(`regexp_replace(normalize(${fullName}, NFD), '[\u0300-\u036f]', '', 'g') ILIKE :name`);
+          if (phone) {
+            matches.push(`regexp_replace(concat(${alias}.phone_number->>'countryCode', ${alias}.phone_number->>'number'), '[^0-9]', '', 'g') LIKE :phone`);
+            params.phone = contains(digits);
+          }
+        }
+        queryBuilder.andWhere('(' + matches.join(' OR ') + ')', params);
       }
     }
 
@@ -787,8 +813,8 @@ export class AdminService {
 
   async getProfilePhotoUrlForUser(userId: string): Promise<string | null> {
     const user = await this.findOne(userId);
-    const map = await this.loadProfilePhotoUrlsByUserIds([user]);
-    return map.get(userId) ?? null;
+    const map = await this.loadListProfiles([user]);
+    return map.get(userId)?.profilePhotoUrl ?? null;
   }
 
   async getBackgroundCheckExtras(userId: string): Promise<AdminUserDetailExtras> {

@@ -112,17 +112,29 @@ describe('AdminService', () => {
     usersService = module.get(UsersService);
   });
 
-  it('treats email wildcard characters literally and keeps tied rows in a stable order', async () => {
+  function mockUserList() {
     const qb = {
       ...createQueryBuilderMock(), getCount: jest.fn().mockResolvedValue(0),
       addOrderBy: jest.fn().mockReturnThis(), offset: jest.fn(), limit: jest.fn(),
       getMany: jest.fn().mockResolvedValue([]),
     };
     userRepository.createQueryBuilder.mockReturnValue(qb as unknown as ReturnType<typeof userRepository.createQueryBuilder>);
-    await service.findAll({ search: 'mia_50%@example.test', sortBy: 'status', sortDir: 'asc' });
-    expect(qb.andWhere).toHaveBeenCalledWith('LOWER(user.email) LIKE LOWER(:like)', {
-      like: '%mia\\_50\\%@example.test%',
-    });
+    return qb;
+  }
+
+  it.each([
+    ['Félix   Li', { name: '%Felix Li%' }],
+    ['@li-home', { handle: '%li-home%' }],
+    ['+1 (514) 555-0123', { phone: '%15145550123%' }],
+    ['a003f741', { prefix: 'a003f741%' }],
+    ['mia_50%@example.test', { like: '%mia\\_50\\%@example.test%' }],
+  ] as const)('normalizes user lookup %s and preserves sorting', async (search, expected) => {
+    const qb = mockUserList();
+    await service.findAll({ search, sortBy: 'status', sortDir: 'asc' });
+    expect(qb.andWhere).toHaveBeenCalledWith(
+      expect.stringContaining('user.email ILIKE :like'),
+      expect.objectContaining(expected),
+    );
     expect(qb.addOrderBy).toHaveBeenCalledWith('user.id', 'ASC');
   });
 

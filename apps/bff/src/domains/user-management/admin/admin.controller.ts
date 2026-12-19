@@ -98,7 +98,7 @@ export class AdminController {
   @ApiQuery({
     name: 'search',
     required: false,
-    description: 'Filter by user id (UUID) or partial email (case-insensitive)',
+    description: 'Search by name, email, phone, Welper handle or user ID (minimum 8 characters for ID prefixes)',
   })
   @ApiQuery({
     name: 'provinceCode',

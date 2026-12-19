@@ -34,7 +34,11 @@ function UserRow({ user, showLogin }: { user: AdminUserRow; showLogin: boolean }
   const identity = (
     <div className={styles.identity}>
       <AdminUserAvatar email={user.email} profilePhotoUrl={user.profilePhotoUrl} size="3" />
-      <div><strong>{user.email}</strong><small>{user.accountType}</small></div>
+      <div>
+        <strong>{user.displayName || user.email}</strong>
+        {user.displayName && <small>{user.email}</small>}
+        <small>{user.accountType}{user.handle && ' · @' + user.handle}</small>
+      </div>
     </div>
   );
   return (

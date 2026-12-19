@@ -75,6 +75,24 @@ test.describe("record lists", () => {
     });
   }
 
+  for (const width of [1366, 360]) {
+    test("find a Welper by name and handle in both searches at " + width, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto("/users");
+      await search(page, "Félix Li");
+      await expect(page.getByRole("main")).toContainText("@li-home");
+      await expect(page.getByRole("button", { name: "Preview" })).toHaveCount(1);
+      await page.keyboard.press("Control+k");
+      const dialog = page.getByRole("dialog");
+      for (const term of ["Li", "@li-home"]) {
+        await dialog.getByRole("combobox").fill(term);
+        await expect(dialog.getByRole("option").filter({ hasText: "Félix Li" })).toContainText("a1@example.test");
+        await expect(dialog.getByRole("status")).not.toHaveText("Searching…");
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    });
+  }
+
   test("find an email, preserve sort and return to the same record", async ({ page }) => {
     await page.goto("/users?offset=25");
     await search(page, admin.email);
