@@ -6,6 +6,10 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { formatWelperDisplayNameForCustomer } from '../../../common/display-name.util';
+import { applyMarketplaceAccountFilters } from '../../service-discovery/welper-marketplace-eligibility.util';
+import { ProfileVisibility } from '../entities/profile-visibility.enum';
+import { ProfileCompletionStatus } from '../entities/profile-completion-status.enum';
 import { FavoriteWelper } from '../entities/favorite-welper.entity';
 import { CustomerProfile } from '../entities/customer-profile.entity';
 import { WelperProfile } from '../entities/welper-profile.entity';
@@ -29,7 +33,7 @@ export class FavoriteService {
     userId: string,
     page: number = 1,
     limit: number = 20,
-  ): Promise<{ data: FavoriteWelper[]; total: number; page: number; limit: number; totalPages: number }> {
+  ) {
     if (customerId !== userId) {
       throw new ForbiddenException('You can only view your own favorites');
     }
@@ -40,8 +44,31 @@ export class FavoriteService {
       take: limit,
     });
 
+    // Resolve a page at once. Unavailable favorites remain removable, without profile details.
+    const profiles = data.length
+      ? await applyMarketplaceAccountFilters(this.welperProfileRepository.createQueryBuilder('p'))
+          .select(['p.welperId', 'p.firstName', 'p.lastName', 'p.profilePhotoUrl', 'p.serviceAreaCity'])
+          .andWhere('p.welper_id IN (:...ids)', { ids: data.map((item) => item.welperId) })
+          .andWhere('p.profile_visibility = :visibility', { visibility: ProfileVisibility.PUBLIC })
+          .andWhere('p.profile_completion_status = :completion', { completion: ProfileCompletionStatus.COMPLETE })
+          .getMany()
+      : [];
+    const byId = new Map(profiles.map((profile) => [profile.welperId, profile]));
+
     return {
-      data,
+      data: data.map((item) => {
+        const profile = byId.get(item.welperId);
+        if (!profile) return item;
+        return {
+          ...item,
+          welper: {
+            id: profile.welperId,
+            displayName: formatWelperDisplayNameForCustomer(profile.firstName, profile.lastName),
+            photoUrl: profile.profilePhotoUrl,
+            serviceArea: { centerAddress: { city: profile.serviceAreaCity } },
+          },
+        };
+      }),
       total,
       page,
       limit,

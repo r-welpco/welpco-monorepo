@@ -1,23 +1,24 @@
 "use client";
 
+import { CheckCircle2, ExternalLink, Share2 } from "lucide-react";
 import { replaceTab } from "@/components/next/lib/replace-tab";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useLocale, useTranslations } from "next-intl";
 import type { WelperSetupTaskDto, WelperSetupTaskId } from "@welpco/types";
 import {
-  Avatar,
   Callout,
   Card,
   Divider,
+  ErrorState,
   LinkBtn,
   Page,
   Skeleton,
 } from "@/components/next/ui";
 import { Select } from "@/components/next/ui/select";
-import { PhotoPanel } from "@/components/next/ui/photo-upload";
+import { ProfilePhoto } from "@/components/next/ui/photo-upload";
 import { PortfolioPanel } from "./portfolio-panel";
 import { normalizeWelperSetupChecklist } from "@/lib/dashboard/normalize-welper-setup-checklist";
 import {
@@ -66,21 +67,6 @@ const TASK_FOR_TAB: Partial<Record<WelperTab, WelperSetupTaskId>> = {
   payout: "welperPayout",
 };
 
-/** Avatar that falls back to initials when the stored photo URL no longer loads. */
-function HeaderAvatar({ src, name }: { src: string | null; name: string }) {
-  const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  useEffect(() => {
-    if (!src) return;
-    const probe = new window.Image();
-    probe.onerror = () => setFailedSrc(src);
-    probe.src = src;
-    return () => {
-      probe.onerror = null;
-    };
-  }, [src]);
-  return <Avatar src={src && src !== failedSrc ? src : null} name={name} size={80} />;
-}
-
 export function WelperProfile({ userId }: { userId: string }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -88,6 +74,7 @@ export function WelperProfile({ userId }: { userId: string }) {
   const { status: sessionStatus, data: session } = useSession();
   const sessionReady = sessionStatus === "authenticated";
   const t = useTranslations("next.profile");
+  const tCommon = useTranslations("next.shell.common");
   const tSetup = useTranslations("dashboard.setup");
 
   const { data: welperSetup } = useWelperSetupChecklist(sessionReady);
@@ -130,6 +117,7 @@ export function WelperProfile({ userId }: { userId: string }) {
     data: profile,
     isLoading: profileLoading,
     error: loadError,
+    refetch: retryProfile,
   } = useWelperProfile(userId, sessionReady);
   const { data: serviceOfferings = [] } = useServiceOfferings(sessionReady ? userId : "");
   const { data: shareInfo } = useShareProfileInfo(sessionReady);
@@ -199,6 +187,7 @@ export function WelperProfile({ userId }: { userId: string }) {
   const fullName = `${profile?.firstName ?? ""} ${profile?.lastName ?? ""}`.trim();
   const publicPath = shareInfo?.handle ? `/w/${shareInfo.handle}` : `/welper/${shareInfo?.welperId ?? userId}`;
 
+  const canEdit = !loadError || !!profile;
   const errorText =
     loadError instanceof Error ? apiErrorMessage(loadError) : loadError ? profileLabels.loadError : undefined;
 
@@ -227,7 +216,20 @@ export function WelperProfile({ userId }: { userId: string }) {
     <Page>
       <Card className="nx-profile-head" aria-labelledby="nx-profile-title">
         <div className="nx-profile-head-top">
-          <HeaderAvatar src={profile?.photoUrl ?? null} name={fullName} />
+          {canEdit && (
+            <ProfilePhoto
+              labels={photoLabels}
+              photoUrl={profile?.photoUrl ?? null}
+              name={fullName}
+              description={
+                setupIncomplete
+                  ? profileLabels.photo.requiredDescription
+                  : profileLabels.photo.optionalDescription
+              }
+              onUpload={handlePhotoUpload}
+              onRemove={setupIncomplete ? undefined : handlePhotoRemove}
+            />
+          )}
           <div className="nx-profile-head-text">
             <h1 id="nx-profile-title" className="nx-h1">
               {fullName || profileLabels.title}
@@ -241,11 +243,11 @@ export function WelperProfile({ userId }: { userId: string }) {
           <div className="nx-row nx-gap-2">
             {shareInfo && !shareInfo.blockedReason && welperSetup?.discoverable && (
               <LinkBtn href={publicPath} variant="secondary" external>
-                {t("header.preview")}
+                <ExternalLink size={16} aria-hidden /> {t("header.preview")}
               </LinkBtn>
             )}
-            <LinkBtn href="/dashboard/share" variant="secondary">
-              {t("header.share")}
+            <LinkBtn href="/dashboard/share">
+              <Share2 size={16} aria-hidden /> {t("header.share")}
             </LinkBtn>
           </div>
         </div>
@@ -280,7 +282,13 @@ export function WelperProfile({ userId }: { userId: string }) {
         ) : null}
       </Card>
 
-      {errorText ? (
+      {errorText && !profile ? (
+        <ErrorState
+          message={profileLabels.loadError}
+          retryLabel={tCommon("retry")}
+          onRetry={() => void retryProfile()}
+        />
+      ) : errorText ? (
         <Callout tone="red" role="alert">
           {errorText}
         </Callout>
@@ -325,7 +333,12 @@ export function WelperProfile({ userId }: { userId: string }) {
                   onClick={() => replaceTab(tab)}
                 >
                   <span>{tabLabel(tab)}</span>
-                  {status ? (
+                  {status === "done" ? (
+                    <span className="nx-profile-nav-done">
+                      <CheckCircle2 size={17} aria-hidden />
+                      <span className="nx-sr">{t("status.done")}</span>
+                    </span>
+                  ) : status ? (
                     <span className="nx-profile-nav-note" data-todo={status === "todo"}>
                       {t(`status.${status}`)}
                     </span>
@@ -341,22 +354,8 @@ export function WelperProfile({ userId }: { userId: string }) {
             {tabLabel(activeTab)}
           </h2>
 
-          {activeTab === "profile" ? (
-            <>
-              <PhotoPanel
-                labels={photoLabels}
-                photoUrl={profile?.photoUrl ?? null}
-                name={fullName}
-                description={
-                  setupIncomplete
-                    ? profileLabels.photo.requiredDescription
-                    : profileLabels.photo.optionalDescription
-                }
-                onUpload={handlePhotoUpload}
-                onRemove={setupIncomplete ? undefined : handlePhotoRemove}
-              />
-              <AboutPanel userId={userId} profile={profile} />
-            </>
+          {activeTab === "profile" && canEdit ? (
+            <AboutPanel userId={userId} profile={profile} />
           ) : null}
 
           {activeTab === "offerings" ? (

@@ -88,7 +88,7 @@ export function PaymentPanel() {
     <Panel
       Icon={CreditCard}
       title={settingsLabels.paymentTitle}
-      lead={settingsLabels.paymentDescription}
+      lead={hasDefault ? t("savedHint") : settingsLabels.paymentDescription}
       status={status}
       footer={
         adding || !stripePromise ? undefined : (

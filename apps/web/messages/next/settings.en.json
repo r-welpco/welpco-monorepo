@@ -77,6 +77,7 @@
     "deleteKeep": "Keep my account"
   },
   "payment": {
+    "savedHint": "Your default card is used for bookings. You can change it here.",
     "ready": "Card on file",
     "missing": "No default card",
     "loading": "Loading your cards",

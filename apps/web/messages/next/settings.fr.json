@@ -77,6 +77,7 @@
     "deleteKeep": "Garder mon compte"
   },
   "payment": {
+    "savedHint": "Votre carte par défaut sert à régler vos réservations. Vous pouvez la changer ici.",
     "ready": "Carte enregistrée",
     "missing": "Aucune carte par défaut",
     "loading": "Chargement de vos cartes",

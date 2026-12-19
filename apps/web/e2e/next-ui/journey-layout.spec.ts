@@ -238,3 +238,17 @@ test('refresh keeps the current account and profile tabs', async ({ page }) => {
     await expect(page.getByRole('tab', { selected: true })).toHaveText(label);
   }
 });
+
+test('profile photo editor returns keyboard focus without changing the picture', async ({ page }) => {
+  await loginCustomerNextUi(page);
+  await page.goto('/dashboard/profile');
+  const trigger = page.locator('.nx-photo-trigger');
+  await expect(trigger).toHaveAccessibleName(/photo/i);
+  await trigger.press('Enter');
+  const editor = page.getByRole('dialog');
+  await expect(editor).toBeVisible();
+  await expect(editor.locator('input[type=file]')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(editor).toBeHidden();
+  await expect(trigger).toBeFocused();
+});

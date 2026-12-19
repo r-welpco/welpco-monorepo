@@ -115,7 +115,7 @@
     "customer": {
       "eyebrow": "Get ready to book",
       "titleAll": "Let's get you ready to book",
-      "title": "{count, plural, one {One step from your first booking} other {# steps from your first booking}}",
+      "title": "{count, plural, one {One step from your next booking} other {# steps from your next booking}}",
       "subtitle": "A few steps so you can book in a couple of clicks."
     },
     "progressAria": "{done} of {total} steps done",

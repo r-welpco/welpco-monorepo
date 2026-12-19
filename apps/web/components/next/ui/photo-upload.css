@@ -1,3 +1,39 @@
+.nx-photo-trigger {
+  position: relative;
+  display: inline-flex;
+  border-radius: 50%;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.nx-photo-trigger .nx-photo-frame {
+  width: clamp(64px, 8vw, 88px);
+  height: clamp(64px, 8vw, 88px);
+  font-size: 24px;
+}
+
+.nx-photo-edit {
+  position: absolute;
+  bottom: -2px;
+  right: -3px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  color: var(--nx-accent-text);
+  background: var(--nx-surface);
+  border: 1px solid var(--nx-border);
+  border-radius: 50%;
+  box-shadow: var(--nx-shadow);
+}
+
+.nx-photo-trigger:is(:hover, :focus-visible) .nx-photo-edit {
+  background: var(--nx-tint);
+  border-color: var(--nx-accent-text);
+}
+
 /* Profile photo row and the crop step (v2). */
 
 .nx-photo {

@@ -255,7 +255,9 @@ export interface FavoriteWelper {
   id: string;
   customerId: string;
   welperId: string;
-  welper?: WelperProfile;
+  welper?: Pick<WelperProfile, "id" | "displayName" | "photoUrl"> & {
+    serviceArea?: { centerAddress?: { city?: string | null } };
+  };
   notes?: string;
   createdAt: Date;
 }

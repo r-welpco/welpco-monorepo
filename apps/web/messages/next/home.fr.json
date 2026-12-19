@@ -114,8 +114,8 @@
     },
     "customer": {
       "eyebrow": "Préparez-vous à réserver",
-      "titleAll": "Préparons votre première réservation",
-      "title": "{count, plural, one {Plus qu'une étape avant votre première réservation} other {# étapes avant votre première réservation}}",
+      "titleAll": "Préparons votre prochaine réservation",
+      "title": "{count, plural, one {Plus qu'une étape avant votre prochaine réservation} other {# étapes avant votre prochaine réservation}}",
       "subtitle": "Quelques étapes pour réserver en quelques clics."
     },
     "progressAria": "{done} étapes sur {total} terminées",

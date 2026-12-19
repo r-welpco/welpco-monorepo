@@ -21,7 +21,15 @@ describe('FavoriteService', () => {
     findOne: jest.fn(),
   };
 
+  const profiles = {
+    innerJoin: jest.fn().mockReturnThis(),
+    andWhere: jest.fn().mockReturnThis(),
+    select: jest.fn().mockReturnThis(),
+    getMany: jest.fn().mockResolvedValue([]),
+  };
+
   const mockWelperProfileRepository = {
+    createQueryBuilder: jest.fn(() => profiles),
     findOne: jest.fn(),
   };
 
@@ -64,6 +72,28 @@ describe('FavoriteService', () => {
   });
 
   describe('findByCustomerId', () => {
+    it('exposes only public card fields and keeps unavailable rows removable', async () => {
+      const hidden = { id: 'saved-2', welperId: 'hidden' };
+      mockFavoriteRepository.findAndCount.mockResolvedValue([[{ id: 'saved-1', welperId: 'w' }, hidden], 2]);
+      profiles.getMany.mockResolvedValueOnce([{
+        welperId: 'w', firstName: 'Maya', lastName: 'Roy', profilePhotoUrl: 'photo',
+        serviceAreaCity: 'Montréal', serviceArea: { centerAddress: { street: 'private' } },
+      }]);
+
+      const result = await service.findByCustomerId('c', 'c');
+      expect(result.data).toEqual([
+        { id: 'saved-1', welperId: 'w', welper: {
+          id: 'w', displayName: 'Maya R.', photoUrl: 'photo',
+          serviceArea: { centerAddress: { city: 'Montréal' } },
+        } },
+        hidden,
+      ]);
+      expect(profiles.getMany).toHaveBeenCalledTimes(1);
+      expect(profiles.andWhere).toHaveBeenCalledWith('p.profile_visibility = :visibility', { visibility: 'Public' });
+      expect(profiles.andWhere).toHaveBeenCalledWith('p.profile_completion_status = :completion', { completion: 'Complete' });
+      expect(profiles.andWhere).toHaveBeenCalledWith('u.signup_completed = true');
+    });
+
     it('should return paginated favorites', async () => {
       const customerId = 'customer-1';
       const page = 1;

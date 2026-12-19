@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Settings2 } from "lucide-react";
 import { replaceTab } from "@/components/next/lib/replace-tab";
 import { useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -16,12 +17,11 @@ import {
   Input,
   LinkBtn,
   Page,
-  PageHeader,
   Skeleton,
   TabPanel,
   Tabs,
 } from "@/components/next/ui";
-import { PhotoPanel } from "@/components/next/ui/photo-upload";
+import { ProfilePhoto } from "@/components/next/ui/photo-upload";
 import {
   useCustomerProfile,
   useFavoriteWelpers,
@@ -71,6 +71,7 @@ export function CustomerProfile({ userId }: { userId: string }) {
     data: profile,
     isLoading: profileLoading,
     error: loadError,
+    refetch: retryProfile,
   } = useCustomerProfile(userId, sessionReady);
   const favoritesQuery = useFavoriteWelpers(sessionReady ? userId : "");
   const updateProfile = useUpdateCustomerProfile();
@@ -92,16 +93,16 @@ export function CustomerProfile({ userId }: { userId: string }) {
     await updateProfile.mutateAsync({ userId, data: { photoUrl: null } });
   }, [userId, updateProfile]);
 
+  const canEdit = !loadError || !!profile;
   const errorText =
     loadError instanceof Error ? apiErrorMessage(loadError) : loadError ? labels.loadError : undefined;
 
+  const fullName = [profile?.firstName, profile?.lastName].filter(Boolean).join(" ");
+
   if (isLoading) {
     return (
-      <Page>
-        <PageHeader
-        title={labels.title}
-        actions={<LinkBtn variant="secondary" size="sm" href="/dashboard/settings">{help("settings")}</LinkBtn>}
-      />
+      <Page maxWidth={860}>
+        <h1 className="nx-sr">{labels.title}</h1>
         <div role="status" aria-label={t("loading")} className="nx-col nx-gap-4">
           <Skeleton height={140} />
           <Skeleton height={320} />
@@ -111,13 +112,36 @@ export function CustomerProfile({ userId }: { userId: string }) {
   }
 
   return (
-    <Page>
-      <PageHeader
-        title={labels.title}
-        actions={<LinkBtn variant="secondary" size="sm" href="/dashboard/settings">{help("settings")}</LinkBtn>}
-      />
+    <Page maxWidth={860}>
+      <Card className="nx-profile-head" aria-labelledby="nx-profile-title">
+        <div className="nx-profile-head-top">
+          {canEdit && (
+            <ProfilePhoto
+              labels={photoLabels}
+              photoUrl={profile?.photoUrl ?? null}
+              name={fullName}
+              description={welperProfileLabels.photo.customerDescription}
+              onUpload={handlePhotoUpload}
+              onRemove={handlePhotoRemove}
+            />
+          )}
+          <div className="nx-profile-head-text">
+            <h1 id="nx-profile-title" className="nx-h1">{fullName || labels.title}</h1>
+            {fullName && <span className="nx-muted">{labels.title}</span>}
+          </div>
+          <LinkBtn variant="secondary" size="sm" href="/dashboard/settings">
+            <Settings2 size={16} aria-hidden /> {help("settings")}
+          </LinkBtn>
+        </div>
+      </Card>
 
-      {errorText ? (
+      {errorText && !profile ? (
+        <ErrorState
+          message={labels.loadError}
+          retryLabel={tCommon("retry")}
+          onRetry={() => void retryProfile()}
+        />
+      ) : errorText ? (
         <Callout tone="red" role="alert">
           {errorText}
         </Callout>
@@ -136,15 +160,7 @@ export function CustomerProfile({ userId }: { userId: string }) {
 
       {activeTab === "personal" ? (
         <TabPanel idPrefix={TAB_ID_PREFIX} value="personal">
-          <PhotoPanel
-            labels={photoLabels}
-            photoUrl={profile?.photoUrl ?? null}
-            name={[profile?.firstName, profile?.lastName].filter(Boolean).join(" ")}
-            description={welperProfileLabels.photo.customerDescription}
-            onUpload={handlePhotoUpload}
-            onRemove={handlePhotoRemove}
-          />
-          <CustomerPersonalPanel userId={userId} profile={profile} />
+          {canEdit && <CustomerPersonalPanel userId={userId} profile={profile} />}
         </TabPanel>
       ) : (
         <TabPanel idPrefix={TAB_ID_PREFIX} value="favorites">
@@ -194,6 +210,7 @@ function Favorites({
       (query.data?.items ?? []).map((favorite) => ({
         id: favorite.id,
         welperId: favorite.welper?.id,
+        photoUrl: favorite.welper?.photoUrl,
         name: favorite.welper?.displayName || labels.unknownWelper,
         location: favorite.welper?.serviceArea?.centerAddress?.city || labels.unknownLocation,
       })),
@@ -278,7 +295,7 @@ function Favorites({
           {shown.map((favorite) => (
             <Card as="li" key={favorite.id} className="nx-profile-fav">
               <div className="nx-row nx-gap-3" style={{ flexWrap: "nowrap", minWidth: 0 }}>
-                <Avatar name={favorite.name} size={48} />
+                <Avatar src={favorite.photoUrl} name={favorite.name} size={48} />
                 <div className="nx-col" style={{ gap: 2, minWidth: 0 }}>
                   <h3 className="nx-h3 nx-profile-fav-name">{favorite.name}</h3>
                   <span className="nx-muted">

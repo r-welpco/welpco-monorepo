@@ -6,7 +6,6 @@ import type { ProfilePhotoUploadLabels } from "@welpco/ui/platform/profile-manag
 
 import { Btn, Callout, initialsOf } from "@/components/next/ui";
 import { Dialog } from "@/components/next/ui/dialog";
-import { Panel } from "@/components/next/ui/panel";
 
 import "./photo-upload.css";
 
@@ -300,7 +299,7 @@ function CropDialog({
  * Profile photo: the current picture, one button to pick a new one, and a
  * crop step before it is uploaded. Same file rules as the classic uploader.
  */
-export function PhotoPanel({
+export function ProfilePhoto({
   photoUrl,
   name,
   description,
@@ -316,6 +315,8 @@ export function PhotoPanel({
   /** Leave out while a photo is required. */
   onRemove?: () => Promise<void>;
 }) {
+  const [editing, setEditing] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [cropSrc, setCropSrc] = useState<string | null>(null);
   const [busy, setBusy] = useState<"upload" | "remove" | null>(null);
@@ -390,55 +391,85 @@ export function PhotoPanel({
   }
 
   return (
-    <Panel Icon={Camera} title={labels.title} lead={description}>
-      {error ? (
-        <Callout tone="red" role="alert">
-          {error}
-        </Callout>
-      ) : null}
-      <div className="nx-photo">
+    <>
+      <button
+        ref={trigger}
+        className="nx-photo-trigger"
+        type="button"
+        aria-haspopup="dialog"
+        aria-label={showPhoto ? labels.changePhoto : labels.uploadPhoto}
+        title={showPhoto ? labels.changePhoto : labels.uploadPhoto}
+        onClick={() => {
+          setError(null);
+          setEditing(true);
+        }}
+      >
         <span className="nx-photo-frame">
           {showPhoto ? (
             // eslint-disable-next-line @next/next/no-img-element -- user upload, any host
-            <img src={photoUrl} alt={name || labels.photoAlt} onError={() => setBrokenUrl(photoUrl)} />
+            <img src={photoUrl} alt="" onError={() => setBrokenUrl(photoUrl)} />
           ) : (
             <span aria-hidden>{initialsOf(name) || <Camera size={28} />}</span>
           )}
         </span>
-        <div className="nx-photo-side">
-          <div className="nx-photo-actions">
-            <Btn
-              variant={showPhoto ? "secondary" : "primary"}
-              disabled={busy !== null}
-              onClick={() => inputRef.current?.click()}
-            >
-              {showPhoto ? labels.changePhoto : labels.uploadPhoto}
-            </Btn>
-            {onRemove && photoUrl ? (
-              <Btn variant="danger" loading={busy === "remove"} disabled={busy !== null} onClick={() => void remove()}>
-                {labels.removePhoto}
-              </Btn>
-            ) : null}
-          </div>
-          <span className="nx-hint">
-            {fill(labels.acceptedHint, {
-              formats,
-              maxSizeMB: MAX_SIZE_MB,
-              minWidth: MIN_EDGE,
-              minHeight: MIN_EDGE,
-            })}
+        <span className="nx-photo-edit"><Camera size={16} aria-hidden /></span>
+      </button>
+      <Dialog
+        open={editing}
+        onOpenChange={setEditing}
+        title={labels.title}
+        description={description}
+        busy={busy !== null}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          trigger.current?.focus();
+        }}
+      >
+        {error ? <Callout tone="red" role="alert">{error}</Callout> : null}
+        <div className="nx-photo">
+          <span className="nx-photo-frame">
+            {showPhoto ? (
+              // eslint-disable-next-line @next/next/no-img-element -- user upload, any host
+              <img src={photoUrl} alt={name || labels.photoAlt} onError={() => setBrokenUrl(photoUrl)} />
+            ) : (
+              <span aria-hidden>{initialsOf(name) || <Camera size={28} />}</span>
+            )}
           </span>
+          <div className="nx-photo-side">
+            <div className="nx-photo-actions">
+              <Btn
+                variant={showPhoto ? "secondary" : "primary"}
+                disabled={busy !== null}
+                onClick={() => inputRef.current?.click()}
+              >
+                {showPhoto ? labels.changePhoto : labels.uploadPhoto}
+              </Btn>
+              {onRemove && photoUrl ? (
+                <Btn variant="danger" loading={busy === "remove"} disabled={busy !== null} onClick={() => void remove()}>
+                  {labels.removePhoto}
+                </Btn>
+              ) : null}
+            </div>
+            <span className="nx-hint">
+              {fill(labels.acceptedHint, {
+                formats,
+                maxSizeMB: MAX_SIZE_MB,
+                minWidth: MIN_EDGE,
+                minHeight: MIN_EDGE,
+              })}
+            </span>
+          </div>
+          <input
+            ref={inputRef}
+            type="file"
+            accept={ACCEPTED.join(",")}
+            className="nx-sr"
+            tabIndex={-1}
+            aria-hidden
+            onChange={(event) => void pick(event)}
+          />
         </div>
-        <input
-          ref={inputRef}
-          type="file"
-          accept={ACCEPTED.join(",")}
-          className="nx-sr"
-          tabIndex={-1}
-          aria-hidden
-          onChange={(event) => void pick(event)}
-        />
-      </div>
+      </Dialog>
       {cropSrc ? (
         <CropDialog
           src={cropSrc}
@@ -449,6 +480,6 @@ export function PhotoPanel({
           onSave={(file) => void upload(file)}
         />
       ) : null}
-    </Panel>
+    </>
   );
 }

@@ -5,7 +5,7 @@ import { Suspense, useMemo } from "react";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { CalendarDays, ChevronRight, LifeBuoy, UserRound } from "lucide-react";
+import { Bell, CalendarDays, ChevronDown, ChevronRight, CreditCard, LifeBuoy, Palette, ShieldCheck, ShieldOff, Trash2, UserRound } from "lucide-react";
 import { ListRow, ListSection, Page, PageHeader, Skeleton, TabPanel, Tabs } from "@/components/next/ui";
 import { useDashboardSettingsLabels } from "@/lib/i18n/use-dashboard-labels";
 import { useAuthStore } from "@/stores/authStore";
@@ -24,7 +24,8 @@ const AppearancePanel = dynamic(
   { ssr: false },
 );
 
-const PAGE_WIDTH = 1200;
+const PAGE_WIDTH = 860;
+const tabIcons = { account: UserRound, notifications: Bell, appearance: Palette, payment: CreditCard };
 const TAB_ID_PREFIX = "nx-settings";
 
 type SettingsTab = "account" | "notifications" | "appearance" | "payment";
@@ -45,6 +46,7 @@ function isSettingsTab(
 
 function SettingsContent() {
   const t = useTranslations("next.settings");
+  const safety = useTranslations("next.safety");
   const shell = useTranslations("next.shell");
   const help = useTranslations("dashboard.customerSupport");
   const { user } = useAuthStore();
@@ -76,7 +78,7 @@ function SettingsContent() {
   }
 
   return (
-    <Page maxWidth={activeTab === "account" ? 860 : PAGE_WIDTH}>
+    <Page className="nx-preferences" maxWidth={PAGE_WIDTH}>
       <PageHeader
         title={settingsLabels.title}
         subtitle={isWelper ? settingsLabels.subtitleWelper : user.email}
@@ -87,7 +89,13 @@ function SettingsContent() {
         idPrefix={TAB_ID_PREFIX}
         value={activeTab}
         onChange={replaceTab}
-        tabs={allowedTabs.map((tab) => ({ value: tab, label: settingsLabels.tabs[tab] }))}
+        tabs={allowedTabs.map((tab) => {
+          const Icon = tabIcons[tab];
+          return {
+            value: tab,
+            label: <><Icon size={18} aria-hidden />{settingsLabels.tabs[tab]}</>,
+          };
+        })}
       />
 
       {activeTab === "account" ? (
@@ -99,13 +107,16 @@ function SettingsContent() {
               href="/dashboard/settings?tab=support" right={<ChevronRight />} />
           </ListSection>
           <details className="nx-account-panel">
-            <summary>{help("security")}</summary>
+            <summary><ShieldCheck aria-hidden />{help("security")}<ChevronDown aria-hidden /></summary>
             <EmailPanel email={user.email ?? ""} />
             <PasswordPanel />
           </details>
-          <BlockedPeoplePanel />
           <details className="nx-account-panel">
-            <summary>{settingsLabels.deleteAccount}</summary>
+            <summary><ShieldOff aria-hidden />{safety("panelTitle")}<ChevronDown aria-hidden /></summary>
+            <BlockedPeoplePanel />
+          </details>
+          <details className="nx-account-panel nx-account-delete">
+            <summary><Trash2 aria-hidden />{settingsLabels.deleteAccount}<ChevronDown aria-hidden /></summary>
             <DeleteAccountPanel />
           </details>
         </TabPanel>
