@@ -5,7 +5,7 @@ import type { PublicWelperProfile } from "@/types";
 import frMessages from "@/messages/fr.json";
 import { publicWelperDisplayName } from "@/lib/display-name";
 import { categoryChipNames } from "./profile-data";
-import { SUPPORT_EMAIL, displayHost } from "./app-origin";
+import { displayHost } from "./app-origin";
 import {
   BrandFrame,
   CHIP_BG,
@@ -22,28 +22,7 @@ import {
   initialsFor,
 } from "./profile-og";
 
-/**
- * SHARE-004 — downloadable share cards in three aspect ratios, reusing the
- * SHARE-003 OG design language (grass brand frame, cream card, honest
- * rating/badge rules).
- *
- * Refinement pass (2026-07-11):
- * - Scannable QR code on every downloadable format (server-side
- *   `QRCode.create` module matrix → one inline SVG path — satori-safe, no
- *   canvas), near-black modules on a white rounded panel, error-correction H
- *   with the Welpco logomark on a centered white chip (~19% edge).
- *   QR target carries `?src=qr-story|qr-square|qr-landscape`.
- * - Printed URLs / host text derive from the request origin (route handler) —
- *   no hardcoded domain here.
- * - Contact footer on every card: `{host} · support@welpco.com`.
- * - EN + FR via a small inline dictionary (these routes sit outside
- *   next-intl).
- *
- * The human-readable printed URL keeps the original `src` codes
- * (story → `?src=story`, square → `?src=square`, landscape → `?src=og`) so
- * typed-in visits and scanned visits stay distinguishable (SHARE-005).
- */
-
+// Keep source attribution inside the QR. Printed links are for people to type.
 export const SHARE_CARD_FORMATS = ["story", "square", "landscape"] as const;
 export type ShareCardFormat = (typeof SHARE_CARD_FORMATS)[number];
 
@@ -54,13 +33,6 @@ export const SHARE_CARD_SIZES: Record<ShareCardFormat, { width: number; height: 
   story: { width: 1080, height: 1920 },
   square: { width: 1080, height: 1080 },
   landscape: { width: 1200, height: 630 },
-};
-
-/** SHARE-005 whitelisted src code carried by each format's printed URL. */
-export const SHARE_CARD_SRC: Record<ShareCardFormat, string> = {
-  story: "story",
-  square: "square",
-  landscape: "og",
 };
 
 /** src code carried by each format's embedded QR target (scans ≠ typed visits). */
@@ -79,8 +51,6 @@ interface CardText {
   reviewPlural: string;
   backgroundChecked: string;
   scanToBook: string;
-  /** "Book {name} on {host}" line next to the QR. */
-  bookOn: (name: string, host: string) => string;
   tagline: string;
 }
 
@@ -90,16 +60,14 @@ const CARD_TEXT: Record<ShareCardLang, CardText> = {
     reviewPlural: "reviews",
     backgroundChecked: "Background-checked",
     scanToBook: "Scan to book",
-    bookOn: (name, host) => `Book ${name} on ${host}`,
-    tagline: "No charge until the job is done",
+    tagline: "See services and availability",
   },
   fr: {
     reviewSingular: "avis",
     reviewPlural: "avis",
     backgroundChecked: "Antécédents vérifiés",
     scanToBook: "Scannez pour réserver",
-    bookOn: (name, host) => `Réservez ${name} sur ${host}`,
-    tagline: "Débité seulement une fois le travail terminé",
+    tagline: "Services et disponibilités",
   },
 };
 
@@ -145,10 +113,9 @@ function profilePath(
 /** Bare display URL printed on the card (no protocol — this is for humans). */
 export function shareCardUrlText(
   profile: Pick<PublicWelperProfile, "welperId" | "handle">,
-  format: ShareCardFormat,
   host: string,
 ): string {
-  return `${host}${profilePath(profile)}?src=${SHARE_CARD_SRC[format]}`;
+  return profile.handle ? host + profilePath(profile) : host;
 }
 
 /** Absolute QR target with the scan-specific src code. */
@@ -273,6 +240,7 @@ function PhotoDisc({
         width={size}
         height={size}
         style={{
+          flexShrink: 0,
           width: `${size}px`,
           height: `${size}px`,
           borderRadius: "9999px",
@@ -285,6 +253,7 @@ function PhotoDisc({
   return (
     <div
       style={{
+        flexShrink: 0,
         width: `${size}px`,
         height: `${size}px`,
         borderRadius: "9999px",
@@ -415,48 +384,17 @@ function TrustRow({
 }
 
 /** Printed profile URL — carries the format's src code. */
-function UrlLine({ text, fontSize }: { text: string; fontSize: number }) {
+function CardHeader({ profile, height }: { profile: PublicWelperProfile; height: number }) {
+  const city = profile.serviceAreaInfo?.city?.trim();
   return (
-    <div
-      style={{
-        display: "flex",
-        fontSize: `${fontSize}px`,
-        fontWeight: 600,
-        color: CHIP_TEXT,
-      }}
-    >
-      {text}
+    <div style={{ display: "flex", width: "100%", justifyContent: "space-between", alignItems: "center" }}>
+      <Wordmark height={height} />
+      {city && <div style={{ display: "flex", color: CHIP_TEXT, fontSize: height * 0.56, fontWeight: 600 }}>
+        {ellipsize(city, 24)}
+      </div>}
     </div>
   );
 }
-
-/** Quiet Welpco contact footer: `{host} · support@welpco.com`. */
-function ContactFooter({
-  host,
-  fontSize,
-  align = "center",
-}: {
-  host: string;
-  fontSize: number;
-  align?: "center" | "start";
-}) {
-  return (
-    <div
-      style={{
-        display: "flex",
-        justifyContent: align === "center" ? "center" : "flex-start",
-        fontSize: `${fontSize}px`,
-        color: MUTED,
-      }}
-    >
-      {`${host} · ${SUPPORT_EMAIL}`}
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* Format layouts                                                      */
-/* ------------------------------------------------------------------ */
 
 interface CardContext {
   origin: string;
@@ -466,11 +404,29 @@ interface CardContext {
   categoryName: (englishName: string) => string;
 }
 
-/**
- * 1080×1920 — deliberate vertical rhythm: wordmark → dominant photo +
- * identity in the upper two-thirds → QR + "Scan to book" block → contact
- * footer at the base.
- */
+function BookingStrip({ profile, ctx, format }: {
+  profile: PublicWelperProfile;
+  ctx: CardContext;
+  format: "story" | "square";
+}) {
+  const story = format === "story";
+  return (
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between",
+      backgroundColor: "#004B35", padding: "36px", borderRadius: "40px", width: "100%" }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: "18px", width: "490px" }}>
+        <div style={{ display: "flex", fontWeight: 700, color: "#FFFFFF", fontSize: story ? 54 : 46 }}>
+          {ctx.text.scanToBook}
+        </div>
+        <div style={{ display: "flex", color: "#D8F2D5", fontSize: 28 }}>{ctx.text.tagline}</div>
+        <div style={{ display: "flex", color: "#FFFFFF", fontSize: profile.handle ? 23 : 28, wordBreak: "break-all" }}>
+          {shareCardUrlText(profile, ctx.host)}
+        </div>
+      </div>
+      <QrPanel url={shareCardQrTarget(profile, format, ctx.origin)} edge={story ? 300 : 264} />
+    </div>
+  );
+}
+
 function storyCard(
   profile: PublicWelperProfile,
   photoDataUri: string | null,
@@ -478,9 +434,6 @@ function storyCard(
 ): ReactElement {
   const name = ellipsize(publicWelperDisplayName(profile), 28);
   const chips = categoryChipNames(profile, 3).map((n) => ctx.categoryName(n));
-  const urlText = shareCardUrlText(profile, "story", ctx.host);
-  // UUID URLs are much longer than handle URLs — drop the font so one line fits.
-  const urlFontSize = profile.handle ? 30 : 22;
 
   return (
     <BrandFrame framePadding={32} cardRadius={44} cardPadding="80px 72px" arcSize={640}>
@@ -493,14 +446,14 @@ function storyCard(
           justifyContent: "space-between",
         }}
       >
-        <Wordmark height={64} />
+        <CardHeader profile={profile} height={64} />
 
         <div
           style={{
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
-            gap: "40px",
+            gap: "32px",
             maxWidth: "880px",
           }}
         >
@@ -519,50 +472,13 @@ function storyCard(
           </div>
           <Chips chips={chips} fontSize={32} />
           <TrustRow profile={profile} fontSize={36} text={ctx.text} />
-          <div style={{ display: "flex", fontSize: "30px", color: MUTED }}>
-            {ctx.text.tagline}
-          </div>
         </div>
-
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            gap: "36px",
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: "44px" }}>
-            <QrPanel url={shareCardQrTarget(profile, "story", ctx.origin)} edge={300} />
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                gap: "16px",
-                maxWidth: "540px",
-              }}
-            >
-              <div style={{ display: "flex", fontSize: "44px", fontWeight: 700, color: INK }}>
-                {ctx.text.scanToBook}
-              </div>
-              <div style={{ display: "flex", fontSize: "30px", color: MUTED }}>
-                {ctx.text.bookOn(name, ctx.host)}
-              </div>
-              <UrlLine text={urlText} fontSize={urlFontSize} />
-            </div>
-          </div>
-          <ContactFooter host={ctx.host} fontSize={24} />
-        </div>
+        <BookingStrip profile={profile} ctx={ctx} format="story" />
       </div>
     </BrandFrame>
   );
 }
 
-/**
- * 1080×1080 — photo + identity row up top (photo left keeps the name clear
- * of long category chips), QR anchored in the bottom-right corner with the
- * CTA + contact block bottom-left.
- */
 function squareCard(
   profile: PublicWelperProfile,
   photoDataUri: string | null,
@@ -570,14 +486,10 @@ function squareCard(
 ): ReactElement {
   const name = ellipsize(publicWelperDisplayName(profile), 26);
   const chips = categoryChipNames(profile, 3).map((n) => ctx.categoryName(n));
-  const urlText = shareCardUrlText(profile, "square", ctx.host);
-  const urlFontSize = profile.handle ? 26 : 18;
 
   return (
     <BrandFrame framePadding={28} cardRadius={40} cardPadding="56px 60px" arcSize={520}>
-      <div style={{ display: "flex" }}>
-        <Wordmark height={52} />
-      </div>
+      <CardHeader profile={profile} height={52} />
 
       <div
         style={{
@@ -612,41 +524,11 @@ function squareCard(
         </div>
       </div>
 
-      <div
-        style={{
-          display: "flex",
-          alignItems: "flex-end",
-          justifyContent: "space-between",
-          gap: "40px",
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            gap: "14px",
-            maxWidth: "620px",
-          }}
-        >
-          <div style={{ display: "flex", fontSize: "34px", fontWeight: 700, color: INK }}>
-            {ctx.text.scanToBook}
-          </div>
-          <div style={{ display: "flex", fontSize: "26px", color: MUTED }}>
-            {ctx.text.tagline}
-          </div>
-          <UrlLine text={urlText} fontSize={urlFontSize} />
-          <ContactFooter host={ctx.host} fontSize={20} align="start" />
-        </div>
-        <QrPanel url={shareCardQrTarget(profile, "square", ctx.origin)} edge={240} />
-      </div>
+      <BookingStrip profile={profile} ctx={ctx} format="square" />
     </BrandFrame>
   );
 }
 
-/**
- * 1200×630 — the SHARE-003 OG composition on the left, a dedicated QR side
- * panel on the right, contact footer along the base.
- */
 function landscapeCard(
   profile: PublicWelperProfile,
   photoDataUri: string | null,
@@ -654,13 +536,11 @@ function landscapeCard(
 ): ReactElement {
   const name = ellipsize(publicWelperDisplayName(profile), 26);
   const chips = categoryChipNames(profile, 3).map((n) => ctx.categoryName(n));
-  const urlText = shareCardUrlText(profile, "landscape", ctx.host);
-  const urlFontSize = profile.handle ? 22 : 17;
 
   return (
     <BrandFrame cardPadding="44px 56px">
       <div style={{ flex: 1, display: "flex", gap: "48px" }}>
-        {/* Left — brand + identity + URL/contact footer. */}
+        {/* Left — brand + identity + public link. */}
         <div
           style={{
             flex: 1,
@@ -668,9 +548,7 @@ function landscapeCard(
             flexDirection: "column",
           }}
         >
-          <div style={{ display: "flex" }}>
-            <Wordmark height={40} />
-          </div>
+          <CardHeader profile={profile} height={40} />
 
           <div style={{ flex: 1, display: "flex", alignItems: "center", gap: "44px" }}>
             <PhotoDisc photoDataUri={photoDataUri} name={name} size={200} />
@@ -679,13 +557,13 @@ function landscapeCard(
                 display: "flex",
                 flexDirection: "column",
                 gap: "18px",
-                maxWidth: "560px",
+                maxWidth: "460px",
               }}
             >
               <div
                 style={{
                   display: "flex",
-                  fontSize: `${fitFontSize(name, 56, 44)}px`,
+                  fontSize: `${fitFontSize(name, 56, 40)}px`,
                   fontWeight: 700,
                   color: INK,
                   lineHeight: 1.1,
@@ -698,9 +576,8 @@ function landscapeCard(
             </div>
           </div>
 
-          <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-            <UrlLine text={urlText} fontSize={urlFontSize} />
-            <ContactFooter host={ctx.host} fontSize={17} align="start" />
+          <div style={{ display: "flex", color: CHIP_TEXT, fontSize: 24 }}>
+            {shareCardUrlText(profile, ctx.host)}
           </div>
         </div>
 
@@ -711,11 +588,11 @@ function landscapeCard(
             flexDirection: "column",
             alignItems: "center",
             justifyContent: "center",
-            gap: "18px",
+            gap: "18px", flexShrink: 0, backgroundColor: "#004B35", padding: "24px", borderRadius: "32px",
           }}
         >
-          <QrPanel url={shareCardQrTarget(profile, "landscape", ctx.origin)} edge={200} />
-          <div style={{ display: "flex", fontSize: "22px", fontWeight: 700, color: INK }}>
+          <QrPanel url={shareCardQrTarget(profile, "landscape", ctx.origin)} edge={244} />
+          <div style={{ display: "flex", fontSize: "22px", fontWeight: 700, color: "#FFFFFF" }}>
             {ctx.text.scanToBook}
           </div>
         </div>

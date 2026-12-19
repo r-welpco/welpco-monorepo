@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Alert, Platform, Share, Linking, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import Constants from "expo-constants";
@@ -20,6 +20,8 @@ import {
   SPACE,
   Text,
 } from "@welpco/ui-native";
+import QRCode from "qrcode";
+import { Image } from "expo-image";
 import * as Clipboard from "expo-clipboard";
 import { publicWelperDisplayName } from "@welpco/domain";
 import { usePublicWelper } from "@/data/discovery";
@@ -325,10 +327,12 @@ function OwnerShareSheet({ id, onClose }: { id: string; onClose: () => void }) {
   const t = useTranslations("mobile.welper");
   const common = useTranslations("mobile.shell.common");
   const [copied, setCopied] = useState(false);
+  const [manual, setManual] = useState(false);
   const query = usePublicWelper(id);
   const profile = query.data;
   const name = publicWelperDisplayName(profile);
-  const url = WEB_URL + (profile?.handle ? `/w/${profile.handle}` : `/welper/${id}`) + "?src=link";
+  const base = WEB_URL + (profile?.handle ? `/w/${profile.handle}` : `/welper/${id}`);
+  const url = base + "?src=link";
   const message = t("intro", { name });
 
   async function copy() {
@@ -336,6 +340,7 @@ function OwnerShareSheet({ id, onClose }: { id: string; onClose: () => void }) {
       if (!await Clipboard.setStringAsync(url)) throw new Error();
       setCopied(true);
     } catch {
+      setManual(true);
       Alert.alert(t("copyError"));
     }
   }
@@ -356,7 +361,8 @@ function OwnerShareSheet({ id, onClose }: { id: string; onClose: () => void }) {
                 <Text weight="semibold" style={{ flex: 1 }}>{name}</Text>
               </View>
               <Text>{message}</Text>
-              <Text selectable color="muted">{url}</Text>
+              <ProfileQr key={base} target={base + "?src=qr"} />
+              {(manual || profile.handle) && <Text selectable color="muted">{manual ? url : base}</Text>}
               <Button onPress={() => {
                 void Share.share(Platform.OS === "ios" ? { message, url } : { message: `${message} ${url}` })
                   .catch(() => Alert.alert(t("shareError")));
@@ -366,5 +372,25 @@ function OwnerShareSheet({ id, onClose }: { id: string; onClose: () => void }) {
           )}
       </View>
     </Sheet>
+  );
+}
+
+function ProfileQr({ target }: { target: string }) {
+  const t = useTranslations("mobile.welper");
+  const [uri, setUri] = useState<string>();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    void QRCode.toString(target, { type: "svg", width: 768, margin: 4, errorCorrectionLevel: "M" })
+      .then(svg => setUri("data:image/svg+xml;base64," + btoa(svg)))
+      .catch(() => setFailed(true));
+  }, [target]);
+
+  if (failed) return <Text color="muted">{t("qrFailed")}</Text>;
+  return (
+    <View style={{ alignItems: "center", gap: 6 }}>
+      <Image source={uri} contentFit="contain" style={{ width: 224, maxWidth: "100%", height: 224, borderRadius: 12 }}
+        accessibilityLabel={t("scan")} onError={() => setFailed(true)} />
+      <Text size="2" weight="semibold">{t("scan")}</Text>
+    </View>
   );
 }

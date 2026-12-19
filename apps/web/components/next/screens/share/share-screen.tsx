@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { BarChart3, Check, Copy, Download, Images, Link2, Share2 } from "lucide-react";
+import { BarChart3, Check, Copy, Download, Images, Link2, Maximize2, Share2 } from "lucide-react";
 
 import { publicWelperDisplayName } from "@/lib/display-name";
 import { useCategoryDisplayName } from "@/lib/i18n/category-display-name";
 import { Avatar, Btn, LinkBtn, Callout, ErrorState, Input, Page, PageHeader, Skeleton } from "@/components/next/ui";
+import { Dialog } from "@/components/next/ui/dialog";
 import { Panel } from "@/components/next/ui/panel";
 import { useAppOrigin } from "@/lib/hooks/use-app-origin";
 import type { DashboardServerUser } from "@/lib/hooks/use-dashboard-user";
@@ -54,15 +55,19 @@ function isKnownSrc(src: string): src is KnownSrc {
 const LINK_INPUT_ID = "nx-share-link";
 
 /** The code on a white tile (the quiet zone is part of the code), with its download. */
-function QrBlock({ target, slug }: { target: string; slug: string }) {
+function QrBlock({ target, slug, name }: { target: string; slug: string; name: string }) {
   const t = useTranslations("dashboard.share");
+  const [large, setLarge] = useState(false);
+  const [qrImage, setQrImage] = useState<string>();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [failed, setFailed] = useState(false);
   const [downloading, setDownloading] = useState(false);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (canvas) void composeQr(canvas, target, 512).catch(() => setFailed(true));
+    if (canvas) void composeQr(canvas, target, 512)
+      .then(() => setQrImage(canvas.toDataURL()))
+      .catch(() => setFailed(true));
   }, [target]);
 
   async function download() {
@@ -80,9 +85,16 @@ function QrBlock({ target, slug }: { target: string; slug: string }) {
   return (
     <div className="nx-share-qr">
       <strong>{t("scan")}</strong>
-      <span className="nx-share-qr-tile">
+      <button type="button" aria-label={t("showQr")} className="nx-share-qr-tile" disabled={!qrImage} onClick={() => setLarge(true)}>
         <canvas ref={canvasRef} role="img" aria-label={t("qr.aria")} />
-      </span>
+        <Maximize2 size={18} aria-hidden />
+      </button>
+      <Dialog open={large} onOpenChange={setLarge} title={name} description={t("scan")}>
+        {qrImage && (
+          // eslint-disable-next-line @next/next/no-img-element -- local QR canvas
+          <img className="nx-share-enlarged" src={qrImage} alt={t("qr.aria")} />
+        )}
+      </Dialog>
       <Btn variant="tint" loading={downloading} onClick={() => void download()}>
         {downloading ? null : <Download size={16} aria-hidden />}
         {downloading ? t("qr.downloading") : t("qr.download")}
@@ -94,6 +106,7 @@ function QrBlock({ target, slug }: { target: string; slug: string }) {
 
 /** A share card as it will look; an outline of its shape if the image can't load. */
 function CardPreview({ src, alt, ratio }: { src: string; alt: string; ratio: number }) {
+  const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
   const t = useTranslations("dashboard.share");
   return (
@@ -101,8 +114,17 @@ function CardPreview({ src, alt, ratio }: { src: string; alt: string; ratio: num
       {failed ? (
         <span className="nx-small" role="status">{t("cardError")}</span>
       ) : (
-        // eslint-disable-next-line @next/next/no-img-element -- generated on demand by /api/share-card
-        <img src={src} alt={alt} loading="lazy" style={{ aspectRatio: ratio }} onError={() => setFailed(true)} />
+        <>
+          <button type="button" onClick={() => setOpen(true)} aria-label={alt}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- generated on demand by /api/share-card */}
+            <img src={src} alt="" loading="lazy" style={{ aspectRatio: ratio }} onError={() => setFailed(true)} />
+            <Maximize2 size={18} aria-hidden />
+          </button>
+          <Dialog open={open} onOpenChange={setOpen} title={alt} size="lg">
+            {/* eslint-disable-next-line @next/next/no-img-element -- generated share card */}
+            <img className="nx-share-enlarged" src={src} alt={alt} onError={() => setFailed(true)} />
+          </Dialog>
+        </>
       )}
     </div>
   );
@@ -195,7 +217,7 @@ export function ShareScreen({ user }: { user: DashboardServerUser }) {
     <Page>
       <PageHeader title={t("title")} />
       <Panel Icon={Link2} title={t("link.title")} status={{ tone: "green", label: t("live") }}
-        aside={<QrBlock key={qrTarget} target={qrTarget} slug={slug} />}>
+        aside={<QrBlock name={name} key={qrTarget} target={qrTarget} slug={slug} />}>
         <div className="nx-share-person">
           <Avatar name={name} src={profile?.profilePhotoUrl ?? null} size={52} />
           <div>

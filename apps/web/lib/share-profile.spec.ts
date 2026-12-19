@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
 import { NextRequest } from "next/server";
+import { shareCardQrTarget, shareCardUrlText, SHARE_CARD_FORMATS } from "../app/welper/_shared/share-card";
 import { GET } from "../app/api/share-card/[welperId]/route";
 import { fetchPublicWelperProfileByHandle } from "../app/welper/_shared/profile-data";
 
@@ -26,4 +27,18 @@ it("does not download a generic card or return a missing handle on a temporary o
   const response = await GET(request, { params });
   assert.equal(response.status, 503);
   assert.equal(response.headers.has("content-disposition"), false);
+});
+
+it("prints short addresses only and preserves scan attribution with or without a handle", () => {
+  for (const handle of [null, "jane"]) {
+    const profile = { welperId: "1234", handle };
+    const host = "example.test";
+    assert.equal(shareCardUrlText(profile, host), handle ? "example.test/w/jane" : host);
+    for (const format of SHARE_CARD_FORMATS) {
+      const url = new URL(shareCardQrTarget(profile, format, "https://" + host));
+      assert.equal(url.host, host);
+      assert.equal(url.pathname, handle ? "/w/jane" : "/welper/1234");
+      assert.equal(url.search, "?src=qr-" + format);
+    }
+  }
 });

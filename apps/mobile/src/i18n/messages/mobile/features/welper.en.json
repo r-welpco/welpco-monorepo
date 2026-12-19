@@ -32,6 +32,8 @@
     "stars": "{rating, plural, one {# star out of 5} other {# stars out of 5}}"
   },
   "share": "Share profile",
+  "scan": "Scan to view my profile",
+  "qrFailed": "QR unavailable. Share or copy the link below.",
   "closeShare": "Close",
   "copy": "Copy link",
   "copied": "Link copied",

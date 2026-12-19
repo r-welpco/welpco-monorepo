@@ -1484,6 +1484,7 @@
       }
     },
     "share": {
+      "showQr": "Agrandir le code QR",
       "scan": "Scannez pour voir mon profil",
       "preview": "Voir le profil",
       "intro": "Bonjour, c’est {name} 👋 Vous pouvez consulter mes services, voir mes disponibilités et réserver sur Welpco.",

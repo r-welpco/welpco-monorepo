@@ -32,6 +32,8 @@
     "stars": "{rating, plural, one {# étoile sur 5} other {# étoiles sur 5}}"
   },
   "share": "Partager le profil",
+  "scan": "Scannez pour voir mon profil",
+  "qrFailed": "Code QR indisponible. Partagez ou copiez le lien ci-dessous.",
   "closeShare": "Fermer",
   "copy": "Copier le lien",
   "copied": "Lien copié",
