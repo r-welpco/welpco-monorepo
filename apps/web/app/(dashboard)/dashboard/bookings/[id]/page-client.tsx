@@ -46,7 +46,7 @@ import {
   useServiceQuestionsForCategories,
 } from "@/lib/hooks/use-bookings";
 import { useCustomerProfile } from "@/lib/hooks/use-profile";
-import { buildAnswerLabelMap } from "@/lib/services/service-questions-utils";
+import { buildBookingAnswerRows } from "@/lib/services/service-questions-utils";
 import {
   useBookingReview,
   useCreateBookingReview,
@@ -685,26 +685,9 @@ export default function BookingDetailClient({
     myCustomerProfile?.photoUrl,
   ]);
 
-  const bookingAnswerRows = useMemo(() => {
-    if (!booking?.answers) return [];
-    const labelMap = buildAnswerLabelMap(
-      serviceQuestionsForAnswers ?? [],
-      serviceQuestionCopy,
-    );
-    return Object.entries(booking.answers).map(([questionId, value]) => {
-      const meta = labelMap.get(questionId);
-      return {
-        key: questionId,
-        label: meta?.label ?? welperDetail.additionalDetail,
-        displayValue: meta ? meta.format(value) : String(value),
-      };
-    });
-  }, [
-    booking?.answers,
-    serviceQuestionsForAnswers,
-    serviceQuestionCopy,
-    welperDetail.additionalDetail,
-  ]);
+  const bookingAnswerRows = booking
+    ? buildBookingAnswerRows(booking, serviceQuestionsForAnswers ?? [], welperDetail.additionalDetail, serviceQuestionCopy)
+    : [];
 
   const handleBack = useCallback(() => {
     router.push("/dashboard/bookings");

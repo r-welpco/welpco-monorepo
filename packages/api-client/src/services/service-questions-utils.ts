@@ -1,4 +1,5 @@
 import type {
+  BookingItem,
   ServiceQuestion,
   ServiceQuestionType,
   ServiceQuestionValidation,
@@ -281,4 +282,29 @@ export function buildAnswerLabelMap(
     });
   }
   return map;
+}
+
+/** The appointment already shows the current schedule. Intake answers can predate a move. */
+export function buildBookingAnswerRows(
+  booking: Pick<BookingItem, "answers" | "scheduledDate" | "scheduledStartTime">,
+  questions: ServiceQuestion[],
+  fallback: string,
+  copy?: ServiceQuestionCopy,
+) {
+  const labels = buildAnswerLabelMap(questions, copy);
+  const hidden = new Set<string>();
+  if (booking.scheduledDate && booking.scheduledStartTime) {
+    for (const { question, questionId } of questions) {
+      if (isGlobalScheduleDuplicateQuestion(question)) {
+        hidden.add(question.id);
+        hidden.add(questionId);
+      }
+    }
+  }
+  return Object.entries(booking.answers ?? {})
+    .filter(([key]) => !hidden.has(key))
+    .map(([key, value]) => {
+      const meta = labels.get(key);
+      return { key, label: meta?.label ?? fallback, displayValue: meta ? meta.format(value) : String(value) };
+    });
 }

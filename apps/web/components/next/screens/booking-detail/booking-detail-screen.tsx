@@ -59,7 +59,7 @@ import {
   useWelperBookingsLabels,
 } from "@/lib/i18n/use-dashboard-labels";
 import { uploadDisputeEvidence } from "@/lib/services/dispute-evidence-upload-service";
-import { buildAnswerLabelMap } from "@/lib/services/service-questions-utils";
+import { buildBookingAnswerRows } from "@/lib/services/service-questions-utils";
 import { formatOfferingCategoryLabel } from "@/lib/utils/category-utils";
 import { useAuthStore } from "@/stores/authStore";
 import { CustomerPreviewDialog } from "@/components/next/ui/customer-preview-dialog";
@@ -388,24 +388,9 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
   const customerDisplayFirstName = booking?.customerFirstName?.trim() || null;
   const customerDisplayPhotoUrl = booking?.customerPhotoUrl ?? null;
 
-  const bookingAnswers = booking?.answers;
-  const bookingAnswerRows = useMemo(() => {
-    if (!bookingAnswers) return [];
-    const labelMap = buildAnswerLabelMap(serviceQuestionsForAnswers ?? [], serviceQuestionCopy);
-    return Object.entries(bookingAnswers).map(([questionId, value]) => {
-      const meta = labelMap.get(questionId);
-      return {
-        key: questionId,
-        label: meta?.label ?? welperDetail.additionalDetail,
-        displayValue: meta ? meta.format(value) : String(value),
-      };
-    });
-  }, [
-    bookingAnswers,
-    serviceQuestionsForAnswers,
-    serviceQuestionCopy,
-    welperDetail.additionalDetail,
-  ]);
+  const bookingAnswerRows = booking
+    ? buildBookingAnswerRows(booking, serviceQuestionsForAnswers ?? [], welperDetail.additionalDetail, serviceQuestionCopy)
+    : [];
 
   const timelineEvents = useMemo<TimelineEvent[]>(() => {
     if (!booking) return [];
