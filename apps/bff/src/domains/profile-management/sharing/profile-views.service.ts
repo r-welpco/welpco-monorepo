@@ -59,32 +59,31 @@ export class ProfileViewsService {
   }
 
   async getStatsForWelper(welperId: string): Promise<ProfileViewStatsResponseDto> {
-    const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
-      .toISOString()
-      .slice(0, 10);
+    // Today plus 29 prior UTC dates, using the same day boundary as recordView.
+    const now = Date.now();
+    const today = new Date(now).toISOString().slice(0, 10);
+    const cutoff = new Date(now - 29 * 86_400_000).toISOString().slice(0, 10);
+    const rows = await this.viewCountRepo
+      .createQueryBuilder('v')
+      .select('v.src', 'src')
+      .addSelect('SUM(v.count)', 'total')
+      .addSelect('SUM(v.count) FILTER (WHERE v.day >= :cutoff)', 'recent')
+      .where('v.welper_id = :welperId AND v.day <= :today', { welperId, today, cutoff })
+      .groupBy('v.src')
+      .orderBy('total', 'DESC')
+      .addOrderBy('v.src', 'ASC')
+      .getRawMany<{ src: string; total: string; recent: string | null }>();
 
-    const [bySrc, last30] = await Promise.all([
-      this.viewCountRepo
-        .createQueryBuilder('v')
-        .select('v.src', 'src')
-        .addSelect('COALESCE(SUM(v.count), 0)', 'total')
-        .where('v.welper_id = :welperId', { welperId })
-        .groupBy('v.src')
-        .orderBy('total', 'DESC')
-        .getRawMany<{ src: string; total: string }>(),
-      this.viewCountRepo
-        .createQueryBuilder('v')
-        .select('COALESCE(SUM(v.count), 0)', 'total')
-        .where('v.welper_id = :welperId', { welperId })
-        .andWhere('v.day >= :cutoff', { cutoff })
-        .getRawOne<{ total: string }>(),
-    ]);
-
-    const totalsBySrc = bySrc.map((r) => ({ src: r.src, count: Number(r.total) }));
+    const totalsBySrc = rows.map((r) => ({ src: r.src, count: Number(r.total) }));
+    const last30DaysBySrc = rows
+      .map((r) => ({ src: r.src, count: Number(r.recent) }))
+      .filter((row) => row.count > 0)
+      .sort((a, b) => b.count - a.count);
     return {
       total: totalsBySrc.reduce((sum, r) => sum + r.count, 0),
-      last30DaysTotal: Number(last30?.total ?? 0),
+      last30DaysTotal: last30DaysBySrc.reduce((sum, r) => sum + r.count, 0),
       totalsBySrc,
+      last30DaysBySrc,
     };
   }
 }

@@ -28,6 +28,7 @@ import { usePublicWelper } from "@/data/discovery";
 import { useAuth } from "@/auth/auth-context";
 import { useAvailability, usePayoutStatus, useWelperProfile, welperKeys } from "@/data/welper";
 import { useWelperSetup, WelperSetupCard } from "./setup-card";
+import { ProfileViewsSheet } from "./profile-views-sheet";
 import { setupKeys, useBackgroundCheck, useMyOfferings } from "@/data/welper-setup";
 import { PAYOUT_TONE, payoutState } from "@/features/payout/status";
 import { backgroundCheckStep, type BackgroundCheckStep } from "@/features/welper-setup/forms";
@@ -96,7 +97,8 @@ export function WelperAccountScreen() {
   );
 
   const setup = useWelperSetup();
-  const [sharing, setSharing] = useState(false);
+  const [sharing, setSharing] = useState<"share" | "views" | null>(null);
+  const views = useTranslations("dashboard.share.views");
   const share = useTranslations("mobile.welper");
   const refetchSetup = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: welperKeys.checklist });
@@ -187,7 +189,10 @@ export function WelperAccountScreen() {
 
       <ListSection header={t("profileHeader")} separatorInset={LIST_ICON_INSET}>
         {setup.discoverable && account && (
-          <ListItem icon="share-outline" title={share("share")} onPress={() => setSharing(true)} />
+          <>
+            <ListItem icon="share-outline" title={share("share")} onPress={() => setSharing("share")} />
+            <ListItem icon="bar-chart-outline" title={views("title")} onPress={() => setSharing("views")} />
+          </>
         )}
         <ListItem
           icon="camera-outline"
@@ -310,7 +315,9 @@ export function WelperAccountScreen() {
         {APP_VARIANT !== "production" ? ` · ${APP_VARIANT}` : ""}
       </Text>
       {sharing && account && setup.discoverable && (
-        <OwnerShareSheet id={account.id} onClose={() => setSharing(false)} />
+        sharing === "share"
+          ? <OwnerShareSheet id={account.id} onClose={() => setSharing(null)} />
+          : <ProfileViewsSheet id={account.id} onClose={() => setSharing(null)} />
       )}
     </Screen>
   );

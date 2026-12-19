@@ -3,9 +3,6 @@
   "copiedStatus": "Link copied to your clipboard.",
   "handleTitle": "Choose a short link",
   "handleClaimed": "Your short link: {url}",
-  "viewsLast30": "Last 30 days",
-  "viewsAllTime": "All time",
-  "viewsBySource": "Views by source",
   "shortLinkOn": "Short link on",
   "share": "Share",
   "cardPreviewAlt": "Preview of the {format} card"

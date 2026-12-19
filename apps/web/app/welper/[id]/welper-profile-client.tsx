@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useSession } from "next-auth/react";
 import { useLocale, useTranslations } from "next-intl";
 import { Box } from "@welpco/ui/box";
 import { Flex } from "@welpco/ui/flex";
@@ -843,10 +844,11 @@ function PublicWelperProfileContent({ welperId }: { welperId: string }) {
 
 /** Count a view only after the public profile has loaded successfully. */
 function useProfileViewPing(welperId: string | undefined) {
+  const { data: session, status } = useSession();
   const sentRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!welperId || sentRef.current === welperId) return;
+    if (!welperId || sentRef.current === welperId || status === "loading" || session?.user?.id === welperId) return;
     sentRef.current = welperId;
 
     const { src = "direct" } = profileSource(new URLSearchParams(window.location.search).get("src"));
@@ -864,7 +866,7 @@ function useProfileViewPing(welperId: string | undefined) {
     } catch {
       // Never let tracking break the page.
     }
-  }, [welperId]);
+  }, [welperId, status, session?.user?.id]);
 }
 
 export default function WelperProfilePageClient({

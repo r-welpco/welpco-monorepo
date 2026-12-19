@@ -33,25 +33,6 @@ const CARD_FORMATS = [
 /** Cards are offered in both languages: they travel, the dashboard locale does not. */
 const CARD_LANGS = ["en", "fr"] as const;
 
-/** `src` codes the BFF whitelists; anything else is shown as received. */
-const KNOWN_SRC = [
-  "link",
-  "qr",
-  "story",
-  "square",
-  "og",
-  "qr-story",
-  "qr-square",
-  "qr-landscape",
-  "direct",
-  "unknown",
-] as const;
-type KnownSrc = (typeof KNOWN_SRC)[number];
-
-function isKnownSrc(src: string): src is KnownSrc {
-  return (KNOWN_SRC as readonly string[]).includes(src);
-}
-
 const LINK_INPUT_ID = "nx-share-link";
 
 /** The code on a white tile (the quiet zone is part of the code), with its download. */
@@ -139,7 +120,7 @@ export function ShareScreen({ user }: { user: DashboardServerUser }) {
   const categoryName = useCategoryDisplayName();
   const shareInfo = useShareAccess(user.id);
   const cards = useCardDownload();
-  const viewStats = useProfileViewStats();
+  const [showViews, setShowViews] = useState(false);
 
   const welperId = user.id;
   const handle = shareInfo.data?.handle ?? null;
@@ -191,10 +172,6 @@ export function ShareScreen({ user }: { user: DashboardServerUser }) {
     }
   }, [copyUrl, name, intro]);
 
-  const stats = viewStats.data;
-  const srcTotals = (stats?.totalsBySrc ?? []).filter((row) => row.count > 0).sort((a, b) => b.count - a.count);
-  const srcMax = srcTotals.reduce((max, row) => Math.max(max, row.count), 0);
-
   const blocked = shareInfo.data?.blockedReason;
   if (shareInfo.isError || shareInfo.isPending || shareInfo.isFetching || blocked) {
     return (
@@ -215,7 +192,14 @@ export function ShareScreen({ user }: { user: DashboardServerUser }) {
 
   return (
     <Page>
-      <PageHeader title={t("title")} />
+      <PageHeader title={t("title")} actions={
+        <Btn variant="secondary" size="sm" onClick={() => setShowViews(true)}>
+          <BarChart3 size={17} aria-hidden />{t("views.title")}
+        </Btn>
+      } />
+      <Dialog open={showViews} onOpenChange={setShowViews} title={t("views.title")}>
+        <ProfileViews />
+      </Dialog>
       <Panel Icon={Link2} title={t("link.title")} status={{ tone: "green", label: t("live") }}
         aside={<QrBlock name={name} key={qrTarget} target={qrTarget} slug={slug} />}>
         <div className="nx-share-person">
@@ -315,49 +299,49 @@ export function ShareScreen({ user }: { user: DashboardServerUser }) {
           })}
         </div>
       </Panel>
+    </Page>
+  );
+}
 
-      {/* 4. Profile views */}
-      <Panel Icon={BarChart3} title={t("views.title")}>
-        {viewStats.isError ? (
-          <ErrorState message={tc("loadError")} retryLabel={tc("retry")} onRetry={() => void viewStats.refetch()} />
-        ) : viewStats.isPending ? (
-          <div role="status" aria-label={tc("loading")}>
-            <Skeleton height={72} style={{ maxWidth: 360, borderRadius: 14 }} />
-          </div>
-        ) : !stats || stats.total === 0 ? (
-          <p className="nx-muted" style={{ margin: 0 }}>
-            {t("views.empty")}
-          </p>
-        ) : (
+function ProfileViews() {
+  const t = useTranslations("dashboard.share.views");
+  const common = useTranslations("next.shell.common");
+  const locale = useLocale();
+  const [recent, setRecent] = useState(true);
+  const { data, isPending, isError, refetch } = useProfileViewStats();
+  if (isPending) return <div role="status" aria-label={common("loading")}><Skeleton height={96} /></div>;
+  if (isError) return <ErrorState message={t("error")} retryLabel={common("retry")} onRetry={() => void refetch()} />;
+  const rows = recent ? data.last30DaysBySrc : data.totalsBySrc;
+  const total = recent ? data.last30DaysTotal : data.total;
+  return (
+    <div className="nx-col nx-gap-4">
+      <div className="nx-share-stats">
+        <button type="button" aria-pressed={recent} onClick={() => setRecent(true)}>
+          {t("recent")}<strong>{data.last30DaysTotal.toLocaleString(locale)}</strong>
+        </button>
+        <button type="button" aria-pressed={!recent} onClick={() => setRecent(false)}>
+          {t("lifetime")}<strong>{data.total.toLocaleString(locale)}</strong>
+        </button>
+      </div>
+      <div aria-live="polite" className="nx-col nx-gap-3">
+        {!total ? <span className="nx-muted">{t(data.total ? "quiet" : "empty")}</span> : rows && (
           <>
-            <dl className="nx-share-stats">
-              <div>
-                <dt>{tn("viewsLast30")}</dt>
-                <dd>{stats.last30DaysTotal}</dd>
-              </div>
-              <div>
-                <dt>{tn("viewsAllTime")}</dt>
-                <dd>{stats.total}</dd>
-              </div>
-            </dl>
-            {srcTotals.length > 0 ? (
-              <ul className="nx-share-src" aria-label={tn("viewsBySource")}>
-                {srcTotals.map((row) => (
-                  <li key={row.src}>
-                    <span className="nx-share-src-name">
-                      {isKnownSrc(row.src) ? t(`views.src.${row.src}`) : row.src}
-                    </span>
-                    <span className="nx-share-src-bar" aria-hidden>
-                      <span style={{ width: `${Math.max(4, (row.count / srcMax) * 100)}%` }} />
-                    </span>
-                    <span className="nx-share-src-count">{row.count}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
+            <strong>{t("sources")}</strong>
+            <ul className="nx-share-src">
+              {rows.map(({ src, count }) => (
+                <li key={src}>
+                  <span>{t(`src.${src}`)}</span>
+                  <span className="nx-share-src-bar" aria-hidden>
+                    <span style={{ width: `${100 * count / total}%` }} />
+                  </span>
+                  <span className="nx-share-src-count">{count.toLocaleString(locale)}</span>
+                </li>
+              ))}
+            </ul>
           </>
         )}
-      </Panel>
-    </Page>
+      </div>
+      <span className="nx-small">{t("note")}</span>
+    </div>
   );
 }

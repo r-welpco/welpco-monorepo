@@ -19,10 +19,16 @@ export interface ShareProfileInfo {
   blockedReason: "private" | "incomplete" | null;
 }
 
+const sources = ["link", "qr", "story", "square", "og", "qr-story", "qr-square", "qr-landscape", "direct", "unknown"] as const;
+type Source = typeof sources[number];
+interface SourceViews { src: Source; count: number }
+
 export interface ProfileViewStats {
   total: number;
   last30DaysTotal: number;
-  totalsBySrc: { src: string; count: number }[];
+  totalsBySrc: SourceViews[];
+  // Older servers expose only the recent total. Never substitute all-time sources for it.
+  last30DaysBySrc?: SourceViews[];
 }
 
 /** Handle claim failures the form turns into specific inline errors. */
@@ -95,22 +101,30 @@ export async function claimHandle(handle: string): Promise<{ handle: string }> {
   }
 }
 
-/** `GET /api/profiles/me/profile-views` — SHARE-005 totals. */
+function sourceRows(value: unknown): SourceViews[] {
+  if (!Array.isArray(value)) throw new Error("Missing profile view sources");
+  return value.map((row) => {
+    if (!isRecord(row) || typeof row.src !== "string" || !isCount(row.count)) {
+      throw new Error("Invalid profile view source");
+    }
+    const src = sources.find((key) => key === row.src) ?? "unknown";
+    return { src, count: row.count };
+  });
+}
+
+function isCount(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
 export async function getProfileViewStats(): Promise<ProfileViewStats> {
   const response = await apiClient.get<unknown>("/api/profiles/me/profile-views");
-  if (!isRecord(response)) {
-    return { total: 0, last30DaysTotal: 0, totalsBySrc: [] };
+  if (!isRecord(response) || !isCount(response.total) || !isCount(response.last30DaysTotal)) {
+    throw new Error("Invalid profile view totals");
   }
-  const totalsBySrc = Array.isArray(response.totalsBySrc)
-    ? response.totalsBySrc.filter(
-        (row): row is { src: string; count: number } =>
-          isRecord(row) && typeof row.src === "string" && typeof row.count === "number",
-      )
-    : [];
   return {
-    total: typeof response.total === "number" ? response.total : 0,
-    last30DaysTotal:
-      typeof response.last30DaysTotal === "number" ? response.last30DaysTotal : 0,
-    totalsBySrc,
+    total: response.total,
+    last30DaysTotal: response.last30DaysTotal,
+    totalsBySrc: sourceRows(response.totalsBySrc),
+    last30DaysBySrc: response.last30DaysBySrc === undefined ? undefined : sourceRows(response.last30DaysBySrc),
   };
 }

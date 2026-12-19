@@ -50,4 +50,7 @@ export class ProfileViewStatsResponseDto {
 
   @ApiProperty({ type: [ProfileViewSourceTotalDto], description: 'All-time totals per source, descending' })
   totalsBySrc!: ProfileViewSourceTotalDto[];
+
+  @ApiProperty({ type: [ProfileViewSourceTotalDto], description: 'Today and the previous 29 UTC days by source' })
+  last30DaysBySrc!: ProfileViewSourceTotalDto[];
 }

@@ -52,7 +52,7 @@ export function useProfileViewStats(enabled: boolean = true) {
     queryKey: ["profileViewStats", session?.user?.id],
     queryFn: getProfileViewStats,
     enabled: enabled && status === "authenticated",
-    staleTime: 60 * 1000,
+    staleTime: 0,
   });
 }
 

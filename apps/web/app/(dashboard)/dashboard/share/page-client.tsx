@@ -43,30 +43,11 @@ const CARD_FORMATS = [
 /** Card downloads come in both languages — cards travel, UI locale doesn't. */
 const CARD_LANGS = ["en", "fr"] as const;
 
-/** src codes the BFF whitelists — anything else is counted as `unknown`. */
-const KNOWN_SRC = [
-  "link",
-  "qr",
-  "story",
-  "square",
-  "og",
-  "qr-story",
-  "qr-square",
-  "qr-landscape",
-  "direct",
-  "unknown",
-] as const;
-type KnownSrc = (typeof KNOWN_SRC)[number];
-
-function isKnownSrc(src: string): src is KnownSrc {
-  return (KNOWN_SRC as readonly string[]).includes(src);
-}
-
 export default function SharePageClient({ user }: SharePageClientProps) {
   const t = useTranslations("dashboard.share");
   const access = useShareAccess(user.id);
   const cards = useCardDownload();
-  const { data: viewStats, isPending: viewsPending } = useProfileViewStats();
+  const { data: viewStats, isPending: viewsPending, isError: viewsError, refetch: reloadViews } = useProfileViewStats();
   const welperId = user.id;
   const handle = access.data?.handle ?? null;
   const [copyFailed, setCopyFailed] = useState(false);
@@ -102,11 +83,6 @@ export default function SharePageClient({ user }: SharePageClientProps) {
       if (copyResetRef.current) clearTimeout(copyResetRef.current);
     },
     [],
-  );
-
-  const srcLabel = useCallback(
-    (src: string): string => (isKnownSrc(src) ? t(`views.src.${src}`) : src),
-    [t],
   );
 
   const visibleSrcTotals = (viewStats?.totalsBySrc ?? []).filter((row) => row.count > 0);
@@ -281,7 +257,12 @@ export default function SharePageClient({ user }: SharePageClientProps) {
                 {t("views.title")}
               </Text>
             </Box>
-            {viewsPending ? (
+            {viewsError ? (
+              <Flex direction="column" gap="2" align="start">
+                <Text role="alert">{t("views.error")}</Text>
+                <Button onClick={() => void reloadViews()}>{t("retry")}</Button>
+              </Flex>
+            ) : viewsPending ? (
               <Skeleton height="24px" style={{ maxWidth: "280px" }} />
             ) : !viewStats || viewStats.total === 0 ? (
               <Text as="p" size="2" color="gray">
@@ -296,6 +277,7 @@ export default function SharePageClient({ user }: SharePageClientProps) {
                 </Text>
                 {visibleSrcTotals.length > 0 ? (
                   <Flex gap="2" wrap="wrap">
+                    <Text size="2">{t("views.lifetime")}</Text>
                     {visibleSrcTotals.map((row) => (
                       <Badge
                         key={row.src}
@@ -303,7 +285,7 @@ export default function SharePageClient({ user }: SharePageClientProps) {
                         variant="soft"
                         color={SEMANTIC_COLOR.primary}
                       >
-                        {srcLabel(row.src)}: {row.count}
+                        {t(`views.src.${row.src}`)}: {row.count}
                       </Badge>
                     ))}
                   </Flex>

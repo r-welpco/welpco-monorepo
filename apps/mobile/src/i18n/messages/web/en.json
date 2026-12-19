@@ -462,6 +462,32 @@
       "unavailable": "Unavailable right now",
       "loading": "Loading…"
     },
+    "share": {
+      "views": {
+        "title": "Profile views",
+        "empty": "Share your link or QR code. Your first views will appear here.",
+        "last30Days": "Last 30 days: {count}",
+        "total": "All time: {count}",
+        "src": {
+          "link": "Shared link",
+          "qr": "Profile QR",
+          "story": "Story",
+          "square": "Square",
+          "og": "Link preview",
+          "qr-story": "Story QR",
+          "qr-square": "Square QR",
+          "qr-landscape": "Landscape QR",
+          "direct": "Direct or search",
+          "unknown": "Other"
+        },
+        "recent": "Last 30 days",
+        "lifetime": "All time",
+        "sources": "Views by source",
+        "note": "Each profile opening counts, including repeat visits. Days follow UTC.",
+        "quiet": "No views in the last 30 days. Share your link or show your QR code to get noticed.",
+        "error": "Couldn’t load profile views."
+      }
+    },
     "search": {
       "pageTitle": "Search Welpers",
       "pageSubtitle": "Find the perfect Welper for your needs",

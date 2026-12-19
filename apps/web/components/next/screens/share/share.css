@@ -169,12 +169,17 @@
 
 .nx-share-stats {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 200px));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   margin: 0;
 }
 
-.nx-share-stats > div {
+.nx-share-stats button {
+  cursor: pointer;
+  text-align: left;
+  color: var(--nx-muted);
+  font: inherit;
+  font-size: 14px;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -184,13 +189,13 @@
   background: var(--nx-surface-2);
 }
 
-.nx-share-stats dt {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--nx-muted);
+.nx-share-stats button[aria-pressed="true"] {
+  background: var(--nx-tint);
+  color: var(--nx-accent-text);
+  border-color: var(--nx-primary);
 }
 
-.nx-share-stats dd {
+.nx-share-stats strong {
   margin: 0;
   font-size: 28px;
   font-weight: 600;
@@ -210,7 +215,7 @@
 
 .nx-share-src > li {
   display: grid;
-  grid-template-columns: minmax(96px, 140px) 1fr 40px;
+  grid-template-columns: minmax(84px, 1.4fr) minmax(40px, 1fr) auto;
   align-items: center;
   gap: 12px;
   font-size: 15px;

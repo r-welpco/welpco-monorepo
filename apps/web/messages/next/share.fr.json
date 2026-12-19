@@ -3,9 +3,6 @@
   "copiedStatus": "Lien copié dans le presse-papiers.",
   "handleTitle": "Choisissez un lien court",
   "handleClaimed": "Votre lien court : {url}",
-  "viewsLast30": "30 derniers jours",
-  "viewsAllTime": "Depuis le début",
-  "viewsBySource": "Vues par provenance",
   "shortLinkOn": "Lien court activé",
   "share": "Partager",
   "cardPreviewAlt": "Aperçu de la carte {format}"

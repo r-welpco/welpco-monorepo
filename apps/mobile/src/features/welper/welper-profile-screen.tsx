@@ -35,6 +35,7 @@ import { useBrowsePaths, useBrowseScope } from "@/features/guest/browse-scope";
 import { useLocale, useTranslations } from "@/i18n";
 import { useCategoryDisplayName } from "@/features/booking/copy";
 import { WEB_URL } from "@/lib/config";
+import { useAuth } from "@/auth/auth-context";
 import { useErrorMessage } from "@/lib/errors";
 import { lowestRate } from "./format";
 import { OfferingCard } from "./offering-card";
@@ -424,16 +425,17 @@ export function WelperProfileScreen() {
   const distanceKm = Number.isFinite(distanceParam) && distanceParam >= 0 ? distanceParam : null;
   const welperId = firstParam(params.id);
   const query = usePublicWelper(welperId);
+  const { account, status } = useAuth();
   const pinged = useRef<string | null>(null);
 
   // Never show a previously public profile while checking visibility on a new visit.
   const visible = query.isFetchedAfterMount && query.isSuccess;
 
   useEffect(() => {
-    if (!visible || !welperId || pinged.current === welperId) return;
+    if (!visible || !welperId || status === "loading" || account?.id === welperId || pinged.current === welperId) return;
     pinged.current = welperId;
     pingWelperProfileView(welperId, src);
-  }, [visible, welperId, src]);
+  }, [visible, welperId, src, account?.id, status]);
 
   const paths = useBrowsePaths();
   const back = () => (router.canGoBack() ? router.back() : router.replace(paths.home));
