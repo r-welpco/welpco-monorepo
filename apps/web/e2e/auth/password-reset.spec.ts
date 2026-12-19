@@ -7,6 +7,16 @@ import {
 } from '../helpers/test-helpers';
 
 test.describe('Password Reset Flow', () => {
+  for (const [locale, guidance] of [['en', 'Settings → Calendar subscription'], ['fr', 'Paramètres → Abonnement au calendrier']]) {
+    test('shows calendar reconnection guidance after reset in ' + locale, async ({ page }) => {
+      await page.goto('/' + locale + '/login?passwordReset=success');
+      await expect(page.getByRole('status').filter({ hasText: guidance })).toBeVisible();
+      await page.goto('/' + locale + '/login');
+      await waitForFormReady(page);
+      await expect(page.getByText(guidance, { exact: false })).toHaveCount(0);
+    });
+  }
+
   test('should request password reset link with email only', async ({ page }) => {
     const email = process.env.TEST_USER_EMAIL || 'e2e-customer@welpco.com';
 

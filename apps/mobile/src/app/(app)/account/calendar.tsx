@@ -77,6 +77,7 @@ export default function CalendarSubscriptionScreen() {
                     accessibilityLabel={t("choose")} segments={calendarProviders} value={provider} onChange={setProvider}
                   />
                   <Text size="2" accessibilityLiveRegion="polite">{t(provider)}</Text>
+                  <Text size="2" color="muted">{t("reconnect")}</Text>
                 </>
               )}
               <Text size="2" color="muted">{t("privacy")}</Text>

@@ -1,5 +1,5 @@
 import { BookingRescheduleService } from './booking-reschedule.service';
-import { Controller, HttpCode, Logger, NotFoundException, OnModuleInit, Post, UnauthorizedException, Headers } from '@nestjs/common';
+import { Controller, HttpCode, Logger, NotFoundException, OnModuleInit, Post, ServiceUnavailableException, UnauthorizedException, Headers } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
 import { Cron } from '@nestjs/schedule';
 import { timingSafeEqual } from 'node:crypto';
@@ -29,14 +29,16 @@ export class RequestExpiryController implements OnModuleInit {
       try {
         return await work();
       } catch (error) {
-        new Logger(RequestExpiryController.name).error(`${name} failed: ${(error as Error).message}`);
-        return 0;
+        new Logger(RequestExpiryController.name).error(`${name} failed: ${error instanceof Error ? error.message : String(error)}`);
+        return null;
       }
     };
-    return {
-      expired: await step('Request expiry', () => this.bookings.expireDueRequests()),
-      proposals: await step('Time-change expiry', () => this.moves.expire()),
-    };
+    const expired = await step('Request expiry', () => this.bookings.expireDueRequests());
+    const proposals = await step('Time-change expiry', () => this.moves.expire());
+    if (expired === null || proposals === null) {
+      throw new ServiceUnavailableException('Booking expiration sweep incomplete');
+    }
+    return { expired, proposals };
   }
 
   @Post('expire-direct-requests')

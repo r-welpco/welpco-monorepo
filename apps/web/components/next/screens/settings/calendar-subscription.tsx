@@ -63,6 +63,7 @@ export default function CalendarSubscription() {
                 <h2 className="nx-h2">{t("choose")}</h2>
                 <Chips<CalendarProvider> label={t("choose")} options={calendarProviders} value={provider} onChange={setProvider} />
                 <span aria-live="polite">{t(provider)}</span>
+                <span className="nx-small nx-muted">{t("reconnect")}</span>
               </>
             )}
             <div className="nx-subscription-privacy">

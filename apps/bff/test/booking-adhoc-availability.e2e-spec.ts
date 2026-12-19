@@ -27,6 +27,8 @@ import { BookingSeries } from '../src/domains/booking/entities/booking-series.en
 import { BookingSeriesService } from '../src/domains/booking/booking-series.service';
 import { BookingRescheduleService } from '../src/domains/booking/booking-reschedule.service';
 import { BookingReschedule } from '../src/domains/booking/entities/booking-reschedule.entity';
+import { AuthService } from '../src/domains/user-management/auth/auth.service';
+import { CalendarSubscriptionService } from '../src/domains/booking/calendar-subscription.service';
 import { BookingService } from '../src/domains/booking/booking.service';
 import { BookingPayment, BookingPaymentRecordStatus } from '../src/domains/payment/entities/booking-payment.entity';
 import { PaymentService } from '../src/domains/payment/payment.service';
@@ -820,11 +822,18 @@ describe('Booking an ad-hoc-only welper (e2e)', () => {
       for (const line of text.split('\r\n')) expect(Buffer.byteLength(line)).toBeLessThanOrEqual(75);
     }
     expect((await feed(other).expect(200)).text).not.toContain(booking.id);
+    await app.get(AuthService).changePassword(adHocWelper.id, {
+      currentPassword: 'Irrelevant1!', newPassword: 'UpdatedForTest123!',
+    });
+    await feed(welper).expect(404);
+    const replacement = await app.get(CalendarSubscriptionService).get(adHocWelper.id);
+    expect((await feed(replacement.key!).expect(200)).text).toContain('UID:' + booking.id + '@welpco.com');
+    await feed(key).expect(200);
     await repo.update(booking.id, { status: BookingRequestStatus.CANCELLED });
     expect((await feed(key).expect(200)).text).not.toContain(booking.id);
     await api.delete(path).set('Authorization', auth(customer)).expect(200);
     await feed(key).expect(404);
-    await feed(welper).expect(200);
+    await feed(replacement.key!).expect(200);
     expect((await enable(customer)).body.key).not.toBe(key);
     expect((await status()).lastRequestedAt).toBeNull();
     await feed(key).expect(404);

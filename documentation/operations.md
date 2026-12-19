@@ -42,7 +42,8 @@ Pointers are `path:line`. Admin endpoints are under `/api/admin`, in
   every 5 minutes with it, on production deployments only. Without it the endpoint answers 404, new
   direct requests get no 24-hour deadline, and the backend logs a warning at startup. On preview
   deployments an overdue request reads as cancelled, but its card hold and promo code are only
-  released when the endpoint is called by hand.
+  released when the endpoint is called by hand. The endpoint attempts both expiration steps
+  and returns HTTP 503 if either fails. Check the API logs for the failed step before retrying.
 - Apply the `CreateAuthExpirations` migration before deploying the API. Reset links and session
   revocations held only in memory on older instances do not carry over during the upgrade.
 - Scheduled jobs still require an always-running process. Geocode caching is per instance.

@@ -10,6 +10,7 @@
   "subscription": {
     "title": "Abonnement au calendrier",
     "intro": "Suivez vos visites confirmées dans un calendrier en lecture seule. Les changements apparaissent à chaque actualisation.",
+    "reconnect": "Vous avez changé ou réinitialisé votre mot de passe? L’ancien lien ne fonctionne plus. Retirez l’ancien calendrier Welpco et abonnez-vous de nouveau avec le lien ci-dessous.",
     "privacy": "Ce lien donne accès aux heures de vos visites comme client et comme Welper. Les noms, adresses et détails des services restent privés.",
     "create": "Créer un lien privé",
     "copy": "Copier le lien privé",
