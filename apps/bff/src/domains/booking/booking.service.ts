@@ -395,8 +395,8 @@ export class BookingService {
         actions.push('decline');
       }
       if (next === BookingRequestStatus.CANCELLED && booking.status !== BookingRequestStatus.DISPUTED) {
+        // The participant decides, not the account mode: a Welper declines a pending request instead.
         const welperPendingRequest =
-          userRole === 'welper' &&
           booking.welperId === userId &&
           booking.status === BookingRequestStatus.PENDING;
         if (!welperPendingRequest) {
@@ -1405,7 +1405,9 @@ export class BookingService {
           .catch(error => this.logger.error('Failed to release hold for expired request ' + booking.id, error));
       }
       for (const userId of [booking.customerId, booking.welperId]) {
-        await this.notifyBookingEvent(booking, userId, 'booking_expired')
+        await this.notifyBookingEvent(booking, userId, 'booking_expired', {
+          cancelRecipientRole: userId === booking.welperId ? 'welper' : 'customer',
+        })
           .catch(error => this.logger.warn('Failed to notify for expired request ' + booking.id, error));
       }
     }

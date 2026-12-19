@@ -438,7 +438,15 @@ export function MessagesThread({
           <div className="nx-messages-thread-sub" aria-live="polite">
             {choices.length > 1 ? (
               <select className="nx-chat-context" aria-label={t("context")} value={bookingId}
-                onChange={(event) => router.replace(`/dashboard/messages/${event.target.value}`, { scroll: false })}>
+                onChange={(event) => {
+                  // The draft follows the person, not the booking it was typed under.
+                  const typed = queryClient.getQueryData<string>(["draft", `${currentUserId}:${bookingId}`]);
+                  if (typed) {
+                    queryClient.setQueryData(["draft", `${currentUserId}:${event.target.value}`], typed);
+                    queryClient.setQueryData(["draft", `${currentUserId}:${bookingId}`], "");
+                  }
+                  router.replace(`/dashboard/messages/${event.target.value}`, { scroll: false });
+                }}>
                 {choices.map((b) => (
                   <option key={b.bookingId} value={b.bookingId}>{bookingLine(b, text, dateLocale)}</option>
                 ))}
@@ -542,7 +550,7 @@ export function MessagesThread({
                   {context && <a className="nx-chat-marker" href={`/dashboard/bookings/${context.bookingId}`}>{bookingLine(context, text, dateLocale)}</a>}
                   {row === firstUnread && <span className="nx-chat-divider">{t("newMessages")}</span>}
                   <p data-unread-id={row.unreadId} className="nx-messages-bubble" data-own={row.own} data-status={row.status}>
-                    {row.senderName ? <span className="nx-sr">{row.senderName}: </span> : null}
+                    {row.status === "sent" ? <span className="nx-sr">{row.own ? t("youPrefix", { preview: "" }) : `${heading}: `}</span> : null}
                     {row.content}
                   </p>
                   {row.status === "failed" && row.localId ? (

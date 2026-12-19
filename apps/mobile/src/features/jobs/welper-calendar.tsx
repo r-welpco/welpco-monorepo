@@ -44,7 +44,8 @@ export function WelperCalendar({ today, open }: { today: Date; open: (job: Booki
     setDate(next);
   }
 
-  if (visits.isError || hours.isError || exceptions.isError) {
+  // Working hours that load as nothing would otherwise leave the screen on "loading".
+  if (visits.isError || hours.isError || exceptions.isError || (hours.isSuccess && !hours.data)) {
     return <View style={styles.stack}>
       <Callout tone="danger">{t("error")}</Callout>
       <Button variant="ghost" onPress={() => {

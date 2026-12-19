@@ -1,6 +1,6 @@
 import { ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { IsIn, Matches } from 'class-validator';
-import { DataSource, EntityManager, LessThanOrEqual } from 'typeorm';
+import { DataSource, EntityManager } from 'typeorm';
 import { BookingRequest, BookingRequestStatus } from './entities/booking-request.entity';
 import { BookingSeries } from './entities/booking-series.entity';
 import { addDays, seriesDates } from './booking-series-schedule';
@@ -189,8 +189,11 @@ export class BookingRescheduleService {
       const target = await this.target(manager, b, input);
       const repo = manager.getRepository(BookingReschedule);
       const pending = { bookingId: id, status: 'pending' as const };
-      await repo.update({ ...pending, expiresAt: LessThanOrEqual(new Date()) }, { status: 'expired', resolvedAt: new Date() });
-      if (await repo.existsBy(pending)) throw new ConflictException('A request is already pending.');
+      // A proposal that ran out, or that was made against a hold that has since changed, no longer blocks a new one.
+      const open = await repo.findBy(pending);
+      const stale = open.filter(row => row.expiresAt.getTime() <= Date.now() || row.holdPaymentId !== (target.hold?.id ?? null));
+      if (stale.length) await repo.update(stale.map(row => row.id), { status: 'expired', resolvedAt: new Date() });
+      if (stale.length < open.length) throw new ConflictException('A request is already pending.');
       const move = await repo.save(repo.create({
         ...pending, holdPaymentId: target.hold?.id ?? null, requestedBy: user, originalStart: new Date(target.original),
         proposedStart: new Date(target.start), expiresAt: new Date(target.expires),
@@ -296,7 +299,9 @@ export class BookingRescheduleService {
           body: proposed ? when : (fr ? 'Horaire maintenu · ' : 'Original time kept · ') + when,
           metadata: { bookingId: b.id, kind: 'reschedule_' + move.status + '_' + move.id,
             actionUrl: buildBookingActionUrl(getFrontendBaseUrl(), b.id, locale) },
-          channels: [NotificationChannel.IN_APP, NotificationChannel.PUSH],
+          // A confirmed new time is worth an email; proposals and refusals stay in the app.
+          channels: [NotificationChannel.IN_APP, NotificationChannel.PUSH,
+            ...(move.status === 'accepted' ? [NotificationChannel.EMAIL] : [])],
         });
       } catch (error) {
         this.logger.warn('Unable to notify about appointment change ' + move.id, error);

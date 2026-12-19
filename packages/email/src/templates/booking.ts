@@ -24,7 +24,7 @@ export interface BookingEmailVariables {
   cancelledByRole?: "customer" | "welper" | "admin" | "system";
   /** Whether cancel is within the free window (>24h before service). Accepts boolean or "true"/"false" string from notify plumbing. */
   cancelWithinFreeWindow?: boolean | "true" | "false";
-  /** Recipient side for cancellation variant selection */
+  /** Recipient side for cancellation and expiry variant selection */
   cancelRecipientRole?: "customer" | "welper";
 }
 
@@ -226,7 +226,11 @@ export function getBookingNotificationCopy(
     case "booking_expired":
       return {
         title: fr ? "Demande expirée" : "Booking request expired",
-        body: fr
+        body: variables.cancelRecipientRole === "welper"
+          ? (fr
+            ? `La demande pour ${serviceName} a expiré avant d’être acceptée.`
+            : `The request for ${serviceName} expired before it was accepted.`)
+          : fr
           ? `La demande pour ${serviceName} n’a pas été acceptée à temps. Aucun frais ne sera facturé.`
           : `The request for ${serviceName} wasn’t accepted in time. There’s no charge.`,
       };

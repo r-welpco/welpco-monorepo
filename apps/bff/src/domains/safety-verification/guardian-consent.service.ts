@@ -427,10 +427,9 @@ export class GuardianConsentService {
   }
 
   private async consumeRateLimit(key: string, max: number): Promise<void> {
-    const count = (await this.cacheService.get<number>(key)) ?? 0;
-    if (count >= max) {
+    // Count first so parallel attempts cannot pass the limit together.
+    if ((await this.cacheService.increment(key, 3600)) > max) {
       throw new BadRequestException('Too many attempts. Try again later.');
     }
-    await this.cacheService.increment(key, 3600);
   }
 }

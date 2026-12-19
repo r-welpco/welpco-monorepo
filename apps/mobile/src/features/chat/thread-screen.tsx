@@ -316,7 +316,14 @@ function Conversation({ bookingId }: { bookingId: string }) {
                 choices.some((other) => other.bookingId !== b.bookingId && other.scheduledDate === b.scheduledDate && other.scheduledStartTime === b.scheduledStartTime) && format.serviceName(b),
               ].filter(Boolean).join(" · ")}
               accessibilityLabel={[format.date(b), formatClock(b.scheduledStartTime, intlLocale), format.serviceName(b)].filter(Boolean).join(" · ")}
-              onPress={() => router.setParams({ bookingId: b.bookingId })} />
+              onPress={() => {
+                // The draft follows the person, not the booking it was typed under.
+                if (draft && b.bookingId !== bookingId) {
+                  queryClient.setQueryData(["draft", myId, b.bookingId], draft);
+                  queryClient.setQueryData(["draft", myId, bookingId], "");
+                }
+                router.setParams({ bookingId: b.bookingId });
+              }} />
           ))}
         </ChipRow>
       )}
