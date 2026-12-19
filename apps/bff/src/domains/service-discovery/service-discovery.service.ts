@@ -573,7 +573,13 @@ export class ServiceDiscoveryService {
     // Wave 1 trust signals: computed on demand (no denormalized cache yet;
     // add one if read performance becomes a concern).
     const aggregates = await this.aggregatesService.getAggregates(welperId);
-    const serviceAreaInfo = buildServiceAreaInfo(profile);
+    // The saved search centre can contain a street address, full postal code or coordinates.
+    const serviceAreaInfo = buildServiceAreaInfo({
+      serviceAreaCity: profile.serviceAreaCity,
+      provinceCode: profile.provinceCode,
+      countryCode: profile.countryCode,
+      serviceAreaPostalCodes: null,
+    });
     const verified = await this.backgroundCheckService.hasPassedBackgroundCheck(welperId);
     const weeklyAvailabilityMap =
       await this.availabilityService.getWeeklySummariesForWelpers([welperId]);
@@ -591,7 +597,7 @@ export class ServiceDiscoveryService {
       lastName: null,
       bio: profile.bio,
       profilePhotoUrl: profile.profilePhotoUrl,
-      serviceArea: profile.serviceArea,
+      serviceArea: null,
       serviceAreaInfo,
       verified,
       isMinor: isMinorWelper(profile.dateOfBirth),

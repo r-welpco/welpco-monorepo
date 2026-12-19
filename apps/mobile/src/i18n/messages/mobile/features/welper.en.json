@@ -32,6 +32,7 @@
     "stars": "{rating, plural, one {# star out of 5} other {# stars out of 5}}"
   },
   "share": "Share profile",
+  "shareError": "Couldn’t open sharing. Please try again.",
   "shareMessage": "Take a look at {name} on Welpco",
   "distanceAway": "{distance} km away"
 }

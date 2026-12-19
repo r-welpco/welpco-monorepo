@@ -1,11 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Badge } from "@welpco/ui/badge";
 import { Box } from "@welpco/ui/box";
 import { Button } from "@welpco/ui/button";
-import { Callout } from "@welpco/ui/callout";
 import { Card } from "@welpco/ui/card";
 import { Code } from "@welpco/ui/code";
 import { Container } from "@welpco/ui/container";
@@ -17,9 +17,10 @@ import { Text } from "@welpco/ui/text";
 import { SEMANTIC_COLOR } from "@welpco/ui/tokens";
 import { Check, Copy, Download } from "lucide-react";
 import { useAppOrigin } from "@/lib/hooks/use-app-origin";
-import { useProfileViewStats, useShareProfileInfo } from "@/lib/hooks/use-share-hub";
+import { useProfileViewStats, useShareAccess } from "@/lib/hooks/use-share-hub";
 import type { DashboardServerUser } from "@/lib/hooks/use-dashboard-user";
 import { ClaimHandleForm } from "@/components/features/share/claim-handle-form";
+import { useCardDownload } from "@/components/features/share/use-card-download";
 import { ShareQrCode } from "@/components/features/share/share-qr-code";
 
 /**
@@ -63,14 +64,12 @@ function isKnownSrc(src: string): src is KnownSrc {
 
 export default function SharePageClient({ user }: SharePageClientProps) {
   const t = useTranslations("dashboard.share");
-  const { data: shareInfo, isPending: shareInfoPending, isError: shareInfoError } =
-    useShareProfileInfo();
+  const access = useShareAccess(user.id);
+  const cards = useCardDownload();
   const { data: viewStats, isPending: viewsPending } = useProfileViewStats();
-
-  // For welpers the JWT user id IS the public welperId; the query only adds
-  // the handle. Fall back to the session id so the hub works even if /me is slow.
-  const welperId = shareInfo?.welperId ?? user.id;
-  const handle = shareInfo?.handle ?? null;
+  const welperId = user.id;
+  const handle = access.data?.handle ?? null;
+  const [copyFailed, setCopyFailed] = useState(false);
 
   // No hardcoded domain: build-time env fallback, corrected to the real
   // window origin on mount (previews and local dev show their own host).
@@ -89,13 +88,13 @@ export default function SharePageClient({ user }: SharePageClientProps) {
   const copyResetRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const handleCopy = useCallback(async () => {
     try {
+      setCopyFailed(false);
       await navigator.clipboard.writeText(copyUrl);
       setCopied(true);
       if (copyResetRef.current) clearTimeout(copyResetRef.current);
       copyResetRef.current = setTimeout(() => setCopied(false), 2500);
     } catch {
-      // Clipboard unavailable (permissions/insecure context) — leave the URL
-      // visible for manual selection.
+      setCopyFailed(true);
     }
   }, [copyUrl]);
   useEffect(
@@ -111,6 +110,30 @@ export default function SharePageClient({ user }: SharePageClientProps) {
   );
 
   const visibleSrcTotals = (viewStats?.totalsBySrc ?? []).filter((row) => row.count > 0);
+
+  const blocked = access.data?.blockedReason;
+  if (access.isError || access.isPending || access.isFetching || blocked) {
+    return (
+      <Container size="3" px="4">
+        <Flex direction="column" gap="4" align="start">
+          <Heading as="h1">{t("title")}</Heading>
+          {access.isPending || access.isFetching ? (
+            <Skeleton height="96px" width="100%" />
+          ) : access.isError || !blocked ? (
+            <>
+              <Text role="alert">{t("link.loadError")}</Text>
+              <Button onClick={() => void access.refetch()}>{t("retry")}</Button>
+            </>
+          ) : (
+            <>
+              <Text role="status">{t(blocked)}</Text>
+              <Button asChild><Link href="/dashboard/profile">{t("review")}</Link></Button>
+            </>
+          )}
+        </Flex>
+      </Container>
+    );
+  }
 
   return (
     <Container size="3" px={{ initial: "4", sm: "6" }}>
@@ -136,52 +159,44 @@ export default function SharePageClient({ user }: SharePageClientProps) {
               </Text>
             </Box>
 
-            {shareInfoError ? (
-              <Callout.Root color={SEMANTIC_COLOR.danger} variant="surface" role="alert">
-                <Callout.Text>{t("link.loadError")}</Callout.Text>
-              </Callout.Root>
-            ) : shareInfoPending ? (
-              <Skeleton height="32px" style={{ maxWidth: "420px" }} />
-            ) : (
-              <>
-                <Flex align="center" gap="2" wrap="wrap">
-                  <Code size="3" variant="soft" color={SEMANTIC_COLOR.primary}>
-                    {displayUrl}
-                  </Code>
-                  <Button
-                    size="2"
-                    variant="soft"
-                    color={copied ? SEMANTIC_COLOR.success : SEMANTIC_COLOR.primary}
-                    onClick={() => void handleCopy()}
-                  >
-                    {copied ? (
-                      <Check size={16} aria-hidden="true" />
-                    ) : (
-                      <Copy size={16} aria-hidden="true" />
-                    )}
-                    {copied ? t("link.copied") : t("link.copy")}
-                  </Button>
-                </Flex>
-                <Text as="p" size="1" color="gray">
-                  {t("link.srcNote")}
-                </Text>
-
-                {handle ? (
-                  <Text as="p" size="1" color="gray">
-                    {t("handle.claimedNote")}
-                  </Text>
+            <Badge color={SEMANTIC_COLOR.success}>{t("live")}</Badge>
+            {copyFailed && <span role="alert">{t("copyError")}</span>}
+            <Flex align="center" gap="2" wrap="wrap">
+              <Code size="3" variant="soft" color={SEMANTIC_COLOR.primary}>
+                {displayUrl}
+              </Code>
+              <Button
+                size="2"
+                variant="soft"
+                color={copied ? SEMANTIC_COLOR.success : SEMANTIC_COLOR.primary}
+                onClick={() => void handleCopy()}
+              >
+                {copied ? (
+                  <Check size={16} aria-hidden="true" />
                 ) : (
-                  <Box
-                    pt="3"
-                    style={{ borderTop: "1px solid var(--gray-4)" }}
-                  >
-                    <Text as="p" size="2" mb="3">
-                      {t("handle.intro")}
-                    </Text>
-                    <ClaimHandleForm />
-                  </Box>
+                  <Copy size={16} aria-hidden="true" />
                 )}
-              </>
+                {copied ? t("link.copied") : t("link.copy")}
+              </Button>
+            </Flex>
+            <Text as="p" size="1" color="gray">
+              {t("link.srcNote")}
+            </Text>
+
+            {handle ? (
+              <Text as="p" size="1" color="gray">
+                {t("handle.claimedNote")}
+              </Text>
+            ) : (
+              <Box
+                pt="3"
+                style={{ borderTop: "1px solid var(--gray-4)" }}
+              >
+                <Text as="p" size="2" mb="3">
+                  {t("handle.intro")}
+                </Text>
+                <ClaimHandleForm />
+              </Box>
             )}
           </Flex>
         </Card>
@@ -197,17 +212,13 @@ export default function SharePageClient({ user }: SharePageClientProps) {
                 {t("qr.subtitle")}
               </Text>
             </Box>
-            {shareInfoPending ? (
-              <Skeleton height="196px" width="196px" />
-            ) : (
-              <ShareQrCode
-                target={qrTarget}
-                slug={slug}
-                downloadLabel={t("qr.download")}
-                downloadingLabel={t("qr.downloading")}
-                qrAriaLabel={t("qr.aria")}
-              />
-            )}
+            <ShareQrCode
+              target={qrTarget}
+              slug={slug}
+              downloadLabel={t("qr.download")}
+              downloadingLabel={t("qr.downloading")}
+              qrAriaLabel={t("qr.aria")}
+            />
           </Flex>
         </Card>
 
@@ -222,6 +233,7 @@ export default function SharePageClient({ user }: SharePageClientProps) {
                 {t("cards.subtitle")}
               </Text>
             </Box>
+            {cards.failed && <span role="alert">{t("cardError")}</span>}
             <Grid columns={{ initial: "1", sm: "3" }} gap="3">
               {CARD_FORMATS.map(({ format, width, height }) => (
                 <Card key={format} size="2" variant="surface">
@@ -240,18 +252,17 @@ export default function SharePageClient({ user }: SharePageClientProps) {
                           size="2"
                           variant="soft"
                           color={SEMANTIC_COLOR.primary}
-                          asChild
+                          disabled={cards.pending}
+                          onClick={() => void cards.download(
+                            `/api/share-card/${welperId}?format=${format}&lang=${lang}`,
+                            `welpco-${slug}-${format}-${lang}.png`,
+                          )}
+                          aria-label={t(`cards.downloadLang.${lang}Aria`, {
+                            format: t(`cards.formats.${format}`),
+                          })}
                         >
-                          <a
-                            href={`/api/share-card/${welperId}?format=${format}&lang=${lang}`}
-                            download={`welpco-${slug}-${format}-${lang}.png`}
-                            aria-label={t(`cards.downloadLang.${lang}Aria`, {
-                              format: t(`cards.formats.${format}`),
-                            })}
-                          >
-                            <Download size={16} aria-hidden="true" />
-                            {t(`cards.downloadLang.${lang}`)}
-                          </a>
+                          <Download size={16} aria-hidden="true" />
+                          {t(`cards.downloadLang.${lang}`)}
                         </Button>
                       ))}
                     </Flex>

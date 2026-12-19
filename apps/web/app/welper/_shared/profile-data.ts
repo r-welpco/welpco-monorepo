@@ -8,7 +8,7 @@ import { publicWelperDisplayName } from "@/lib/display-name";
  *
  * Server code talks to the BFF origin directly (same base the auth config
  * uses server-side: `NEXT_PUBLIC_API_URL`). The public profile endpoint is
- * unauthenticated, so a plain `fetch` with a short revalidate window is all
+ * unauthenticated, so an uncached `fetch` is all
  * we need — no api-client/session machinery in the metadata path.
  */
 
@@ -22,66 +22,28 @@ const BFF_URL =
   process.env.NEXT_PUBLIC_API_URL ??
   "http://localhost:3000";
 
-/** Metadata is not booking-critical — 5 min of staleness is fine. */
-const PROFILE_REVALIDATE_SECONDS = 300;
-
-const FETCH_TIMEOUT_MS = 5_000;
-
-async function fetchJson(url: string): Promise<unknown | null> {
-  try {
-    const res = await fetch(url, {
-      next: { revalidate: PROFILE_REVALIDATE_SECONDS },
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-    });
-    if (!res.ok) return null;
-    return await res.json();
-  } catch {
-    // Network error, timeout, or invalid JSON — callers treat null as
-    // "unknown welper" and fall back to generic metadata / notFound().
-    return null;
+// A visibility change must also apply to subsequent card downloads and previews.
+// Only a missing or hidden profile returns null. Outages are retryable.
+async function fetchProfile(path: string): Promise<PublicWelperProfile | null> {
+  const res = await fetch(`${BFF_URL}/api/search/welpers/${path}`, {
+    cache: "no-store",
+    signal: AbortSignal.timeout(5_000),
+  });
+  if (res.status === 404 || res.status === 400) return null;
+  if (!res.ok) throw new Error("Profile lookup failed");
+  const profile = await res.json();
+  if (!profile?.welperId || !Array.isArray(profile.serviceOfferings)) {
+    throw new Error("Invalid public profile");
   }
+  return profile;
 }
 
-function isPublicWelperProfile(value: unknown): value is PublicWelperProfile {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    typeof (value as { welperId?: unknown }).welperId === "string"
-  );
+export function fetchPublicWelperProfile(welperId: string) {
+  return fetchProfile(encodeURIComponent(welperId));
 }
 
-/** Public profile by welper id (`GET /api/search/welpers/:welperId`). Null on any failure. */
-export async function fetchPublicWelperProfile(
-  welperId: string,
-): Promise<PublicWelperProfile | null> {
-  if (!welperId) return null;
-  const json = await fetchJson(
-    `${BFF_URL}/api/search/welpers/${encodeURIComponent(welperId)}`,
-  );
-  return isPublicWelperProfile(json) ? json : null;
-}
-
-/**
- * SHARE-002 — resolve a vanity handle to the public profile
- * (`GET /api/search/welpers/by-handle/:handle`). The endpoint ships from the
- * BFF separately; until it exists every call resolves to null (404), which
- * the `/w/[handle]` route turns into `notFound()`.
- *
- * Defensive on shape: if the resolver returns only `{ welperId }` rather
- * than the full profile, follow up with the by-id fetch.
- */
-export async function fetchPublicWelperProfileByHandle(
-  handle: string,
-): Promise<PublicWelperProfile | null> {
-  if (!handle) return null;
-  const json = await fetchJson(
-    `${BFF_URL}/api/search/welpers/by-handle/${encodeURIComponent(handle)}`,
-  );
-  if (!isPublicWelperProfile(json)) return null;
-  if (Array.isArray((json as { serviceOfferings?: unknown }).serviceOfferings)) {
-    return json;
-  }
-  return fetchPublicWelperProfile(json.welperId);
+export function fetchPublicWelperProfileByHandle(handle: string) {
+  return fetchProfile(`by-handle/${encodeURIComponent(handle)}`);
 }
 
 /** First offering's category — the "headline" trade for title/description. */

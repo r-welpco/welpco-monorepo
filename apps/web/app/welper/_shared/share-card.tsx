@@ -82,7 +82,6 @@ interface CardText {
   /** "Book {name} on {host}" line next to the QR. */
   bookOn: (name: string, host: string) => string;
   tagline: string;
-  fallbackTagline: string;
 }
 
 const CARD_TEXT: Record<ShareCardLang, CardText> = {
@@ -93,7 +92,6 @@ const CARD_TEXT: Record<ShareCardLang, CardText> = {
     scanToBook: "Scan to book",
     bookOn: (name, host) => `Book ${name} on ${host}`,
     tagline: "No charge until the job is done",
-    fallbackTagline: "Find trusted local help",
   },
   fr: {
     reviewSingular: "avis",
@@ -102,7 +100,6 @@ const CARD_TEXT: Record<ShareCardLang, CardText> = {
     scanToBook: "Scannez pour réserver",
     bookOn: (name, host) => `Réservez ${name} sur ${host}`,
     tagline: "Débité seulement une fois le travail terminé",
-    fallbackTagline: "Trouvez de l'aide locale de confiance",
   },
 };
 
@@ -727,33 +724,6 @@ function landscapeCard(
   );
 }
 
-/** Static branded card — unknown welper or render failure. Never 500s. */
-function fallbackCard(ctx: CardContext): ReactElement {
-  return (
-    <BrandFrame>
-      <div
-        style={{
-          flex: 1,
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          gap: "36px",
-        }}
-      >
-        <Isotype size={110} />
-        <Wordmark height={72} />
-        <div style={{ display: "flex", fontSize: "34px", color: MUTED }}>
-          {`${ctx.text.fallbackTagline} — ${ctx.host}`}
-        </div>
-        <div style={{ display: "flex", fontSize: "24px", color: MUTED }}>
-          {SUPPORT_EMAIL}
-        </div>
-      </div>
-    </BrandFrame>
-  );
-}
-
 /* ------------------------------------------------------------------ */
 /* Entry point                                                         */
 /* ------------------------------------------------------------------ */
@@ -772,7 +742,7 @@ const LAYOUTS: Record<
 };
 
 export async function renderShareCard(
-  profile: PublicWelperProfile | null,
+  profile: PublicWelperProfile,
   format: ShareCardFormat,
   options: {
     /** Request-derived origin, e.g. `https://welpco.com` — QR target + printed host. */
@@ -790,13 +760,6 @@ export async function renderShareCard(
     text: CARD_TEXT[lang],
     categoryName: (englishName) => shareCardCategoryName(englishName, lang),
   };
-  if (!profile) {
-    return new ImageResponse(fallbackCard(ctx), responseInit);
-  }
-  try {
-    const photoDataUri = await fetchPhotoDataUri(profile.profilePhotoUrl);
-    return new ImageResponse(LAYOUTS[format](profile, photoDataUri, ctx), responseInit);
-  } catch {
-    return new ImageResponse(fallbackCard(ctx), responseInit);
-  }
+  const photoDataUri = await fetchPhotoDataUri(profile.profilePhotoUrl);
+  return new ImageResponse(LAYOUTS[format](profile, photoDataUri, ctx), responseInit);
 }

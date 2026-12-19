@@ -83,7 +83,11 @@ export async function downloadQr(target: string, filename: string): Promise<void
   const canvas = document.createElement("canvas");
   await composeQr(canvas, target, 1024);
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
-  if (!blob) return;
+  if (!blob) throw new Error("QR export failed");
+  downloadPng(blob, filename);
+}
+
+export function downloadPng(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;

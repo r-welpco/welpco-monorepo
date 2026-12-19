@@ -435,14 +435,15 @@ function fallbackCard(): ReactElement {
 export async function renderWelperOgImage(
   profile: PublicWelperProfile | null,
 ): Promise<ImageResponse> {
+  const options = { ...OG_IMAGE_SIZE, headers: { "Cache-Control": "no-store" } };
   if (!profile) {
-    return new ImageResponse(fallbackCard(), OG_IMAGE_SIZE);
+    return new ImageResponse(fallbackCard(), options);
   }
   try {
     const photoDataUri = await fetchPhotoDataUri(profile.profilePhotoUrl);
-    return new ImageResponse(welperCard(profile, photoDataUri), OG_IMAGE_SIZE);
+    return new ImageResponse(welperCard(profile, photoDataUri), options);
   } catch {
     // Never 500 a link unfurl — degrade to the static branded card.
-    return new ImageResponse(fallbackCard(), OG_IMAGE_SIZE);
+    return new ImageResponse(fallbackCard(), options);
   }
 }

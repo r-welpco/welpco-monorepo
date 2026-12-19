@@ -239,9 +239,11 @@ export function WelperProfile({ userId }: { userId: string }) {
             ) : null}
           </div>
           <div className="nx-row nx-gap-2">
-            <LinkBtn href={publicPath} variant="secondary" external>
-              {t("header.preview")}
-            </LinkBtn>
+            {shareInfo && !shareInfo.blockedReason && welperSetup?.discoverable && (
+              <LinkBtn href={publicPath} variant="secondary" external>
+                {t("header.preview")}
+              </LinkBtn>
+            )}
             <LinkBtn href="/dashboard/share" variant="secondary">
               {t("header.share")}
             </LinkBtn>

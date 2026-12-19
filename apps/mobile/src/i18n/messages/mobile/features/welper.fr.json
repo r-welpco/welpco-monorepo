@@ -32,6 +32,7 @@
     "stars": "{rating, plural, one {# étoile sur 5} other {# étoiles sur 5}}"
   },
   "share": "Partager le profil",
+  "shareError": "Impossible d’ouvrir le partage. Veuillez réessayer.",
   "shareMessage": "Jetez un œil au profil de {name} sur Welpco",
   "distanceAway": "À {distance} km"
 }

@@ -21,7 +21,7 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  const profile = await fetchPublicWelperProfile(id);
+  const profile = await fetchPublicWelperProfile(id).catch(() => null);
   return buildWelperMetadata(profile);
 }
 

@@ -22,6 +22,6 @@ export default async function Image({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const profile = await fetchPublicWelperProfile(id);
+  const profile = await fetchPublicWelperProfile(id).catch(() => null);
   return renderWelperOgImage(profile);
 }

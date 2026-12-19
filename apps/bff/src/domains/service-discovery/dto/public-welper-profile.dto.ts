@@ -60,16 +60,12 @@ export class PublicWelperProfileDto {
   @ApiPropertyOptional()
   profilePhotoUrl!: string | null;
 
-  @ApiPropertyOptional({
-    description:
-      'Legacy GeoJSON / dashboard service-area JSON. Kept for backward compatibility ' +
-      'with older clients; new code should consume `serviceAreaInfo` instead.',
-  })
-  serviceArea!: unknown;
+  @ApiPropertyOptional({ type: Object, nullable: true, deprecated: true, description: 'Always null. Use serviceAreaInfo.' })
+  serviceArea!: null;
 
   @ApiPropertyOptional({
     description:
-      'Structured service-area shape — { city, province, country, postalCodes }. ' +
+      'Public city, province and country. The legacy postalCodes array is always empty. ' +
       'Null when the welper has not supplied a location yet.',
     nullable: true,
   })

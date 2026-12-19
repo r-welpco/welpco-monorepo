@@ -145,7 +145,7 @@ describe('BFF Service Discovery (e2e)', () => {
         id: 'prof-1',
         welperId: W1,
         firstName: 'Jane',
-        lastName: 'Doe',
+        lastName: null,
         bio: 'Experienced sitter',
         profilePhotoUrl: null,
         serviceArea: null,
@@ -153,7 +153,7 @@ describe('BFF Service Discovery (e2e)', () => {
           city: 'Toronto',
           province: 'ON',
           country: 'CA',
-          postalCodes: ['M5V', 'M5W'],
+          postalCodes: [],
         },
         verified: true,
         averageRating: 4.92,
@@ -174,12 +174,13 @@ describe('BFF Service Discovery (e2e)', () => {
 
       return request(app.getHttpServer())
         .get(`/api/search/welpers/${W1}`)
+        .expect('Cache-Control', 'no-store')
         .expect(200)
         .expect((res) => {
           expect(res.body).toMatchObject({
             welperId: W1,
             firstName: 'Jane',
-            lastName: 'Doe',
+            lastName: null,
             bio: 'Experienced sitter',
             verified: true,
             averageRating: 4.92,
@@ -189,7 +190,7 @@ describe('BFF Service Discovery (e2e)', () => {
               city: 'Toronto',
               province: 'ON',
               country: 'CA',
-              postalCodes: ['M5V', 'M5W'],
+              postalCodes: [],
             },
           });
           expect(res.body).toHaveProperty('serviceOfferings');

@@ -23,8 +23,7 @@ import {
  * hardcoded domain.
  *
  * Public-profile data only (same source as the OG image routes), so the
- * route is unauthenticated by design. Unknown welper or a render failure
- * degrades to the static branded card — never a 500.
+ * route is unauthenticated. Only send a download for an available profile.
  *
  * `Content-Disposition: attachment` so the share-hub download buttons (and
  * direct navigation) save a file instead of rendering inline.
@@ -53,15 +52,20 @@ export async function GET(
   const lang: ShareCardLang = isShareCardLang(langParam) ? langParam : "en";
   const origin = originFromHeaders(request.headers);
 
-  const profile = await fetchPublicWelperProfile(welperId);
-  const slug = filenameSlug(profile?.handle, welperId);
-
-  return renderShareCard(profile, format, {
-    origin,
-    lang,
-    headers: {
-      "Content-Disposition": `attachment; filename="welpco-${slug}-${format}-${lang}.png"`,
-      "Cache-Control": "public, max-age=300",
-    },
-  });
+  const headers = { "Cache-Control": "no-store" };
+  try {
+    const profile = await fetchPublicWelperProfile(welperId);
+    if (!profile) return new Response(null, { status: 404, headers });
+    const slug = filenameSlug(profile.handle, welperId);
+    return await renderShareCard(profile, format, {
+      origin,
+      lang,
+      headers: {
+        ...headers,
+        "Content-Disposition": `attachment; filename="welpco-${slug}-${format}-${lang}.png"`,
+      },
+    });
+  } catch {
+    return new Response(null, { status: 503, headers });
+  }
 }

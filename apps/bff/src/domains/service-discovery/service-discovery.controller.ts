@@ -3,6 +3,7 @@ import {
   Controller,
   DefaultValuePipe,
   Get,
+  Header,
   HttpCode,
   HttpStatus,
   Param,
@@ -62,6 +63,7 @@ export class ServiceDiscoveryController {
    * BEFORE `welpers/:welperId` so "by-handle" isn't consumed as a welper id.
    * Public — this controller carries no auth guard by design.
    */
+  @Header('Cache-Control', 'no-store')
   @Get('welpers/by-handle/:handle')
   @ApiOperation({ summary: 'Get public Welper profile by vanity handle' })
   @ApiParam({ name: 'handle', description: 'Vanity handle (lowercase)' })
@@ -75,6 +77,7 @@ export class ServiceDiscoveryController {
     return this.serviceDiscoveryService.getPublicWelperProfileByHandle(handle);
   }
 
+  @Header('Cache-Control', 'no-store')
   @Get('welpers/:welperId')
   @ApiOperation({ summary: 'Get public Welper profile with offerings' })
   @ApiParam({ name: 'welperId', description: 'Welper user ID' })
@@ -93,6 +96,7 @@ export class ServiceDiscoveryController {
    * browsing in the mobile app). 404 when the profile isn't public, and the
    * items carry no booking or reviewer ids.
    */
+  @Header('Cache-Control', 'no-store')
   @Get('welpers/:welperId/reviews')
   @ApiOperation({ summary: 'List reviews for a public Welper profile' })
   @ApiParam({ name: 'welperId', description: 'Welper user ID' })

@@ -403,8 +403,8 @@ export interface PublicWelperProfile {
   lastName: string | null;
   bio: string | null;
   profilePhotoUrl: string | null;
-  /** Legacy GeoJSON / dashboard service-area JSON. New code should consume `serviceAreaInfo`. */
-  serviceArea: unknown;
+  /** @deprecated Public profiles never expose the saved service-area centre. */
+  serviceArea: null;
   /** Wave 1 structured service-area shape; null when the welper hasn't supplied location data. */
   serviceAreaInfo: PublicServiceAreaInfo | null;
   /** Wave 1 trust signal: KYC-verified flag. Never default to true. */

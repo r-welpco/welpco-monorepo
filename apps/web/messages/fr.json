@@ -1484,6 +1484,16 @@
       }
     },
     "share": {
+      "private": "Votre profil est privé. Les clients ne peuvent pas ouvrir les liens partagés tant qu’il reste privé.",
+      "incomplete": "Complétez votre profil avant de le partager avec des clients.",
+      "unavailable": "Votre profil n’est pas accessible aux clients pour le moment.",
+      "review": "Vérifier mon profil",
+      "retry": "Réessayer",
+      "copyError": "Impossible de copier le lien. Sélectionnez-le et copiez-le manuellement.",
+      "shareError": "Impossible d’ouvrir le partage. Essayez de copier le lien.",
+      "qrError": "Impossible de préparer ce code QR. Réessayez ou copiez le lien.",
+      "cardError": "Impossible de charger cette carte. Vérifiez votre profil et réessayez.",
+      "live": "Votre profil est public",
       "title": "Partagez votre profil",
       "subtitle": "Votre lien, votre code QR et des cartes à télécharger — tout ce qu'il faut pour amener des clients vers votre profil.",
       "link": {

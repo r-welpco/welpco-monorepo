@@ -1485,6 +1485,16 @@
       }
     },
     "share": {
+      "private": "Your profile is private. Customers can’t open shared links while it’s private.",
+      "incomplete": "Complete your profile before sharing it with customers.",
+      "unavailable": "Your profile isn’t available to customers right now.",
+      "review": "Review profile",
+      "retry": "Try again",
+      "copyError": "We couldn’t copy the link. Select it and copy it manually.",
+      "shareError": "Sharing didn’t open. Try copying the link instead.",
+      "qrError": "We couldn’t prepare this QR code. Try again or copy your link.",
+      "cardError": "We couldn’t load this card. Check your profile and try again.",
+      "live": "Your profile is live",
       "title": "Share your profile",
       "subtitle": "Your link, QR code, and downloadable cards — everything you need to bring customers to your profile.",
       "link": {

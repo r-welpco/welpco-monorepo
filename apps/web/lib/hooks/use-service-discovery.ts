@@ -1,3 +1,4 @@
+import { ApiClientError } from "@/lib/api/client";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import {
   searchServices,
@@ -30,6 +31,7 @@ export function usePublicWelperProfile(welperId: string | null | undefined, enab
     queryKey: ["publicWelperProfile", welperId],
     queryFn: () => getPublicWelperProfile(welperId!),
     enabled: !!welperId && enabled,
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: 0,
+    retry: (count, error) => !(error instanceof ApiClientError && error.statusCode === 404) && count < 2,
   });
 }

@@ -523,9 +523,9 @@ describe('ServiceDiscoveryService', () => {
         lastName: 'Lee',
         bio: 'Bio',
         profilePhotoUrl: null,
-        serviceArea: null,
+        serviceArea: { centerAddress: { streetAddress: '123 Sample Street', zipPostalCode: 'M5V 1A1' } },
         serviceAreaCity: 'Toronto',
-        serviceAreaPostalCodes: ['M5V', 'M5W'],
+        serviceAreaPostalCodes: ['M5V 1A1'],
         countryCode: 'CA',
         provinceCode: 'ON',
         verified: true,
@@ -560,8 +560,28 @@ describe('ServiceDiscoveryService', () => {
         city: 'Toronto',
         province: 'ON',
         country: 'CA',
-        postalCodes: ['M5V', 'M5W'],
+        postalCodes: [],
       });
+      expect(result.serviceArea).toBeNull();
+      expect(profile.serviceAreaPostalCodes).toEqual(['M5V 1A1']);
+    });
+
+    it('never returns the saved search point through a handle or ID', async () => {
+      mockHandleService.resolveHandleToWelperId.mockResolvedValueOnce('w2');
+      mockWelperProfileService.findByWelperId.mockResolvedValue({
+        id: 'prof-2', welperId: 'w2', firstName: 'Sam', lastName: 'Lee',
+        profileVisibility: ProfileVisibility.PUBLIC,
+        profileCompletionStatus: ProfileCompletionStatus.COMPLETE,
+        serviceArea: { type: 'Point', coordinates: [30, 50] },
+        latitude: 50, longitude: 30, countryCode: 'CA', serviceAreaPostalCodes: ['M5V 1A1'],
+      });
+      mockServiceOfferingService.findByWelperId.mockResolvedValue({ data: [] });
+      mockCategoriesService.findAll.mockResolvedValue([]);
+      const profile = await service.getPublicWelperProfileByHandle('sam');
+      expect(profile.serviceArea).toBeNull();
+      expect(profile.serviceAreaInfo?.postalCodes).toEqual([]);
+      expect(profile).not.toHaveProperty('latitude');
+      expect(profile).not.toHaveProperty('longitude');
     });
 
     it('returns isMinor when date of birth indicates under 18', async () => {
@@ -611,7 +631,8 @@ describe('ServiceDiscoveryService', () => {
       await expect(service.getPublicWelperProfile('w1')).rejects.toThrow(
         NotFoundException,
       );
-      await expect(service.getPublicWelperProfile('w1')).rejects.toThrow(
+      mockHandleService.resolveHandleToWelperId.mockResolvedValueOnce('w1');
+      await expect(service.getPublicWelperProfileByHandle('jane')).rejects.toThrow(
         'Welper profile not found',
       );
       expect(mockServiceOfferingService.findByWelperId).toHaveBeenCalledWith('w1', 1, 100, true);

@@ -16,6 +16,7 @@ export interface ShareProfileInfo {
   welperId: string;
   /** Vanity handle; null until claimed (set-once). */
   handle: string | null;
+  blockedReason: "private" | "incomplete" | null;
 }
 
 export interface ProfileViewStats {
@@ -59,6 +60,8 @@ export async function getShareProfileInfo(): Promise<ShareProfileInfo | null> {
   if (!welperId) return null;
   return {
     welperId,
+    blockedReason: response.profileVisibility === "Private" ? "private"
+      : response.profileCompletionStatus === "Incomplete" ? "incomplete" : null,
     handle: typeof response.handle === "string" && response.handle ? response.handle : null,
   };
 }

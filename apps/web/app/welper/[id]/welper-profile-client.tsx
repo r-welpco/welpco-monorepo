@@ -24,7 +24,7 @@ import { WeekStrip } from "@/components/next/ui/week";
 import { matchingOfferings } from "@welpco/domain";
 import { useRouter, useSearchParams } from "next/navigation";
 import { usePublicWelperProfile } from "@/lib/hooks/use-service-discovery";
-import { apiClient } from "@/lib/api/client";
+import { apiClient, ApiClientError } from "@/lib/api/client";
 import { publicWelperDisplayName } from "@/lib/display-name";
 import { useWelperReviews } from "@/lib/hooks/use-booking-review";
 import { useCategoryDisplayName } from "@/lib/i18n/category-display-name";
@@ -121,19 +121,18 @@ function ProfileLoading() {
   );
 }
 
-function ProfileError({ error }: { error: unknown }) {
+function ProfileError({ hidden, retry }: { hidden: boolean; retry: () => void }) {
+  const ts = useTranslations("dashboard.share");
   const t = useTranslations("publicWelperProfile");
   return (
     <Callout.Root color={SEMANTIC_COLOR.danger} role="alert">
       <Callout.Text>
         {t("loadError")}{" "}
-        {error instanceof Error && error.message
-          ? error.message
-          : t("loadErrorFallback")}{" "}
-        {t("loadErrorHint")}
+        {hidden ? t("loadErrorFallback") : t("loadErrorHint")}
       </Callout.Text>
       <Box mt="3">
         <Flex gap="2" wrap="wrap">
+          {!hidden && <Button onClick={retry}>{ts("retry")}</Button>}
           <Button asChild color={SEMANTIC_COLOR.primary} size="2">
             <Link href="/search">{t("backToSearch")}</Link>
           </Button>
@@ -517,7 +516,9 @@ function PublicWelperProfileContent({ welperId }: { welperId: string }) {
   const categoryDisplayName = useCategoryDisplayName();
   const router = useRouter();
   const isAuthenticated = useIsAuthenticated();
-  const { data, isLoading, isError, error } = usePublicWelperProfile(welperId);
+  const { data, isLoading, isError, error, isFetchedAfterMount, refetch } = usePublicWelperProfile(welperId);
+  useProfileViewPing(isFetchedAfterMount && !isError ? data?.welperId : undefined);
+  const ts = useTranslations("dashboard.share");
   const scope = useSearchParams().get("services") || undefined;
   const profile = data ? {
     ...data,
@@ -527,25 +528,26 @@ function PublicWelperProfileContent({ welperId }: { welperId: string }) {
   const searchLabels = useSearchLabels();
   const area = [profile?.serviceAreaInfo?.city, profile?.serviceAreaInfo?.province].filter(Boolean).join(", ");
 
-  if (isLoading) {
+  if (isLoading || !isFetchedAfterMount) {
     return nextUi ? <NextProfileLoading /> : <ProfileLoading />;
   }
 
   if (isError || !profile) {
+    const hidden = error instanceof ApiClientError && error.statusCode === 404;
     if (nextUi) {
       return (
         <Note
           tone="red"
           role="alert"
           title={t("loadError")}
-          action={<LinkBtn href="/search">{t("backToSearch")}</LinkBtn>}
+          action={hidden ? <LinkBtn href="/search">{t("backToSearch")}</LinkBtn> :
+            <Btn onClick={() => void refetch()}>{ts("retry")}</Btn>}
         >
-          {error instanceof Error && error.message ? error.message : t("loadErrorFallback")}{" "}
-          {t("loadErrorHint")}
+          {hidden ? t("loadErrorFallback") : t("loadErrorHint")}
         </Note>
       );
     }
-    return <ProfileError error={error} />;
+    return <ProfileError hidden={hidden} retry={() => void refetch()} />;
   }
 
   const displayName = publicWelperDisplayName(profile);
@@ -788,20 +790,13 @@ function PublicWelperProfileContent({ welperId }: { welperId: string }) {
   );
 }
 
-/**
- * SHARE-005 wiring — count a public-profile view with `src` attribution
- * (`?src=qr|link|story|…`, default "direct"). Fire-and-forget: the BFF
- * endpoint lands separately, so any failure (404 included) is swallowed —
- * analytics must never break the public page. Reads `window.location.search`
- * directly instead of `useSearchParams()` so the page needs no Suspense
- * boundary for a metric ping.
- */
-function useProfileViewPing(welperId: string) {
-  const sentRef = useRef(false);
+/** Count a view only after the public profile has loaded successfully. */
+function useProfileViewPing(welperId: string | undefined) {
+  const sentRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!welperId || sentRef.current) return;
-    sentRef.current = true;
+    if (!welperId || sentRef.current === welperId) return;
+    sentRef.current = welperId;
 
     let src = "direct";
     try {
@@ -819,7 +814,7 @@ function useProfileViewPing(welperId: string) {
           { skipAuth: true },
         )
         .catch(() => {
-          // Endpoint may not exist yet (SHARE-005 BFF half) — no-op.
+          // Analytics must not interrupt the public page.
         });
     } catch {
       // Never let tracking break the page.
@@ -842,7 +837,6 @@ export default function WelperProfilePageClient({
   const fromHome = source === "landing" || (source === "home" && isAuthenticated);
   const fallback = source === "landing" ? "/#near-you" : fromHome ? "/dashboard" : isAuthenticated ? "/dashboard/search" : "/search";
   const ui = useTranslations("next.search");
-  useProfileViewPing(id);
   const nextUi = useNextDiscovery();
   if (nextUi) {
     return (

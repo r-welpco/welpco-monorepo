@@ -70,7 +70,7 @@ export function usePublicWelper(welperId: string | undefined) {
     queryKey: queryKeys.welper(welperId ?? ""),
     queryFn: () => getPublicWelperProfile(welperId ?? ""),
     enabled: !!welperId,
-    staleTime: 5 * MINUTE,
+    staleTime: 0,
     retry: (count, error) => !isNotFound(error) && count < 2,
   });
 }

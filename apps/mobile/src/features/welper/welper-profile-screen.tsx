@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Animated, Platform, Share, StyleSheet, View, type ScrollViewInstance } from "react-native";
+import { Alert, Animated, Platform, Share, StyleSheet, View, type ScrollViewInstance } from "react-native";
 import { matchingOfferings, bookingSearch, type BookingSearch } from "@welpco/domain";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -202,10 +202,12 @@ function Profile({ profile, distanceKm }: { profile: PublicWelperProfile; distan
       ? t("distanceAway", { distance: distanceKm.toLocaleString(locale, { maximumFractionDigits: 1 }) })
       : null;
   const share = () => {
-    const url = `${WEB_URL}/welper/${profile.welperId}`;
+    const path = profile.handle ? `/w/${profile.handle}` : `/welper/${profile.welperId}`;
+    const url = `${WEB_URL}${path}`;
     const message = t("shareMessage", { name });
     // Android has no separate URL field.
-    void Share.share(Platform.OS === "ios" ? { message, url } : { message: `${message} ${url}` }).catch(() => {});
+    void Share.share(Platform.OS === "ios" ? { message, url } : { message: `${message} ${url}` })
+      .catch(() => Alert.alert(t("shareError")));
   };
 
   const insets = useSafeAreaInsets();
@@ -404,17 +406,19 @@ export function WelperProfileScreen() {
   const query = usePublicWelper(welperId);
   const pinged = useRef<string | null>(null);
 
-  // Count one view per profile opened (fire-and-forget).
+  // Never show a previously public profile while checking visibility on a new visit.
+  const visible = query.isFetchedAfterMount && query.isSuccess;
+
   useEffect(() => {
-    if (!welperId || pinged.current === welperId) return;
+    if (!visible || !welperId || pinged.current === welperId) return;
     pinged.current = welperId;
     pingWelperProfileView(welperId);
-  }, [welperId]);
+  }, [visible, welperId]);
 
   const paths = useBrowsePaths();
   const back = () => (router.canGoBack() ? router.back() : router.replace(paths.home));
 
-  if (query.data) return <Profile profile={query.data} distanceKm={distanceKm} />;
+  if (visible && query.data) return <Profile profile={query.data} distanceKm={distanceKm} />;
 
   const notFound = !welperId || (query.error instanceof ApiClientError && query.error.statusCode === 404);
   return (

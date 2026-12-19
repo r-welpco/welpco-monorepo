@@ -24,6 +24,7 @@ interface WelperShareCardsProps {
 }
 
 export function WelperShareCards({ welperId, personalized }: WelperShareCardsProps) {
+  if (!personalized) return null;
   const slug = welperId;
 
   return (
@@ -33,11 +34,6 @@ export function WelperShareCards({ welperId, personalized }: WelperShareCardsPro
           Same promo cards and QR the welper can share. Download a PNG for print or
           social.
         </Text>
-        {personalized ? null : (
-          <Text size="2" color="gray">
-            This profile is private. Downloads use the standard Welpco card.
-          </Text>
-        )}
         <Grid columns={{ initial: "1", sm: "3" }} gap="3">
           {CARD_FORMATS.map(({ format, label, width, height }) => (
             <Card key={format} size="2">
