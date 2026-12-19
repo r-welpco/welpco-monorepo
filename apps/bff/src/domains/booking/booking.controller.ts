@@ -177,7 +177,9 @@ export class BookingController {
   }
 
   @Post(':id/reschedule')
-  @UseGuards(EmailVerifiedGuard)
+  @UseGuards(EmailVerifiedGuard, RateLimitGuard)
+  // Each proposal notifies the other person.
+  @RateLimit({ ttl: 3600, limit: 10, keyGenerator: (req) => `reschedule:${(req as typeof req & { user?: { userId?: string } }).user?.userId ?? req.ip}` })
   requestMove(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthUser, @Body() input: MoveTime) {
     return this.moves.request(id, user.userId, input);
   }

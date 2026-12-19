@@ -33,6 +33,8 @@ for (const width of [1366, 390]) {
       await link(/^My tickets$/).click();
       await expect(link(/Two pending charges/)).toBeVisible();
       await link(/^Unassigned$/).click();
+      // The filter panel belongs to the view: opening it before the view loads loses it.
+      await expect(page).toHaveURL(/owner=unassigned/);
       await page.getByText("Filters", { exact: true }).click();
       await page.getByRole("combobox", { name: "Category" }).selectOption("user_report");
       await page.getByRole("searchbox", { name: "Find a ticket" }).fill("sam");

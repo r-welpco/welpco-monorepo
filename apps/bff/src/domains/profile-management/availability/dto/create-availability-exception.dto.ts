@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsBoolean, IsDateString, IsOptional, IsString, IsUUID, Matches } from 'class-validator';
+import { IsBoolean, IsDateString, IsOptional, IsString, IsUUID, Matches, MaxLength } from 'class-validator';
 
 export class CreateAvailabilityExceptionDto {
   @ApiProperty({ description: 'Calendar ID (availability calendar belonging to the welper)' })
@@ -32,5 +32,6 @@ export class CreateAvailabilityExceptionDto {
   @ApiProperty({ description: 'Optional reason', required: false })
   @IsOptional()
   @IsString()
+  @MaxLength(200)
   reason?: string;
 }

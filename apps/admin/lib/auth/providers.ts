@@ -35,7 +35,13 @@ export const authProviders: NextAuthConfig["providers"] = [
           body: JSON.stringify({ email: email.trim(), password }),
         });
 
-        if ([400, 401, 403].includes(response.status)) return null;
+        if (response.status === 401) {
+          // A locked account answers 401 too. Say so, or the right password looks wrong.
+          const body = (await response.json().catch(() => null)) as { message?: unknown } | null;
+          if (typeof body?.message === "string" && body.message.includes("temporarily locked")) throw new TooManyAttempts();
+          return null;
+        }
+        if ([400, 403].includes(response.status)) return null;
         if (response.status === 429) throw new TooManyAttempts();
         if (!response.ok) throw new SignInUnavailable();
 

@@ -6,10 +6,12 @@ import { compareStripeRecords, type Capture, type Transfer } from './compare-str
 
 // No Nest bootstrap (which starts scheduled jobs), no apply mode.
 async function main() {
+  // The database must be named on the command line: the env file may point at a hosted one.
+  const explicit = !!process.env.DB_HOST && !!process.env.DB_DATABASE;
   config({ path: ['.env.local', '.env'], quiet: true });
   const env = process.env;
   if (!env.STRIPE_SECRET_KEY?.startsWith('sk_test_')) throw new Error('A Stripe test key is required');
-  if (!env.DB_HOST || !env.DB_DATABASE) throw new Error('Set DB_HOST and DB_DATABASE explicitly');
+  if (!explicit || !env.DB_HOST || !env.DB_DATABASE) throw new Error('Set DB_HOST and DB_DATABASE explicitly');
   const stripe = createStripeClient(env.STRIPE_SECRET_KEY);
   const db = new Client({
     host: env.DB_HOST, port: Number(env.DB_PORT ?? 5432), database: env.DB_DATABASE,

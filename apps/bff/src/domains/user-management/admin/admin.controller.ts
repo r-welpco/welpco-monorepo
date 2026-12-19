@@ -176,7 +176,7 @@ export class AdminController {
   @ApiParam({ name: 'id', description: 'User ID' })
   @ApiResponse({ status: 200, description: 'Signup state summary' })
   @ApiResponse({ status: 404, description: 'User not found' })
-  async getUserSignupState(@Param('id') id: string) {
+  async getUserSignupState(@Param('id', ParseUUIDPipe) id: string) {
     return this.adminService.getSignupStateForAdmin(id);
   }
 
@@ -188,7 +188,7 @@ export class AdminController {
     description: 'User details',
   })
   @ApiResponse({ status: 404, description: 'User not found' })
-  async findOne(@Param('id') id: string) {
+  async findOne(@Param('id', ParseUUIDPipe) id: string) {
     const user = await this.adminService.findOne(id);
     const [backgroundCheck, profilePhotoUrl] = await Promise.all([
       this.adminService.getBackgroundCheckExtras(id),
@@ -230,7 +230,7 @@ export class AdminController {
   @ApiResponse({ status: 404, description: 'User not found' })
   async updateStatus(
     @CurrentUser() actor: CurrentUserData,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateUserAccountStatusDto,
   ) {
     const { user, previousStatus } = await this.adminService.updateAccountStatusFromAdmin(actor.userId, id, dto);
@@ -261,7 +261,7 @@ export class AdminController {
   })
   async setBackgroundCheck(
     @CurrentUser() actor: CurrentUserData,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() updateDto: UpdateBackgroundCheckDto,
   ) {
     const result = await this.adminService.setBackgroundCheckStatus(id, updateDto.status);
@@ -281,7 +281,7 @@ export class AdminController {
     description: 'Account unlocked',
   })
   @ApiResponse({ status: 404, description: 'User not found' })
-  async unlockAccount(@CurrentUser() actor: CurrentUserData, @Param('id') id: string) {
+  async unlockAccount(@CurrentUser() actor: CurrentUserData, @Param('id', ParseUUIDPipe) id: string) {
     const user = await this.adminService.findOne(id);
     // Clear lockout for the user's email
     await this.accountLockoutService.clearFailedAttempts(user.email);
@@ -297,7 +297,7 @@ export class AdminController {
   @ApiParam({ name: 'id', description: 'User ID' })
   @ApiResponse({ status: 200, description: 'Profile info' })
   @ApiResponse({ status: 404, description: 'User not found' })
-  async getUserProfile(@Param('id') id: string) {
+  async getUserProfile(@Param('id', ParseUUIDPipe) id: string) {
     return this.adminService.getUserProfile(id);
   }
 
@@ -311,7 +311,7 @@ export class AdminController {
   @ApiResponse({ status: 404, description: 'User or profile not found' })
   async setProfileFlags(
     @CurrentUser() actor: CurrentUserData,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() body: { profileComplete?: boolean; onboardingCompleted?: boolean },
   ) {
     const result = await this.adminService.setProfileFlags(id, body);
@@ -325,7 +325,7 @@ export class AdminController {
   @Get('users/:id/offerings')
   @ApiOperation({ summary: 'Get service offerings for a welper user' })
   @ApiParam({ name: 'id', description: 'User ID' })
-  async getUserOfferings(@Param('id') id: string) {
+  async getUserOfferings(@Param('id', ParseUUIDPipe) id: string) {
     return this.adminService.getWelperOfferings(id);
   }
 
@@ -362,7 +362,7 @@ export class AdminController {
   @ApiOperation({ summary: 'Delete a review (admin moderation)' })
   @ApiParam({ name: 'id', description: 'Review ID' })
   @ApiQuery({ name: 'reason', required: false, enum: ['spam', 'harassment', 'privacy', 'irrelevant'] })
-  async deleteReview(@CurrentUser() actor: CurrentUserData, @Param('id') id: string, @Query('reason') reason?: string) {
+  async deleteReview(@CurrentUser() actor: CurrentUserData, @Param('id', ParseUUIDPipe) id: string, @Query('reason') reason?: string) {
     if (reason && !['spam', 'harassment', 'privacy', 'irrelevant'].includes(reason)) {
       throw new BadRequestException('Choose a valid moderation reason.');
     }
@@ -420,13 +420,14 @@ export class AdminController {
   @ApiParam({ name: 'id', description: 'Booking ID' })
   async adminCancelBooking(
     @CurrentUser() actor: CurrentUserData,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() body: { reason: string },
   ) {
-    const result = await this.bookingService.cancelByAdmin(id, actor.userId, body.reason);
+    const reason = typeof body?.reason === 'string' ? body.reason.trim().slice(0, 500) : '';
+    const result = await this.bookingService.cancelByAdmin(id, actor.userId, reason);
     await this.adminAuditService.record(actor.userId, 'admin.booking.cancel', {
       bookingId: id,
-      reason: body.reason,
+      reason,
     });
     return result;
   }
@@ -437,7 +438,7 @@ export class AdminController {
   @ApiParam({ name: 'id', description: 'Booking ID' })
   async refreshBookingPayment(
     @CurrentUser() actor: CurrentUserData,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
   ) {
     const result = await this.bookingService.refreshPaymentForAdmin(id);
     await this.adminAuditService.record(actor.userId, 'admin.booking.payment.refresh', {
@@ -548,7 +549,7 @@ export class AdminController {
   @ApiParam({ name: 'id', description: 'Booking ID' })
   @ApiResponse({ status: 200, description: 'Booking details' })
   @ApiResponse({ status: 404, description: 'Booking not found' })
-  async getBooking(@Param('id') id: string) {
+  async getBooking(@Param('id', ParseUUIDPipe) id: string) {
     return this.bookingService.findByIdForAdmin(id);
   }
 
@@ -569,7 +570,7 @@ export class AdminController {
   @Get('jobs/:id')
   @ApiOperation({ summary: 'Get job posting by ID (admin read-only)' })
   @ApiParam({ name: 'id', description: 'Job posting ID' })
-  async getJob(@Param('id') id: string) {
+  async getJob(@Param('id', ParseUUIDPipe) id: string) {
     return this.jobPostingService.adminFindById(id);
   }
 
@@ -693,7 +694,7 @@ export class AdminController {
   @Get('payouts/batches/:id')
   @ApiOperation({ summary: 'Full payout batch review payload' })
   @ApiParam({ name: 'id', description: 'Payout batch ID' })
-  async getPayoutBatch(@Param('id') id: string) {
+  async getPayoutBatch(@Param('id', ParseUUIDPipe) id: string) {
     return this.payoutBatchService.getBatchReview(id, { liveConnectCheck: true });
   }
 
@@ -716,7 +717,7 @@ export class AdminController {
   @ApiOperation({ summary: 'Change the payout Monday of an unexecuted review batch' })
   async changePayoutBatchDate(
     @CurrentUser() actor: CurrentUserData,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: ChangePayoutDateDto,
   ) {
     const result = await this.payoutBatchService.changePayoutDate(id, dto.payoutDate);
@@ -762,7 +763,7 @@ export class AdminController {
   } })
   async approvePayoutBatch(
     @CurrentUser() actor: CurrentUserData,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body('reviewKey') reviewKey?: string,
   ) {
     if (!reviewKey || typeof reviewKey !== 'string') throw new BadRequestException('Review the batch before approval');
@@ -785,7 +786,7 @@ export class AdminController {
       'Allowed only when the batch is executing and has recorded no progress for 10 minutes. Pays the lines that are still scheduled; a transfer Stripe already made for the batch is recorded, not sent again.',
   })
   @ApiParam({ name: 'id', description: 'Payout batch ID' })
-  async resumePayoutBatch(@CurrentUser() actor: CurrentUserData, @Param('id') id: string) {
+  async resumePayoutBatch(@CurrentUser() actor: CurrentUserData, @Param('id', ParseUUIDPipe) id: string) {
     const batch = await this.payoutBatchService.resumeExecution(id, actor.userId);
     await this.adminAuditService.record(actor.userId, 'admin.payout_batch.resume', {
       batchId: batch.id,
@@ -800,7 +801,7 @@ export class AdminController {
   @Get('payouts/batches/:id/export')
   @ApiOperation({ summary: 'Export payout batch as CSV for finance' })
   @ApiParam({ name: 'id', description: 'Payout batch ID' })
-  async exportPayoutBatch(@Param('id') id: string, @Res() res: Response) {
+  async exportPayoutBatch(@Param('id', ParseUUIDPipe) id: string, @Res() res: Response) {
     const csv = await this.payoutBatchService.exportBatchCsv(id);
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="welpco-payout-${id}.csv"`);
@@ -821,7 +822,12 @@ export class AdminController {
   @ApiOperation({
     summary: 'Update payment capture delay (minutes after service completion)',
   })
-  async setCaptureDelay(@CurrentUser() actor: CurrentUserData, @Body('value') value: string) {
+  async setCaptureDelay(@CurrentUser() actor: CurrentUserData, @Body('value') raw: unknown) {
+    // Whole minutes, up to 7 days: a card hold does not outlive that.
+    const value = typeof raw === 'number' || (typeof raw === 'string' && /^\d{1,5}$/.test(raw.trim())) ? Number(raw) : NaN;
+    if (!Number.isInteger(value) || value < 0 || value > 7 * 24 * 60) {
+      throw new BadRequestException('Enter a whole number of minutes from 0 to 10080');
+    }
     await this.applicationSettingsService.setValue(PAYMENT_CAPTURE_DELAY_KEY, String(value));
     await this.adminAuditService.record(actor.userId, 'admin.settings.payment_capture_delay_minutes', {
       value: String(value),

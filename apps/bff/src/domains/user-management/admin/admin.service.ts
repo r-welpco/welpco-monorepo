@@ -653,9 +653,12 @@ export class AdminService {
           handle: contains(rawSearch.replace(/^@(?=.)/, '')),
           name: contains(rawSearch.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ')),
         };
-        if (/^[a-f\d]{8}(?:-[a-f\d-]*)?$/i.test(rawSearch)) {
+        if (/^[a-f\d]{8}(?:-?[a-f\d-]*)?$/i.test(rawSearch)) {
           matches.push('CAST(user.id AS text) ILIKE :prefix');
-          params.prefix = rawSearch + '%';
+          // Accept an ID pasted without its dashes.
+          const hex = rawSearch.replace(/-/g, '').slice(0, 32);
+          params.prefix = [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)]
+            .filter(Boolean).join('-') + '%';
         }
         const digits = rawSearch.replace(/\D/g, '');
         const phone = digits.length >= 3 && /^\+?[\d\s().-]+$/.test(rawSearch);

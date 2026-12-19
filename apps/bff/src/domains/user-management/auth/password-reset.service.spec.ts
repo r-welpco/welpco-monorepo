@@ -111,7 +111,7 @@ describe('PasswordResetService', () => {
 
     it('resolves without sending anything after 5 requests in an hour', async () => {
       userRepository.findOne.mockResolvedValue(mockUser);
-      cacheService.get.mockResolvedValue(5);
+      cacheService.increment.mockResolvedValue(6);
 
       await expect(
         service.requestPasswordReset('test@example.com'),

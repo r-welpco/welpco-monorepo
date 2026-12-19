@@ -20,8 +20,23 @@ export class RequestExpiryController implements OnModuleInit {
 
   @Cron('*/5 * * * *', { disabled: !!process.env.VERCEL || process.env.NODE_ENV === 'test' })
   async localSweep() {
-    await this.bookings.expireDueRequests();
-    await this.moves.expire();
+    await this.run();
+  }
+
+  // One failing step must not stop the other.
+  private async run() {
+    const step = async (name: string, work: () => Promise<number>) => {
+      try {
+        return await work();
+      } catch (error) {
+        new Logger(RequestExpiryController.name).error(`${name} failed: ${(error as Error).message}`);
+        return 0;
+      }
+    };
+    return {
+      expired: await step('Request expiry', () => this.bookings.expireDueRequests()),
+      proposals: await step('Time-change expiry', () => this.moves.expire()),
+    };
   }
 
   @Post('expire-direct-requests')
@@ -32,6 +47,6 @@ export class RequestExpiryController implements OnModuleInit {
     const expected = Buffer.from('Bearer ' + secret);
     const actual = Buffer.from(authorization ?? '');
     if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) throw new UnauthorizedException();
-    return { expired: await this.bookings.expireDueRequests(), proposals: await this.moves.expire() };
+    return this.run();
   }
 }

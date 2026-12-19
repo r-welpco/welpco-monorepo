@@ -10,7 +10,10 @@ import {
   UseGuards,
   HttpCode,
   HttpStatus,
+  Logger,
 } from '@nestjs/common';
+import { ModuleRef } from '@nestjs/core';
+import { SignupOrchestratorService } from '../../user-management/auth/signup-orchestrator.service';
 import {
   ApiTags,
   ApiOperation,
@@ -35,9 +38,25 @@ import {
 @UseGuards(JwtAuthGuard)
 @ApiBearerAuth()
 export class ServiceOfferingController {
+  private readonly logger = new Logger(ServiceOfferingController.name);
+
   constructor(
     private readonly serviceOfferingService: ServiceOfferingService,
+    private readonly moduleRef: ModuleRef,
   ) {}
+
+  /**
+   * A profile with no active service is not complete, so it must leave public pages at once
+   * (or return when a service is switched back on), not at the welper's next sign-in.
+   * Resolved lazily: the auth module already depends on this one.
+   */
+  private async refreshVisibility(userId: string): Promise<void> {
+    try {
+      await this.moduleRef.get(SignupOrchestratorService, { strict: false }).refreshWelperDiscoverability(userId);
+    } catch (error) {
+      this.logger.warn(`Visibility refresh failed for welper ${userId}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
 
   @Get()
   @ApiOperation({ summary: 'Get Welper service offerings' })
@@ -102,12 +121,14 @@ export class ServiceOfferingController {
     @Body() updateDto: UpdateServiceOfferingDto,
     @CurrentUser() user: { userId: string },
   ) {
-    return this.serviceOfferingService.update(
+    const updated = await this.serviceOfferingService.update(
       welperId,
       serviceId,
       updateDto,
       user.userId,
     );
+    await this.refreshVisibility(user.userId);
+    return updated;
   }
 
   @Delete(':serviceId')
@@ -129,5 +150,6 @@ export class ServiceOfferingController {
     @CurrentUser() user: { userId: string },
   ) {
     await this.serviceOfferingService.delete(welperId, serviceId, user.userId);
+    await this.refreshVisibility(user.userId);
   }
 }

@@ -55,8 +55,9 @@ export class PasswordResetService {
     }
 
     const rateLimitKey = `password-reset:rate-limit:${normalizedEmail}`;
-    const requestCount = await this.cacheService.get<number>(rateLimitKey) || 0;
-    if (requestCount >= this.MAX_REQUESTS_PER_HOUR) {
+    // Counted in one step, so parallel requests cannot all pass a read made before any was counted.
+    const requestCount = await this.cacheService.increment(rateLimitKey, 3600); // 1 hour TTL
+    if (requestCount > this.MAX_REQUESTS_PER_HOUR) {
       this.logger.warn(
         `Password reset limit reached for user ${user.id}; no email sent`,
       );
@@ -67,7 +68,6 @@ export class PasswordResetService {
     const token = randomUUID();
     const tokenKey = `password-reset:token:${token}`;
     await this.cacheService.set(tokenKey, { id: user.id, authVersion: user.authVersion }, this.TOKEN_EXPIRATION_SECONDS);
-    await this.cacheService.increment(rateLimitKey, 3600); // 1 hour TTL
 
     // Not awaited: sending takes far longer than the lookup above, so waiting
     // for it would make the response slower for real accounts and give them

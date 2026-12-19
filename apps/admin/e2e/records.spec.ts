@@ -135,7 +135,8 @@ test.describe("record lists", () => {
     const reference = bookingId.slice(0, 8);
     await search(page, "#" + reference);
     await expect(page).toHaveURL(new RegExp("reference=" + reference));
-    await expect(page.getByText("Sam → Alex")).toBeVisible();
+    // The address changes before the filtered rows replace the old ones.
+    await expect(page.getByText("Sam → Alex")).toHaveCount(1);
     await expect(page.getByText("Dec 20, 2026", { exact: true })).toBeVisible();
     const url = page.url();
     await page.getByRole("button", { name: "Preview" }).click();
@@ -159,6 +160,9 @@ test.describe("record lists", () => {
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto("/bookings");
     await page.getByLabel("Choose view").selectOption({ label: "Payment issues" });
+    // The unfiltered list can already show this label, and the tools remount when the view
+    // loads: wait for the view itself, or the sheet opens on the old page and is torn down.
+    await expect(page).toHaveURL(/paymentIssue=true/);
     await expect(page.getByText("Payment issue", { exact: true })).toBeVisible();
     const filters = page.getByRole("button", { name: "More filters" });
     await filters.click();

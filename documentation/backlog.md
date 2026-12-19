@@ -11,8 +11,6 @@ Medium / Low tag appears only where there is a reason for it. Delete an item whe
 - **No data export** (Medium, Quebec Law 25): no endpoint, no settings entry.
   `apps/bff/src/modules/users/users.controller.ts`.
 - **No second factor, social sign-in or magic link** (Low). `apps/web/lib/auth/providers.ts`.
-- **No reschedule** (High): changing a time means cancel and rebook, which can cost a fee.
-  `apps/bff/src/domains/booking/booking-state-machine.ts`.
 - **Pending bookings never expire** (Medium): a request the welper ignores stays pending for ever. Only
   accepted bookings have a deadline job: `apps/bff/src/domains/payment/payment-capture.scheduler.ts`.
 - **No slot hold while the booking form is open** (Low): overlaps are refused at submit and at accept,

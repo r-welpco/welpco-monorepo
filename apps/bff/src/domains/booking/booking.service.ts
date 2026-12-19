@@ -727,7 +727,8 @@ export class BookingService {
 
   async openWindows(customerId: string, welperId: string, from?: string, moving?: BookingRequest) {
     if (from !== undefined && (typeof from !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(from) ||
-        !Number.isFinite(Date.parse(from)) || addDays(from, 0) !== from)) {
+        !Number.isFinite(Date.parse(from)) || addDays(from, 0) !== from ||
+        from > '2100-01-01')) {
       throw new BadRequestException('Invalid start date');
     }
     await this.userBlockService.assertNotBlocked(customerId, welperId);

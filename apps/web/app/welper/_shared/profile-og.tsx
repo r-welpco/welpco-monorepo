@@ -137,8 +137,18 @@ function toBase64(buffer: ArrayBuffer): string {
  * Pre-fetch the profile photo into a data URI so a broken S3 URL degrades to
  * the initials disc instead of failing the whole satori render.
  */
+/** Photos live in our storage only. The server must not fetch an address a user typed. */
+function isStoragePhotoUrl(url: string): boolean {
+  if (!URL.canParse(url)) return false;
+  const { protocol, hostname, origin } = new URL(url);
+  const storage = process.env.NEXT_PUBLIC_S3_PUBLIC_URL;
+  if (storage && URL.canParse(storage) && new URL(storage).origin === origin) return true;
+  if (process.env.NODE_ENV !== "production" && origin === "http://localhost:9000") return true;
+  return protocol === "https:" && hostname.endsWith(".amazonaws.com");
+}
+
 export async function fetchPhotoDataUri(url: string | null): Promise<string | null> {
-  if (!url || !/^https?:\/\//i.test(url)) return null;
+  if (!url || !isStoragePhotoUrl(url)) return null;
   try {
     const res = await fetch(url, {
       signal: AbortSignal.timeout(4_000),

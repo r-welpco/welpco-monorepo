@@ -89,7 +89,7 @@ add first, remove in a later release.
 
 ## 5. Scheduled jobs
 
-All five are in-process `@nestjs/schedule` jobs (`apps/bff/src/app.module.ts:39`). Paths are under
+All but the expiry sweep on Vercel are in-process `@nestjs/schedule` jobs (`apps/bff/src/app.module.ts:39`). Paths are under
 `apps/bff/src/domains/`.
 
 | Schedule | Job | If it does not run |
@@ -97,6 +97,7 @@ All five are in-process `@nestjs/schedule` jobs (`apps/bff/src/app.module.ts:39`
 | Every 15 minutes | Payments (`payment/payment-capture.scheduler.ts:14`): place holds that are due, cancel accepted bookings with no valid hold 24 hours before start, re-sync stale payment rows, retry receipt captures, retry Stripe Tax records | Bookings accepted more than 72 hours ahead never get a hold and are not cancelled at the deadline. Failed captures stay failed, so no payout. Ledger rows stay excluded as `stripe_tax_pending` |
 | Hourly at minute 20 | Recurring series (`booking/booking-series.scheduler.ts:13`) | No new visits, no rate updates, no confirmation reminders; series do not end |
 | Every 5 minutes | Booking reminders (`booking/booking-reminder.service.ts:86`) | No reminder one hour before start |
+| Every 5 minutes | Request and time-change expiry (`booking/request-expiry.controller.ts`). On Vercel this is the `schedules` entry in `apps/bff/vercel.json`, which needs `CRON_SECRET` and runs on production only | Overdue direct requests read as cancelled, but holds and promo codes are not released, nobody is notified, and time-change proposals stay pending |
 | Every 15 minutes | Push receipt clean-up (`notification/push/push-notification.service.ts:113`) | Dead device tokens are kept |
 | Hourly at minute 50 | Account erasure (`user-management/users/account-deletion.scheduler.ts:13`) | Deleted accounts keep their personal data past the 30 days; the next run catches up |
 

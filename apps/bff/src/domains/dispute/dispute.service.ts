@@ -1057,7 +1057,13 @@ export class DisputeService {
       await queryRunner.commitTransaction();
       transactionCommitted = true;
       if (nextStatus === BookingRequestStatus.COMPLETED) {
-        await this.paymentService.tryCompletePaymentReleasedForBooking(booking.id);
+        // The decision is saved. A failure here must not hide it or skip the steps below;
+        // the payment sweep settles the booking later.
+        try {
+          await this.paymentService.tryCompletePaymentReleasedForBooking(booking.id);
+        } catch (err) {
+          this.logger.error(`Could not settle booking ${booking.id} after dispute resolution: ${(err as Error).message}`);
+        }
       }
       if (nextStatus === BookingRequestStatus.CANCELLED) {
         // Release a card hold that was never captured; captured rows are left alone.

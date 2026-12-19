@@ -88,6 +88,7 @@ that calls domain services and owns no entities: `auth`, `users`, `profiles`, `c
 | `booking/booking-reminder.service.ts:86` | Every 5 min | Push and in-app reminder to both sides one hour before an accepted booking. A conditional update on `reminderSentAt` makes it send once |
 | `booking/booking-series.scheduler.ts:13` | Minute 20 of each hour | Keeps every recurring series booked 28 days ahead (`SERIES_HORIZON_DAYS`) |
 | `payment/payment-capture.scheduler.ts:14` | Every 15 min | Deferred card authorizations, cancelling bookings whose authorization expired, reconciling stale payments and service receipts, retrying tax transactions. Rules: [domains/money.md](domains/money.md) |
+| `booking/request-expiry.controller.ts` | Every 5 min | Expires unanswered direct requests and time-change proposals. On Vercel it runs through the `schedules` entry in `vercel.json` instead of `@Cron` |
 | `notification/push/push-notification.service.ts:113` | Every 15 min | Reads Expo push receipts and deletes device tokens Expo reports as unregistered |
 | `user-management/users/account-deletion.scheduler.ts:13` | Minute 50 of each hour | Erases the personal data of accounts deleted by their owner 30 days ago. Rules: [other domains](domains/other.md) |
 

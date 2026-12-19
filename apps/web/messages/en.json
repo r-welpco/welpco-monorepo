@@ -2387,7 +2387,7 @@
         "phonePlaceholder": "+1 (555) 000-0000",
         "charCount": "{count} / 600 characters",
         "visibility": "Profile visibility",
-        "visibilityHint": "Public profiles are visible in search results. Private profiles are only visible to customers you've worked with.",
+        "visibilityHint": "Public profiles appear in search once your setup is complete. Private profiles are hidden from search and from your public link.",
         "visibilityCurrent": "Current: {value}",
         "save": "Save profile",
         "saving": "Saving...",
