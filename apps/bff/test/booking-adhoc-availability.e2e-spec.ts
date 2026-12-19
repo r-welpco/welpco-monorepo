@@ -303,21 +303,37 @@ describe('Booking an ad-hoc-only welper (e2e)', () => {
       return { b, hold };
     }
 
+    it('explains a blocked move to both participants without opening a new time window', async () => {
+      const b = await accepted('2030-08-19');
+      const moves = app.get(BookingRescheduleService);
+      const clock = jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2030-08-18T14:00Z'));
+      try {
+        for (const participant of [customer.id, b.welperId]) {
+          expect(await moves.detail(b.id, participant)).toEqual({ reschedule: null, rescheduleUnavailable: 'tooLate' });
+          await expect(moves.openings(b.id, participant)).rejects.toMatchObject({ status: 409 });
+        }
+        clock.mockReturnValue(Date.parse('2030-08-19T14:00Z'));
+        expect(await moves.detail(b.id, customer.id)).toEqual({ reschedule: null, rescheduleUnavailable: null });
+      } finally {
+        clock.mockRestore();
+      }
+    });
+
     it('reuses the same authorization through the exact capture buffer and preserves its history', async () => {
       const { b, hold } = await authorized('2030-09-04', '2030-09-05T22:00:00Z');
       const moves = app.get(BookingRescheduleService);
       const clock = jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2030-09-03T13:00:00Z'));
       const verify = jest.spyOn(app.get(PaymentService), 'verifyRescheduleHold').mockResolvedValue(undefined);
       try {
-        expect(await moves.detail(b.id, customer.id)).toMatchObject({
+        expect((await moves.detail(b.id, customer.id)).reschedule).toMatchObject({
           reusesHold: true, latest: new Date('2030-09-05T14:00Z'),
         });
-        expect((await moves.detail(b.id, b.welperId))?.reusesHold).toBe(false);
+        expect((await moves.detail(b.id, b.welperId)).reschedule?.reusesHold).toBe(false);
         for (const input of [{ date: '2030-09-04', time: '09:00' }, { date: '2030-09-05', time: '10:01' }]) {
           await expect(moves.request(b.id, b.welperId, input)).rejects.toMatchObject({ status: 409 });
         }
         const req = await moves.request(b.id, b.welperId, { date: '2030-09-05', time: '10:00' });
-        expect((await moves.detail(b.id, customer.id))?.pending?.expiresAt).toEqual(new Date('2030-09-03T14:00Z'));
+        expect((await moves.detail(b.id, customer.id)).reschedule?.pending?.expiresAt).toEqual(new Date('2030-09-03T14:00Z'));
         expect(await moves.expire()).toBe(0);
         expect(verify).not.toHaveBeenCalled();
         const accept = () => moves.respond(b.id, customer.id, req.id, { action: 'accept' });
@@ -350,6 +366,7 @@ describe('Booking an ad-hoc-only welper (e2e)', () => {
       try {
         const approve = () => moves.respond(b.id, b.welperId, req.id, { action: 'accept' });
         await expect(approve()).rejects.toMatchObject({ status: 409 });
+        expect(await moves.detail(b.id, customer.id)).toEqual({ reschedule: null, rescheduleUnavailable: 'payment' });
         await dataSource.manager.save(BookingPayment, {
           ...hold, id: randomUUID(), stripePaymentIntentId: 'pi_replaced_' + b.id, createdAt: new Date(Date.now() + 1),
         });
@@ -542,6 +559,7 @@ describe('Booking an ad-hoc-only welper (e2e)', () => {
       const repo = dataSource.getRepository(BookingRequest);
       const target = { date: '2030-08-17', time: '11:00' };
       await repo.update(b.id, { seriesId: randomUUID() });
+      expect(await moves.detail(b.id, b.welperId)).toEqual({ reschedule: null, rescheduleUnavailable: 'series' });
       await expect(moves.request(b.id, b.welperId, target)).rejects.toMatchObject({ status: 409 });
       await repo.update(b.id, { seriesId: null });
       const jobs = dataSource.getRepository(JobPosting);
@@ -553,7 +571,7 @@ describe('Booking an ad-hoc-only welper (e2e)', () => {
         durationMinutes: 120, expiresAt: new Date('2030-08-16T00:00:00Z'),
       }));
       try {
-        expect(await moves.detail(b.id, customer.id)).toBeNull();
+        expect(await moves.detail(b.id, customer.id)).toEqual({ reschedule: null, rescheduleUnavailable: 'marketplace' });
         await expect(moves.request(b.id, customer.id, target)).rejects.toMatchObject({ status: 409 });
       } finally {
         await jobs.delete(job.id);

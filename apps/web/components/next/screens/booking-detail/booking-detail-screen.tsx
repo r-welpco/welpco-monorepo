@@ -847,7 +847,7 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
         ) : null}
       </div>
 
-      {booking.reschedule && <Reschedule key={booking.id} booking={booking} move={booking.reschedule} />}
+      <Reschedule key={booking.id} booking={booking} />
 
       {canMessage || showMoreActions ? (
         <div className="nx-row nx-gap-2 nx-booking-detail-btns">

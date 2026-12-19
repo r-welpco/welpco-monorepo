@@ -2633,6 +2633,14 @@
     "bookingsDetail": {
       "move": {
         "visit": "Reschedule this visit",
+        "blocked": {
+          "tooLate": "This visit starts in 24 hours or less. It’s too late to reschedule.",
+          "cutoff": "The deadline to change this appointment has passed.",
+          "marketplace": "Bookings made through a job posting can’t be rescheduled.",
+          "payment": "The current payment authorization doesn’t allow a time change.",
+          "series": "This visit falls outside the dates you can change in this series.",
+          "schedule": "This booking is missing schedule details needed to change the time."
+        },
         "visitNote": "Only this visit will change. The rest of your recurring schedule stays the same.",
         "hold": "Your existing card hold stays in place. No additional hold is needed.",
         "holdSuccess": "New time confirmed. Your existing card hold stays in place.",

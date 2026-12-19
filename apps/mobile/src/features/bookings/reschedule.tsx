@@ -9,7 +9,20 @@ import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { openingRangeStart, serviceTodayIso, visitOptions, zonedStartMs } from "@welpco/domain";
 import { changeAppointment, moveOpeningsQuery, type BookingItem, type MoveDetails, type MoveAction } from "@welpco/api-client/services/booking-service";
 
-export function Reschedule({ booking, move }: { booking: BookingItem; move: MoveDetails }) {
+export function Reschedule({ booking }: { booking: BookingItem }) {
+  const t = useTranslations("dashboard.bookingsDetail.move");
+  if (booking.reschedule) return <MoveEditor booking={booking} move={booking.reschedule} />;
+  if (booking.status !== "accepted" || !booking.rescheduleUnavailable) return null;
+  const reason = t(`blocked.${booking.rescheduleUnavailable}`);
+  return (
+    <View style={styles.stack}>
+      <Button variant="outline" disabled>{t(booking.seriesId ? "visit" : "open")}</Button>
+      <Text color="muted" size="2">{reason}</Text>
+    </View>
+  );
+}
+
+function MoveEditor({ booking, move }: { booking: BookingItem; move: MoveDetails }) {
   const t = useTranslations("dashboard.bookingsDetail.move");
   const locale = useLocale();
   const client = useQueryClient();

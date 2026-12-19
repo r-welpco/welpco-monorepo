@@ -165,9 +165,10 @@ export class BookingController {
       user.userId,
       customerWelperRoleForAuthUser(user),
     );
-    const canCheck = booking.status === 'accepted' &&
-      (booking.paymentAuthorizationStatus === 'scheduled' || booking.paymentAuthorizationStatus === 'authorized');
-    return { ...booking, reschedule: canCheck ? await this.moves.detail(bookingId, user.userId) : null };
+    const move = booking.status === 'accepted'
+      ? await this.moves.detail(bookingId, user.userId)
+      : { reschedule: null, rescheduleUnavailable: null };
+    return { ...booking, ...move };
   }
 
   @Get(':id/reschedule/openings')

@@ -2632,6 +2632,14 @@
     "bookingsDetail": {
       "move": {
         "visit": "Déplacer cette visite",
+        "blocked": {
+          "tooLate": "Cette visite commence dans 24 heures ou moins. Il est trop tard pour la déplacer.",
+          "cutoff": "Le délai pour déplacer ce rendez-vous est passé.",
+          "marketplace": "Les réservations liées à une offre de travail ne peuvent pas être déplacées.",
+          "payment": "L’autorisation de paiement actuelle ne permet pas de déplacer le rendez-vous.",
+          "series": "Cette visite ne fait pas partie des dates modifiables de la série.",
+          "schedule": "Il manque des renseignements sur l’horaire pour déplacer ce rendez-vous."
+        },
         "visitNote": "Seule cette visite sera déplacée. Le reste de votre horaire récurrent demeure inchangé.",
         "hold": "Le montant déjà réservé sur votre carte reste le même. Aucune nouvelle autorisation n’est nécessaire.",
         "holdSuccess": "Nouvel horaire confirmé. Le montant réservé sur votre carte reste le même.",

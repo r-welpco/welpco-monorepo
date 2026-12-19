@@ -83,26 +83,34 @@ export class BookingRescheduleService {
   }
 
   private async eligibility(b: BookingRequest, manager: EntityManager) {
-    if (b.status !== BookingRequestStatus.ACCEPTED || !b.timezoneName ||
-      !b.scheduledDate || !b.scheduledStartTime || !b.scheduledEndTime || !b.durationMinutes ||
-      b.paymentAuthorizationLeaseUntil || b.paymentAuthorizationFailureCode || b.paymentAuthorizationRiskCode) return null;
-    const original = scheduledTimeToUtcMs(b.scheduledDate, b.scheduledStartTime, null, b.timezoneName);
-    const timing = this.payments.authorizationTiming(original);
+    const result = await this.evaluate(b, manager);
+    return typeof result === 'string' ? null : result;
+  }
+
+  // Only booking details expose a reason. Mutations still require an eligible time window.
+  private async evaluate(b: BookingRequest, manager: EntityManager) {
+    if (b.status !== BookingRequestStatus.ACCEPTED || !b.scheduledDate || !b.scheduledStartTime) return null;
+    const original = scheduledTimeToUtcMs(b.scheduledDate, b.scheduledStartTime, b.timezoneOffsetMinutes, b.timezoneName);
     const now = Date.now();
-    if (original <= now + day || await manager.existsBy(JobPosting, { bookingId: b.id })) return null;
+    if (original <= now) return null;
+    if (!b.timezoneName || !b.scheduledEndTime || !b.durationMinutes) return 'schedule';
+    if (original <= now + day) return 'tooLate';
+    if (await manager.existsBy(JobPosting, { bookingId: b.id })) return 'marketplace';
 
     const window = await this.visitWindow(b, manager);
-    if (b.seriesId && !window) return null;
+    if (b.seriesId && !window) return 'series';
+    if (b.paymentAuthorizationLeaseUntil || b.paymentAuthorizationFailureCode || b.paymentAuthorizationRiskCode) return 'payment';
+    const timing = this.payments.authorizationTiming(original);
 
     if (b.paymentAuthorizationStatus === 'scheduled') {
       if (!b.paymentAuthorizationDueAt || b.paymentAuthorizationAttemptCount || b.paymentAuthorizationLastAttemptAt ||
-        b.paymentAuthorizationExpiresAt || await manager.existsBy(BookingPayment, { bookingId: b.id })) return null;
+        b.paymentAuthorizationExpiresAt || await manager.existsBy(BookingPayment, { bookingId: b.id })) return 'payment';
       const lead = Math.max(day, original - timing.dueAt.getTime());
       const cutoff = Math.min(b.paymentAuthorizationDueAt.getTime(), original - lead);
-      return cutoff > now ? { original, cutoff, lead, window, hold: null, latest: null } : null;
+      return cutoff > now ? { original, cutoff, lead, window, hold: null, latest: null } : 'cutoff';
     }
 
-    if (b.paymentAuthorizationStatus !== 'authorized' || !b.paymentAuthorizationExpiresAt) return null;
+    if (b.paymentAuthorizationStatus !== 'authorized' || !b.paymentAuthorizationExpiresAt) return 'payment';
     const query = manager.createQueryBuilder(BookingPayment, 'p')
       .where('p.booking_id = :id', { id: b.id }).orderBy('p.created_at', 'DESC');
     if (manager.queryRunner?.isTransactionActive) query.setLock('pessimistic_write');
@@ -114,30 +122,34 @@ export class BookingRescheduleService {
       !hold.stripePaymentIntentId || hold.currency !== 'cad' || !(minimum > 0) || hold.amountCents < minimum ||
       hold.capturedAt || hold.capturedAmountCents || hold.refundedAmountCents || hold.captureEligibleAt ||
       hold.authorizationExpiresAt?.getTime() !== b.paymentAuthorizationExpiresAt.getTime() ||
-      older.some(row => row.status !== BookingPaymentRecordStatus.FAILED && row.status !== BookingPaymentRecordStatus.CANCELED)) return null;
+      older.some(row => row.status !== BookingPaymentRecordStatus.FAILED && row.status !== BookingPaymentRecordStatus.CANCELED)) return 'payment';
 
     const lead = Math.max(day, original - timing.deadlineAt.getTime());
     const cutoff = original - lead;
     const latest = this.payments.latestCoveredEnd(b.paymentAuthorizationExpiresAt) - b.durationMinutes * 60000;
-    return cutoff > now && original <= latest ? { original, cutoff, lead, window, hold, latest } : null;
+    if (!(cutoff > now)) return 'cutoff';
+    return original <= latest ? { original, cutoff, lead, window, hold, latest } : 'payment';
   }
 
   async detail(id: string, user: string) {
     const b = await this.load(id, user);
-    const eligible = await this.eligibility(b, this.db.manager);
-    if (!eligible) return null;
+    const eligible = await this.evaluate(b, this.db.manager);
+    if (!eligible || typeof eligible === 'string') {
+      return { reschedule: null, rescheduleUnavailable: eligible };
+    }
     const proposal = await this.db.manager.findOneBy(BookingReschedule, { bookingId: id, status: 'pending' });
     const pending = proposal && proposal.holdPaymentId === (eligible.hold?.id ?? null) &&
       proposal.expiresAt.getTime() > Date.now() ? {
       id: proposal.id, proposedStart: proposal.proposedStart, expiresAt: proposal.expiresAt,
       mine: proposal.requestedBy === user,
     } : null;
-    return {
+    const reschedule = {
       ...(eligible.window && { visitWindow: eligible.window }),
       pending, earliest: new Date(Date.now() + eligible.lead), originalStart: new Date(eligible.original),
       latest: eligible.latest == null ? null : new Date(eligible.latest),
       reusesHold: !!eligible.hold && user === b.customerId,
     };
+    return { reschedule, rescheduleUnavailable: null };
   }
 
   async openings(id: string, user: string, from?: string) {

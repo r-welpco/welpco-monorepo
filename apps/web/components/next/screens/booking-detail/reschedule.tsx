@@ -11,7 +11,22 @@ import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { openingRangeStart, serviceTodayIso, visitOptions, zonedStartMs } from "@welpco/domain";
 import { changeAppointment, moveOpeningsQuery, type BookingItem, type MoveDetails, type MoveAction } from "@/lib/services/booking-service";
 
-export function Reschedule({ booking, move }: { booking: BookingItem; move: MoveDetails }) {
+export function Reschedule({ booking }: { booking: BookingItem }) {
+  const t = useTranslations("dashboard.bookingsDetail.move");
+  if (booking.reschedule) return <MoveEditor booking={booking} move={booking.reschedule} />;
+  if (booking.status !== "accepted" || !booking.rescheduleUnavailable) return null;
+  const reason = t(`blocked.${booking.rescheduleUnavailable}`);
+  return (
+    <div className="nx-col nx-gap-2">
+      <Btn variant="secondary" disabled aria-describedby="reschedule-reason">
+        <CalendarClock size={17} aria-hidden />{t(booking.seriesId ? "visit" : "open")}
+      </Btn>
+      <p id="reschedule-reason" className="nx-muted nx-booking-detail-p">{reason}</p>
+    </div>
+  );
+}
+
+function MoveEditor({ booking, move }: { booking: BookingItem; move: MoveDetails }) {
   const t = useTranslations("dashboard.bookingsDetail.move");
   const locale = useLocale();
   const client = useQueryClient();

@@ -86,6 +86,7 @@ export type MoveAction = "accept" | "decline" | "withdraw" | "request";
 
 export interface BookingItem {
   reschedule?: MoveDetails | null;
+  rescheduleUnavailable?: "tooLate" | "cutoff" | "marketplace" | "payment" | "series" | "schedule" | null;
   promo?: import("./promo-service").BookingPromo | null;
   id: string;
   customerId: string;
