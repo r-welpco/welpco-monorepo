@@ -58,6 +58,7 @@
   },
   "amount": {"estimate": "Estimation", "receipt": "Total du reçu", "fee": "Frais d’annulation"},
   "status": {
+    "expired": "Expirée",
     "pendingCustomer": "En attente du Welper",
     "pendingWelper": "Réponse requise",
     "confirmed": "Confirmée",

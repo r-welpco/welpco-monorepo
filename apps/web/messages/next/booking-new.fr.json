@@ -33,6 +33,7 @@
     "minimum": "Chaque réservation couvre au moins une heure de service.",
     "cardCheck": "Aucun débit maintenant. Nous réservons le prix d’une heure, taxes incluses, sur votre carte 72 h avant le service. En cas d’acceptation plus tardive, la retenue s’applique dès l’acceptation.",
     "charge": "Vous payez seulement une fois le travail terminé.",
+    "expiry": "Votre Welper a 24 heures pour accepter, ou jusqu’au début du service si celui-ci est plus tôt. Si la demande expire, vous ne paierez rien.",
     "cancelFree": "Si vous annulez plus de 24 heures avant le début, vous ne payez rien.",
     "cancelFee": "Si vous annulez dans les 24 heures précédant le début, une heure de service peut vous être facturée comme frais d'annulation."
   },

@@ -33,6 +33,7 @@ export type BookingEmailType =
   | "booking_request_sent"
   | "booking_accepted"
   | "booking_accepted_welper"
+  | "booking_expired"
   | "booking_declined"
   | "booking_cancelled"
   | "booking_checked_in"
@@ -150,6 +151,8 @@ export function getBookingEmailSubject(type: BookingEmailType, locale: EmailLoca
       return fr ? "Confirmation de réservation Welpco" : "Welpco booking confirmation";
     case "booking_accepted_welper":
       return fr ? "Confirmation de réservation Welpco" : "Welpco booking confirmation";
+    case "booking_expired":
+      return fr ? "Demande expirée" : "Booking request expired";
     case "booking_declined":
       return fr ? "Votre réservation a été refusée" : "Your booking was declined";
     case "booking_cancelled": {
@@ -219,6 +222,13 @@ export function getBookingNotificationCopy(
         body: fr
           ? `Réservation confirmée avec ${customerName}${when ? ` pour ${when}` : ""}.`
           : `Booking confirmed with ${customerName}${when ? ` for ${when}` : ""}.`,
+      };
+    case "booking_expired":
+      return {
+        title: fr ? "Demande expirée" : "Booking request expired",
+        body: fr
+          ? `La demande pour ${serviceName} n’a pas été acceptée à temps. Aucun frais ne sera facturé.`
+          : `The request for ${serviceName} wasn’t accepted in time. There’s no charge.`,
       };
     case "booking_declined":
       return {
@@ -541,6 +551,16 @@ ${summary}
 <h2 style="${h2Style}">${fr ? "Avant le service" : "Before the visit"}</h2>
 ${guidance}
 <p style="${mutedStyle}">${thanks(locale)}</p>`;
+      break;
+    }
+    case "booking_expired": {
+      const copy = getBookingNotificationCopy(type, locale, v);
+      preview = copy.body;
+      content = `
+<h1 style="${h1Style}">${copy.title}</h1>
+<p style="${pStyle}">${escapeHtml(copy.body)}</p>
+<p style="${pStyle}">${escapeHtml(when)}</p>
+<p><a href="${escapeHtml(bookingUrl)}" style="${btnStyle}">${fr ? "Voir la demande" : "View request"}</a></p>`;
       break;
     }
     case "booking_declined": {

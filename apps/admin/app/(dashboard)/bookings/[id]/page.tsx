@@ -64,7 +64,7 @@ export default async function AdminBookingDetailPage({ params }: { params: Promi
         <div className={styles.heading}>
           <div><span className={styles.eyebrow}>Booking #{id.slice(0, 8)}</span>
             <h1>{service}</h1></div>
-          <Badge highContrast size="2" color={booking.status === "disputed" ? "amber" : "gray"}>{formatRecordStatus(booking.status)}</Badge>
+          <Badge highContrast size="2" color={booking.status === "disputed" ? "amber" : "gray"}>{booking.cancellationSource === "request_expired" ? "Expired" : formatRecordStatus(booking.status)}</Badge>
         </div>
         <div className={styles.facts}>
           <div><small><CalendarDays size={15} /> Scheduled</small><strong>{formatScheduleWindow(booking)}</strong>
@@ -86,6 +86,7 @@ export default async function AdminBookingDetailPage({ params }: { params: Promi
             booking.status === "pending" ? "Awaiting a response from the welper" :
             booking.status === "accepted" ? "Awaiting check-in" : booking.status === "in_progress" ? "Service in progress" : "Review booking activity"}</strong>
             {issue && <p>{booking.paymentAuthorizationFailureMessage || formatAdminStatusLabel(booking.paymentAuthorizationRiskCode || authorization || "Check the payment details.")}</p>}
+            {booking.status === "pending" && booking.requestExpiresAt && <p>Response due · <AdminDateTime value={booking.requestExpiresAt} /></p>}
             {booking.status === "accepted" && booking.paymentAuthorizationDeadlineAt && <p>Auto-cancel cutoff · <AdminDateTime value={booking.paymentAuthorizationDeadlineAt} /></p>}
           </div>
           {issue && <a href="#payment">View payment</a>}

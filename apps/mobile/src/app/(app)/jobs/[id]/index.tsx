@@ -66,6 +66,7 @@ const CALLOUT_TONE: Record<string, CalloutTone> = {
 export default function JobDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const bookingId = id ?? "";
+  const expiry = useTranslations("mobile.bookings.expiry");
   const t = useTranslations("mobile.jobs.detail");
   const tWeb = useTranslations("dashboard.bookingsDetail");
   const requests = useTranslations("mobile.jobs.requests");
@@ -155,6 +156,12 @@ export default function JobDetailScreen() {
   const amount = booking.status === "pending" || booking.status === "accepted" || booking.status === "in_progress"
     ? requestAmount(booking)
     : null;
+  const expired = booking.cancellationSource === "request_expired";
+  const deadline = booking.status === "pending" && booking.requestExpiresAt
+    ? format.instant(booking.requestExpiresAt, booking.timezoneName, {
+        month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short",
+      })
+    : null;
   const step = stepCopy(booking, now);
   const checkInHint = checkInCopy(booking, now);
   const zone = booking.timezoneName ?? null;
@@ -238,7 +245,7 @@ export default function JobDetailScreen() {
       refreshControl={<RefreshControl refreshing={pulling} onRefresh={onRefresh} tintColor={colors.roles.primary[9]} />}
     >
       <Card tone="brand" size="4" style={styles.hero}>
-        <Badge tone="onBrand">{format.statusLabel(booking.status, true)}</Badge>
+        <Badge tone="onBrand">{expired ? expiry("expired") : format.statusLabel(booking.status, true)}</Badge>
         <Heading size="7" color="onBrand" accessibilityRole="header">
           {service}
         </Heading>
@@ -249,8 +256,8 @@ export default function JobDetailScreen() {
 
       <RespondNoticeBanner notice={respond.notice} onDismiss={respond.dismissNotice} />
 
-      <Callout tone={CALLOUT_TONE[step.tone] ?? "info"} title={step.title} accessibilityLiveRegion="polite">
-        {step.body}
+      <Callout tone={CALLOUT_TONE[step.tone] ?? "info"} title={expired ? expiry("expired") : step.title} accessibilityLiveRegion="polite">
+        {expired ? expiry("missed") : deadline ? expiry("welper", { when: deadline }) : step.body}
       </Callout>
 
       {report && report.status !== "withdrawn" ? (

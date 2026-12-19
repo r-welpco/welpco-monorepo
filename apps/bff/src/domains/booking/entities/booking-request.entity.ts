@@ -41,6 +41,9 @@ export class BookingRequest extends BaseEntity {
   })
   status!: BookingRequestStatus;
 
+  @Column({ name: 'request_expires_at', type: 'timestamptz', nullable: true })
+  requestExpiresAt!: Date | null;
+
   // Scheduling
   @Column({ name: 'scheduled_date', type: 'date', nullable: true })
   scheduledDate!: string | null;

@@ -100,7 +100,8 @@ export interface BookingItem {
   notes: string | null;
 
   cancellationReason: string | null;
-  cancellationSource?: "customer" | "welper" | "admin" | "payment_authorization_deadline" | null;
+  requestExpiresAt?: string | null;
+  cancellationSource?: "customer" | "welper" | "admin" | "payment_authorization_deadline" | "request_expired" | null;
   cancellationFeeCents?: number;
   declineReason: string | null;
 

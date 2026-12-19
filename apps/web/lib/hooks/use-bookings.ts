@@ -47,6 +47,11 @@ export function useBookingById(bookingId: string | undefined) {
     queryKey: ["booking", bookingId],
     queryFn: () => getBookingById(bookingId!),
     enabled: !!bookingId && isAuthenticated,
+    refetchInterval: ({ state }) => {
+      const booking = state.data;
+      if (booking?.status !== "pending" || !booking.requestExpiresAt) return false;
+      return Math.max(15_000, Date.parse(booking.requestExpiresAt) - Date.now() + 500);
+    },
     staleTime: 30 * 1000,
   });
 }

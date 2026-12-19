@@ -476,7 +476,7 @@ function BookingRow({
             {isCustomer && welperName ? ` ${t("withWelper", { name: welperName })}` : null}
           </h2>
           <Badge tone={bookingStatusTone(booking.status)}>
-            {statusText(booking.status, isWelper)}
+            {statusText(booking.status, isWelper, booking.cancellationSource)}
           </Badge>
           {elapsed ? (
             <Badge tone="amber">{t("elapsed")}</Badge>
@@ -627,7 +627,7 @@ function BookingPreview({
   return (
     <aside className="nx-card nx-bookings-preview" aria-label={t("preview.label")}>
       <div className="nx-bookings-preview-head">
-        <Badge tone={bookingStatusTone(booking.status)}>{statusText(booking.status, isWelper)}</Badge>
+        <Badge tone={bookingStatusTone(booking.status)}>{statusText(booking.status, isWelper, booking.cancellationSource)}</Badge>
         {elapsed ? <Badge tone="amber">{t("elapsed")}</Badge> : null}
         <h2 className="nx-h2 nx-visit-title">
           {!isWelper && <CategoryIcon name={booking.offeringLabel ?? ""} size={22} />}

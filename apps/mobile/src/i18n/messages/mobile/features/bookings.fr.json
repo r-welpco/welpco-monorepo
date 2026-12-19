@@ -1,4 +1,12 @@
 {
+  "expiry": {
+    "expired": "Expirée",
+    "closed": "Cette demande n’a pas été acceptée à temps. Aucun montant n’a été débité.",
+    "missed": "Le délai de réponse est écoulé. Ce créneau est de nouveau disponible.",
+    "customer": "Votre Welper a jusqu’au {when} pour accepter. Si la demande expire, vous ne paierez rien.",
+    "welper": "Répondez avant le {when}. Le créneau sera ensuite libéré.",
+    "policy": "Votre Welper a 24 heures pour accepter, ou jusqu’au début du service si celui-ci est plus tôt. Si la demande expire, vous ne paierez rien."
+  },
   "subscription": {
     "title": "Abonnement au calendrier",
     "intro": "Suivez vos visites confirmées dans un calendrier en lecture seule. Les changements apparaissent à chaque actualisation.",

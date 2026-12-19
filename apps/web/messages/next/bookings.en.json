@@ -58,6 +58,7 @@
   },
   "amount": {"estimate": "Estimate", "receipt": "Receipt total", "fee": "Cancellation fee"},
   "status": {
+    "expired": "Expired",
     "pendingCustomer": "Waiting for Welper",
     "pendingWelper": "Needs your answer",
     "confirmed": "Confirmed",

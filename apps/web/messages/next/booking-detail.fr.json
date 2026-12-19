@@ -1,4 +1,10 @@
 {
+  "expiry": {
+    "closed": "Cette demande n’a pas été acceptée à temps. Aucun montant n’a été débité.",
+    "missed": "Le délai de réponse est écoulé. Ce créneau est de nouveau disponible.",
+    "customer": "Votre Welper a jusqu’au {when} pour accepter. Si la demande expire, vous ne paierez rien.",
+    "welper": "Répondez avant le {when}. Le créneau sera ensuite libéré."
+  },
   "calendar": {
     "add": "Ajouter au calendrier",
     "once": "Cette visite seulement. Les changements et annulations ne seront pas synchronisés.",

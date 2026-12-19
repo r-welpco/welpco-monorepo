@@ -21,7 +21,8 @@ export function bookingStatusTone(status: string): Tone {
 export function useBookingStatusText() {
   const t = useTranslations("next.bookings.status");
   return useCallback(
-    (status: string, isWelper: boolean) => t(bookingStatusKey(status, isWelper)),
+    (status: string, isWelper: boolean, source?: string | null) =>
+      source === "request_expired" ? t("expired") : t(bookingStatusKey(status, isWelper)),
     [t],
   );
 }

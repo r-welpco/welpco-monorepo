@@ -1373,6 +1373,7 @@ export function BookingNewScreen({
           <li>{t("policy.minimum")}</li>
           {!selectedOffering && <li>{t("policy.cardCheck")}</li>}
           <li>{t("policy.charge")}</li>
+          {!isMarketplaceHandoff && !repeatSummary && <li>{t("policy.expiry")}</li>}
           <li>{t("policy.cancelFree")}</li>
           <li>{t("policy.cancelFee")}</li>
         </ul>

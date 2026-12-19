@@ -1,4 +1,12 @@
 {
+  "expiry": {
+    "expired": "Expired",
+    "closed": "This request wasn’t accepted in time. You haven’t been charged.",
+    "missed": "The response deadline passed. This time is available again.",
+    "customer": "Your Welper has until {when} to accept. If the request expires, you won’t be charged.",
+    "welper": "Respond by {when}. After that, the time is released.",
+    "policy": "Your Welper has 24 hours to accept, or until the start time if sooner. If the request expires, there’s no charge."
+  },
   "subscription": {
     "title": "Calendar subscription",
     "intro": "Follow all confirmed visits in a read-only calendar. Changes appear when your calendar app refreshes.",

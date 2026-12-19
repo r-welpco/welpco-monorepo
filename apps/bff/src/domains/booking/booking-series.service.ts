@@ -121,7 +121,7 @@ export class BookingSeriesService {
     let booking: BookingResponseDto;
     try {
       // The first visit is an ordinary request, promo code included.
-      booking = await this.bookingService.create(customerId, dto);
+      booking = await this.bookingService.create(customerId, dto, 'series');
     } catch (error) {
       await this.seriesRepo.delete(series.id);
       throw error;

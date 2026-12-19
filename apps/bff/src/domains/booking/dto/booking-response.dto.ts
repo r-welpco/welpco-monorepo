@@ -38,6 +38,7 @@ export class BookingResponseDto {
 
   @ApiPropertyOptional() cancellationReason!: string | null;
   @ApiPropertyOptional() cancelledBy?: string | null;
+  @ApiPropertyOptional() requestExpiresAt?: string | null;
   @ApiPropertyOptional() cancellationSource?: string | null;
   @ApiPropertyOptional() cancellationFeeCents?: number;
   @ApiPropertyOptional() declineReason!: string | null;

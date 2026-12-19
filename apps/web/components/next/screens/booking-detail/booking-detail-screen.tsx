@@ -749,6 +749,12 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
 
   // ── Main content ───────────────────────────────────────────────────────
 
+  const deadline = booking.status === "pending" && booking.requestExpiresAt
+    ? new Intl.DateTimeFormat(dateLocale.code, {
+        month: "short", day: "numeric", hour: "numeric", minute: "2-digit",
+        timeZone: booking.timezoneName ?? undefined, timeZoneName: "short",
+      }).format(new Date(booking.requestExpiresAt))
+    : null;
   const seenAt = formatMoment(booking.welperSeenAt, dateLocale);
 
   return (
@@ -768,7 +774,7 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
         <div className="nx-visit-meta">
           {isCustomer && <CategoryIcon name={booking.offeringLabel ?? ""} size={22} />}
           <Badge tone={bookingStatusTone(booking.status)}>
-            {bookingStatusText(booking.status, isWelper)}
+            {bookingStatusText(booking.status, isWelper, booking.cancellationSource)}
           </Badge>
           <AddToCalendar key={booking.id} booking={booking} service={serviceTitle} when={whenLine} now={now} />
         </div>
@@ -804,7 +810,14 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
         {bookingWindowEnded(booking, now) ? (
           <Badge tone="amber">{tBookings("elapsed")}</Badge>
         ) : null}
-        {isCustomer && booking.status === "pending" ? (
+        {booking.cancellationSource === "request_expired" ? (
+          <>
+            <p className="nx-booking-detail-p">{t(isWelper ? "expiry.missed" : "expiry.closed")}</p>
+            {isCustomer && <LinkBtn href="/dashboard/search" size="sm">{tBookings("findWelper")}</LinkBtn>}
+          </>
+        ) : deadline ? (
+          <p className="nx-booking-detail-p">{t(isWelper ? "expiry.welper" : "expiry.customer", { when: deadline })}</p>
+        ) : isCustomer && booking.status === "pending" ? (
           <p className="nx-muted nx-booking-detail-p">
             {t("pendingWhatNext", {
               name: welperProfile?.firstName?.trim() || customerDetail.yourWelper,

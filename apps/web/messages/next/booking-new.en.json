@@ -33,6 +33,7 @@
     "minimum": "Each booking is for at least one hour of service.",
     "cardCheck": "No charge now. We reserve one hour’s price plus tax on your card 72 hours before service. If accepted later, the hold starts at acceptance.",
     "charge": "You only pay after the job is done.",
+    "expiry": "Your Welper has 24 hours to accept, or until the start time if sooner. If the request expires, there’s no charge.",
     "cancelFree": "Cancel more than 24 hours before the start time and you pay nothing.",
     "cancelFee": "Cancel within 24 hours of the start time and you may be charged one hour of service as a cancellation fee."
   },

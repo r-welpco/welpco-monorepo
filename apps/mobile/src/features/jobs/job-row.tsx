@@ -19,13 +19,14 @@ export interface JobRowProps {
 /** One job in the Jobs tab: customer, service, when, status, and earnings once paid. */
 export const JobRow = memo(function JobRow({ booking, format, onPress, note, highlight = false }: JobRowProps) {
   const { colors, scheme } = useTheme();
+  const expiry = useTranslations("mobile.bookings.expiry");
   const t = useTranslations("mobile.jobs.list");
   const common = useTranslations("mobile.shell.common");
   const pastDate = showPastDate(booking) ? common("pastDate") : null;
   const name = format.customerName(booking);
   const service = format.serviceName(booking);
   const when = format.when(booking);
-  const status = format.statusLabel(booking.status, true);
+  const status = booking.cancellationSource === "request_expired" ? expiry("expired") : format.statusLabel(booking.status, true);
   const earned =
     booking.welperEarningsCents != null && booking.welperEarningsCents > 0
       ? t("earned", { amount: format.moneyCents(booking.welperEarningsCents) })

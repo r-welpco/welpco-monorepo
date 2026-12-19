@@ -2,5 +2,12 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "env": {
     "NODE_OPTIONS": "--experimental-require-module"
+  },
+  "schedules": {
+    "expire-direct-requests": {
+      "schedule": "*/5 * * * *",
+      "path": "/api/internal/expire-direct-requests",
+      "requestMethod": "POST"
+    }
   }
 }

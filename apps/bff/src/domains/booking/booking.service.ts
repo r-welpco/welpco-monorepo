@@ -1,3 +1,4 @@
+import { requestExpired, stillBusy } from './request-expiry';
 import { addDays, todayIn } from './booking-series-schedule';
 import { isWelperAccountMarketplaceEligible } from '../service-discovery/welper-marketplace-eligibility.util';
 import { ProfileVisibility } from '../profile-management/entities/profile-visibility.enum';
@@ -313,6 +314,12 @@ export class BookingService {
     userId: string,
     userRole: 'customer' | 'welper',
   ): BookingResponseDto {
+    if (requestExpired(booking)) {
+      booking = Object.assign(new BookingRequest(), booking, {
+        status: BookingRequestStatus.CANCELLED, cancellationSource: 'request_expired',
+        cancelledAt: booking.requestExpiresAt,
+      });
+    }
     const actions = this.getAvailableActions(booking, userId, userRole);
     const checkInAvailableAt =
       booking.status === BookingRequestStatus.ACCEPTED
@@ -343,6 +350,7 @@ export class BookingService {
       notes: booking.notes,
       cancellationReason: booking.cancellationReason,
       cancelledBy: booking.cancelledBy,
+      requestExpiresAt: booking.requestExpiresAt?.toISOString() ?? null,
       cancellationSource: booking.cancellationSource,
       cancellationFeeCents: booking.cancellationFeeCents ?? 0,
       declineReason: booking.declineReason,
@@ -740,14 +748,14 @@ export class BookingService {
       this.availabilityService.workingHours(profile, dates),
       this.bookingRepo.find({
         where: { welperId, status: In(BUSY_STATUSES), scheduledDate: Between(first, dates[13]) },
-        select: { scheduledDate: true, scheduledStartTime: true, scheduledEndTime: true },
+        select: { scheduledDate: true, scheduledStartTime: true, scheduledEndTime: true, status: true, requestExpiresAt: true, paymentAuthorizationLeaseUntil: true },
       }),
     ]);
 
     // Only return open time. A visit ending exactly at the requested start is fine.
     for (const day of schedule.days) {
       for (const visit of busy) {
-        if (visit.scheduledDate !== day.date || !visit.scheduledStartTime || !visit.scheduledEndTime) continue;
+        if (requestExpired(visit) || visit.scheduledDate !== day.date || !visit.scheduledStartTime || !visit.scheduledEndTime) continue;
         const start = visit.scheduledStartTime.slice(0, 5);
         const end = visit.scheduledEndTime.slice(0, 5);
         day.windows = excludeTime(day.windows, start, end);
@@ -761,6 +769,7 @@ export class BookingService {
   async create(
     customerId: string,
     dto: CreateBookingRequestDto,
+    kind: 'direct' | 'series' = 'direct',
   ): Promise<BookingResponseDto> {
     if (dto.timezoneName && !isValidIanaTimeZone(dto.timezoneName)) {
       throw new BadRequestException('timezoneName must be a valid IANA timezone');
@@ -861,7 +870,13 @@ export class BookingService {
       );
 
       const bookingRepo = queryRunner.manager.getRepository(BookingRequest);
+      const direct = kind === 'direct' && !hasJobLinkage;
+      const expires = direct && (!process.env.VERCEL || process.env.CRON_SECRET);
       const request = bookingRepo.create({
+        requestExpiresAt: expires ? new Date(Math.min(
+          Date.now() + 24 * 60 * 60_000,
+          scheduledTimeToUtcMs(dto.scheduledDate, dto.scheduledStartTime, timezoneOffsetMinutes, timezoneName),
+        )) : null,
         customerId,
         welperId: dto.welperId,
         serviceOfferingId: dto.offeringId,
@@ -1246,6 +1261,7 @@ export class BookingService {
       if (!booking) {
         throw new NotFoundException('Booking not found');
       }
+      this.assertRequestOpen(booking);
       if (booking.status === BookingRequestStatus.DISPUTED) {
         throw new BadRequestException(
           'Resolve the dispute instead of cancelling the booking directly.',
@@ -1345,6 +1361,49 @@ export class BookingService {
     }
   }
 
+  private assertRequestOpen(booking: BookingRequest): void {
+    if (requestExpired(booking)) throw new ConflictException('This request has expired.');
+  }
+
+  async expireDueRequests(): Promise<number> {
+    const expired = await this.dataSource.transaction(async (manager) => {
+      const repo = manager.getRepository(BookingRequest);
+      const due = await repo.createQueryBuilder('b')
+        .where('b.status = :pending', { pending: BookingRequestStatus.PENDING })
+        .andWhere('b.request_expires_at <= CURRENT_TIMESTAMP')
+        .andWhere('(b.payment_authorization_lease_until IS NULL OR b.payment_authorization_lease_until <= CURRENT_TIMESTAMP)')
+        .orderBy('b.request_expires_at')
+        .limit(50)
+        .setLock('pessimistic_write')
+        .setOnLocked('skip_locked')
+        .getMany();
+      for (const booking of due) {
+        if (booking.promo) await this.promotionsService.transition(manager, booking.id, 'released');
+        await repo.update(booking.id, {
+          status: BookingRequestStatus.CANCELLED,
+          cancellationSource: 'request_expired',
+          cancelledAt: booking.requestExpiresAt,
+          cancellationFeeCents: 0,
+          paymentAuthorizationLeaseUntil: null,
+        });
+      }
+      return due;
+    });
+
+    for (const booking of expired) {
+      // A crashed acceptance may have left an authorization behind.
+      if (booking.paymentAuthorizationLeaseUntil || booking.paymentAuthorizationStatus) {
+        await this.paymentService.onBookingCanceled(booking.id, { chargeLateCancellationFee: false })
+          .catch(error => this.logger.error('Failed to release hold for expired request ' + booking.id, error));
+      }
+      for (const userId of [booking.customerId, booking.welperId]) {
+        await this.notifyBookingEvent(booking, userId, 'booking_expired')
+          .catch(error => this.logger.warn('Failed to notify for expired request ' + booking.id, error));
+      }
+    }
+    return expired.length;
+  }
+
   private async checkPendingSchedule(manager: EntityManager, booking: BookingRequest): Promise<void> {
     const { welperId, scheduledDate, scheduledStartTime, scheduledEndTime } = booking;
     if (!scheduledDate || !scheduledStartTime || !scheduledEndTime) return;
@@ -1367,6 +1426,7 @@ export class BookingService {
     const alreadyAccepted = await this.dataSource.transaction(async (manager) => {
       const booking = await this.getBookingForWelperLocked({ manager }, bookingId, welperId);
       if (booking.status === BookingRequestStatus.ACCEPTED) return booking;
+      this.assertRequestOpen(booking);
       validateTransition(booking.status, BookingRequestStatus.ACCEPTED);
       if (booking.paymentAuthorizationLeaseUntil && booking.paymentAuthorizationLeaseUntil.getTime() > Date.now()) {
         throw new ConflictException('This booking is already being accepted.');
@@ -1413,6 +1473,7 @@ export class BookingService {
         validateTransition(booking.status, BookingRequestStatus.ACCEPTED);
 
         // Hours or time off may have changed while the authorization was prepared.
+        this.assertRequestOpen(booking);
         await this.checkPendingSchedule(queryRunner.manager, booking);
         booking.status = BookingRequestStatus.ACCEPTED;
         booking.acceptedAt = new Date();
@@ -1459,6 +1520,7 @@ export class BookingService {
   async decline(bookingId: string, welperId: string, reason?: string): Promise<BookingResponseDto> {
     const saved = await this.withTransaction(async (queryRunner) => {
       const booking = await this.getBookingForWelperLocked(queryRunner, bookingId, welperId);
+      this.assertRequestOpen(booking);
       validateTransition(booking.status, BookingRequestStatus.DECLINED);
 
       booking.status = BookingRequestStatus.DECLINED;
@@ -1858,6 +1920,7 @@ export class BookingService {
       if (booking.customerId !== userId && booking.welperId !== userId) {
         throw new ForbiddenException('You are not authorized to cancel this booking');
       }
+      this.assertRequestOpen(booking);
       // A Welper can switch modes. The participant on this booking determines the fee.
       const role = booking.welperId === userId ? ('welper' as const) : ('customer' as const);
       if (role === 'welper' && booking.status === BookingRequestStatus.PENDING) {
@@ -2294,6 +2357,7 @@ export class BookingService {
       .andWhere('b.status IN (:...activeStatuses)', {
         activeStatuses: BUSY_STATUSES,
       })
+      .andWhere(stillBusy('b'))
       .andWhere('b.scheduled_start_time < :endTime', { endTime })
       .andWhere('b.scheduled_end_time > :startTime', { startTime });
 

@@ -1,4 +1,10 @@
 {
+  "expiry": {
+    "closed": "This request wasn’t accepted in time. You haven’t been charged.",
+    "missed": "The response deadline passed. This time is available again.",
+    "customer": "Your Welper has until {when} to accept. If the request expires, you won’t be charged.",
+    "welper": "Respond by {when}. After that, the time is released."
+  },
   "calendar": {
     "add": "Add to calendar",
     "once": "This visit only. Changes and cancellations won’t sync.",

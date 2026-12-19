@@ -817,6 +817,7 @@
         "modifyCancel": "Close"
       },
       "displayStatus": {
+        "expired": "Expired",
         "pendingCustomer": "Waiting for Welper",
         "pendingWelper": "Needs your answer",
         "confirmed": "Confirmed",

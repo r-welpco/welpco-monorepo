@@ -23,13 +23,14 @@ export const BookingRow = memo(function BookingRow({ booking, now, format, onPre
   const { fontScale } = useWindowDimensions();
   const actionStyle = [styles.action, { flexBasis: 120 * fontScale }];
   const { colors, scheme } = useTheme();
+  const expiry = useTranslations("mobile.bookings.expiry");
   const t = useTranslations("mobile.bookings.list");
   const common = useTranslations("mobile.shell.common");
   const pastDate = showPastDate(booking, now) ? common("pastDate") : null;
   const name = format.welperName(booking);
   const service = format.serviceName(booking);
   const when = [format.date(booking), format.timeRange(booking)].filter(Boolean).join(" · ");
-  const status = format.statusLabel(booking.status);
+  const status = booking.cancellationSource === "request_expired" ? expiry("expired") : format.statusLabel(booking.status);
   const price = format.customerPrice(booking);
   const canMessage = !!onMessage && canMessageBookingParticipant(booking);
 

@@ -31,6 +31,7 @@ import { usePaymentMethods } from "@/payments/use-payments";
 /** Step 3 — Review: visit, address and card, estimate, answers and notes, request. */
 export default function ReviewStep() {
   const t = useTranslations("mobile.booking.review");
+  const expiry = useTranslations("mobile.bookings.expiry");
   const tr = useTranslations("mobile.booking.repeat");
   const tn = useTranslations("dashboard.bookingNew");
   const tpay = useTranslations("mobile.payments");
@@ -304,6 +305,7 @@ export default function ReviewStep() {
         <Text size="2" weight="medium" color="muted">
           {t("policyTitle")}
         </Text>
+        {!repeating && <Text size="1" color="muted">{expiry("policy")}</Text>}
         <Text size="1" color="muted">
           {t("cancellation")}
         </Text>

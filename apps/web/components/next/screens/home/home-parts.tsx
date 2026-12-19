@@ -334,7 +334,7 @@ export function BookingRow({
         <div className="nx-row nx-gap-2">
           <h3 className="nx-h3 nx-home-h3">{title}</h3>
           <Badge tone={bookingStatusTone(booking.status)}>
-            {statusText(booking.status, forWelper)}
+            {statusText(booking.status, forWelper, booking.cancellationSource)}
           </Badge>
         </div>
         {details ? <span className="nx-muted">{details}</span> : null}

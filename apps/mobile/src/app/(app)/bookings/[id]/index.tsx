@@ -64,6 +64,7 @@ const CALLOUT_TONE: Record<string, CalloutTone> = {
 export default function BookingDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const bookingId = id ?? "";
+  const expiry = useTranslations("mobile.bookings.expiry");
   const t = useTranslations("mobile.bookings.detail");
   const tShell = useTranslations("mobile.shell.common");
   const tWebDetail = useTranslations("dashboard.bookingsDetail");
@@ -144,6 +145,12 @@ export default function BookingDetailScreen() {
 
   const name = format.welperName(booking);
   const service = format.serviceName(booking);
+  const expired = booking.cancellationSource === "request_expired";
+  const deadline = booking.status === "pending" && booking.requestExpiresAt
+    ? format.instant(booking.requestExpiresAt, booking.timezoneName, {
+        month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short",
+      })
+    : null;
   const status = statusCopy(booking);
   const hold = holdCopy(booking);
   const price = format.customerPrice(booking);
@@ -198,7 +205,7 @@ export default function BookingDetailScreen() {
       refreshControl={<RefreshControl refreshing={pulling} onRefresh={onRefresh} tintColor={colors.roles.primary[9]} />}
     >
       <Card tone="brand" size="4" style={styles.hero}>
-        <VisitHeading status={format.statusLabel(booking.status)} offering={booking.offeringLabel} />
+        <VisitHeading status={expired ? expiry("expired") : format.statusLabel(booking.status)} offering={booking.offeringLabel} />
         <Heading size="6" color="onBrand" accessibilityRole="header">
           {service}
         </Heading>
@@ -212,8 +219,8 @@ export default function BookingDetailScreen() {
       </Card>
 
       {showPastDate(booking, now) ? <Badge tone="warning" icon="calendar-outline">{tShell("pastDate")}</Badge> : null}
-      <Callout tone={CALLOUT_TONE[status.tone] ?? "info"} title={status.title} accessibilityLiveRegion="polite">
-        {status.body}
+      <Callout tone={CALLOUT_TONE[status.tone] ?? "info"} title={expired ? expiry("expired") : status.title} accessibilityLiveRegion="polite">
+        {expired ? expiry("closed") : deadline ? expiry("customer", { when: deadline }) : status.body}
       </Callout>
 
       {ready && <AddToCalendar key={booking.id} booking={booking} service={service} now={now} />}

@@ -41,6 +41,7 @@ export interface AdminBookingDetail {
   notes: string | null;
   cancellationReason: string | null;
   cancelledBy?: string | null;
+  requestExpiresAt?: string | null;
   cancellationSource?: string | null;
   cancellationFeeCents?: number;
   declineReason: string | null;

@@ -273,6 +273,65 @@ describe('Booking an ad-hoc-only welper (e2e)', () => {
   });
 
   describe('booking lifecycle', () => {
+    it('caps short-notice requests at the local start and excludes the first visit of a series', async () => {
+      const service = app.get(BookingService);
+      const dto = {
+        welperId: adHocWelper.id, offeringId: adHocOfferingId, answers: {},
+        scheduledDate: '2030-07-30', scheduledStartTime: '10:00', scheduledEndTime: '12:00',
+        durationMinutes: 120, timezoneName: 'America/Toronto',
+      };
+      const clock = jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2030-07-30T08:00:00Z'));
+      try {
+        const direct = await service.create(customer.id, dto);
+        expect(direct.requestExpiresAt).toBe('2030-07-30T14:00:00.000Z');
+        const series = await service.create(customer.id, { ...dto, scheduledDate: '2030-07-31' }, 'series');
+        expect(series.requestExpiresAt).toBeNull();
+      } finally {
+        clock.mockRestore();
+      }
+    });
+
+    it('expires once, protects in-flight acceptance, and frees the slot before cleanup without a payment', async () => {
+      const create = () => book(adHocWelper.id, adHocOfferingId, '2030-07-29', '10:00', '12:00');
+      const before = Date.now();
+      const { body } = await create().expect(201);
+      const submitted = Date.parse(body.requestExpiresAt) - 86400000;
+      expect(submitted).toBeGreaterThanOrEqual(before);
+      expect(submitted).toBeLessThanOrEqual(Date.now());
+      const repo = dataSource.getRepository(BookingRequest);
+      const service = app.get(BookingService);
+      const payments = app.get(PaymentService);
+      const prepare = jest.spyOn(payments, 'prepareAuthorizationForAcceptance');
+      const release = jest.spyOn(payments, 'onBookingCanceled');
+      const background = jest.spyOn(app.get(BackgroundCheckService), 'assertCanAcceptBookings').mockResolvedValue(undefined);
+      try {
+        await dataSource.getRepository(WelperProfile).update({ welperId: adHocWelper.id }, {
+          payoutMethodChoice: PayoutMethodChoice.STRIPE,
+        });
+        await repo.update(body.id, {
+          requestExpiresAt: new Date(Date.now() - 1000),
+          paymentAuthorizationLeaseUntil: new Date(Date.now() + 60000),
+        });
+        expect(await service.expireDueRequests()).toBe(0);
+        await repo.update(body.id, { paymentAuthorizationLeaseUntil: null });
+        await expect(service.accept(body.id, adHocWelper.id, 'welper')).rejects.toThrow('expired');
+        await expect(service.decline(body.id, adHocWelper.id)).rejects.toThrow('expired');
+        const replacement = await create().expect(201);
+        await repo.update(replacement.body.id, { requestExpiresAt: null });
+        expect(await service.expireDueRequests()).toBe(1);
+        expect(await service.expireDueRequests()).toBe(0);
+        expect(await repo.findOneByOrFail({ id: body.id })).toMatchObject({
+          status: 'cancelled', cancellationSource: 'request_expired', cancellationFeeCents: 0, cancelledBy: null,
+        });
+        expect(prepare).not.toHaveBeenCalled();
+        expect(release).not.toHaveBeenCalled();
+      } finally {
+        prepare.mockRestore();
+        release.mockRestore();
+        background.mockRestore();
+      }
+    });
+
     it('allows retry after a failure but only one acceptance can prepare a hold at a time', async () => {
       const { body } = await book(adHocWelper.id, adHocOfferingId, '2030-07-24', '10:00', '12:00').expect(201);
       await dataSource.getRepository(WelperProfile).update({ welperId: adHocWelper.id }, {
@@ -286,6 +345,8 @@ describe('Booking an ad-hoc-only welper (e2e)', () => {
       const prepare = jest.spyOn(payments, 'prepareAuthorizationForAcceptance')
         .mockRejectedValueOnce(new Error('temporary failure'))
         .mockImplementationOnce(async () => {
+          await dataSource.getRepository(BookingRequest).update(body.id, { requestExpiresAt: new Date(Date.now() - 1) });
+          expect(await app.get(BookingService).expireDueRequests()).toBe(0);
           overlap = await accept().catch(error => error);
           return 'scheduled' as const;
         })
@@ -326,6 +387,7 @@ describe('Booking an ad-hoc-only welper (e2e)', () => {
         });
         expect(prepare).toHaveBeenCalledTimes(1);
         expect(await repo.findOneByOrFail({ seriesId })).toMatchObject({
+          requestExpiresAt: null,
           status: BookingRequestStatus.CANCELLED, cancellationSource: 'customer', acceptedAt: null,
           paymentAuthorizationStatus: 'canceled',
         });

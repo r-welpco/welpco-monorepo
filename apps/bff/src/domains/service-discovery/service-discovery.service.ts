@@ -1,3 +1,4 @@
+import { stillBusy } from '../booking/request-expiry';
 import { Injectable, NotFoundException, BadRequestException, Inject } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, In } from 'typeorm';
@@ -343,6 +344,7 @@ export class ServiceDiscoveryService {
             WHERE br.welper_id = p.welper_id
             AND br.scheduled_date = :availDate::date
             AND br.status IN (:...availBusyStatuses)
+            AND ${stillBusy('br')}
             AND br.scheduled_start_time < :availEnd::time
             AND br.scheduled_end_time > :availStart::time
           )`,
