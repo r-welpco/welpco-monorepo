@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Alert, Animated, Platform, Share, StyleSheet, View, type ScrollViewInstance } from "react-native";
 import { matchingOfferings, profileSource, bookingSearch, type BookingSearch } from "@welpco/domain";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ApiClientError, type PublicWelperProfile } from "@welpco/api-client";
 import { formatCad, formatOfferingCategoryLabel, publicWelperDisplayName } from "@welpco/domain";
@@ -427,15 +427,17 @@ export function WelperProfileScreen() {
   const query = usePublicWelper(welperId);
   const { account, status } = useAuth();
   const pinged = useRef<string | null>(null);
+  const focused = useIsFocused();
 
   // Never show a previously public profile while checking visibility on a new visit.
   const visible = query.isFetchedAfterMount && query.isSuccess;
 
   useEffect(() => {
-    if (!visible || !welperId || status === "loading" || account?.id === welperId || pinged.current === welperId) return;
+    // Resuming a booking after sign-in mounts a profile behind the booking form.
+    if (!focused || !visible || !welperId || status === "loading" || account?.id === welperId || pinged.current === welperId) return;
     pinged.current = welperId;
     pingWelperProfileView(welperId, src);
-  }, [visible, welperId, src, account?.id, status]);
+  }, [focused, visible, welperId, src, account?.id, status]);
 
   const paths = useBrowsePaths();
   const back = () => (router.canGoBack() ? router.back() : router.replace(paths.home));
