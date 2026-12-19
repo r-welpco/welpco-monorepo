@@ -260,7 +260,7 @@ export default function JobDetailScreen() {
       <Callout tone={CALLOUT_TONE[step.tone] ?? "info"} title={expired ? expiry("expired") : step.title} accessibilityLiveRegion="polite">
         {expired ? expiry("missed") : deadline ? expiry("welper", { when: deadline }) : step.body}
       </Callout>
-      {ready && booking.reschedule && <Reschedule key={booking.id} booking={booking} move={booking.reschedule} />}
+      {ready && booking.reschedule && <Reschedule key={`move-${booking.id}`} booking={booking} move={booking.reschedule} />}
 
       {report && report.status !== "withdrawn" ? (
         <ProblemReportSection

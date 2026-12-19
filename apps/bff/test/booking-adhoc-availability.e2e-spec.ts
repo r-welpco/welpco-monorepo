@@ -22,6 +22,7 @@ import { DayOfWeek } from '../src/domains/profile-management/entities/day-of-wee
 import { RecurringPattern } from '../src/domains/profile-management/entities/recurring-pattern.enum';
 import { ServiceCategory } from '../src/domains/content-management/entities/service-category.entity';
 import { BookingRequest, BookingRequestStatus } from '../src/domains/booking/entities/booking-request.entity';
+import { JobPosting } from '../src/domains/job-posting/entities/job-posting.entity';
 import { BookingRescheduleService } from '../src/domains/booking/booking-reschedule.service';
 import { BookingReschedule } from '../src/domains/booking/entities/booking-reschedule.entity';
 import { BookingService } from '../src/domains/booking/booking.service';
@@ -363,6 +364,30 @@ describe('Booking an ad-hoc-only welper (e2e)', () => {
       } finally {
         quote.mockRestore();
         stripe.mockRestore();
+      }
+    });
+
+    it('excludes recurring visits and bookings linked to a marketplace job', async () => {
+      const b = await accepted('2030-08-16');
+      const moves = app.get(BookingRescheduleService);
+      const repo = dataSource.getRepository(BookingRequest);
+      const target = { date: '2030-08-17', time: '11:00' };
+      await repo.update(b.id, { seriesId: randomUUID() });
+      await expect(moves.request(b.id, b.welperId, target)).rejects.toMatchObject({ status: 409 });
+      await repo.update(b.id, { seriesId: null });
+      const jobs = dataSource.getRepository(JobPosting);
+      const categoryId = categoryIds[0];
+      const job = await jobs.save(jobs.create({
+        customerId: customer.id, categoryId, subcategoryId: categoryId, serviceQuestionCategoryId: categoryId,
+        title: 'Test job', description: 'Test', locationAddress: 'Test', bookingId: b.id,
+        scheduledDate: '2030-08-16', scheduledStartTime: '10:00', scheduledEndTime: '12:00',
+        durationMinutes: 120, expiresAt: new Date('2030-08-16T00:00:00Z'),
+      }));
+      try {
+        expect(await moves.detail(b.id, customer.id)).toBeNull();
+        await expect(moves.request(b.id, customer.id, target)).rejects.toMatchObject({ status: 409 });
+      } finally {
+        await jobs.delete(job.id);
       }
     });
 
