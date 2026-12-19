@@ -60,8 +60,8 @@ export async function getShareProfileInfo(): Promise<ShareProfileInfo | null> {
   if (!welperId) return null;
   return {
     welperId,
-    blockedReason: response.profileVisibility === "Private" ? "private"
-      : response.profileCompletionStatus === "Incomplete" ? "incomplete" : null,
+    blockedReason: response.profileCompletionStatus === "Incomplete" ? "incomplete"
+      : response.profileVisibility === "Private" ? "private" : null,
     handle: typeof response.handle === "string" && response.handle ? response.handle : null,
   };
 }

@@ -132,6 +132,7 @@ describe('SignupOrchestratorService', () => {
       availabilityAdHocOnly: false,
       profileCompletionStatus: ProfileCompletionStatus.INCOMPLETE,
       profileVisibility: ProfileVisibility.PUBLIC,
+      hiddenByOwner: false,
       onboardingCompleted: false,
       payoutMethodChoice: null,
       ...overrides,
@@ -164,6 +165,7 @@ describe('SignupOrchestratorService', () => {
       find: jest.fn().mockResolvedValue([]),
       create: jest.fn().mockImplementation((v) => v),
       save: jest.fn().mockImplementation((v) => Promise.resolve(v)),
+      update: jest.fn().mockResolvedValue({ affected: 1 }),
       delete: jest.fn().mockResolvedValue({}),
     });
 
@@ -638,7 +640,7 @@ describe('SignupOrchestratorService', () => {
       expect(state.discoverable).toBe(false);
     });
 
-    it('sets discoverable when required setup is complete without background check approval', async () => {
+    it.each([false, true])('respects owner privacy on completed setup (hiddenByOwner=%s)', async (hiddenByOwner) => {
       userRepo.findOne.mockResolvedValue(
         mockUser({
           selectedRole: SelectedRole.WELPER,
@@ -667,7 +669,8 @@ describe('SignupOrchestratorService', () => {
             radiusKm: 25,
           } as any,
           profileCompletionStatus: ProfileCompletionStatus.COMPLETE,
-          profileVisibility: ProfileVisibility.PUBLIC,
+          profileVisibility: hiddenByOwner ? ProfileVisibility.PRIVATE : ProfileVisibility.PUBLIC,
+          hiddenByOwner,
           dateOfBirth: new Date('1995-01-01'),
         }),
       );
@@ -695,7 +698,17 @@ describe('SignupOrchestratorService', () => {
 
       expect(state.setupComplete).toBe(true);
       expect(state.allSetupComplete).toBe(false);
-      expect(state.discoverable).toBe(true);
+      expect(state.discoverable).toBe(!hiddenByOwner);
+      expect(welperRepo.update).not.toHaveBeenCalled();
+      if (!hiddenByOwner) {
+        const profile = await welperRepo.findOne({ where: { welperId: 'user-1' } });
+        profile!.profileVisibility = ProfileVisibility.PRIVATE;
+        await service.getState('user-1');
+        expect(welperRepo.update).toHaveBeenCalledWith(
+          { id: profile!.id, hiddenByOwner: false },
+          { profileVisibility: ProfileVisibility.PUBLIC, profileCompletionStatus: ProfileCompletionStatus.COMPLETE },
+        );
+      }
     });
   });
 

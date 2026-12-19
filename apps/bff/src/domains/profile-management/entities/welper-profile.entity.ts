@@ -137,6 +137,10 @@ export class WelperProfile extends BaseEntity {
   })
   profileVisibility!: ProfileVisibility;
 
+  // Setup may temporarily hide an unfinished profile. Only the owner can undo an explicit opt-out.
+  @Column({ type: 'boolean', name: 'hidden_by_owner', default: false })
+  hiddenByOwner!: boolean;
+
   @Column({ name: 'onboarding_completed', type: 'boolean', default: false })
   onboardingCompleted!: boolean;
 

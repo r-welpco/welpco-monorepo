@@ -870,6 +870,7 @@ export class SignupOrchestratorService {
         welper?.profileCompletionStatus === ProfileCompletionStatus.COMPLETE;
       discoverable =
         user.signupCompleted === true &&
+        welper?.profileVisibility === ProfileVisibility.PUBLIC &&
         profileComplete === true &&
         setupComplete === true &&
         guardianApproved;
@@ -1618,19 +1619,16 @@ export class SignupOrchestratorService {
       .filter((t) => t.required)
       .every((t) => t.completed);
 
-    profile.profileCompletionStatus =
-      await this.computeWelperProfileCompletionStatus(userId, profile);
+    const completion = await this.computeWelperProfileCompletionStatus(userId, profile);
+    const visible = !profile.hiddenByOwner && setupComplete &&
+      completion === ProfileCompletionStatus.COMPLETE && guardianApproved;
+    const visibility = visible ? ProfileVisibility.PUBLIC : ProfileVisibility.PRIVATE;
+    if (profile.profileVisibility === visibility && profile.profileCompletionStatus === completion) return;
 
-    if (
-      setupComplete &&
-      profile.profileCompletionStatus === ProfileCompletionStatus.COMPLETE &&
-      guardianApproved
-    ) {
-      profile.profileVisibility = ProfileVisibility.PUBLIC;
-    } else {
-      profile.profileVisibility = ProfileVisibility.PRIVATE;
-    }
-
-    await this.welperProfileRepo.save(profile);
+    // A concurrent privacy update wins over an older setup check.
+    await this.welperProfileRepo.update(
+      { id: profile.id, hiddenByOwner: profile.hiddenByOwner },
+      { profileCompletionStatus: completion, profileVisibility: visibility },
+    );
   }
 }

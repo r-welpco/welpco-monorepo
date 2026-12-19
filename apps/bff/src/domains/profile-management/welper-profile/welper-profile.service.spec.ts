@@ -153,6 +153,15 @@ describe('WelperProfileService', () => {
   });
 
   describe('update', () => {
+    it.each([ProfileVisibility.PRIVATE, ProfileVisibility.PUBLIC])('records the owner’s %s choice', async (choice) => {
+      mockWelperProfileRepository.findOne.mockResolvedValue({ id: 'p', welperId: 'w' });
+      mockServiceOfferingRepository.find.mockResolvedValue([]);
+      mockWelperProfileRepository.save.mockImplementation(async (profile) => profile);
+      const saved = await service.update('w', { profileVisibility: choice }, 'w');
+      expect(saved.hiddenByOwner).toBe(choice === ProfileVisibility.PRIVATE);
+      expect(saved.profileVisibility).toBe(choice);
+    });
+
     it('should update welper profile', async () => {
       const welperId = 'welper-1';
       const userId = 'welper-1';

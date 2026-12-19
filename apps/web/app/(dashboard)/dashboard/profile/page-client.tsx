@@ -374,10 +374,10 @@ export default function ProfilePageClient({ user: serverUser }: ProfilePageClien
         phoneNumber,
         bio: values.bio,
         photoUrl: values.photoUrl,
-        profileVisibility: values.profileVisibility,
+        profileVisibility: values.profileVisibility === welperProfile?.profileVisibility ? undefined : values.profileVisibility,
       },
     });
-  }, [user, updateWelperProfileMutation]);
+  }, [user, updateWelperProfileMutation, welperProfile?.profileVisibility]);
 
   const handleAddServiceOffering = useCallback(() => {
     setEditingOffering(null);

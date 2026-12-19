@@ -174,6 +174,7 @@ export class WelperProfileService {
     const profile = this.welperProfileRepository.create({
       ...createDto,
       profileVisibility: createDto.profileVisibility || ProfileVisibility.PUBLIC,
+      hiddenByOwner: createDto.profileVisibility === ProfileVisibility.PRIVATE,
     });
     profile.profileCompletionStatus = ProfileCompletionStatus.INCOMPLETE; // Will be recalculated
     const point = latLngFromServiceArea(createDto.serviceArea ?? null);
@@ -281,6 +282,7 @@ export class WelperProfileService {
     }
 
     if (updateDto.profileVisibility !== undefined) {
+      profile.hiddenByOwner = updateDto.profileVisibility === ProfileVisibility.PRIVATE;
       profile.profileVisibility = updateDto.profileVisibility;
     }
 

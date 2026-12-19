@@ -87,7 +87,6 @@ export function AboutPanel({
           phoneNumber: parsePhone(values.phone.trim()),
           bio: values.bio.trim(),
           photoUrl: profile?.photoUrl,
-          profileVisibility: profile?.profileVisibility,
         },
       });
       setDraft(null);
