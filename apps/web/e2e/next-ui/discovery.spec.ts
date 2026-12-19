@@ -36,12 +36,27 @@ async function mockDiscovery(page: Page, offerings = [offering], withPhoto = fal
       },
     }),
   );
-  await page.route(`**/api/reviews/welper/${welperId}**`, (route) =>
+  await page.route(`**/api/search/welpers/${welperId}/reviews**`, (route) =>
     route.fulfill({ json: { data: [], total: 0, page: 1, limit: 5 } }),
   );
 }
 
 test.use({ viewport: { width: 360, height: 800 } });
+
+test("a guest can read public reviews from a shared profile", async ({ page }) => {
+  await enableNextUi(page);
+  await mockDiscovery(page);
+  await page.route(`**/api/search/welpers/${welperId}/reviews**`, (route) =>
+    route.fulfill({ json: {
+      data: [{ id: "r1", reviewerType: "customer", rating: 5, createdAt: "2026-05-01", comment: "Very punctual" }],
+      total: 1, page: 1, limit: 5,
+    } }),
+  );
+  await page.goto(profilePath + "?src=qr-story");
+  await expect(page.locator('.nx-public-actions a[href="#work-photos"]')).toBeHidden();
+  await page.locator('.nx-public-actions a[href="#reviews"]').click();
+  await expect(page.getByText("Very punctual")).toBeInViewport();
+});
 
 test("public search focuses results and preserves guest booking destinations", async ({ page }) => {
   await enableNextUi(page);

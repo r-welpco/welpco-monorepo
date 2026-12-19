@@ -1,10 +1,10 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { getPublicWelperReviews } from "@/lib/services/service-discovery.service";
 import { useSession } from "next-auth/react";
 import {
   getBookingReviewOrNull,
   createBookingReview,
   updateBookingReview,
-  getWelperReviews,
   type CreateReviewParams,
   type WelperReviewsParams,
 } from "@/lib/services/review-service";
@@ -68,8 +68,8 @@ export function useWelperReviews(
 ) {
   return useQuery({
     queryKey: ["welperReviews", welperId, params],
-    queryFn: () => getWelperReviews(welperId!, params),
+    queryFn: () => getPublicWelperReviews(welperId!, params),
     enabled: !!welperId,
-    staleTime: 2 * 60 * 1000,
+    staleTime: 0,
   });
 }

@@ -511,6 +511,7 @@ function ServicesEmptyState({ welperName }: { welperName: string }) {
 function ProfileActions({ profile }: { profile: PublicWelperProfile }) {
   const t = useTranslations("dashboard.share");
   const labels = useTranslations("publicWelperProfile");
+  const actions = useTranslations("next.share");
   const [copied, setCopied] = useState(false);
   const [manual, setManual] = useState("");
   const path = profile.handle ? `/w/${profile.handle}` : `/welper/${profile.welperId}`;
@@ -544,7 +545,7 @@ function ProfileActions({ profile }: { profile: PublicWelperProfile }) {
     <div className="nx-public-actions">
       <Btn size="sm" variant="secondary" onClick={() => void share()} aria-live="polite">
         {copied ? <Check size={16} aria-hidden /> : <Share2 size={16} aria-hidden />}
-        {copied ? t("link.copied") : t("quickAction.label")}
+        {copied ? t("link.copied") : actions("share")}
       </Btn>
       <a href="#reviews"><MessageSquareText size={16} aria-hidden />{labels("reviewsHeading")}</a>
       <a href="#work-photos"><Images size={16} aria-hidden />{labels("workPhotos")}</a>
