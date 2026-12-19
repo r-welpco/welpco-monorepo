@@ -381,6 +381,7 @@ export function BookingsScreen() {
 
 function useRowAmount(booking: BookingItem, isWelper: boolean) {
   const t = useTranslations("next.bookings");
+  if (booking.cancellationSource === "request_expired") return { amount: null, amountLabel: null };
   if (!isWelper) {
     const price = customerBookingAmount(booking);
     return { amount: price?.dollars, amountLabel: price ? t(`amount.${price.kind}`) : null };

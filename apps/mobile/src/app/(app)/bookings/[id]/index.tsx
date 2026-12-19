@@ -385,7 +385,7 @@ export default function BookingDetailScreen() {
         </Text>
         <TimelineList
           events={timeline}
-          label={(key: TimelineKey) => t(`timeline.${key}`)}
+          label={(key: TimelineKey) => expired && key === "cancelled" ? expiry("expired") : t(`timeline.${key}`)}
           formatAt={at}
         />
       </View>

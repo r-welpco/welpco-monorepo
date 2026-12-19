@@ -316,6 +316,11 @@ describe('Booking an ad-hoc-only welper (e2e)', () => {
         await repo.update(body.id, { paymentAuthorizationLeaseUntil: null });
         await expect(service.accept(body.id, adHocWelper.id, 'welper')).rejects.toThrow('expired');
         await expect(service.decline(body.id, adHocWelper.id)).rejects.toThrow('expired');
+        const upcoming = await service.findAll(customer.id, 'customer', { group: 'upcoming' });
+        const history = await service.findAll(customer.id, 'customer', { group: 'cancelled' });
+        expect(upcoming.data.some(item => item.id === body.id)).toBe(false);
+        expect(history.data.find(item => item.id === body.id)?.cancellationSource).toBe('request_expired');
+        expect(upcoming.groupCounts?.cancelled).toBe(history.total);
         const replacement = await create().expect(201);
         await repo.update(replacement.body.id, { requestExpiresAt: null });
         expect(await service.expireDueRequests()).toBe(1);

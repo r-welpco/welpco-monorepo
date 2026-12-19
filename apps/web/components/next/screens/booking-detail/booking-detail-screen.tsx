@@ -246,9 +246,10 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
     confirmKind != null || reviewDialogOpen || disputeDialogOpen || receiptDialogOpen,
   );
 
+  const expired = booking?.cancellationSource === "request_expired";
   const timelineLabel = useCallback(
-    (key: TimelineKey) => welperDetail.timelineLabels[key],
-    [welperDetail],
+    (key: TimelineKey) => expired && key === "cancelled" ? tBookings("status.expired") : welperDetail.timelineLabels[key],
+    [expired, tBookings, welperDetail],
   );
   const actions = booking?.availableActions ?? [];
   const showCheckIn = isWelper && booking?.status === "accepted";
@@ -801,7 +802,7 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
             </div>
           )
         )}
-        {isWelper && earningsCents != null && !welperCanAccept ? (
+        {isWelper && !expired && earningsCents != null && !welperCanAccept ? (
           <div className="nx-visit-price">
             <span>{t(booking.welperEarningsCents != null ? "youEarn" : "estEarn")}</span>
             <strong>{welperDetail.formatCurrency(earningsCents / 100)}</strong>
@@ -810,7 +811,7 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
         {bookingWindowEnded(booking, now) ? (
           <Badge tone="amber">{tBookings("elapsed")}</Badge>
         ) : null}
-        {booking.cancellationSource === "request_expired" ? (
+        {expired ? (
           <>
             <p className="nx-booking-detail-p">{t(isWelper ? "expiry.missed" : "expiry.closed")}</p>
             {isCustomer && <LinkBtn href="/dashboard/search" size="sm">{tBookings("findWelper")}</LinkBtn>}

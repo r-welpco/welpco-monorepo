@@ -396,7 +396,7 @@ export default function JobDetailScreen() {
         <Text size="2" weight="medium" color="muted" accessibilityRole="header" style={styles.sectionHeader}>
           {t("historyHeader")}
         </Text>
-        <TimelineList events={timeline} label={(key: TimelineKey) => t(`timeline.${key}`)} formatAt={at} />
+        <TimelineList events={timeline} label={(key: TimelineKey) => expired && key === "cancelled" ? expiry("expired") : t(`timeline.${key}`)} formatAt={at} />
       </View>
 
       {canCancel ? (

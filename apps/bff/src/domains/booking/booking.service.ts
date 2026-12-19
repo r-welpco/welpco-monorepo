@@ -1,4 +1,4 @@
-import { requestExpired, stillBusy } from './request-expiry';
+import { dueRequest, listStatus, requestExpired } from './request-expiry';
 import { addDays, todayIn } from './booking-series-schedule';
 import { isWelperAccountMarketplaceEligible } from '../service-discovery/welper-marketplace-eligibility.util';
 import { ProfileVisibility } from '../profile-management/entities/profile-visibility.enum';
@@ -1068,9 +1068,9 @@ export class BookingService {
     if (query.group) {
       const rows = await qb
         .clone()
-        .select('b.status', 'status')
+        .select(listStatus, 'status')
         .addSelect('COUNT(*)', 'count')
-        .groupBy('b.status')
+        .groupBy(listStatus)
         .getRawMany<{ status: BookingRequestStatus; count: string }>();
       groupCounts = { upcoming: 0, past: 0, cancelled: 0 };
       for (const row of rows) {
@@ -1079,13 +1079,13 @@ export class BookingService {
         );
         if (name) groupCounts[name] += Number(row.count);
       }
-      qb.andWhere('b.status IN (:...groupStatuses)', {
+      qb.andWhere(`${listStatus} IN (:...groupStatuses)`, {
         groupStatuses: BOOKING_GROUPS[query.group],
       });
     }
 
     if (query.status) {
-      qb.andWhere('b.status = :status', { status: query.status });
+      qb.andWhere(`${listStatus} = :status`, { status: query.status });
     }
 
     if (query.order === 'visit' && (!query.group || query.group === 'upcoming')) {
@@ -1194,7 +1194,7 @@ export class BookingService {
       qb.andWhere('b.welper_id = :wid', { wid: query.welperId.trim() });
     }
     if (query.status) {
-      qb.andWhere('b.status = :status', { status: query.status });
+      qb.andWhere(`${listStatus} = :status`, { status: query.status });
     }
     if (query.dateFrom) {
       qb.andWhere('b.scheduled_date >= :dateFrom', { dateFrom: query.dateFrom });
@@ -1369,9 +1369,7 @@ export class BookingService {
     const expired = await this.dataSource.transaction(async (manager) => {
       const repo = manager.getRepository(BookingRequest);
       const due = await repo.createQueryBuilder('b')
-        .where('b.status = :pending', { pending: BookingRequestStatus.PENDING })
-        .andWhere('b.request_expires_at <= CURRENT_TIMESTAMP')
-        .andWhere('(b.payment_authorization_lease_until IS NULL OR b.payment_authorization_lease_until <= CURRENT_TIMESTAMP)')
+        .where(dueRequest('b'))
         .orderBy('b.request_expires_at')
         .limit(50)
         .setLock('pessimistic_write')
@@ -2357,7 +2355,7 @@ export class BookingService {
       .andWhere('b.status IN (:...activeStatuses)', {
         activeStatuses: BUSY_STATUSES,
       })
-      .andWhere(stillBusy('b'))
+      .andWhere(`NOT ${dueRequest('b')}`)
       .andWhere('b.scheduled_start_time < :endTime', { endTime })
       .andWhere('b.scheduled_end_time > :startTime', { startTime });
 
