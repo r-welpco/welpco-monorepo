@@ -115,6 +115,12 @@ export default async function AdminBookingDetailPage({ params }: { params: Promi
           <Card size="2" title="Schedule & pricing">
             <DetailTable>
               <DetailRow label="Scheduled">{formatScheduleWindow(booking)}</DetailRow>
+              {booking.reschedules?.map((move) => (
+                <DetailRow key={move.id} label={`Time change · ${formatRecordStatus(move.status)}`}>
+                  {move.requestedBy === booking.customerId ? "Customer" : "Welper"} · <AdminDateTime value={move.originalStart} /> → <AdminDateTime value={move.proposedStart} />
+                  {move.status === "pending" && <> · Expires <AdminDateTime value={move.expiresAt} /></>}
+                </DetailRow>
+              ))}
               <DetailRow label="Timezone">{booking.timezoneName ?? "Legacy UTC offset"}</DetailRow>
               <DetailRow label="Duration">
                 {booking.durationMinutes != null ? `${booking.durationMinutes} min` : "—"}

@@ -22,6 +22,8 @@ import { DayOfWeek } from '../src/domains/profile-management/entities/day-of-wee
 import { RecurringPattern } from '../src/domains/profile-management/entities/recurring-pattern.enum';
 import { ServiceCategory } from '../src/domains/content-management/entities/service-category.entity';
 import { BookingRequest, BookingRequestStatus } from '../src/domains/booking/entities/booking-request.entity';
+import { BookingRescheduleService } from '../src/domains/booking/booking-reschedule.service';
+import { BookingReschedule } from '../src/domains/booking/entities/booking-reschedule.entity';
 import { BookingService } from '../src/domains/booking/booking.service';
 import { PaymentService } from '../src/domains/payment/payment.service';
 import { BackgroundCheckService } from '../src/domains/safety-verification/background-check.service';
@@ -273,6 +275,107 @@ describe('Booking an ad-hoc-only welper (e2e)', () => {
   });
 
   describe('booking lifecycle', () => {
+    const accepted = async (date: string) => {
+      const { body } = await book(adHocWelper.id, adHocOfferingId, date, '10:00', '12:00').expect(201);
+      const repo = dataSource.getRepository(BookingRequest);
+      await app.get(PaymentService).prepareAuthorizationForAcceptance(body.id);
+      await repo.update(body.id, { status: BookingRequestStatus.ACCEPTED, acceptedAt: new Date() });
+      return repo.findOneByOrFail({ id: body.id });
+    };
+
+    it('moves the same booking once across DST and shifts only the deferred payment dates', async () => {
+      const b = await accepted('2030-03-08');
+      const moves = app.get(BookingRescheduleService);
+      const repo = dataSource.getRepository(BookingRequest);
+      const input = { date: '2030-03-12', time: '11:00' };
+      await expect(moves.request(b.id, regularWelper.id, input)).rejects.toMatchObject({ status: 403 });
+      const req = await moves.request(b.id, customer.id, input);
+      await expect(moves.request(b.id, b.welperId, input)).rejects.toMatchObject({ status: 409 });
+      await expect(moves.respond(b.id, customer.id, req.id, { action: 'accept' })).rejects.toMatchObject({ status: 403 });
+      expect((await repo.findOneByOrFail({ id: b.id })).scheduledDate).toBe(b.scheduledDate);
+      const accept = () => moves.respond(b.id, b.welperId, req.id, { action: 'accept' });
+      const results = await Promise.allSettled([accept(), accept()]);
+      expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(1);
+      const moved = await repo.findOneByOrFail({ id: b.id });
+      expect(moved).toMatchObject({
+        scheduledDate: input.date, scheduledStartTime: '11:00:00', scheduledEndTime: '13:00:00',
+        timezoneOffsetMinutes: -240, status: 'accepted', acceptedAt: b.acceptedAt, totalPrice: b.totalPrice,
+        paymentAuthorizationStatus: 'scheduled', paymentAuthorizationAttemptCount: 0,
+        paymentAuthorizationDueAt: new Date('2030-03-09T15:00Z'),
+        paymentAuthorizationDeadlineAt: new Date('2030-03-11T15:00Z'),
+      });
+      expect(await dataSource.query('select id from booking_payments where booking_id=$1', [b.id])).toEqual([]);
+    });
+
+    it('keeps the original for withdrawal, decline, expiration and a newly occupied slot', async () => {
+      const b = await accepted('2030-08-06');
+      const moves = app.get(BookingRescheduleService);
+      const type = { date: '2030-08-07', time: '11:00' };
+      const propose = () => moves.request(b.id, b.welperId, type);
+      await moves.respond(b.id, b.welperId, (await propose()).id, { action: 'withdraw' });
+      await moves.respond(b.id, customer.id, (await propose()).id, { action: 'decline' });
+      const expired = await propose();
+      await dataSource.manager.update(BookingReschedule, expired.id, { expiresAt: new Date(Date.now() - 1000) });
+      await expect(moves.respond(b.id, customer.id, expired.id, { action: 'accept' })).rejects.toMatchObject({ status: 409 });
+      expect(await moves.expire()).toBe(1);
+      expect(await moves.expire()).toBe(0);
+      const req = await propose();
+      await book(b.welperId, adHocOfferingId, type.date, '12:00', '14:00').expect(201);
+      await expect(moves.respond(b.id, customer.id, req.id, { action: 'accept' })).rejects.toThrow('conflict');
+      expect(await dataSource.manager.findOneByOrFail(BookingRequest, { id: b.id })).toMatchObject({
+        scheduledDate: b.scheduledDate, paymentAuthorizationDueAt: b.paymentAuthorizationDueAt,
+      });
+    });
+
+    it('rejects approval once an authorization worker claims the original, even before Stripe responds', async () => {
+      const b = await accepted('2030-08-08');
+      const moves = app.get(BookingRescheduleService);
+      const proposal = await moves.request(b.id, customer.id, { date: '2030-08-09', time: '12:00' });
+      const accept = () => moves.respond(b.id, b.welperId, proposal.id, { action: 'accept' });
+      const repo = dataSource.getRepository(BookingRequest);
+      for (const patch of [
+        { paymentAuthorizationLeaseUntil: new Date(Date.now() + 60000) },
+        { paymentAuthorizationLeaseUntil: null, paymentAuthorizationStatus: 'authorized' },
+        { paymentAuthorizationStatus: 'scheduled', paymentAuthorizationAttemptCount: 1 },
+        { paymentAuthorizationAttemptCount: 0, paymentAuthorizationDueAt: new Date(Date.now() - 1) },
+      ]) {
+        await repo.update(b.id, patch);
+        await expect(accept()).rejects.toMatchObject({ status: 409 });
+      }
+      await repo.update(b.id, { paymentAuthorizationDueAt: b.paymentAuthorizationDueAt });
+      expect((await repo.findOneByOrFail({ id: b.id })).scheduledDate).toBe(b.scheduledDate);
+    });
+
+    it('blocks approval during customer payment preparation and releases the claim on failure', async () => {
+      const b = await accepted('2030-08-14');
+      const moves = app.get(BookingRescheduleService);
+      const req = await moves.request(b.id, b.welperId, { date: '2030-08-15', time: '10:00' });
+      const approve = () => moves.respond(b.id, customer.id, req.id, { action: 'accept' });
+      const payments = app.get(PaymentService);
+      const stripe = jest.spyOn(payments as unknown as { requireStripe(): object }, 'requireStripe').mockReturnValue({});
+      const quote = jest.spyOn(app.get(BookingTaxService), 'quoteAuthorizationHold').mockImplementationOnce(async () => {
+        await expect(approve()).rejects.toMatchObject({ status: 409 });
+        throw new Error('simulated quote failure');
+      });
+      try {
+        await expect(payments.createBookingAuthorizationIntent(b.id, customer.id, 'customer')).rejects.toThrow('simulated quote failure');
+        await expect(approve()).resolves.toEqual({ status: 'accepted' });
+      } finally {
+        quote.mockRestore();
+        stripe.mockRestore();
+      }
+    });
+
+    it('closes a proposal atomically on cancellation without a rescheduling fee', async () => {
+      const b = await accepted('2030-08-12');
+      const moves = app.get(BookingRescheduleService);
+      const req = await moves.request(b.id, b.welperId, { date: '2030-08-13', time: '11:00' });
+      await app.get(BookingService).cancel(b.id, customer.id, 'customer');
+      expect((await dataSource.manager.findOneByOrFail(BookingReschedule, { id: req.id })).status).toBe('expired');
+      await expect(moves.respond(b.id, customer.id, req.id, { action: 'accept' })).rejects.toMatchObject({ status: 409 });
+      expect((await dataSource.manager.findOneByOrFail(BookingRequest, { id: b.id })).cancellationFeeCents).toBe(0);
+    });
+
     it('caps short-notice requests at the local start and excludes the first visit of a series', async () => {
       const service = app.get(BookingService);
       const dto = {

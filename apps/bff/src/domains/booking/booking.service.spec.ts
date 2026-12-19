@@ -135,6 +135,7 @@ describe('BookingService', () => {
     rollbackTransaction: jest.fn(),
     release: jest.fn(),
     manager: {
+      update: jest.fn(),
       getRepository: jest.fn(),
     },
   };

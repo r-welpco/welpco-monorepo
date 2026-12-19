@@ -1,3 +1,4 @@
+import { BookingReschedule } from './entities/booking-reschedule.entity';
 import { dueRequest, listStatus, requestExpired } from './request-expiry';
 import { addDays, todayIn } from './booking-series-schedule';
 import { isWelperAccountMarketplaceEligible } from '../service-discovery/welper-marketplace-eligibility.util';
@@ -724,7 +725,7 @@ export class BookingService {
     }
   }
 
-  async openWindows(customerId: string, welperId: string, from?: string) {
+  async openWindows(customerId: string, welperId: string, from?: string, moving?: BookingRequest) {
     if (from !== undefined && (typeof from !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(from) ||
         !Number.isFinite(Date.parse(from)) || addDays(from, 0) !== from)) {
       throw new BadRequestException('Invalid start date');
@@ -740,7 +741,7 @@ export class BookingService {
         !isWelperAccountMarketplaceEligible(account)) {
       throw new NotFoundException('Welper profile not found');
     }
-    const zone = serviceTimeZone(customer.address?.state);
+    const zone = moving?.timezoneName ?? serviceTimeZone(customer.address?.state);
     const today = todayIn(zone);
     const first = from && from > today ? from : today;
     const dates = Array.from({ length: 14 }, (_, i) => addDays(first, i));
@@ -748,14 +749,14 @@ export class BookingService {
       this.availabilityService.workingHours(profile, dates),
       this.bookingRepo.find({
         where: { welperId, status: In(BUSY_STATUSES), scheduledDate: Between(first, dates[13]) },
-        select: { scheduledDate: true, scheduledStartTime: true, scheduledEndTime: true, status: true, requestExpiresAt: true, paymentAuthorizationLeaseUntil: true },
+        select: { id: true, scheduledDate: true, scheduledStartTime: true, scheduledEndTime: true, status: true, requestExpiresAt: true, paymentAuthorizationLeaseUntil: true },
       }),
     ]);
 
     // Only return open time. A visit ending exactly at the requested start is fine.
     for (const day of schedule.days) {
       for (const visit of busy) {
-        if (requestExpired(visit) || visit.scheduledDate !== day.date || !visit.scheduledStartTime || !visit.scheduledEndTime) continue;
+        if ((moving && moving.id === visit.id) || requestExpired(visit) || visit.scheduledDate !== day.date || !visit.scheduledStartTime || !visit.scheduledEndTime) continue;
         const start = visit.scheduledStartTime.slice(0, 5);
         const end = visit.scheduledEndTime.slice(0, 5);
         day.windows = excludeTime(day.windows, start, end);
@@ -1008,6 +1009,9 @@ export class BookingService {
       this.attachCustomerDisplayInfoForList([dto], 'admin'),
       this.attachWelperAndOfferingDisplay([dto]),
     ]);
+    dto.reschedules = await this.dataSource.manager.find(BookingReschedule, {
+      where: { bookingId }, order: { createdAt: 'DESC' },
+    });
     const evidence = await this.paymentService.getAdminAuthorizationEvidence(bookingId);
     dto.stripePaymentIntentId = evidence.stripePaymentIntentId;
     dto.stripeDashboardUrl = evidence.stripeDashboardUrl;
@@ -1279,6 +1283,11 @@ export class BookingService {
         );
       }
 
+      if (booking.status === BookingRequestStatus.ACCEPTED && !booking.seriesId) {
+        await queryRunner.manager.update(BookingReschedule, { bookingId, status: 'pending' }, {
+          status: 'expired', resolvedAt: new Date(),
+        });
+      }
       booking.status = BookingRequestStatus.CANCELLED;
       if (booking.promo) await this.promotionsService.transition(queryRunner.manager, booking.id, 'released');
       booking.cancelledBy = adminUserId;
@@ -1400,6 +1409,12 @@ export class BookingService {
       }
     }
     return expired.length;
+  }
+
+  async checkMoveSlot(manager: EntityManager, target: BookingRequest): Promise<void> {
+    await this.checkPendingSchedule(manager, target);
+    await this.checkConflictsInTransaction({ manager }, target.welperId, target.scheduledDate!,
+      target.scheduledStartTime!, target.scheduledEndTime!, target.id);
   }
 
   private async checkPendingSchedule(manager: EntityManager, booking: BookingRequest): Promise<void> {
@@ -1957,6 +1972,11 @@ export class BookingService {
         }
       }
 
+      if (booking.status === BookingRequestStatus.ACCEPTED && !booking.seriesId) {
+        await queryRunner.manager.update(BookingReschedule, { bookingId, status: 'pending' }, {
+          status: 'expired', resolvedAt: new Date(),
+        });
+      }
       booking.status = BookingRequestStatus.CANCELLED;
       booking.cancelledBy = userId;
       booking.cancelledAt = new Date();

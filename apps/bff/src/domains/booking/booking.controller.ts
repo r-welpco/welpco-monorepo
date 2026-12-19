@@ -1,3 +1,4 @@
+import { BookingRescheduleService, MoveResponse, MoveTime } from './booking-reschedule.service';
 import {
   Controller,
   Get,
@@ -59,6 +60,7 @@ interface AuthUser {
 export class BookingController {
   constructor(
     private readonly bookingService: BookingService,
+    private readonly moves: BookingRescheduleService,
     private readonly seriesService: BookingSeriesService,
   ) {}
 
@@ -158,11 +160,31 @@ export class BookingController {
     @CurrentUser() user: AuthUser,
     @Param('id') bookingId: string,
   ) {
-    return this.bookingService.findById(
+    const booking = await this.bookingService.findById(
       bookingId,
       user.userId,
       customerWelperRoleForAuthUser(user),
     );
+    return { ...booking, reschedule: booking.status === 'accepted' && !booking.seriesId
+      ? await this.moves.detail(bookingId, user.userId) : null };
+  }
+
+  @Get(':id/reschedule/openings')
+  openings(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthUser, @Query('from') from?: string) {
+    return this.moves.openings(id, user.userId, from);
+  }
+
+  @Post(':id/reschedule')
+  @UseGuards(EmailVerifiedGuard)
+  requestMove(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthUser, @Body() input: MoveTime) {
+    return this.moves.request(id, user.userId, input);
+  }
+
+  @Patch(':id/reschedule/:requestId')
+  @UseGuards(EmailVerifiedGuard)
+  respondToMove(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthUser,
+    @Param('requestId', ParseUUIDPipe) requestId: string, @Body() input: MoveResponse) {
+    return this.moves.respond(id, user.userId, requestId, input);
   }
 
   // ─── Create ───────────────────────────────────────────────────────────

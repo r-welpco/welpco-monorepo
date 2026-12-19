@@ -1,3 +1,4 @@
+import { BookingRescheduleService } from './booking-reschedule.service';
 import { Module, forwardRef } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from '../../common/auth';
@@ -45,7 +46,7 @@ import { PromotionsModule } from '../promotions/promotions.module';
     forwardRef(() => JobPostingModule),
   ],
   controllers: [RequestExpiryController, CalendarSubscriptionController, BookingController, BookingSeriesController],
-  providers: [CalendarSubscriptionService, BookingService, BookingReminderService, BookingSeriesService, BookingSeriesScheduler, RateLimitGuard],
+  providers: [BookingRescheduleService, CalendarSubscriptionService, BookingService, BookingReminderService, BookingSeriesService, BookingSeriesScheduler, RateLimitGuard],
   exports: [BookingService],
 })
 export class BookingModule {}

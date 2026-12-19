@@ -23,6 +23,7 @@ export interface ServiceReceiptSummary {
 }
 
 export interface AdminBookingDetail {
+  reschedules?: { id: string; status: string; requestedBy: string; originalStart: string; proposedStart: string; expiresAt: string }[];
   promo?: { code: string; percentage: number } | null;
   id: string;
   customerId: string;

@@ -73,7 +73,16 @@ export interface ConfirmServiceReceiptResponse {
   };
 }
 
+export interface MoveDetails {
+  earliest: string;
+  originalStart: string;
+  pending: { id: string; proposedStart: string; expiresAt: string; mine: boolean } | null;
+}
+
+export type MoveAction = "accept" | "decline" | "withdraw" | "request";
+
 export interface BookingItem {
+  reschedule?: MoveDetails | null;
   promo?: import("./promo-service").BookingPromo | null;
   id: string;
   customerId: string;
@@ -330,6 +339,23 @@ export interface BookingOpenings {
   flexible: boolean;
   zone: string;
   days: { date: string; windows: { startTime: string; endTime: string }[] }[];
+}
+
+export function moveOpeningsQuery(id: string, from: string, enabled: boolean) {
+  return {
+    queryKey: ["booking-openings", "move", id, from] as const,
+    enabled,
+    queryFn: () => apiClient.get<BookingOpenings>(`/api/bookings/${id}/reschedule/openings`, { params: { from } }),
+    staleTime: 0,
+    retry: 1,
+  };
+}
+
+export async function changeAppointment(id: string, proposal: MoveDetails["pending"], action: MoveAction, date: string, time: string) {
+  const path = `/api/bookings/${id}/reschedule`;
+  if (action === "request") return apiClient.post<{ id: string }>(path, { date, time });
+  if (!proposal) throw new Error("Missing proposal");
+  return apiClient.patch<{ status: string }>(path + "/" + proposal.id, { action });
 }
 
 export function bookingOpeningsQuery(welperId: string | null | undefined, from: string) {

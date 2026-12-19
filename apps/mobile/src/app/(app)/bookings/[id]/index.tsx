@@ -1,3 +1,4 @@
+import { Reschedule } from "@/features/bookings/reschedule";
 import { useCallback, useMemo, useState } from "react";
 import { RefreshControl, StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -222,6 +223,7 @@ export default function BookingDetailScreen() {
       <Callout tone={CALLOUT_TONE[status.tone] ?? "info"} title={expired ? expiry("expired") : status.title} accessibilityLiveRegion="polite">
         {expired ? expiry("closed") : deadline ? expiry("customer", { when: deadline }) : status.body}
       </Callout>
+      {ready && booking.reschedule && <Reschedule key={booking.id} booking={booking} move={booking.reschedule} />}
 
       {ready && <AddToCalendar key={booking.id} booking={booking} service={service} now={now} />}
 

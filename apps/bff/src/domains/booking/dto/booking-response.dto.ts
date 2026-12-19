@@ -3,6 +3,7 @@ import type { PromoSnapshot } from '../../promotions/promo-pricing';
 import { ServiceReceiptDto } from './service-receipt-summary.dto';
 
 export class BookingResponseDto {
+  reschedules?: import('../entities/booking-reschedule.entity').BookingReschedule[];
   @ApiPropertyOptional() promo?: PromoSnapshot | null;
   @ApiProperty() id!: string;
   @ApiProperty() customerId!: string;

@@ -1,5 +1,7 @@
 "use client";
 
+import { Reschedule } from "./reschedule";
+
 /**
  * Booking detail for customers and welpers (v2 layout).
  *
@@ -859,6 +861,8 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
           </div>
         ) : null}
       </div>
+
+      {booking.reschedule && <Reschedule key={booking.id} booking={booking} move={booking.reschedule} />}
 
       {canMessage || showMoreActions ? (
         <div className="nx-row nx-gap-2 nx-booking-detail-btns">

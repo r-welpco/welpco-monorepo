@@ -84,7 +84,7 @@ export function useBooking(bookingId: string | undefined, options: { poll?: bool
     queryFn: () => getBookingById(bookingId ?? ""),
     enabled: !!bookingId,
     refetchInterval: options.poll
-      ? (query) => (shouldPollBooking(query.state.data as BookingItem | undefined) ? BOOKING_POLL_MS : false)
+      ? (query) => (query.state.data?.reschedule || shouldPollBooking(query.state.data as BookingItem | undefined) ? BOOKING_POLL_MS : false)
       : false,
     // Seed from the list so detail opens instantly; the detail fetch fills in the rest.
     placeholderData: () => {

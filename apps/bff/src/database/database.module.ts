@@ -34,6 +34,7 @@ import {
   MarketingPhrase,
 } from '../domains/content-management/entities';
 import { BookingRequest, BookingServiceReceipt } from '../domains/booking/entities';
+import { BookingReschedule } from '../domains/booking/entities/booking-reschedule.entity';
 import { BookingSeries } from '../domains/booking/entities/booking-series.entity';
 import { Notification, NotificationPreference, PushDevice } from '../domains/notification/entities';
 import { ChatThread } from '../domains/communication/entities/chat-thread.entity';
@@ -85,6 +86,7 @@ export const allEntities = [
   BookingRequest,
   BookingServiceReceipt,
   BookingSeries,
+  BookingReschedule,
   Notification,
   NotificationPreference,
   PushDevice,

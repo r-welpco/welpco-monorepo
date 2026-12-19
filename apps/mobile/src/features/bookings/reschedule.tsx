@@ -1,0 +1,105 @@
+import { StyleSheet, View } from "react-native";
+import { parseDateOnly } from "@welpco/domain";
+import { Button, Card, Chip, ChipRow, DateField, TimeField, SPACE, Text } from "@welpco/ui-native";
+import { useLocale, useTranslations } from "@/i18n";
+import { formatTimeOfDay, useDateLocale } from "@/features/booking/format";
+import { useState } from "react";
+import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
+import { openingRangeStart, serviceTodayIso, visitOptions, zonedStartMs } from "@welpco/domain";
+import { changeAppointment, moveOpeningsQuery, type BookingItem, type MoveDetails, type MoveAction } from "@welpco/api-client/services/booking-service";
+
+export function Reschedule({ booking, move }: { booking: BookingItem; move: MoveDetails }) {
+  const t = useTranslations("dashboard.bookingsDetail.move");
+  const locale = useLocale();
+  const client = useQueryClient();
+  const [editing, setEditing] = useState(false);
+  const [date, setDate] = useState("");
+  const [time, setTime] = useState("");
+  const zone = booking.timezoneName!;
+  const { pending } = move;
+  const earliest = Date.parse(move.earliest);
+  const minimum = serviceTodayIso(zone, earliest);
+  const from = openingRangeStart(minimum, date);
+  const options = useQuery(moveOpeningsQuery(booking.id, from, editing && !pending));
+  const { day, next } = visitOptions(options.data, date, time, booking.durationMinutes!, earliest);
+  const original = Date.parse(move.originalStart);
+  const same = zonedStartMs(date, time, zone) === original;
+  const when = (iso: string) => new Intl.DateTimeFormat(locale, {
+    weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit",
+    timeZone: zone, timeZoneName: "short",
+  }).format(new Date(iso));
+  const change = useMutation({
+    mutationFn: (action: MoveAction) => changeAppointment(booking.id, pending, action, date, time),
+    retry: false,
+    onSuccess: () => { setEditing(false); setDate(""); setTime(""); },
+    onSettled: () => Promise.all([
+      client.invalidateQueries({ queryKey: ["booking", booking.id] }),
+      client.invalidateQueries({ queryKey: ["bookings"] }),
+      client.invalidateQueries({ queryKey: ["booking-openings"] }),
+    ]),
+  });
+  const busy = change.isPending;
+  const pick = (value: string) => { setDate(value); setTime(""); change.reset(); };
+  const problem = change.isError ? t("error") : time && same ? t("same")
+    : time && options.data && !day?.fits ? t("invalid") : null;
+  const success = change.isSuccess && !pending && change.variables !== "request"
+    ? t(change.variables === "accept" ? "accepted" : "kept") : null;
+  const title = pending ? t(pending.mine ? "mine" : "theirs") : t("title");
+
+  const dateLocale = useDateLocale();
+  if (!pending && !editing) return (
+    <View style={styles.stack}>
+      {success && <Text accessibilityLiveRegion="polite">{success}</Text>}
+      <Button variant="outline" onPress={() => { change.reset(); setEditing(true); }}>{t("open")}</Button>
+    </View>
+  );
+  return (
+    <Card style={styles.stack}>
+      <Text weight="semibold" size="4">{title}</Text>
+      <Text color="muted">{t("current")} · {when(move.originalStart)}</Text>
+      {pending ? (
+        <>
+          <Text weight="semibold">{t("proposed")} · {when(pending.proposedStart)}</Text>
+          <Text>{t(pending.mine ? "until" : "reply", { when: when(pending.expiresAt) })}</Text>
+        </>
+      ) : (
+        <>
+          <DateField label={t("date")} value={date || null} onChange={value => pick(value ?? "")}
+            placeholder={t("date")} locale={dateLocale} doneLabel={t("done")}
+            minimumDate={parseDateOnly(minimum) ?? undefined} initialPickerDate={parseDateOnly(minimum) ?? undefined} />
+          <TimeField label={t("time")} value={time || null} onChange={value => setTime(value ?? "")}
+            placeholder={t("time")} locale={dateLocale} doneLabel={t("done")} minuteInterval={15}
+            initialPickerTime={day?.starts[0] ?? "09:00"} />
+          <Text color="muted" size="2">{t("zone", { zone })}</Text>
+          {options.isFetching ? <Text>{t("loading")}</Text> : options.isError ? (
+            <Button variant="outline" onPress={() => void options.refetch()}>{t("retry")}</Button>
+          ) : day?.starts.length ? (
+            <ChipRow bleed={false} accessibilityLabel={t("available")}>
+              {day.starts.filter(start => zonedStartMs(date, start, zone) !== original).map(start => (
+                <Chip key={start} label={formatTimeOfDay(start, dateLocale)} selected={time === start}
+                  onPress={() => setTime(start)} />
+              ))}
+            </ChipRow>
+          ) : (
+            <>
+              {date && <Text>{t("empty")}</Text>}
+              {next && <Button variant="ghost" onPress={() => pick(next.date)}>
+                {parseDateOnly(next.date)!.toLocaleDateString(dateLocale, { weekday: "long", month: "short", day: "numeric" })}
+              </Button>}
+            </>
+          )}
+        </>
+      )}
+      <Text color="muted" size="2">{t("note")}</Text>
+      {problem && <Text accessibilityLiveRegion="polite">{problem}</Text>}
+      {!pending?.mine && <Button disabled={busy || (!pending && (!day?.fits || same || options.isError))}
+        onPress={() => change.mutate(pending ? "accept" : "request")}>{t(pending ? "accept" : "request")}</Button>}
+      <Button variant="outline" disabled={busy} onPress={() => pending
+        ? change.mutate(pending.mine ? "withdraw" : "decline") : setEditing(false)}>
+        {t(!pending ? "close" : pending.mine ? "withdraw" : "decline")}
+      </Button>
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({ stack: { gap: SPACE["3"] } });

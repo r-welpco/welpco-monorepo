@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, In, IsNull, Not, Repository } from 'typeorm';
 import Stripe from 'stripe';
@@ -212,6 +212,13 @@ export class PaymentService {
     throw new BadRequestException(booking.paymentAuthorizationFailureMessage);
   }
 
+  authorizationTiming(startMs: number) {
+    return {
+      dueAt: new Date(startMs - this.authorizationLeadHours * 3600000),
+      deadlineAt: new Date(startMs - this.authorizationDeadlineHours * 3600000),
+    };
+  }
+
   async prepareAuthorizationForAcceptance(bookingId: string): Promise<'authorized' | 'scheduled'> {
     const booking = await this.bookingRepo.findOne({ where: { id: bookingId } });
     if (!booking) throw new NotFoundException('Booking not found');
@@ -220,8 +227,7 @@ export class PaymentService {
     }
 
     const scheduledStartMs = this.bookingScheduleUtcMs(booking);
-    const dueAt = new Date(scheduledStartMs - this.authorizationLeadHours * 60 * 60 * 1000);
-    const deadlineAt = new Date(scheduledStartMs - this.authorizationDeadlineHours * 60 * 60 * 1000);
+    const { dueAt, deadlineAt } = this.authorizationTiming(scheduledStartMs);
 
     booking.paymentAuthorizationDueAt = dueAt;
     booking.paymentAuthorizationDeadlineAt = deadlineAt;
@@ -894,6 +900,34 @@ export class PaymentService {
     ) {
       throw new BadRequestException('The payment authorization deadline has passed');
     }
+
+    // Claim the same schedule the customer loaded before any Stripe work.
+    // A concurrent move changes dueAt, and a deferred worker also claims this lease.
+    if (booking.paymentAuthorizationStatus !== 'scheduled' || !booking.paymentAuthorizationDueAt) {
+      return this.prepareCustomerIntent(booking, stripe);
+    }
+    const lease = new Date(Date.now() + 20 * 60_000);
+    const claim = await this.bookingRepo.createQueryBuilder().update(BookingRequest)
+      .set({ paymentAuthorizationLeaseUntil: lease })
+      .where('id = :id AND status = :status', { id: booking.id, status: BookingRequestStatus.ACCEPTED })
+      .andWhere("payment_authorization_status = 'scheduled' AND payment_authorization_due_at = :due", {
+        due: booking.paymentAuthorizationDueAt,
+      })
+      .andWhere('(payment_authorization_lease_until IS NULL OR payment_authorization_lease_until <= CURRENT_TIMESTAMP)')
+      .execute();
+    if (!claim.affected) throw new ConflictException('Payment or appointment changed. Refresh the booking.');
+    booking.paymentAuthorizationLeaseUntil = lease;
+    try {
+      return await this.prepareCustomerIntent(booking, stripe);
+    } finally {
+      await this.bookingRepo.update({ id: booking.id, paymentAuthorizationLeaseUntil: lease }, {
+        paymentAuthorizationLeaseUntil: null,
+      });
+    }
+  }
+
+  private async prepareCustomerIntent(booking: BookingRequest, stripe: Stripe) {
+    const { id: bookingId, customerId: userId } = booking;
     const amountCents = await this.authorizationHoldAmountCents(booking);
     if (amountCents <= 0) {
       throw new BadRequestException('This booking has no chargeable amount');

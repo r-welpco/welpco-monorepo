@@ -1,0 +1,101 @@
+"use client";
+
+import { useLocale, useNow, useTranslations } from "next-intl";
+import { CalendarClock } from "lucide-react";
+import { Btn, Section, Field, Input } from "@/components/next/ui";
+import { DayChips } from "@/components/next/ui/when-picker";
+import { formatClock } from "@/components/next/lib/clock";
+import { useState } from "react";
+import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
+import { openingRangeStart, serviceTodayIso, visitOptions, zonedStartMs } from "@welpco/domain";
+import { changeAppointment, moveOpeningsQuery, type BookingItem, type MoveDetails, type MoveAction } from "@/lib/services/booking-service";
+
+export function Reschedule({ booking, move }: { booking: BookingItem; move: MoveDetails }) {
+  const t = useTranslations("dashboard.bookingsDetail.move");
+  const locale = useLocale();
+  const client = useQueryClient();
+  const [editing, setEditing] = useState(false);
+  const [date, setDate] = useState("");
+  const [time, setTime] = useState("");
+  const zone = booking.timezoneName!;
+  const { pending } = move;
+  const now = useNow().getTime();
+  const earliest = Date.parse(move.earliest);
+  const minimum = serviceTodayIso(zone, earliest);
+  const from = openingRangeStart(minimum, date);
+  const options = useQuery(moveOpeningsQuery(booking.id, from, editing && !pending));
+  const { day, days } = visitOptions(options.data, date, time, booking.durationMinutes!, earliest);
+  const original = Date.parse(move.originalStart);
+  const same = zonedStartMs(date, time, zone) === original;
+  const when = (iso: string) => new Intl.DateTimeFormat(locale, {
+    weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit",
+    timeZone: zone, timeZoneName: "short",
+  }).format(new Date(iso));
+  const change = useMutation({
+    mutationFn: (action: MoveAction) => changeAppointment(booking.id, pending, action, date, time),
+    retry: false,
+    onSuccess: () => { setEditing(false); setDate(""); setTime(""); },
+    onSettled: () => Promise.all([
+      client.invalidateQueries({ queryKey: ["booking", booking.id] }),
+      client.invalidateQueries({ queryKey: ["bookings"] }),
+      client.invalidateQueries({ queryKey: ["booking-openings"] }),
+    ]),
+  });
+  const busy = change.isPending;
+  const pick = (value: string) => { setDate(value); setTime(""); change.reset(); };
+  const problem = change.isError ? t("error") : time && same ? t("same")
+    : time && options.data && !day?.fits ? t("invalid") : null;
+  const success = change.isSuccess && !pending && change.variables !== "request"
+    ? t(change.variables === "accept" ? "accepted" : "kept") : null;
+  const title = pending ? t(pending.mine ? "mine" : "theirs") : t("title");
+
+  if (!pending && !editing) return (
+    <div className="nx-col nx-gap-2">
+      {success && <p role="status">{success}</p>}
+      <Btn variant="secondary" onClick={() => { change.reset(); setEditing(true); }}><CalendarClock size={17} />{t("open")}</Btn>
+    </div>
+  );
+  return (
+    <Section title={title}>
+      <p className="nx-muted">{t("current")} · {when(move.originalStart)}</p>
+      {pending ? (
+        <>
+          <strong>{t("proposed")} · {when(pending.proposedStart)}</strong>
+          <p>{t(pending.mine ? "until" : "reply", { when: when(pending.expiresAt) })}</p>
+        </>
+      ) : (
+        <>
+          {days.length > 0 && <DayChips value={date} onChange={pick} openings={days} today={serviceTodayIso(zone, now)} />}
+          <div className="nx-row nx-gap-2">
+            <Field flex="1" label={t("date")}>{({ id }) => (
+              <Input id={id} type="date" min={minimum} value={date} disabled={busy} onChange={event => pick(event.target.value)} />
+            )}</Field>
+            <Field flex="1" label={t("time")}>{({ id }) => (
+              <Input id={id} type="time" value={time} disabled={busy || !date} onChange={event => setTime(event.target.value)} />
+            )}</Field>
+          </div>
+          <p className="nx-small nx-muted">{t("zone", { zone })}</p>
+          {options.isFetching ? <p role="status">{t("loading")}</p> : options.isError ? (
+            <Btn variant="secondary" onClick={() => void options.refetch()}>{t("retry")}</Btn>
+          ) : day && (day.starts.length ? (
+            <div className="nx-when-chips" role="group" aria-label={t("available")}>
+              {day.starts.map(start => <button key={start} type="button" className="nx-chip nx-when-chip"
+                aria-pressed={time === start} disabled={busy || zonedStartMs(date, start, zone) === original}
+                onClick={() => setTime(start)}>{formatClock(start, locale)}</button>)}
+            </div>
+          ) : <p>{t("empty")}</p>)}
+        </>
+      )}
+      <p className="nx-muted">{t("note")}</p>
+      {problem && <p role="alert">{problem}</p>}
+      <div className="nx-row nx-gap-2 nx-booking-detail-btns">
+        {!pending?.mine && <Btn disabled={busy || (!pending && (!day?.fits || same || options.isError))}
+          onClick={() => change.mutate(pending ? "accept" : "request")}>{t(pending ? "accept" : "request")}</Btn>}
+        <Btn variant="secondary" disabled={busy} onClick={() => pending
+          ? change.mutate(pending.mine ? "withdraw" : "decline") : setEditing(false)}>
+          {t(!pending ? "close" : pending.mine ? "withdraw" : "decline")}
+        </Btn>
+      </div>
+    </Section>
+  );
+}
