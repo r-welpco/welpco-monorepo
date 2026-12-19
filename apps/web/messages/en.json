@@ -1485,6 +1485,14 @@
       }
     },
     "share": {
+      "scan": "Scan to view my profile",
+      "preview": "View profile",
+      "intro": "Hi, I’m {name} 👋 You can see my services, check my availability and book me on Welpco.",
+      "message": "Send a personal introduction",
+      "copyMessage": "Copy message and link",
+      "cardHint": "Choose a language, then download a card to post. Each QR code opens your profile.",
+      "language": "Card language",
+      "downloadCard": "Download PNG",
       "private": "Your profile is private. Customers can’t open shared links while it’s private.",
       "incomplete": "Complete your profile before sharing it with customers.",
       "unavailable": "Your profile isn’t available to customers right now.",

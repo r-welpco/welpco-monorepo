@@ -1,5 +1,5 @@
-import { useCallback } from "react";
-import { Linking, StyleSheet, useWindowDimensions, View } from "react-native";
+import { useCallback, useState } from "react";
+import { Alert, Platform, Share, Linking, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import Constants from "expo-constants";
 import { useQueryClient } from "@tanstack/react-query";
@@ -16,9 +16,13 @@ import {
   ListItem,
   ListSection,
   Screen,
+  Sheet,
   SPACE,
   Text,
 } from "@welpco/ui-native";
+import * as Clipboard from "expo-clipboard";
+import { publicWelperDisplayName } from "@welpco/domain";
+import { usePublicWelper } from "@/data/discovery";
 import { useAuth } from "@/auth/auth-context";
 import { useAvailability, usePayoutStatus, useWelperProfile, welperKeys } from "@/data/welper";
 import { useWelperSetup, WelperSetupCard } from "./setup-card";
@@ -90,6 +94,8 @@ export function WelperAccountScreen() {
   );
 
   const setup = useWelperSetup();
+  const [sharing, setSharing] = useState(false);
+  const share = useTranslations("mobile.welper");
   const refetchSetup = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: welperKeys.checklist });
     void queryClient.invalidateQueries({ queryKey: welperKeys.profile });
@@ -178,6 +184,9 @@ export function WelperAccountScreen() {
       </ListSection>
 
       <ListSection header={t("profileHeader")} separatorInset={LIST_ICON_INSET}>
+        {setup.discoverable && account && (
+          <ListItem icon="share-outline" title={share("share")} onPress={() => setSharing(true)} />
+        )}
         <ListItem
           icon="camera-outline"
           title={t("photoAndBio")}
@@ -298,6 +307,9 @@ export function WelperAccountScreen() {
         {tAccount("version", { version: Constants.expoConfig?.version ?? "" })}
         {APP_VARIANT !== "production" ? ` · ${APP_VARIANT}` : ""}
       </Text>
+      {sharing && account && setup.discoverable && (
+        <OwnerShareSheet id={account.id} onClose={() => setSharing(false)} />
+      )}
     </Screen>
   );
 }
@@ -308,3 +320,51 @@ const styles = StyleSheet.create({
   headerText: { flexGrow: 1, flexBasis: 176, gap: SPACE["2"] },
   meta: { marginTop: SPACE["2"] },
 });
+
+function OwnerShareSheet({ id, onClose }: { id: string; onClose: () => void }) {
+  const t = useTranslations("mobile.welper");
+  const common = useTranslations("mobile.shell.common");
+  const [copied, setCopied] = useState(false);
+  const query = usePublicWelper(id);
+  const profile = query.data;
+  const name = publicWelperDisplayName(profile);
+  const url = WEB_URL + (profile?.handle ? `/w/${profile.handle}` : `/welper/${id}`) + "?src=link";
+  const message = t("intro", { name });
+
+  async function copy() {
+    try {
+      if (!await Clipboard.setStringAsync(url)) throw new Error();
+      setCopied(true);
+    } catch {
+      Alert.alert(t("copyError"));
+    }
+  }
+
+  return (
+    <Sheet visible onClose={onClose} title={t("share")} closeLabel={t("closeShare")}>
+      <View style={{ gap: 16, padding: 20 }}>
+        {query.isFetching ? <Text>{t("loading")}</Text> :
+          query.isError || !profile || profile.welperId !== id ? (
+            <>
+              <Text>{t("shareUnavailable")}</Text>
+              <Button onPress={() => void query.refetch()}>{common("retry")}</Button>
+            </>
+          ) : (
+            <>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+                <Avatar name={name} uri={profile.profilePhotoUrl} size="4" decorative />
+                <Text weight="semibold" style={{ flex: 1 }}>{name}</Text>
+              </View>
+              <Text>{message}</Text>
+              <Text selectable color="muted">{url}</Text>
+              <Button onPress={() => {
+                void Share.share(Platform.OS === "ios" ? { message, url } : { message: `${message} ${url}` })
+                  .catch(() => Alert.alert(t("shareError")));
+              }}>{t("share")}</Button>
+              <Button variant="outline" onPress={() => void copy()}>{t(copied ? "copied" : "copy")}</Button>
+            </>
+          )}
+      </View>
+    </Sheet>
+  );
+}

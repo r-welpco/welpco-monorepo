@@ -1484,6 +1484,14 @@
       }
     },
     "share": {
+      "scan": "Scannez pour voir mon profil",
+      "preview": "Voir le profil",
+      "intro": "Bonjour, c’est {name} 👋 Vous pouvez consulter mes services, voir mes disponibilités et réserver sur Welpco.",
+      "message": "Envoyer un message de présentation",
+      "copyMessage": "Copier le message et le lien",
+      "cardHint": "Choisissez la langue et téléchargez une carte à publier. Chaque code QR mène à votre profil.",
+      "language": "Langue des cartes",
+      "downloadCard": "Télécharger le PNG",
       "private": "Votre profil est privé. Les clients ne peuvent pas ouvrir les liens partagés tant qu’il reste privé.",
       "incomplete": "Complétez votre profil avant de le partager avec des clients.",
       "unavailable": "Votre profil n’est pas accessible aux clients pour le moment.",

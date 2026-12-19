@@ -32,6 +32,12 @@
     "stars": "{rating, plural, one {# star out of 5} other {# stars out of 5}}"
   },
   "share": "Share profile",
+  "closeShare": "Close",
+  "copy": "Copy link",
+  "copied": "Link copied",
+  "copyError": "Select the link to copy it manually.",
+  "shareUnavailable": "Your profile is unavailable. Check your profile or try again.",
+  "intro": "Hi, I’m {name} 👋 You can see my services, check my availability and book me on Welpco.",
   "shareError": "Couldn’t open sharing. Please try again.",
   "shareMessage": "Take a look at {name} on Welpco",
   "distanceAway": "{distance} km away"

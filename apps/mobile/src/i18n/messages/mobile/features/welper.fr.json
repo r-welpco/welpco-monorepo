@@ -32,6 +32,12 @@
     "stars": "{rating, plural, one {# étoile sur 5} other {# étoiles sur 5}}"
   },
   "share": "Partager le profil",
+  "closeShare": "Fermer",
+  "copy": "Copier le lien",
+  "copied": "Lien copié",
+  "copyError": "Sélectionnez le lien pour le copier manuellement.",
+  "shareUnavailable": "Votre profil est indisponible. Vérifiez votre profil ou réessayez.",
+  "intro": "Bonjour, c’est {name} 👋 Vous pouvez consulter mes services, voir mes disponibilités et réserver sur Welpco.",
   "shareError": "Impossible d’ouvrir le partage. Veuillez réessayer.",
   "shareMessage": "Jetez un œil au profil de {name} sur Welpco",
   "distanceAway": "À {distance} km"

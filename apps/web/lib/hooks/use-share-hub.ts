@@ -36,7 +36,7 @@ export function useShareAccess(welperId: string) {
         if (profile.welperId !== welperId || !Array.isArray(profile.serviceOfferings)) {
           throw new Error("Invalid public profile");
         }
-        return { handle: profile.handle, blockedReason: null };
+        return { profile, handle: profile.handle, blockedReason: null };
       } catch (error) {
         if (!(error instanceof ApiClientError && error.statusCode === 404)) throw error;
         const owner = await getShareProfileInfo();

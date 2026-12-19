@@ -2,9 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { BarChart3, Check, Copy, Download, Images, Link2, QrCode, Share2 } from "lucide-react";
+import { BarChart3, Check, Copy, Download, Images, Link2, Share2 } from "lucide-react";
 
-import { Btn, LinkBtn, Callout, ErrorState, Input, Page, PageHeader, Skeleton } from "@/components/next/ui";
+import { publicWelperDisplayName } from "@/lib/display-name";
+import { useCategoryDisplayName } from "@/lib/i18n/category-display-name";
+import { Avatar, Btn, LinkBtn, Callout, ErrorState, Input, Page, PageHeader, Skeleton } from "@/components/next/ui";
 import { Panel } from "@/components/next/ui/panel";
 import { useAppOrigin } from "@/lib/hooks/use-app-origin";
 import type { DashboardServerUser } from "@/lib/hooks/use-dashboard-user";
@@ -77,6 +79,7 @@ function QrBlock({ target, slug }: { target: string; slug: string }) {
 
   return (
     <div className="nx-share-qr">
+      <strong>{t("scan")}</strong>
       <span className="nx-share-qr-tile">
         <canvas ref={canvasRef} role="img" aria-label={t("qr.aria")} />
       </span>
@@ -110,7 +113,8 @@ export function ShareScreen({ user }: { user: DashboardServerUser }) {
   const tn = useTranslations("next.share");
   const tc = useTranslations("next.shell.common");
   const locale = useLocale();
-  const previewLang = locale === "fr" ? "fr" : "en";
+  const [previewLang, setPreviewLang] = useState(locale === "fr" ? "fr" : "en");
+  const categoryName = useCategoryDisplayName();
   const shareInfo = useShareAccess(user.id);
   const cards = useCardDownload();
   const viewStats = useProfileViewStats();
@@ -121,24 +125,28 @@ export function ShareScreen({ user }: { user: DashboardServerUser }) {
 
   const profilePath = handle ? `/w/${handle}` : `/welper/${welperId}`;
   const displayUrl = `${host}${profilePath}`;
+  const profile = shareInfo.data?.profile;
+  const name = publicWelperDisplayName(profile);
+  const service = profile?.serviceOfferings[0]?.categoryName;
+  const intro = t("intro", { name });
   const copyUrl = `${origin}${profilePath}?src=link`;
   const qrTarget = `${origin}${profilePath}?src=qr`;
   const slug = handle ?? welperId;
 
   const [failure, setFailure] = useState<"copyError" | "shareError" | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<"link" | "message" | null>(null);
   const copyResetRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const handleCopy = useCallback(async () => {
+  const handleCopy = useCallback(async (kind: "link" | "message") => {
     setFailure(null);
     try {
-      await navigator.clipboard.writeText(copyUrl);
-      setCopied(true);
+      await navigator.clipboard.writeText(kind === "link" ? copyUrl : `${intro}\n${copyUrl}`);
+      setCopied(kind);
       if (copyResetRef.current) clearTimeout(copyResetRef.current);
-      copyResetRef.current = setTimeout(() => setCopied(false), 2500);
+      copyResetRef.current = setTimeout(() => setCopied(null), 2500);
     } catch {
       setFailure("copyError");
     }
-  }, [copyUrl]);
+  }, [copyUrl, intro]);
   useEffect(
     () => () => {
       if (copyResetRef.current) clearTimeout(copyResetRef.current);
@@ -155,11 +163,11 @@ export function ShareScreen({ user }: { user: DashboardServerUser }) {
   const handleShare = useCallback(async () => {
     setFailure(null);
     try {
-      await navigator.share({ title: t("title"), url: copyUrl });
+      await navigator.share({ title: name, text: intro, url: copyUrl });
     } catch (error) {
       if (!(error instanceof Error && error.name === "AbortError")) setFailure("shareError");
     }
-  }, [copyUrl, t]);
+  }, [copyUrl, name, intro]);
 
   const stats = viewStats.data;
   const srcTotals = (stats?.totalsBySrc ?? []).filter((row) => row.count > 0).sort((a, b) => b.count - a.count);
@@ -185,8 +193,17 @@ export function ShareScreen({ user }: { user: DashboardServerUser }) {
 
   return (
     <Page>
-      <PageHeader title={t("title")} subtitle={t("subtitle")} />
-      <Panel Icon={Link2} title={t("link.title")} lead={t("link.subtitle")} status={{ tone: "green", label: t("live") }}>
+      <PageHeader title={t("title")} />
+      <Panel Icon={Link2} title={t("link.title")} status={{ tone: "green", label: t("live") }}
+        aside={<QrBlock key={qrTarget} target={qrTarget} slug={slug} />}>
+        <div className="nx-share-person">
+          <Avatar name={name} src={profile?.profilePhotoUrl ?? null} size={52} />
+          <div>
+            <strong>{name}</strong>
+            <div className="nx-small">{[service && categoryName(service), profile?.serviceAreaInfo?.city].filter(Boolean).join(" · ")}</div>
+          </div>
+          <LinkBtn variant="secondary" size="sm" href={profilePath}>{t("preview")}</LinkBtn>
+        </div>
         <div className="nx-share-link-row">
           <label htmlFor={LINK_INPUT_ID} className="nx-sr">
             {tn("linkFieldLabel")}
@@ -198,9 +215,9 @@ export function ShareScreen({ user }: { user: DashboardServerUser }) {
             value={displayUrl}
             onFocus={(event) => event.currentTarget.select()}
           />
-          <Btn variant={copied ? "tint" : "primary"} onClick={() => void handleCopy()}>
-            {copied ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />}
-            {copied ? t("link.copied") : t("link.copy")}
+          <Btn variant={copied === "link" ? "tint" : "primary"} onClick={() => void handleCopy("link")}>
+            {copied === "link" ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />}
+            {copied === "link" ? t("link.copied") : t("link.copy")}
           </Btn>
           {canShare ? (
             <Btn variant="secondary" onClick={() => void handleShare()}>
@@ -209,45 +226,43 @@ export function ShareScreen({ user }: { user: DashboardServerUser }) {
             </Btn>
           ) : null}
           <span className="nx-sr" role="status">
-            {copied ? tn("copiedStatus") : ""}
+            {copied === "message" ? t("link.copied") : copied ? tn("copiedStatus") : ""}
           </span>
         </div>
         {failure && <span className="nx-error" role="alert">{t(failure)}</span>}
-        <p className="nx-small" style={{ margin: 0 }}>
-          {t("link.srcNote")}
-        </p>
-
-        {handle ? (
-          <Callout tone="green" title={tn("handleClaimed", { url: `${host}/w/${handle}` })}>
-            {t("handle.claimedNote")}
-          </Callout>
-        ) : (
-          <div className="nx-share-divider">
-            <div className="nx-col" style={{ gap: 4 }}>
-              <h4 className="nx-panel-sub">{tn("handleTitle")}</h4>
-              <p className="nx-muted" style={{ margin: 0 }}>
-                {t("handle.intro")}
-              </p>
-            </div>
-            <HandleClaim />
-          </div>
+        <details className="nx-share-action">
+          <summary>{t("message")}</summary>
+          <p>{intro}</p>
+          <Btn variant="tint" onClick={() => void handleCopy("message")}>
+            <Copy size={16} aria-hidden />
+            {copied === "message" ? t("link.copied") : t("copyMessage")}
+          </Btn>
+        </details>
+        {!handle && (
+          <details className="nx-share-action">
+            <summary>{tn("handleTitle")}</summary>
+            <div className="nx-share-divider"><HandleClaim /></div>
+          </details>
         )}
       </Panel>
 
-      {/* 2. QR code */}
-      <Panel Icon={QrCode} title={t("qr.title")} lead={t("qr.subtitle")}>
-        <QrBlock target={qrTarget} slug={slug} />
-      </Panel>
-
       {/* 3. Share cards */}
-      <Panel Icon={Images} title={t("cards.title")} lead={t("cards.subtitle")}>
+      <Panel Icon={Images} title={t("cards.title")} lead={t("cardHint")}>
+        <div className="nx-share-languages" role="group" aria-label={t("language")}>
+          {CARD_LANGS.map((lang) => (
+            <Btn key={lang} size="sm" variant={lang === previewLang ? "primary" : "secondary"}
+              aria-pressed={lang === previewLang} onClick={() => setPreviewLang(lang)}>
+              {t(`cards.downloadLang.${lang}`)}
+            </Btn>
+          ))}
+        </div>
         {cards.failed && <span role="alert" className="nx-error">{t("cardError")}</span>}
         <div className="nx-share-cards">
           {CARD_FORMATS.map(({ format, width, height }) => {
             const formatName = t(`cards.formats.${format}`);
             return (
               <div key={format} className="nx-share-card">
-                <CardPreview
+                <CardPreview key={previewLang + slug}
                   src={`/api/share-card/${welperId}?format=${format}&lang=${previewLang}`}
                   alt={tn("cardPreviewAlt", { format: formatName })}
                   ratio={width / height}
@@ -259,22 +274,19 @@ export function ShareScreen({ user }: { user: DashboardServerUser }) {
                   </span>
                 </div>
                 <div className="nx-share-card-actions">
-                  {CARD_LANGS.map((lang) => (
-                    <button
-                      type="button"
-                      disabled={cards.pending}
-                      key={lang}
-                      className="nx-btn nx-btn-secondary nx-btn-sm"
-                      onClick={() => void cards.download(
-                        `/api/share-card/${welperId}?format=${format}&lang=${lang}`,
-                        `welpco-${slug}-${format}-${lang}.png`,
-                      )}
-                      aria-label={t(`cards.downloadLang.${lang}Aria`, { format: formatName })}
-                    >
-                      <Download size={16} aria-hidden />
-                      {t(`cards.downloadLang.${lang}`)}
-                    </button>
-                  ))}
+                  <button
+                    type="button"
+                    disabled={cards.pending}
+                    className="nx-btn nx-btn-secondary nx-btn-sm"
+                    onClick={() => void cards.download(
+                      `/api/share-card/${welperId}?format=${format}&lang=${previewLang}`,
+                      `welpco-${slug}-${format}-${previewLang}.png`,
+                    )}
+                    aria-label={t(`cards.downloadLang.${previewLang}Aria`, { format: formatName })}
+                  >
+                    <Download size={16} aria-hidden />
+                    {t("downloadCard")}
+                  </button>
                 </div>
               </div>
             );

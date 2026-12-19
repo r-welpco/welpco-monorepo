@@ -84,12 +84,17 @@
 
 .nx-share-qr {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
   gap: 16px;
+  background: var(--nx-surface-2);
+  padding: 16px;
+  border-radius: 20px;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
 }
 
 .nx-share-qr-tile {
+  max-width: 100%;
   display: block;
   padding: 10px;
   line-height: 0;
@@ -103,7 +108,8 @@
 .nx-share-qr canvas {
   display: block;
   width: 176px !important;
-  height: 176px !important;
+  max-width: 100%;
+  height: auto !important;
 }
 
 .nx-share-cards {
@@ -256,4 +262,28 @@
 /* .nx-field grows in a row by default; here it sits in a column. */
 .nx-share-divider > .nx-field {
   flex: none;
+}
+
+.nx-share-person, .nx-share-languages {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.nx-share-person > div {
+  flex: 1 1 115px;
+  overflow-wrap: anywhere;
+}
+
+.nx-share-action {
+  border-top: 1px solid var(--nx-divider);
+  padding-top: 12px;
+}
+
+.nx-share-action summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--nx-primary);
+  padding-block: 8px;
 }
