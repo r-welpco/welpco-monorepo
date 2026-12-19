@@ -58,14 +58,17 @@ export const WithImage: Story = {
     <Flex gap="4" align="center">
       <Avatar
         src="https://images.unsplash.com/photo-1492633423870-43d1cd2775eb?&w=128&h=128&dpr=2&q=80"
+        alt="Jane Doe"
         fallback="JD"
       />
       <Avatar
         src="https://images.unsplash.com/photo-1511485977113-f34c92461ad9?&w=128&h=128&dpr=2&q=80"
+        alt="Sam Miller"
         fallback="SM"
       />
       <Avatar
         src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?&w=128&h=128&dpr=2&q=80"
+        alt="Morgan Jones"
         fallback="MJ"
       />
     </Flex>
