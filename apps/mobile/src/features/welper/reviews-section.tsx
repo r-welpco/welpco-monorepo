@@ -11,12 +11,18 @@ const SHOWN = 5;
  * a welper's score, so they're filtered out (same as web). Hidden when there
  * are none or they fail to load: the hero already says "No reviews yet".
  */
-export function ReviewsSection({ welperId }: { welperId: string }) {
+export function useProfileReviews(welperId: string) {
+  const { data, isPending, isError } = useWelperReviews(welperId, SHOWN);
+  const reviews = isError ? [] : (data?.data ?? []).filter((r) => r.reviewerType === "customer");
+  return { reviews, isPending, total: data?.total ?? reviews.length };
+}
+
+export function ReviewsSection({ reviews, isPending, total, onLayout }: ReturnType<typeof useProfileReviews> & {
+  onLayout: (y: number) => void;
+}) {
   const t = useTranslations("mobile.welper.reviews");
   const tp = useTranslations("publicWelperProfile");
   const locale = useLocale();
-  const { data, isPending, isError } = useWelperReviews(welperId, SHOWN);
-
   if (isPending) {
     return (
       <View style={styles.section} accessible accessibilityState={{ busy: true }}>
@@ -25,12 +31,10 @@ export function ReviewsSection({ welperId }: { welperId: string }) {
       </View>
     );
   }
-  const reviews = isError ? [] : (data?.data ?? []).filter((r) => r.reviewerType === "customer");
   if (reviews.length === 0) return null;
-  const total = data?.total ?? reviews.length;
 
   return (
-    <View style={styles.section}>
+    <View style={styles.section} onLayout={(e) => onLayout(e.nativeEvent.layout.y)}>
       <SectionHeader title={tp("reviewsHeading")} />
       <ListSection footer={total > reviews.length ? tp("showingReviews", { shown: reviews.length, total }) : undefined}>
         {reviews.map((review) => {

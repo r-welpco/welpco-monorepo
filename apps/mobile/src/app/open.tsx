@@ -47,7 +47,7 @@ export default function OpenLink() {
       welperId
         .then((id) => {
           router.replace("/guest");
-          router.push({ pathname: "/guest/welper/[id]", params: { id } });
+          router.push({ pathname: "/guest/welper/[id]", params: { id, src: target.src } });
         })
         .catch(() => {
           navigated.current = false;

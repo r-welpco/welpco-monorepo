@@ -27,6 +27,15 @@ const lookups = (participants = { customerId: "c1", welperId: "w1" }): LinkLooku
   welperIdForHandle: jest.fn().mockResolvedValue("w9"),
 });
 
+it("preserves the scanned channel when resolving a short profile link", async () => {
+  const target = decodeTarget({ to: "/w/marie?src=qr-square" });
+  if (!target) throw new Error("Missing target");
+  expect(decodeTarget({ target: encodeTarget(target) })).toEqual(target);
+  await expect(planLink(target, customer, "customer", lookups())).resolves.toMatchObject({
+    path: { pathname: "/welper/[id]", params: { id: "w9", src: "qr-square" } },
+  });
+});
+
 describe("planLink", () => {
   it("opens a booking on the side the account is on, switching a Welper's mode", async () => {
     await expect(planLink({ kind: "booking", bookingId: BOOKING }, welper, "customer", lookups())).resolves.toEqual({

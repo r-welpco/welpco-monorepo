@@ -8,12 +8,19 @@
  */
 import type { BookingSearch } from "./booking-search";
 
+// Only carry known channel names across navigation, never arbitrary query data.
+export function profileSource(value: unknown): { src?: string } {
+  return typeof value === "string" && /^(link|qr|story|square|og|qr-story|qr-square|qr-landscape|direct|unknown)$/.test(value)
+    ? { src: value }
+    : {};
+}
+
 export type AppLinkTarget =
   | { kind: "booking"; bookingId: string; view?: "receipt" }
   | { kind: "chat"; bookingId: string }
   | { kind: "inbox" }
-  | { kind: "welperHandle"; handle: string }
-  | { kind: "welper"; welperId: string }
+  | { kind: "welperHandle"; handle: string; src?: string }
+  | { kind: "welper"; welperId: string; src?: string }
   /** Start booking a welper's service. In-app only (a guest who signs up to book); no web path maps to it. */
   | { kind: "book"; welperId: string; offeringId: string; typeId?: string; search?: BookingSearch }
   | { kind: "payout" }
@@ -86,8 +93,8 @@ export function parseAppLink(input: string | null | undefined): AppLinkTarget | 
     if (b === "settings" && s.length === 2 && query.tab === "notifications") return { kind: "notificationSettings" };
     return null;
   }
-  if (a === "w" && s.length === 2 && b && HANDLE.test(b)) return { kind: "welperHandle", handle: b };
-  if (a === "welper" && s.length === 2 && b && ID.test(b)) return { kind: "welper", welperId: b };
+  if (a === "w" && s.length === 2 && b && HANDLE.test(b)) return { kind: "welperHandle", handle: b, ...profileSource(query.src) };
+  if (a === "welper" && s.length === 2 && b && ID.test(b)) return { kind: "welper", welperId: b, ...profileSource(query.src) };
   if (a === "verification" && s.length === 1) return { kind: "verifyEmail" };
   return null;
 }

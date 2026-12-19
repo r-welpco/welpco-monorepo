@@ -74,7 +74,7 @@ export async function planLink(
         target.kind === "welper" ? target.welperId : await lookups.welperIdForHandle(target.handle);
       // Your own share link: your profile isn't something you book.
       if (welperId === account.id) return { type: "tab", mode: "welper", path: null };
-      return { type: "open", mode: "customer", path: { pathname: "/welper/[id]", params: { id: welperId } } };
+      return { type: "open", mode: "customer", path: { pathname: "/welper/[id]", params: { id: welperId, src: target.src } } };
     }
     case "book": {
       // Nobody books themselves.

@@ -103,3 +103,27 @@
 .nx-public-intro .nx-public-book {
   flex-wrap: wrap;
 }
+
+.nx-public-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+}
+
+.nx-public-actions a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  color: var(--nx-accent-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.nx-public-actions label { width: 100%; font-size: 14px; }
+.nx-public-actions input { display: block; width: 100%; padding: 10px; }
+
+.nx-public-profile:not(:has(#reviews)) a[href="#reviews"],
+.nx-public-profile:not(:has(#work-photos)) a[href="#work-photos"] { display: none; }
+.nx-public-profile :is(#services, #reviews, #work-photos) { scroll-margin-top: 96px; }

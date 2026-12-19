@@ -18,10 +18,10 @@ import { Separator } from "@welpco/ui/separator";
 import { SEMANTIC_COLOR } from "@welpco/ui/tokens";
 import { CustomerHeader } from "@welpco/ui/platform/layout";
 import { ServiceOfferingCard, ReviewList, VerifiedTrustBadge } from "@welpco/ui/platform";
-import { BriefcaseBusiness, Star, ArrowLeft } from "lucide-react";
+import { BriefcaseBusiness, Star, ArrowLeft, Share2, Check, Images, MessageSquareText } from "lucide-react";
 import { hasProfileOrigin, profileSearchRef } from "@/lib/search/profile-return";
 import { WeekStrip } from "@/components/next/ui/week";
-import { matchingOfferings } from "@welpco/domain";
+import { matchingOfferings, profileSource } from "@welpco/domain";
 import { useRouter, useSearchParams } from "next/navigation";
 import { usePublicWelperProfile } from "@/lib/hooks/use-service-discovery";
 import { apiClient, ApiClientError } from "@/lib/api/client";
@@ -243,7 +243,7 @@ function PublicReviewsSection({ welperId }: { welperId: string }) {
     verified: true,
   }));
   return (
-    <Box>
+    <Box id="reviews">
       <Heading as="h2" size="5" mb="3" trim="start">
         {t("reviewsHeading")}
       </Heading>
@@ -408,7 +408,7 @@ function WorkPhotosSection({ photos }: { photos: PublicPortfolioPhoto[] }) {
     </Flex>
   ) : null;
   return (
-    <Box className={nextUi ? "nx-public-photos" : undefined}>
+    <Box id="work-photos" className={nextUi ? "nx-public-photos" : undefined}>
       <Heading as="h2" size="5" mb="3" trim="start">
         {t("workPhotos")}
       </Heading>
@@ -505,6 +505,55 @@ function ServicesEmptyState({ welperName }: { welperName: string }) {
         </Button>
       </Flex>
     </Card>
+  );
+}
+
+function ProfileActions({ profile }: { profile: PublicWelperProfile }) {
+  const t = useTranslations("dashboard.share");
+  const labels = useTranslations("publicWelperProfile");
+  const [copied, setCopied] = useState(false);
+  const [manual, setManual] = useState("");
+  const path = profile.handle ? `/w/${profile.handle}` : `/welper/${profile.welperId}`;
+
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 2500);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
+  async function share() {
+    const url = window.location.origin + path + "?src=link";
+    setManual("");
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: publicWelperDisplayName(profile) + " · Welpco", url });
+        return;
+      }
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") return;
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+    } catch {
+      setManual(url);
+    }
+  }
+
+  return (
+    <div className="nx-public-actions">
+      <Btn size="sm" variant="secondary" onClick={() => void share()} aria-live="polite">
+        {copied ? <Check size={16} aria-hidden /> : <Share2 size={16} aria-hidden />}
+        {copied ? t("link.copied") : t("quickAction.label")}
+      </Btn>
+      <a href="#reviews"><MessageSquareText size={16} aria-hidden />{labels("reviewsHeading")}</a>
+      <a href="#work-photos"><Images size={16} aria-hidden />{labels("workPhotos")}</a>
+      {manual && (
+        <label role="status">{t("copyError")}
+          <input readOnly value={manual} onFocus={(event) => event.target.select()} />
+        </label>
+      )}
+    </div>
   );
 }
 
@@ -610,6 +659,7 @@ function PublicWelperProfileContent({ welperId }: { welperId: string }) {
               {area && <span className="nx-muted">{ui("serves", { area })}</span>}
             </div>
           </div>
+          <ProfileActions key={profile.welperId} profile={profile} />
           {profile.weeklyAvailability && (
             <WeekStrip availability={profile.weeklyAvailability} labels={availability} locale={locale} />
           )}
@@ -798,13 +848,7 @@ function useProfileViewPing(welperId: string | undefined) {
     if (!welperId || sentRef.current === welperId) return;
     sentRef.current = welperId;
 
-    let src = "direct";
-    try {
-      const raw = new URLSearchParams(window.location.search).get("src");
-      if (raw && raw.trim()) src = raw.trim().slice(0, 32);
-    } catch {
-      // Malformed query string — keep "direct".
-    }
+    const { src = "direct" } = profileSource(new URLSearchParams(window.location.search).get("src"));
 
     try {
       void apiClient

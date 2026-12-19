@@ -3,7 +3,7 @@
  * (docs/mobile-phase-4-plan.md, P-D6).
  */
 import * as SecureStore from "expo-secure-store";
-import { bookingSearch, parseAppLink, type AppLinkTarget } from "@welpco/domain";
+import { bookingSearch, parseAppLink, profileSource, type AppLinkTarget } from "@welpco/domain";
 
 export function encodeTarget(target: AppLinkTarget): string {
   return JSON.stringify(target);
@@ -33,14 +33,16 @@ export function decodeTarget(params: { target?: string | string[]; to?: string |
         if (value.kind === "booking" || value.kind === "chat") {
           return /^[A-Za-z0-9-]{1,64}$/.test(value.bookingId) ? value : null;
         }
-        if (value.kind === "welper") return /^[A-Za-z0-9-]{1,64}$/.test(value.welperId) ? value : null;
+        if (value.kind === "welper") return /^[A-Za-z0-9-]{1,64}$/.test(value.welperId)
+          ? { kind: "welper", welperId: value.welperId, ...profileSource(value.src) } : null;
         if (value.kind === "book") {
           const isId = (id: unknown) => typeof id === "string" && /^[A-Za-z0-9-]{1,64}$/.test(id);
           return isId(value.welperId) && isId(value.offeringId)
             ? { kind: "book", welperId: value.welperId, offeringId: value.offeringId, ...(isId(value.typeId) ? { typeId: value.typeId } : {}), ...(value.search ? { search: bookingSearch(value.search) } : {}) }
             : null;
         }
-        if (value.kind === "welperHandle") return /^[A-Za-z0-9._-]{1,64}$/.test(value.handle) ? value : null;
+        if (value.kind === "welperHandle") return /^[A-Za-z0-9._-]{1,64}$/.test(value.handle)
+          ? { kind: "welperHandle", handle: value.handle, ...profileSource(value.src) } : null;
         return value;
       }
     } catch {

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Alert, Animated, Platform, Share, StyleSheet, View, type ScrollViewInstance } from "react-native";
-import { matchingOfferings, bookingSearch, type BookingSearch } from "@welpco/domain";
+import { matchingOfferings, profileSource, bookingSearch, type BookingSearch } from "@welpco/domain";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ApiClientError, type PublicWelperProfile } from "@welpco/api-client";
@@ -39,7 +39,7 @@ import { useErrorMessage } from "@/lib/errors";
 import { lowestRate } from "./format";
 import { OfferingCard } from "./offering-card";
 import { PhotoGallery } from "./photo-gallery";
-import { ReviewsSection } from "./reviews-section";
+import { ReviewsSection, useProfileReviews } from "./reviews-section";
 import { WeeklyHours } from "./weekly-hours";
 
 const TOP_BAR = 52;
@@ -177,7 +177,19 @@ function Profile({ profile, distanceKm }: { profile: PublicWelperProfile; distan
   const scrollRef = useRef<ScrollViewInstance>(null);
   const [scrollY] = useState(() => new Animated.Value(0));
   const reducedMotion = useReducedMotion();
+  const contentY = useRef(0);
   const offeringsY = useRef(0);
+  const photosY = useRef(0);
+  const reviewsY = useRef(0);
+  const hasPhotos = profile.portfolioPhotos?.some((photo) => photo.url);
+  const reviews = useProfileReviews(profile.welperId);
+  const hasReviews = reviews.reviews.length > 0;
+  function jumpTo(offset: number) {
+    scrollRef.current?.scrollTo({
+      y: Math.max(0, contentY.current + offset - insets.top - TOP_BAR - 8),
+      animated: !reducedMotion,
+    });
+  }
 
   const name = publicWelperDisplayName(profile, t("welperFallback"));
   const offerings = matchingOfferings(profile.serviceOfferings ?? [], params.services);
@@ -203,7 +215,7 @@ function Profile({ profile, distanceKm }: { profile: PublicWelperProfile; distan
       : null;
   const share = () => {
     const path = profile.handle ? `/w/${profile.handle}` : `/welper/${profile.welperId}`;
-    const url = `${WEB_URL}${path}`;
+    const url = `${WEB_URL}${path}?src=link`;
     const message = t("shareMessage", { name });
     // Android has no separate URL field.
     void Share.share(Platform.OS === "ios" ? { message, url } : { message: `${message} ${url}` })
@@ -254,7 +266,7 @@ function Profile({ profile, distanceKm }: { profile: PublicWelperProfile; distan
             onPress={() =>
               single
                 ? book(single.id, single.subcategories?.[0]?.id)
-                : scrollRef.current?.scrollTo({ y: Math.max(0, offeringsY.current - TOP_BAR), animated: !reducedMotion })
+                : jumpTo(offeringsY.current)
             }
             accessibilityHint={single ? undefined : t("chooseServiceHint")}
           >
@@ -316,7 +328,14 @@ function Profile({ profile, distanceKm }: { profile: PublicWelperProfile; distan
           ) : null}
         </HeroHeader>
 
-        <View style={styles.content}>
+        <View style={styles.content} onLayout={(e) => { contentY.current = e.nativeEvent.layout.y; }}>
+        {(hasPhotos || hasReviews) && (
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: SPACE["2"] }}>
+            {offerings.length > 0 && <Button variant="outline" size="2" onPress={() => jumpTo(offeringsY.current)}>{tp("services")}</Button>}
+            {hasPhotos && <Button variant="outline" size="2" onPress={() => jumpTo(photosY.current)}>{tp("workPhotos")}</Button>}
+            {hasReviews && <Button variant="outline" size="2" onPress={() => jumpTo(reviewsY.current)}>{tp("reviewsHeading")}</Button>}
+          </View>
+        )}
         <TrustStats profile={profile} />
 
         {profile.bio?.trim() ? (
@@ -348,8 +367,8 @@ function Profile({ profile, distanceKm }: { profile: PublicWelperProfile; distan
           )}
         </View>
 
-        {(profile.portfolioPhotos ?? []).some((p) => p.url) ? (
-          <View style={styles.section}>
+        {hasPhotos ? (
+          <View style={styles.section} onLayout={(e) => { photosY.current = e.nativeEvent.layout.y; }}>
             <SectionHeader title={tp("workPhotos")} />
             <PhotoGallery photos={profile.portfolioPhotos} />
           </View>
@@ -360,7 +379,7 @@ function Profile({ profile, distanceKm }: { profile: PublicWelperProfile; distan
           <WeeklyHours availability={profile.weeklyAvailability} />
         </View>
 
-        <ReviewsSection welperId={profile.welperId} />
+        <ReviewsSection {...reviews} onLayout={(y) => { reviewsY.current = y; }} />
         </View>
       </Animated.ScrollView>
       <TopBar
@@ -398,7 +417,8 @@ export function WelperProfileScreen() {
   const tc = useTranslations("mobile.shell.common");
   const router = useRouter();
   const errorMessage = useErrorMessage();
-  const params = useLocalSearchParams<{ id?: string; distanceKm?: string }>();
+  const params = useLocalSearchParams<{ id?: string; distanceKm?: string; src?: string }>();
+  const { src } = profileSource(firstParam(params.src));
   const distanceRaw = firstParam(params.distanceKm);
   const distanceParam = distanceRaw ? Number(distanceRaw) : NaN;
   const distanceKm = Number.isFinite(distanceParam) && distanceParam >= 0 ? distanceParam : null;
@@ -412,8 +432,8 @@ export function WelperProfileScreen() {
   useEffect(() => {
     if (!visible || !welperId || pinged.current === welperId) return;
     pinged.current = welperId;
-    pingWelperProfileView(welperId);
-  }, [visible, welperId]);
+    pingWelperProfileView(welperId, src);
+  }, [visible, welperId, src]);
 
   const paths = useBrowsePaths();
   const back = () => (router.canGoBack() ? router.back() : router.replace(paths.home));
