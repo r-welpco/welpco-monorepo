@@ -147,6 +147,7 @@ describe('AuthService', () => {
           provide: AccountLockoutService,
           useValue: {
             checkLockout: jest.fn().mockResolvedValue(undefined),
+            reserveAttempt: jest.fn().mockResolvedValue(1),
             clearFailedAttempts: jest.fn().mockResolvedValue(undefined),
             recordFailedAttempt: jest.fn().mockResolvedValue(0),
           },
@@ -455,6 +456,26 @@ describe('AuthService', () => {
       expect(mockCacheService.set).not.toHaveBeenCalled();
     });
 
+    it('revokes the whole sign-in session, so earlier refresh tokens stop working too', async () => {
+      const iat = Math.floor(Date.now() / 1000) - 600;
+      mockJwtService.verify.mockReturnValue({ sub: 'user-id', iat, exp: iat + 7200, sid: 'session-1' });
+
+      await service.logout('newest-refresh-token');
+
+      const session = mockCacheService.set.mock.calls.find(([key]) => key === 'auth:revoked-session:session-1');
+      // A token of this session issued just now would live one full lifetime.
+      expect(session).toEqual(['auth:revoked-session:session-1', true, 7200]);
+    });
+
+    it('rejects an older refresh token of a signed-out session', async () => {
+      mockJwtService.verify.mockReturnValue({ sub: 'user-id', sid: 'session-1' });
+      mockCacheService.get.mockImplementation(async (key: string) => key === 'auth:revoked-session:session-1' ? true : null);
+      mockUserRepository.findOne.mockClear();
+
+      await expect(service.refreshToken('older-refresh-token')).rejects.toThrow(UnauthorizedException);
+      expect(mockUserRepository.findOne).not.toHaveBeenCalled();
+    });
+
     it('makes refresh reject the revoked token without looking up the user', async () => {
       mockJwtService.verify.mockReturnValue({ sub: 'user-id' });
       mockCacheService.get.mockResolvedValue(true);
@@ -494,6 +515,7 @@ describe('AuthService', () => {
           email: user.email,
           accountType: user.accountType,
           authVersion: 0,
+          sid: expect.any(String),
         },
         {
           secret: 'test-secret',

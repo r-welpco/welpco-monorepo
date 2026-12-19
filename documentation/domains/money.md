@@ -164,7 +164,10 @@ effects completed or that callbacks arrived in order.
 
 Delayed authorization and failure events cannot replace a completed capture. Both charge and
 refund events update the cumulative refund and the payout line in one transaction. Only a committed
-increase triggers a refund notification.
+increase triggers a refund notification. The total only goes down when Stripe reports a refund as
+failed or cancelled: the backend then takes Stripe's own `amount_refunded`, restores the welper's
+share and logs an error (`payment/payment-settlement.ts`, `reverseRefundTotal`). The customer is
+not notified again.
 
 Stripe calls carry fixed keys: `booking-<id>-authorize-v2-<attempt>` (`:40`),
 `receipt-<receiptId>-capture-<pi>` (`:1588`), `receipt-<receiptId>-confirm-<pi>` (`:1628`),
@@ -240,12 +243,16 @@ In this section a bare `:line` is in `dispute/dispute.service.ts`.
 - **Resolution** (admin, `:810`). Types: `refund`, `partial_refund`, `warning`, `no_action`, `closed`
   (`dispute/dto/create-resolution.dto.ts:5`). Booking outcome: `completed` (default) or `cancelled`.
   "Completed" on a booking without a receipt puts it back to `in_progress`; "cancelled" releases a
-  card hold that was never captured.
+  card hold that was never captured. A decision without a refund cannot cancel a booking that has a
+  captured payment: it is refused, because the customer would stay charged and the welper unpaid.
 - **Refunds are issued by hand in the Stripe Dashboard.** The app never creates a refund. A refund
   resolution stores a target amount and sets the dispute to `awaiting_refund` (`:869`, `:908`).
   Refund webhooks confirm it (`payment/stripe-operations.service.ts:403`): at the target, the dispute
   is `resolved` and the booking outcome applied (`payment/stripe-operations.service.ts:660`); above
-  the target, the workflow becomes an `exception`.
+  the target, the workflow becomes an `exception`. An admin can then record the refunded amount as
+  the decision (`POST disputes/:id/resolution/refund/accept-confirmed`, audited as
+  `dispute.refund_decision.amended`); recovery and closing follow from that amount. A decision
+  cannot be changed in any other way.
 - **Refund and the welper.** Before transfer, the welper's net drops in proportion to the refund
   (`booking/booking-pricing.ts:124`, `payment/welper-payout-ledger.service.ts:320`); at net 0 the row
   is `excluded` as `fully_refunded`. After transfer, a recovery task is opened and the dispute waits

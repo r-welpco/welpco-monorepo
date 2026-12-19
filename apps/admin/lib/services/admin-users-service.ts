@@ -217,8 +217,9 @@ export async function getAdminUserProfile(id: string): Promise<AdminUserProfile>
 export async function createAdminUser(
   email: string,
   password: string,
+  currentPassword: string,
 ): Promise<AdminUserDetail> {
-  return apiClient.post<AdminUserDetail>("/api/admin/users", { email, password });
+  return apiClient.post<AdminUserDetail>("/api/admin/users", { email, password, currentPassword });
 }
 
 export interface AdminServiceOffering {

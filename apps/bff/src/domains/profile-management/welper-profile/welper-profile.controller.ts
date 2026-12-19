@@ -6,7 +6,9 @@ import {
   UseGuards,
   HttpCode,
   HttpStatus,
+  Logger,
 } from '@nestjs/common';
+import { ModuleRef } from '@nestjs/core';
 import {
   ApiTags,
   ApiOperation,
@@ -18,13 +20,20 @@ import { WelperProfileService } from './welper-profile.service';
 import { UpdateWelperProfileDto } from './dto/update-welper-profile.dto';
 import { WelperProfileResponseDto } from './dto/welper-profile-response.dto';
 import { CurrentUser, JwtAuthGuard } from '../../../common/auth';
+import { ProfileVisibility } from '../entities/profile-visibility.enum';
+import { SignupOrchestratorService } from '../../user-management/auth/signup-orchestrator.service';
 
 @ApiTags('Welper Profile')
 @Controller('profiles/welper')
 @UseGuards(JwtAuthGuard)
 @ApiBearerAuth()
 export class WelperProfileController {
-  constructor(private readonly welperProfileService: WelperProfileService) {}
+  private readonly logger = new Logger(WelperProfileController.name);
+
+  constructor(
+    private readonly welperProfileService: WelperProfileService,
+    private readonly moduleRef: ModuleRef,
+  ) {}
 
   @Put(':welperId')
   @HttpCode(HttpStatus.OK)
@@ -42,7 +51,19 @@ export class WelperProfileController {
     @Body() updateDto: UpdateWelperProfileDto,
     @CurrentUser() user: { userId: string },
   ) {
-    return this.welperProfileService.update(welperId, updateDto, user.userId);
+    const updated = await this.welperProfileService.update(welperId, updateDto, user.userId);
+    if (updateDto.profileVisibility !== ProfileVisibility.PUBLIC) return updated;
+    // The owner lifted their opt-out. Publish only if setup and guardian approval allow it.
+    // Resolved lazily: the auth module already depends on this one.
+    try {
+      await this.moduleRef
+        .get(SignupOrchestratorService, { strict: false })
+        .refreshWelperDiscoverability(user.userId);
+      return await this.welperProfileService.findByWelperId(welperId);
+    } catch (error) {
+      this.logger.warn(`Visibility refresh failed for welper ${welperId}: ${error instanceof Error ? error.message : String(error)}`);
+      return updated;
+    }
   }
 
   @Put(':welperId/onboarding-complete')

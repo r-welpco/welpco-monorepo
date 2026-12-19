@@ -48,6 +48,7 @@ describe('StripeOperationsService', () => {
   const ledgerService = {
     upsertLedgerForReleasedBooking: jest.fn().mockResolvedValue({ welperNetCents: 5000 }),
     applyRefundDelta: jest.fn(),
+    restoreRefund: jest.fn(),
     createLedgerForPaymentReleased: jest.fn(),
     restoreAfterDisputeResolved: jest.fn(),
   };
@@ -90,6 +91,67 @@ describe('StripeOperationsService', () => {
     expect(resolutionRepo.save).toHaveBeenCalledWith(expect.objectContaining({ notes }));
     expect(notificationService.emitForUser).toHaveBeenCalledTimes(2);
     expect(JSON.stringify(notificationService.emitForUser.mock.calls)).not.toContain(notes);
+  });
+
+  describe('acceptConfirmedRefund', () => {
+    it('records the amount Stripe refunded as the decision and closes the case', async () => {
+      const booking = { id: 'b1', customerId: 'c1', welperId: 'w1', cancellationReason: null };
+      const resolution = {
+        id: 'r1', disputeId: 'd1', resolutionType: 'partial_refund', pendingBookingOutcome: 'cancelled',
+        refundBaselineCents: 0, refundTargetCents: 2500, refundAmount: 25,
+        workflowStatus: 'exception', refundException: 'Confirmed refunds exceed the decision target by 1500 cents',
+      };
+      bookingRepo.findOne.mockResolvedValue(booking);
+      disputeRepo.findOne.mockResolvedValue({ id: 'd1', bookingId: 'b1', status: 'awaiting_refund' });
+      resolutionRepo.findOne.mockResolvedValue(resolution);
+      bookingRefundRepo.find.mockResolvedValue([{ amountCents: 4000 }]);
+      ledgerRepo.findOne.mockResolvedValue(null);
+
+      await expect(service.acceptConfirmedRefund('b1')).resolves.toEqual({ previousTargetCents: 2500, targetCents: 4000 });
+
+      expect(resolution).toMatchObject({
+        refundTargetCents: 4000, refundAmount: 40, refundException: null, workflowStatus: 'completed',
+      });
+      expect(disputeRepo.save).toHaveBeenCalledWith(expect.objectContaining({ status: 'resolved' }));
+    });
+
+    it('refuses when refunds do not exceed the decision', async () => {
+      disputeRepo.findOne.mockResolvedValue({ id: 'd1', bookingId: 'b1', status: 'awaiting_refund' });
+      resolutionRepo.findOne.mockResolvedValue({ id: 'r1', disputeId: 'd1', refundBaselineCents: 0, refundTargetCents: 2500 });
+      bookingRefundRepo.find.mockResolvedValue([{ amountCents: 1000 }]);
+
+      await expect(service.acceptConfirmedRefund('b1')).rejects.toThrow('no longer exceed');
+      expect(resolutionRepo.save).not.toHaveBeenCalled();
+    });
+  });
+
+  it('takes a failed refund back out of the payment total and the Welper ledger', async () => {
+    const payment = { id: 'p1', bookingId: 'b1', customerId: 'c1', stripePaymentIntentId: 'pi_1' };
+    const locked = { id: 'p1', bookingId: 'b1', refundedAmountCents: 2500, capturedAmountCents: 2500, amountCents: 2500, fullyRefundedAt: new Date() };
+    const paymentSave = jest.fn(async (value) => value);
+    const tx = {
+      getRepository: (entity: unknown) => entity === BookingPayment
+        ? { findOneOrFail: jest.fn().mockResolvedValue(locked), save: paymentSave }
+        : { findOneOrFail: jest.fn().mockResolvedValue({ id: 'b1' }) },
+    };
+    Object.assign(bookingPaymentRepo, { manager: { transaction: (work: (manager: unknown) => unknown) => work(tx) } });
+    Object.assign(service, { stripe: { charges: { retrieve: jest.fn().mockResolvedValue({ id: 'ch_1', amount_refunded: 0 }) } } });
+    bookingPaymentRepo.findOne.mockResolvedValue(payment);
+    resolutionRepo.createQueryBuilder.mockReturnValue({
+      innerJoin: jest.fn().mockReturnThis(), where: jest.fn().mockReturnThis(), andWhere: jest.fn().mockReturnThis(),
+      orderBy: jest.fn().mockReturnThis(), getOne: jest.fn().mockResolvedValue(null),
+    });
+    bookingRefundRepo.findOne.mockResolvedValue({ stripeRefundId: 're_1', status: 'pending', amountCents: 2500 });
+
+    await service.syncRefund({
+      id: 're_1', status: 'failed', failure_reason: 'lost_or_stolen_card', amount: 2500, currency: 'cad',
+      payment_intent: 'pi_1', charge: 'ch_1', created: 1,
+    } as never, { reconcile: false });
+
+    expect(paymentSave).toHaveBeenCalledWith(expect.objectContaining({ refundedAmountCents: 0, fullyRefundedAt: null }));
+    expect(ledgerService.restoreRefund).toHaveBeenCalledWith('b1', tx);
+    // The customer was told about a refund; nothing announces one here.
+    expect(notificationService.emitForUser).not.toHaveBeenCalled();
   });
 
   it('uses actual captured funds, subtracts prior refunds and never syncs during preview', async () => {

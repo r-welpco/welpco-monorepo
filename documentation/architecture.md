@@ -109,12 +109,12 @@ and pending push tickets still live in process memory.
 
 | Topic | How it works |
 |---|---|
-| Accounts | The BFF issues and checks all tokens; clients store and forward them. `AccountType` is `Customer`, `Welper`, `Admin` or `Guardian` (`user-account.entity.ts:14`). Guardian accounts cannot sign in. Public sign-up creates customers and welpers; admins come from `pnpm create:admin` |
+| Accounts | The BFF issues and checks all tokens; clients store and forward them. `AccountType` is `Customer`, `Welper`, `Admin` or `Guardian` (`user-account.entity.ts:14`). Guardian accounts cannot sign in. Public sign-up creates customers and welpers; admins come from `pnpm create:admin` or from another admin, who must confirm with their own password; an admin cannot suspend or deactivate their own account |
 | Sign-up | `POST /api/auth/signup/begin` creates a partial account, emails a 6-digit code and returns tokens plus wizard state. Steps post to `/api/auth/signup/step/*`; `GET /api/auth/signup/state` says what is left. Required: `selectRole`, `identity`, and `welperBio` for welpers (`signup-orchestrator.service.ts:171`). `POST /api/auth/signup/finish` sets `signupCompleted`. The rest is dashboard setup |
 | Email verification | Code valid 24 hours, checked together with the email (`POST /api/auth/verify-email`). Unverified users can sign in; `EmailVerifiedGuard` blocks bookable actions |
 | Login | `POST /api/auth/login`, bcrypt. Five failed attempts lock the email for 15 minutes (`account-lockout.service.ts`) |
-| Tokens | Access token: `JWT_SECRET`, `JWT_EXPIRES_IN` (default 15 min). Refresh token: `JWT_REFRESH_SECRET`, `JWT_REFRESH_EXPIRES_IN` (default 7 days). Payload: `sub`, `email`, `accountType`, `authVersion` (`src/common/auth/jwt-module-options.factory.ts`) |
-| Refresh, logout | `POST /api/auth/refresh` returns a new pair. `POST /api/auth/logout` revokes the presented refresh token. A password change increments `authVersion`, which invalidates every earlier token |
+| Tokens | Access token: `JWT_SECRET`, `JWT_EXPIRES_IN` (default 15 min). Refresh token: `JWT_REFRESH_SECRET`, `JWT_REFRESH_EXPIRES_IN` (default 7 days). Payload: `sub`, `email`, `accountType`, `authVersion`, `sid` (one per sign-in, kept through refreshes) (`src/common/auth/jwt-module-options.factory.ts`) |
+| Refresh, logout | `POST /api/auth/refresh` returns a new pair. `POST /api/auth/logout` revokes the presented refresh token and every other refresh token of the same sign-in (`sid`). A password change increments `authVersion`, which invalidates every earlier token |
 | Per request | `JwtStrategy` (`src/common/auth/strategies/jwt.strategy.ts`) loads the account each time, rejects inactive accounts and stale `authVersion`, and sets `request.user` to `{ userId, email, accountType, effectiveRole, signupCompleted }` |
 | Dual role | A welper can act as a customer by sending `X-Welpco-Role: customer`. The header only downgrades (`src/common/auth/effective-role.util.ts`). `RolesGuard` checks `effectiveRole` |
 

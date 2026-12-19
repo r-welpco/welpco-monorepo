@@ -24,6 +24,7 @@ import { WelperProfile } from '../profile-management/entities/welper-profile.ent
 import { NotificationService } from '../notification/notification.service';
 import { NotificationCategory } from '../notification/entities';
 import { Message } from '../communication/entities';
+import { BookingPayment } from '../payment/entities/booking-payment.entity';
 import { PromoRedemption } from '../promotions/promo.entities';
 
 describe('DisputeService', () => {
@@ -551,6 +552,8 @@ describe('DisputeService', () => {
       booking?: BookingRequest | null;
       /** Service receipts on the booking; 0 means the report was filed mid-service. */
       receiptCount?: number;
+      /** Captured payment rows on the booking. */
+      capturedPayments?: number;
     }) {
       const d = opts.dispute
         ? ({
@@ -607,6 +610,7 @@ describe('DisputeService', () => {
         }
         if (entity === PromoRedemption) return { update: redemptionUpdate };
         if (entity === BookingServiceReceipt) return { count: jest.fn().mockResolvedValue(opts.receiptCount ?? 1) };
+        if (entity === BookingPayment) return { count: jest.fn().mockResolvedValue(opts.capturedPayments ?? 0) };
         return {};
       });
       return { resolutionSave, disputeSave, bookingSave, redemptionUpdate };
@@ -647,6 +651,18 @@ describe('DisputeService', () => {
           metadata: expect.objectContaining({ bookingId: 'booking-1', kind: 'dispute_receipt_needed' }),
         }),
       );
+    });
+
+    it('refuses to cancel a captured booking without a refund decision', async () => {
+      const { bookingSave } = setupResolutionTxMocks({ dispute: baseDispute, capturedPayments: 1 });
+
+      await expect(service.createResolution('dispute-1', adminId, {
+        resolutionType: 'no_action',
+        bookingOutcome: 'cancelled',
+      })).rejects.toThrow('captured payment');
+      // Nothing is recorded: the customer would stay charged and the Welper unpaid.
+      expect(bookingSave).not.toHaveBeenCalled();
+      expect(mockQueryRunner.commitTransaction).not.toHaveBeenCalled();
     });
 
     it('releases the card hold after a cancellation resolution commits', async () => {

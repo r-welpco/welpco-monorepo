@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository, SelectQueryBuilder } from 'typeorm';
@@ -18,6 +19,7 @@ import { Notification } from '../../notification/entities/notification.entity';
 import { ReferralCode } from '../entities/referral-code.entity';
 import { Referral } from '../entities/referral.entity';
 import * as bcrypt from 'bcrypt';
+import { AdminAuditLog } from './admin-audit-log.entity';
 import { UsersService } from '../users/users.service';
 import { EventPublisherService } from '../events/event-publisher.service';
 import { UpdateUserAccountStatusDto } from './dto/update-user-account-status.dto';
@@ -847,6 +849,10 @@ export class AdminService {
     dto: UpdateUserAccountStatusDto,
   ): Promise<{ user: UserAccount; previousStatus: AccountStatus }> {
     const user = await this.findOne(userId);
+    // An admin acting on another admin stays active, so this also keeps at least one admin.
+    if (userId === actorAdminId && dto.status !== AccountStatus.ACTIVE) {
+      throw new BadRequestException('You cannot suspend or deactivate your own account');
+    }
     const previousStatus = user.status;
     const now = new Date();
 
@@ -1246,17 +1252,48 @@ export class AdminService {
 
   // --- Admin user creation ---
 
-  async createAdminUser(email: string, password: string): Promise<UserAccount> {
-    const existing = await this.userRepository.findOne({ where: { email: email.toLowerCase() } });
+  /**
+   * Creates a full administrator. The acting admin proves who they are with their own
+   * password, and the account is saved together with its audit row or not at all.
+   */
+  async createAdminUser(
+    actorAdminId: string,
+    email: string,
+    password: string,
+    currentPassword: string,
+  ): Promise<UserAccount> {
+    const actor = await this.userRepository.findOne({ where: { id: actorAdminId } });
+    if (!actor?.passwordHash || !(await bcrypt.compare(currentPassword, actor.passwordHash))) {
+      throw new ForbiddenException('Your password is incorrect');
+    }
+    const normalizedEmail = email.toLowerCase();
+    const existing = await this.userRepository.findOne({ where: { email: normalizedEmail } });
     if (existing) throw new BadRequestException('Email already in use');
     const passwordHash = await bcrypt.hash(password, 12);
-    const user = this.userRepository.create({
-      email: email.toLowerCase(),
-      passwordHash,
-      accountType: AccountType.ADMIN,
-      status: AccountStatus.ACTIVE,
-      emailVerified: true,
-    });
-    return this.userRepository.save(user);
+    try {
+      return await this.userRepository.manager.transaction(async (manager) => {
+        const user = await manager.save(
+          manager.create(UserAccount, {
+            email: normalizedEmail,
+            passwordHash,
+            accountType: AccountType.ADMIN,
+            status: AccountStatus.ACTIVE,
+            emailVerified: true,
+          }),
+        );
+        await manager.save(
+          manager.create(AdminAuditLog, {
+            actorUserId: actorAdminId,
+            action: 'admin.user.create',
+            metadata: { targetUserId: user.id, email: user.email },
+          }),
+        );
+        return user;
+      });
+    } catch (error) {
+      // Two admins creating the same email at once: the unique index decides.
+      if ((error as { code?: string }).code === '23505') throw new BadRequestException('Email already in use');
+      throw error;
+    }
   }
 }

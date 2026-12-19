@@ -452,11 +452,8 @@ export class AdminController {
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Create admin user account' })
   async createAdminUser(@CurrentUser() actor: CurrentUserData, @Body() body: CreateAdminUserDto) {
-    const user = await this.adminService.createAdminUser(body.email, body.password);
-    await this.adminAuditService.record(actor.userId, 'admin.user.create', {
-      targetUserId: user.id,
-      email: user.email,
-    });
+    // The service writes the audit row in the same transaction as the account.
+    const user = await this.adminService.createAdminUser(actor.userId, body.email, body.password, body.currentPassword);
     return sanitizeAdminUser(user);
   }
 

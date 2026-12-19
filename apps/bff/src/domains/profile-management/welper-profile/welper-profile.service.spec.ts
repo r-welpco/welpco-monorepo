@@ -154,12 +154,21 @@ describe('WelperProfileService', () => {
 
   describe('update', () => {
     it.each([ProfileVisibility.PRIVATE, ProfileVisibility.PUBLIC])('records the owner’s %s choice', async (choice) => {
-      mockWelperProfileRepository.findOne.mockResolvedValue({ id: 'p', welperId: 'w' });
+      mockWelperProfileRepository.findOne.mockResolvedValue({ id: 'p', welperId: 'w', profileVisibility: ProfileVisibility.PRIVATE });
       mockServiceOfferingRepository.find.mockResolvedValue([]);
       mockWelperProfileRepository.save.mockImplementation(async (profile) => profile);
       const saved = await service.update('w', { profileVisibility: choice }, 'w');
       expect(saved.hiddenByOwner).toBe(choice === ProfileVisibility.PRIVATE);
-      expect(saved.profileVisibility).toBe(choice);
+      // Asking for Public never publishes on its own: the setup check does that.
+      expect(saved.profileVisibility).toBe(ProfileVisibility.PRIVATE);
+    });
+
+    it('hides a public profile at once when the owner chooses Private', async () => {
+      mockWelperProfileRepository.findOne.mockResolvedValue({ id: 'p', welperId: 'w', profileVisibility: ProfileVisibility.PUBLIC });
+      mockServiceOfferingRepository.find.mockResolvedValue([]);
+      mockWelperProfileRepository.save.mockImplementation(async (profile) => profile);
+      const saved = await service.update('w', { profileVisibility: ProfileVisibility.PRIVATE }, 'w');
+      expect(saved.profileVisibility).toBe(ProfileVisibility.PRIVATE);
     });
 
     it('should update welper profile', async () => {

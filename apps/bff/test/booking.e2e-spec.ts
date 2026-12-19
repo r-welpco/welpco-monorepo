@@ -4,6 +4,7 @@ import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { withEmailVerifiedBypass, withPayloadTrustingJwt } from './helpers/e2e-jwt.helper';
 import { BookingService } from '../src/domains/booking/booking.service';
+import { BookingRescheduleService } from '../src/domains/booking/booking-reschedule.service';
 import { UsersService as DomainUsersService } from '../src/domains/user-management/users/users.service';
 import { TestAuthHelper } from './helpers/test-auth.helper';
 
@@ -37,6 +38,9 @@ describe('BFF Bookings (e2e)', () => {
     )
       .overrideProvider(BookingService)
       .useValue(mockBookingService)
+      // The booking service is mocked, so the reschedule lookup has no row to read.
+      .overrideProvider(BookingRescheduleService)
+      .useValue({ detail: jest.fn().mockResolvedValue({ reschedule: null, rescheduleUnavailable: null }) })
       .overrideProvider(DomainUsersService)
       .useValue(mockUsersService)
       .compile();

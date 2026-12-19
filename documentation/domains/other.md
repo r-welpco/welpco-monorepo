@@ -13,7 +13,7 @@ continues the file named just before it. The code is the source of truth.
 | Minimum age | 18 for customers and for welpers (code `MINOR_SIGNUP_UNAVAILABLE`) | `user-management/auth/signup-orchestrator.service.ts:996`, `:999` |
 | Role choice | Locked once the identity step is done (code `ROLE_LOCKED`) | `user-management/auth/signup-orchestrator.service.ts:909` |
 | Token lifetime | Access 15 minutes, refresh 7 days, unless `JWT_EXPIRES_IN` / `JWT_REFRESH_EXPIRES_IN` are set | `apps/bff/src/common/auth/jwt-module-options.factory.ts:19`, `:50` |
-| Lockout | 5 failed logins lock the account for 15 minutes | `user-management/auth/account-lockout.service.ts:6` |
+| Lockout | 5 failed logins lock the account for 15 minutes from the fifth failure. Each attempt is counted before the password check | `user-management/auth/account-lockout.service.ts:6` |
 | Email verification link | Valid 24 hours | `user-management/auth/email-verification.service.ts:27` |
 | Email change | Needs the current password. The address changes only once the 6-digit code sent to the new address is confirmed (valid 24 hours, 5 tries per 15 minutes); until then login and the verified status stay as they are. The current address gets a notice. The address is not reserved while it waits | `user-management/auth/email-verification.service.ts:213`, `:260`, `apps/bff/src/modules/users/users.controller.ts:51`, `:73` |
 | Password reset | 5 requests per hour per email | `user-management/auth/password-reset.service.ts:19` |
@@ -79,9 +79,11 @@ continues the file named just before it. The code is the source of truth.
 
 - **Welper profile is `COMPLETE`** when it has first name, last name, phone, bio, photo and service
   area, and at least one active offering (`user-management/auth/signup-orchestrator.service.ts:1489`).
-- **Visibility is computed, not chosen.** The profile is `PUBLIC` only when all required setup tasks
-  are done and the profile is complete; otherwise it is set back to `PRIVATE`
-  (`user-management/auth/signup-orchestrator.service.ts:1624`).
+- **Visibility is computed, with an owner opt-out.** The profile is `PUBLIC` only when all required
+  setup tasks are done, the profile is complete, a minor has guardian approval, and the owner has
+  not hidden it (`hidden_by_owner`); otherwise it is `PRIVATE`
+  (`user-management/auth/signup-orchestrator.service.ts`, `maybeRefreshWelperDiscoverability`).
+  A profile update can hide the profile at once or lift the opt-out; it never publishes by itself.
 - **Offerings.** Rate from $1 to $1000 per hour, at least one subcategory
   (`profile-management/service-offering/dto/create-service-offering.dto.ts:49`, `:98`). The stored
   rate is the welper's; customers always see it multiplied by 1.25

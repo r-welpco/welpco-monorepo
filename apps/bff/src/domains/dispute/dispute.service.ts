@@ -9,7 +9,8 @@ import {
 } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, EntityManager, In, Repository } from 'typeorm';
+import { BookingPayment, BookingPaymentRecordStatus } from '../payment/entities/booking-payment.entity';
+import { DataSource, EntityManager, In, IsNull, Not, Repository } from 'typeorm';
 import { Dispute } from './entities/dispute.entity';
 import { Resolution } from './entities/resolution.entity';
 import { BookingRequest, BookingRequestStatus } from '../booking/entities/booking-request.entity';
@@ -910,6 +911,21 @@ export class DisputeService {
         }
       }
 
+      // Cancelling without a refund would keep the customer charged and never pay the Welper.
+      if (!refundSnapshot && dto.bookingOutcome === 'cancelled' && booking.status !== BookingRequestStatus.CANCELLED) {
+        const captured = await queryRunner.manager.getRepository(BookingPayment).count({
+          where: [
+            { bookingId: booking.id, status: BookingPaymentRecordStatus.CAPTURED },
+            { bookingId: booking.id, capturedAt: Not(IsNull()) },
+          ],
+        });
+        if (captured > 0) {
+          throw new BadRequestException(
+            'This booking has a captured payment. Record a refund decision to cancel it, or keep the booking.',
+          );
+        }
+      }
+
       const now = new Date();
       const resolution = resolutionRepo.create({
         disputeId,
@@ -1243,6 +1259,27 @@ export class DisputeService {
       workflowStatus: refreshed.workflowStatus,
       refundStatus: refreshed.refundStatus,
       refundConfirmedCents: refreshed.refundConfirmedCents,
+    });
+    return this.resolutionToSummary(refreshed);
+  }
+
+  /** Records the amount Stripe actually refunded as the decision, to clear an over-refund exception. */
+  async acceptConfirmedRefund(disputeId: string, adminUserId: string): Promise<DisputeResolutionSummaryDto> {
+    const dispute = await this.disputeRepo.findOne({ where: { id: disputeId } });
+    if (!dispute) throw new NotFoundException('Dispute not found');
+    const resolution = await this.resolutionRepo.findOne({ where: { disputeId } });
+    if (!resolution) throw new NotFoundException('Resolution not found');
+    await this.paymentService.reconcileExternalRefunds(dispute.bookingId);
+    const change = await this.paymentService.acceptConfirmedRefund(dispute.bookingId);
+    const refreshed = await this.resolutionRepo.findOne({ where: { id: resolution.id } });
+    if (!refreshed) throw new NotFoundException('Resolution not found after reconciliation');
+    await this.adminAuditService.record(adminUserId, 'dispute.refund_decision.amended', {
+      disputeId,
+      bookingId: dispute.bookingId,
+      resolutionId: resolution.id,
+      previousRefundTargetCents: change.previousTargetCents,
+      refundTargetCents: change.targetCents,
+      workflowStatus: refreshed.workflowStatus,
     });
     return this.resolutionToSummary(refreshed);
   }

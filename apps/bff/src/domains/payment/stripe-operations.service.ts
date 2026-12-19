@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
@@ -21,7 +21,7 @@ import { WelperPayoutLedgerService } from './welper-payout-ledger.service';
 import { NotificationService } from '../notification/notification.service';
 import { NotificationCategory } from '../notification/entities';
 import { getDisputeResolutionSummary } from '@welpco/email';
-import { recordRefundTotal, settleCapturedServicePayment } from './payment-settlement';
+import { recordRefundTotal, reverseRefundTotal, settleCapturedServicePayment } from './payment-settlement';
 
 export type RefundAllocation = {
   paymentIntentId: string;
@@ -362,6 +362,16 @@ export class StripeOperationsService {
       }
       if (previousStatus !== 'succeeded' || !row.taxReversalStatus) await this.recordTaxReversal(row);
     }
+    if (row.status === 'failed' || row.status === 'canceled') {
+      // The charge event may already have counted this refund. Stripe's own total is the truth.
+      const charge = await stripe.charges.retrieve(chargeId);
+      const restored = await reverseRefundTotal(this.bookingPaymentRepo.manager, payment, charge.amount_refunded, this.ledgerService);
+      if (restored > 0) {
+        this.logger.error(
+          `Refund ${refund.id} for booking ${payment.bookingId} ${row.status} after it was recorded: restored ${restored} cents (${row.failureReason ?? 'no reason given'})`,
+        );
+      }
+    }
     if (options?.reconcile !== false) {
       await this.reconcileRefundWorkflow(payment.bookingId);
     }
@@ -396,6 +406,36 @@ export class StripeOperationsService {
       if (charge) await this.syncChargeRefunds(charge);
     }
     await this.reconcileRefundWorkflow(bookingId);
+  }
+
+  /**
+   * Finance exception exit: Stripe refunded more than the recorded decision. The money has
+   * already left, so the operator can record the refunded amount as the decision; recovery
+   * from the Welper and the closing steps then follow from that amount.
+   */
+  async acceptConfirmedRefund(bookingId: string): Promise<{ previousTargetCents: number; targetCents: number }> {
+    const dispute = await this.disputeRepo.findOne({
+      where: { bookingId, status: 'awaiting_refund' as never },
+      order: { createdAt: 'DESC' },
+    });
+    const resolution = dispute && await this.resolutionRepo.findOne({ where: { disputeId: dispute.id } });
+    if (!resolution?.refundTargetCents) throw new ConflictException('This case has no pending refund decision');
+    const successful = await this.bookingRefundRepo.find({ where: { bookingId, status: 'succeeded' } });
+    const confirmed = Math.max(
+      0,
+      successful.reduce((sum, row) => sum + row.amountCents, 0) - (resolution.refundBaselineCents ?? 0),
+    );
+    const previousTargetCents = resolution.refundTargetCents;
+    if (confirmed <= previousTargetCents) {
+      throw new ConflictException('Confirmed refunds no longer exceed the decision. Refresh the case.');
+    }
+    resolution.refundTargetCents = confirmed;
+    resolution.refundAmount = confirmed / 100;
+    resolution.refundException = null;
+    resolution.workflowStatus = 'awaiting_refund';
+    await this.resolutionRepo.save(resolution);
+    await this.reconcileRefundWorkflow(bookingId);
+    return { previousTargetCents, targetCents: confirmed };
   }
 
   async reconcileRefundWorkflow(bookingId: string): Promise<void> {

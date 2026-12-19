@@ -20,7 +20,7 @@ import {
 import { CaseWorkspace } from "./case-workspace";
 import { CaseFooter } from "./case-footer";
 import { ResolutionForm } from "./resolution-form";
-import { RefundReconcileAction } from "./refund-retry-action";
+import { AcceptRefundedAmountAction, RefundReconcileAction } from "./refund-retry-action";
 
 export const dynamic = "force-dynamic";
 
@@ -280,8 +280,14 @@ export default async function DisputeDetailPage({ params }: { params: Promise<{ 
             </Flex>
           ) : null}
           {dispute.status === "awaiting-refund" || (dispute.status === "awaiting-recovery" && !dispute.recoveryTask) ? (
-            <Flex mt="3">
+            <Flex mt="3" gap="3" wrap="wrap">
               <RefundReconcileAction currency={currency} disputeId={dispute.id} />
+              {dispute.resolution.refundException ? (
+                <AcceptRefundedAmountAction
+                  disputeId={dispute.id}
+                  amount={formatAdminMoneyCents(dispute.resolution.refundConfirmedCents ?? 0, currency)}
+                />
+              ) : null}
             </Flex>
           ) : null}
         </Card>

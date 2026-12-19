@@ -1,7 +1,13 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
+import * as bcrypt from 'bcrypt';
+
+jest.mock('bcrypt', () => ({
+  compare: jest.fn(async (given: string, hash: string) => hash === 'hash:' + given),
+  hash: jest.fn(async (value: string) => 'hash:' + value),
+}));
 import { AdminService } from './admin.service';
 import { UserAccount, AccountType, AccountStatus } from '../entities/user-account.entity';
 import { VerificationStatus, BackgroundCheckStatus } from '../entities/verification-status.entity';
@@ -136,6 +142,56 @@ describe('AdminService', () => {
       expect.objectContaining(expected),
     );
     expect(qb.addOrderBy).toHaveBeenCalledWith('user.id', 'ASC');
+  });
+
+  describe('createAdminUser', () => {
+    const actor = { id: 'admin-1', passwordHash: 'hash:Actor!123' };
+    function mockCreation(auditFails = false) {
+      const save = jest.fn(async (row: { action?: string }) => {
+        if (row.action && auditFails) throw new Error('audit table unavailable');
+        return { ...row, id: row.action ? 'audit-1' : 'admin-2' };
+      });
+      const tx = { create: (_entity: unknown, row: object) => ({ ...row }), save };
+      Object.assign(userRepository, {
+        findOne: jest.fn(async ({ where }: { where: { id?: string } }) => (where.id ? actor : null)),
+        manager: { transaction: (work: (manager: unknown) => unknown) => work(tx) },
+      });
+      return save;
+    }
+
+    it('asks for the acting admin’s own password', async () => {
+      const save = mockCreation();
+      await expect(service.createAdminUser('admin-1', 'new@example.test', 'Example!123', 'wrong'))
+        .rejects.toBeInstanceOf(ForbiddenException);
+      expect(save).not.toHaveBeenCalled();
+    });
+
+    it('saves the account and its audit row together', async () => {
+      const save = mockCreation();
+      const user = await service.createAdminUser('admin-1', 'New@Example.test', 'Example!123', 'Actor!123');
+      expect(user).toMatchObject({ id: 'admin-2', email: 'new@example.test', accountType: AccountType.ADMIN });
+      expect(save).toHaveBeenLastCalledWith(expect.objectContaining({
+        actorUserId: 'admin-1', action: 'admin.user.create',
+        metadata: { targetUserId: 'admin-2', email: 'new@example.test' },
+      }));
+      expect(bcrypt.hash).toHaveBeenCalledWith('Example!123', 12);
+    });
+
+    it('creates nothing when the audit row cannot be written', async () => {
+      mockCreation(true);
+      await expect(service.createAdminUser('admin-1', 'new@example.test', 'Example!123', 'Actor!123'))
+        .rejects.toThrow('audit table unavailable');
+    });
+  });
+
+  describe('updateAccountStatusFromAdmin', () => {
+    it('refuses an admin suspending their own account', async () => {
+      Object.assign(userRepository, { save: jest.fn() });
+      jest.spyOn(service, 'findOne').mockResolvedValue({ id: 'admin-1', accountType: AccountType.ADMIN, status: AccountStatus.ACTIVE } as UserAccount);
+      await expect(service.updateAccountStatusFromAdmin('admin-1', 'admin-1', { status: AccountStatus.SUSPENDED } as never))
+        .rejects.toBeInstanceOf(BadRequestException);
+      expect(userRepository.save).not.toHaveBeenCalled();
+    });
   });
 
   describe('deleteReview', () => {

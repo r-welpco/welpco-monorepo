@@ -41,6 +41,30 @@ describe('AccountLockoutService', () => {
     });
   });
 
+  describe('reserveAttempt', () => {
+    it('counts the attempt before the password check and allows up to the limit', async () => {
+      cacheService.increment.mockResolvedValue(4);
+
+      await expect(service.reserveAttempt('test@example.com')).resolves.toBe(4);
+      expect(cacheService.set).not.toHaveBeenCalled();
+    });
+
+    it('starts a full lock when the limit is reached', async () => {
+      cacheService.increment.mockResolvedValue(5);
+
+      await expect(service.reserveAttempt('test@example.com')).resolves.toBe(5);
+      expect(cacheService.set).toHaveBeenCalledWith('account-lockout:test@example.com', 5, 900);
+    });
+
+    it('rejects every attempt past the limit, including parallel ones', async () => {
+      // Each parallel request gets its own count from the atomic increment.
+      cacheService.increment.mockResolvedValueOnce(6).mockResolvedValueOnce(7);
+
+      await expect(service.reserveAttempt('test@example.com')).rejects.toThrow(UnauthorizedException);
+      await expect(service.reserveAttempt('test@example.com')).rejects.toThrow(UnauthorizedException);
+    });
+  });
+
   describe('checkLockout', () => {
     it('should not throw if attempts below limit', async () => {
       cacheService.get.mockResolvedValue(3);

@@ -283,7 +283,9 @@ export class WelperProfileService {
 
     if (updateDto.profileVisibility !== undefined) {
       profile.hiddenByOwner = updateDto.profileVisibility === ProfileVisibility.PRIVATE;
-      profile.profileVisibility = updateDto.profileVisibility;
+      // Hiding is immediate. Going public is decided by the setup check (finished setup,
+      // guardian approval), never by this request: see refreshWelperDiscoverability.
+      if (profile.hiddenByOwner) profile.profileVisibility = ProfileVisibility.PRIVATE;
     }
 
     // Recalculate completion status

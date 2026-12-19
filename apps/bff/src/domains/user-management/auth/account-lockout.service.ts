@@ -14,7 +14,25 @@ export class AccountLockoutService {
       key,
       this.LOCKOUT_DURATION_SECONDS,
     );
+    // The window keeps its first deadline. The lock itself lasts the full duration.
+    if (attempts === this.MAX_FAILED_ATTEMPTS) {
+      await this.cacheService.set(key, attempts, this.LOCKOUT_DURATION_SECONDS);
+    }
+    return attempts;
+  }
 
+  /**
+   * Counts a login attempt before the password is checked, in one atomic step, so parallel
+   * guesses cannot all pass a read made before any of them failed. A successful login
+   * clears the count. Throws once the limit is passed.
+   */
+  async reserveAttempt(email: string): Promise<number> {
+    const attempts = await this.recordFailedAttempt(email);
+    if (attempts > this.MAX_FAILED_ATTEMPTS) {
+      throw new UnauthorizedException(
+        'Account is temporarily locked due to too many failed login attempts. Please try again in 15 minutes.',
+      );
+    }
     return attempts;
   }
 

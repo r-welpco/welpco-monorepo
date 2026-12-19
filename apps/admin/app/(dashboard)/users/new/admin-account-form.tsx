@@ -23,6 +23,7 @@ export function AdminAccountForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
+  const [ownPassword, setOwnPassword] = useState("");
   const [step, setStep] = useState<"details" | "review" | "saving" | "unknown" | "expired">("details");
   const [error, setError] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);
@@ -38,10 +39,15 @@ export function AdminAccountForm() {
 
   async function create() {
     if (step !== "review" || lock.current) return;
+    if (!ownPassword) {
+      setError("Enter your own password to confirm.");
+      return;
+    }
+    setError("");
     lock.current = true;
     setStep("saving");
     try {
-      const account = await createAdminUser(recipient, password);
+      const account = await createAdminUser(recipient, password, ownPassword);
       if (!account?.id) {
         setStep("unknown");
         return;
@@ -52,6 +58,12 @@ export function AdminAccountForm() {
         setStep("unknown");
       } else if (e.statusCode === 401) {
         setStep("expired");
+      } else if (e.statusCode === 403) {
+        // Wrong confirmation password: stay on the review step and keep the new account's details.
+        lock.current = false;
+        setStep("review");
+        setOwnPassword("");
+        setError("Your password is incorrect.");
       } else {
         lock.current = false;
         changeStep("details");
@@ -61,6 +73,7 @@ export function AdminAccountForm() {
       if (lock.current) {
         setPassword("");
         setConfirmation("");
+        setOwnPassword("");
       }
     }
   }
@@ -106,6 +119,11 @@ export function AdminAccountForm() {
           <Link prefetch={false} href={"/users?search=" + encodeURIComponent(recipient)}>Check Users</Link>
         </div> : step === "expired" ? <div role="alert">Session expired. <SignInAgain /></div> : <>
           <p>Confirm that this email belongs to the intended staff member. Access starts immediately.</p>
+          <label>Your password
+            <input type="password" className="admin-input" required autoComplete="current-password" value={ownPassword}
+              disabled={step === "saving"} onChange={e => { setOwnPassword(e.target.value); setError(""); }} />
+          </label>
+          {error && <p className={s.notice} role="alert">{error}</p>}
           <div className={s.actions}>
             <button className={s.soft} disabled={step === "saving"} onClick={() => changeStep("details")}>Edit details</button>
             <button className={s.primary} disabled={step === "saving"} onClick={create}>

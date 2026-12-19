@@ -2041,6 +2041,10 @@ export class PaymentService {
     await this.stripeOperationsService.reconcileBookingRefunds(bookingId);
   }
 
+  acceptConfirmedRefund(bookingId: string): Promise<{ previousTargetCents: number; targetCents: number }> {
+    return this.stripeOperationsService.acceptConfirmedRefund(bookingId);
+  }
+
   async retryPendingTaxTransactions(): Promise<{
     scanned: number;
     recovered: number;

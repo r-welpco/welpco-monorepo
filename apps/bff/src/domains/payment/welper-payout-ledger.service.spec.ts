@@ -284,6 +284,59 @@ describe('WelperPayoutLedgerService', () => {
     });
   });
 
+  describe('restoreRefund', () => {
+    const manager = {
+      getRepository: (entity: unknown) => entity === WelperPayoutLedger ? mockLedgerRepo : mockBookingPaymentRepo,
+    } as unknown as EntityManager;
+
+    it('pays the Welper again after a counted full refund failed', async () => {
+      mockLedgerRepo.findOne.mockResolvedValue({
+        id: 'ledger-1', bookingId: 'booking-1', discountCents: 0,
+        customerSubtotalCents: 12500, customerTotalCents: 14125,
+        welperGrossCents: 10000, welperRefundCents: 10000, welperNetCents: 0,
+        status: WelperPayoutLedgerStatus.EXCLUDED, exclusionReason: 'fully_refunded', payoutBatchId: null,
+      });
+      // The payment total was already lowered: nothing is refunded any more.
+      mockBookingPaymentRepo.find.mockResolvedValue([{ refundedAmountCents: 0 }]);
+
+      await service.restoreRefund('booking-1', manager);
+
+      const saved = mockLedgerRepo.save.mock.calls[0]?.[0];
+      expect(saved.welperRefundCents).toBe(0);
+      expect(saved.welperNetCents).toBe(10000);
+      expect(saved.status).toBe(WelperPayoutLedgerStatus.PENDING);
+      expect(saved.exclusionReason).toBeNull();
+    });
+
+    it('keeps a line excluded for a dispute excluded while restoring its amount', async () => {
+      mockLedgerRepo.findOne.mockResolvedValue({
+        id: 'ledger-1', bookingId: 'booking-1', discountCents: 0,
+        customerSubtotalCents: 12500, customerTotalCents: 14125,
+        welperGrossCents: 10000, welperRefundCents: 10000, welperNetCents: 0,
+        status: WelperPayoutLedgerStatus.EXCLUDED, exclusionReason: 'dispute_open', payoutBatchId: null,
+      });
+      mockBookingPaymentRepo.find.mockResolvedValue([{ refundedAmountCents: 0 }]);
+
+      await service.restoreRefund('booking-1', manager);
+
+      const saved = mockLedgerRepo.save.mock.calls[0]?.[0];
+      expect(saved.welperNetCents).toBe(10000);
+      expect(saved.status).toBe(WelperPayoutLedgerStatus.EXCLUDED);
+      expect(saved.exclusionReason).toBe('dispute_open');
+    });
+
+    it('leaves a transferred line for manual follow-up', async () => {
+      mockLedgerRepo.findOne.mockResolvedValue({
+        id: 'ledger-1', bookingId: 'booking-1', status: WelperPayoutLedgerStatus.TRANSFERRED,
+        welperGrossCents: 10000, welperRefundCents: 0, welperNetCents: 10000,
+      });
+
+      await service.restoreRefund('booking-1', manager);
+
+      expect(mockLedgerRepo.save).not.toHaveBeenCalled();
+    });
+  });
+
   describe('excludeForDispute', () => {
     it('returns batch id when detaching a scheduled line', async () => {
       mockLedgerRepo.findOne.mockResolvedValue({

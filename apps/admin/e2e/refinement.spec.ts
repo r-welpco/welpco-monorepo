@@ -28,6 +28,10 @@ for (const width of [1366, 390]) {
     await page.getByRole("button", { name: "Review access" }).click();
     expect(writes).toEqual([]);
     await page.getByRole("button", { name: "Create admin account" }).click();
+    await expect(page.getByRole("main").getByRole("alert")).toContainText("your own password");
+    expect(writes).toEqual([]);
+    await page.getByLabel("Your password").fill("Actor!123");
+    await page.getByRole("button", { name: "Create admin account" }).click();
     await expect(page.getByRole("main").getByRole("alert")).toContainText("couldn’t confirm creation");
     expect(writes).toEqual(["sam@example.test"]);
     await expect(page.getByRole("button", { name: "Create admin account" })).toHaveCount(0);
@@ -202,6 +206,7 @@ test("weak credentials stay in the editor and a confirmed submission creates onc
   await page.getByLabel("Confirm password").fill("Example!123");
   await page.getByRole("button", { name: "Review access" }).click();
   expect(sent).toBe(0);
+  await page.getByLabel("Your password").fill("Actor!123");
   await page.getByRole("button", { name: "Create admin account" }).click();
   await expect(page).toHaveURL("/users/" + admin.id);
   expect(sent).toBe(1);

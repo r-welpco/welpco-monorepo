@@ -134,3 +134,28 @@ export function recordRefundTotal(
     return delta;
   });
 }
+
+/**
+ * A refund that Stripe counted and then failed or cancelled lowers the cumulative total.
+ * Only that case may decrease it: an out-of-order charge event never does.
+ */
+export function reverseRefundTotal(
+  manager: EntityManager,
+  payment: BookingPayment,
+  totalCents: number,
+  ledger: WelperPayoutLedgerService,
+): Promise<number> {
+  return manager.transaction(async tx => {
+    const lock = { mode: "pessimistic_write" as const };
+    await tx.getRepository(BookingRequest).findOneOrFail({ where: { id: payment.bookingId }, lock });
+    const payments = tx.getRepository(BookingPayment);
+    const current = await payments.findOneOrFail({ where: { id: payment.id }, lock });
+    const restored = (current.refundedAmountCents ?? 0) - totalCents;
+    if (restored <= 0) return 0;
+    current.refundedAmountCents = totalCents;
+    if (totalCents < (current.capturedAmountCents ?? current.amountCents)) current.fullyRefundedAt = null;
+    await payments.save(current);
+    await ledger.restoreRefund(current.bookingId, tx);
+    return restored;
+  });
+}

@@ -20,7 +20,7 @@ import {
   refreshTokenSignOptions,
 } from '../../../common/auth';
 import * as bcrypt from 'bcrypt';
-import { createHash } from 'crypto';
+import { createHash, randomUUID } from 'crypto';
 import { CacheService } from '../cache/cache.service';
 import { UserAccount, AccountStatus, AccountType } from '../entities/user-account.entity';
 import { VerificationStatus } from '../entities/verification-status.entity';
@@ -176,8 +176,8 @@ export class AuthService {
     const { password, preferredLocale } = loginDto;
     const email = loginDto.email.trim().toLowerCase();
 
-    // Check account lockout before attempting login
-    await this.accountLockoutService.checkLockout(email);
+    // Count this attempt before checking anything: see reserveAttempt.
+    const attempts = await this.accountLockoutService.reserveAttempt(email);
 
     // Find user
     const user = await this.userRepository.findOne({
@@ -185,8 +185,7 @@ export class AuthService {
     });
 
     if (!user) {
-      // Record failed attempt even if user doesn't exist (security)
-      await this.accountLockoutService.recordFailedAttempt(email);
+      // The attempt is already counted, also for an unknown email (security)
       throw new UnauthorizedException('Invalid credentials');
     }
 
@@ -220,10 +219,7 @@ export class AuthService {
     const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
 
     if (!isPasswordValid) {
-      // Record failed attempt — don't leak attempt count to caller
-      const attempts = await this.accountLockoutService.recordFailedAttempt(
-        email,
-      );
+      // Already counted — don't leak attempt count to caller
       throw new UnauthorizedException(
         attempts >= 5
           ? 'Account is temporarily locked due to too many failed login attempts.'
@@ -352,6 +348,10 @@ export class AuthService {
     await this.userRepository.save(user);
   }
 
+  private revokedSessionKey(sessionId: string): string {
+    return `auth:revoked-session:${sessionId}`;
+  }
+
   private revokedRefreshKey(refreshToken: string): string {
     return `auth:revoked-refresh:${createHash('sha256').update(refreshToken).digest('hex')}`;
   }
@@ -367,7 +367,7 @@ export class AuthService {
   async logout(refreshToken: string): Promise<void> {
     const refreshSecret = this.configService.get<string>('JWT_REFRESH_SECRET');
     if (!refreshSecret?.trim()) return;
-    let payload: { exp?: number };
+    let payload: { exp?: number; iat?: number; sid?: string };
     try {
       payload = this.jwtService.verify(refreshToken, { secret: refreshSecret });
     } catch {
@@ -376,6 +376,12 @@ export class AuthService {
     const secondsLeft = (payload.exp ?? 0) - Math.floor(Date.now() / 1000);
     if (secondsLeft > 0) {
       await this.cacheService.set(this.revokedRefreshKey(refreshToken), true, secondsLeft);
+    }
+    // Every refresh token of this sign-in shares the session id, so earlier and later ones
+    // stop working too. A token issued just now lives one full lifetime from now.
+    const lifetime = (payload.exp ?? 0) - (payload.iat ?? 0);
+    if (payload.sid && lifetime > 0) {
+      await this.cacheService.set(this.revokedSessionKey(payload.sid), true, lifetime);
     }
   }
 
@@ -392,6 +398,9 @@ export class AuthService {
       });
 
       if (await this.cacheService.get(this.revokedRefreshKey(oldRefreshToken))) {
+        throw new UnauthorizedException('Invalid refresh token');
+      }
+      if (payload.sid && (await this.cacheService.get(this.revokedSessionKey(payload.sid)))) {
         throw new UnauthorizedException('Invalid refresh token');
       }
 
@@ -426,7 +435,7 @@ export class AuthService {
 
       // Issue a fresh pair. authVersion revokes all older pairs after a
       // password, role, or account-status security change.
-      return this.generateTokens(user);
+      return this.generateTokens(user, payload.sid);
     } catch (error) {
       if (error instanceof UnauthorizedException) {
         throw error;
@@ -465,7 +474,7 @@ export class AuthService {
     return this.generateTokens(user);
   }
 
-  private async generateTokens(user: UserAccount): Promise<{
+  private async generateTokens(user: UserAccount, sessionId?: string): Promise<{
     accessToken: string;
     refreshToken: string;
   }> {
@@ -474,6 +483,8 @@ export class AuthService {
       email: user.email,
       accountType: user.accountType,
       authVersion: user.authVersion ?? 0,
+      // One id per sign-in, carried through every refresh, so sign-out can end the whole session.
+      sid: sessionId ?? randomUUID(),
     };
 
     const accessToken = this.jwtService.sign(

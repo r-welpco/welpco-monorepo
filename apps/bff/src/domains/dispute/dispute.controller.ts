@@ -253,4 +253,16 @@ export class DisputeController {
   async reconcileResolutionRefund(@CurrentUser() user: CurrentUserData, @Param('id') id: string) {
     return this.disputeService.reconcileResolutionRefund(id, user.userId);
   }
+
+  @Post('disputes/:id/resolution/refund/accept-confirmed')
+  @UseGuards(RolesGuard)
+  @Roles(AccountType.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Record the amount Stripe refunded as the decision when it exceeds the recorded one',
+  })
+  @ApiParam({ name: 'id', description: 'Dispute ID' })
+  acceptConfirmedRefund(@CurrentUser() user: CurrentUserData, @Param('id', ParseUUIDPipe) id: string) {
+    return this.disputeService.acceptConfirmedRefund(id, user.userId);
+  }
 }

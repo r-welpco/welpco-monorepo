@@ -358,6 +358,39 @@ export class WelperPayoutLedgerService {
     if (batchId) await this.recalculateBatchTotals(batchId, manager);
   }
 
+  /** Recomputes the Welper's refund share after a counted refund failed. Call after the payment total is lowered. */
+  async restoreRefund(bookingId: string, manager: EntityManager): Promise<void> {
+    const ledger = manager.getRepository(WelperPayoutLedger);
+    const row = await ledger.findOne({ where: { bookingId }, lock: { mode: 'pessimistic_write' } });
+    if (!row) return;
+    if (row.status === WelperPayoutLedgerStatus.TRANSFERRED) {
+      // applyRefundDelta left a transferred line untouched, so there is nothing to undo.
+      this.logger.warn(`Refund failed after transfer for booking ${bookingId}; manual ops required`);
+      return;
+    }
+    const payments = await manager.getRepository(BookingPayment).find({ where: { bookingId } });
+    const refunded = payments.reduce((sum, payment) => sum + (payment.refundedAmountCents ?? 0), 0);
+    const share = row.discountCents > 0
+      ? promoWelperRefundCents(row.welperGrossCents, refunded, row.customerTotalCents)
+      : computeWelperRefundShareCents(refunded, row.customerSubtotalCents, row.customerTotalCents);
+    const welperRefundCents = Math.min(row.welperGrossCents, Math.max(0, share));
+    if (welperRefundCents >= (row.welperRefundCents ?? 0)) return;
+    row.welperRefundCents = welperRefundCents;
+    row.welperNetCents = Math.max(0, row.welperGrossCents - welperRefundCents);
+
+    const batchId = row.payoutBatchId;
+    if (row.status === WelperPayoutLedgerStatus.EXCLUDED && row.exclusionReason === 'fully_refunded') {
+      row.status = WelperPayoutLedgerStatus.PENDING;
+      row.exclusionReason = null;
+    } else if (row.status === WelperPayoutLedgerStatus.SCHEDULED) {
+      // The amount changed: the line goes back to the next batch, like a refund does.
+      row.status = WelperPayoutLedgerStatus.PENDING;
+      row.payoutBatchId = null;
+    }
+    await ledger.save(row);
+    if (batchId) await this.recalculateBatchTotals(batchId, manager);
+  }
+
   async releaseScheduledLinesFromBatch(batchId: string): Promise<void> {
     await this.ledgerRepo.update(
       { payoutBatchId: batchId, status: WelperPayoutLedgerStatus.SCHEDULED },
