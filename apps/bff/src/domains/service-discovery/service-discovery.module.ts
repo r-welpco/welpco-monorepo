@@ -8,6 +8,7 @@ import { ContentManagementDomainModule } from '../content-management/content-man
 import { GeocodeModule } from '../geocode/geocode.module';
 import { SafetyVerificationModule } from '../safety-verification/safety-verification.module';
 import { ReviewModule } from '../review/review.module';
+import { RateLimitGuard } from '../user-management/auth/guards/rate-limit.guard';
 import { ServiceDiscoveryController } from './service-discovery.controller';
 import { ServiceDiscoveryService } from './service-discovery.service';
 
@@ -21,6 +22,6 @@ import { ServiceDiscoveryService } from './service-discovery.service';
     ReviewModule,
   ],
   controllers: [ServiceDiscoveryController],
-  providers: [ServiceDiscoveryService],
+  providers: [ServiceDiscoveryService, RateLimitGuard],
 })
 export class ServiceDiscoveryModule {}

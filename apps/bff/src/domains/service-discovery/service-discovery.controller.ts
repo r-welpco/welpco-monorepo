@@ -11,6 +11,7 @@ import {
   ParseUUIDPipe,
   Post,
   Query,
+  UseGuards,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery } from '@nestjs/swagger';
 import { ServiceDiscoveryService } from './service-discovery.service';
@@ -20,6 +21,8 @@ import { SearchServicesQueryDto } from './dto/search-services-query.dto';
 import { SearchServicesResponseDto } from './dto/search-result-item.dto';
 import { PublicWelperProfileDto } from './dto/public-welper-profile.dto';
 import { ReviewService } from '../review/review.service';
+import { RateLimit } from '../user-management/auth/decorators/rate-limit.decorator';
+import { RateLimitGuard } from '../user-management/auth/guards/rate-limit.guard';
 
 /** Reviews shown on a public profile: no booking or reviewer ids. */
 const PUBLIC_REVIEWS_MAX_LIMIT = 50;
@@ -130,11 +133,13 @@ export class ServiceDiscoveryController {
   /**
    * SHARE-005: fire-and-forget public view ping. ALWAYS answers 204 — even
    * for unknown welper ids — so it can't be used to enumerate welpers. No
-   * IP/UA is stored; `src` is whitelisted server-side. Note: no rate guard
-   * yet (the BFF has no throttler infrastructure) — flagged as future work.
+   * IP/UA is stored; `src` is whitelisted server-side. Rate limited per
+   * caller address; views of profiles that are not public are not counted.
    */
   @Post('welpers/:welperId/view')
   @HttpCode(HttpStatus.NO_CONTENT)
+  @UseGuards(RateLimitGuard)
+  @RateLimit({ ttl: 60, limit: 30, keyGenerator: (req) => `profile-view:${req.ip ?? 'unknown'}` })
   @ApiOperation({ summary: 'Record a public profile view (fire-and-forget, no PII)' })
   @ApiParam({ name: 'welperId', description: 'Welper user ID' })
   @ApiResponse({ status: 204, description: 'Always — including for unknown welpers' })

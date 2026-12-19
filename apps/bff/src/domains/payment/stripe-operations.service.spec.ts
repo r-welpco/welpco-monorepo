@@ -313,6 +313,22 @@ describe('StripeOperationsService', () => {
     expect(recoveryTaskRepo.find).toHaveBeenCalledTimes(1);
   });
 
+  it('counts a transfer reversal made before the recovery task existed', async () => {
+    disputeRepo.findOne.mockResolvedValue({ id: 'd1', bookingId: 'b1', status: 'awaiting_refund' });
+    resolutionRepo.findOne.mockResolvedValue({ id: 'r1', disputeId: 'd1', refundBaselineCents: 0, refundTargetCents: 14125 });
+    bookingRefundRepo.find.mockResolvedValue([{ amountCents: 14125 }]);
+    ledgerRepo.findOne.mockResolvedValue({ status: 'transferred', stripeTransferId: 'tr_1', discountCents: 0, customerSubtotalCents: 12500, customerTotalCents: 14125, welperGrossCents: 10000, welperRefundCents: 0, welperNetCents: 10000 });
+    recoveryTaskRepo.findOne.mockResolvedValue(null);
+    // Another case already claimed 2000 of the 9000 reversed on this transfer.
+    recoveryTaskRepo.find.mockResolvedValue([{ recoveredCents: 2000 }]);
+    transferStateRepo.findOne.mockResolvedValue({ stripeTransferId: 'tr_1', amountReversedCents: 9000 });
+    await service.reconcileRefundWorkflow('b1');
+    expect(recoveryTaskRepo.create).toHaveBeenCalledWith(expect.objectContaining({
+      requiredReversalCents: 10000, recoveredCents: 7000, status: 'partial', completedAt: null,
+    }));
+    expect(resolutionRepo.save).toHaveBeenCalledWith(expect.objectContaining({ workflowStatus: 'awaiting_recovery' }));
+  });
+
   it('requests recovery of original Welper earnings after a full discounted refund', async () => {
     disputeRepo.findOne.mockResolvedValue({ id: 'promo-dispute', bookingId: 'promo-booking', status: 'awaiting_refund' });
     resolutionRepo.findOne.mockResolvedValue({ id: 'promo-resolution', disputeId: 'promo-dispute', refundBaselineCents: 0, refundTargetCents: 5650 });

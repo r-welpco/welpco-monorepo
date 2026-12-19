@@ -533,6 +533,15 @@ describe('AuthService', () => {
       await expect(service.refreshToken(refreshToken)).rejects.toThrow(UnauthorizedException);
     });
 
+    it('does not turn a database failure into a sign-out', async () => {
+      mockJwtService.verify.mockReturnValue({ sub: userId });
+      mockUserRepository.findOne.mockRejectedValueOnce(new Error('connection terminated'));
+
+      const error = await service.refreshToken(refreshToken).catch((e) => e);
+      expect(error).not.toBeInstanceOf(UnauthorizedException);
+      expect(error.message).toBe('connection terminated');
+    });
+
     it('should throw UnauthorizedException if user not found', async () => {
       const payload = { sub: userId };
       mockJwtService.verify.mockReturnValue(payload);

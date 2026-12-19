@@ -261,7 +261,7 @@ export class ServiceDiscoveryService {
     // pg_trgm GIN indexes support ILIKE queries, so once created the queries below will use index scans.
     if (qPattern) {
       qb.andWhere(
-        '(p.first_name ILIKE :qPattern OR p.last_name ILIKE :qPattern OR p.bio ILIKE :qPattern OR EXISTS (SELECT 1 FROM service_offerings so3 WHERE so3.welper_id = p.welper_id AND so3.active = true AND so3.service_description ILIKE :qPattern))',
+        '(p.first_name ILIKE :qPattern OR p.bio ILIKE :qPattern OR EXISTS (SELECT 1 FROM service_offerings so3 WHERE so3.welper_id = p.welper_id AND so3.active = true AND so3.service_description ILIKE :qPattern))',
         { qPattern },
       );
     }
@@ -411,8 +411,8 @@ export class ServiceDiscoveryService {
     const distanceKmByWelperId = new Map<string, number>();
     for (const row of rows) {
       const metres = row.distance_m == null ? NaN : Number(row.distance_m);
-      // One decimal: the welper's point is their postal code, not their door.
-      if (Number.isFinite(metres)) distanceKmByWelperId.set(row.welper_id, Math.round(metres / 100) / 10);
+      // Whole kilometres, never under 1: a finer figure from a few chosen points would locate the welper.
+      if (Number.isFinite(metres)) distanceKmByWelperId.set(row.welper_id, Math.max(1, Math.round(metres / 1000)));
     }
 
     if (pageIds.length === 0) {

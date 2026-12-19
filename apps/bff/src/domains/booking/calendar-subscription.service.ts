@@ -22,17 +22,19 @@ export class CalendarSubscriptionService {
   constructor(private readonly db: DataSource, private readonly config: ConfigService) {}
 
   // The random subscription ID can be revoked. A database read alone cannot produce a working URL.
-  private signature(id: string) {
+  // The account's auth version is part of it, so a password change or reset ends the link.
+  private signature(id: string, authVersion: number) {
     return createHmac('sha256', this.config.getOrThrow<string>('JWT_SECRET'))
-      .update('welpco/calendar/v1/' + id).digest('base64url');
+      .update('welpco/calendar/v1/' + id + (authVersion ? '/' + authVersion : '')).digest('base64url');
   }
 
   async get(userId: string) {
     const [row] = await this.db.query(
-      'SELECT id, last_requested_at FROM calendar_subscriptions WHERE user_id = $1', [userId],
+      `SELECT s.id, s.last_requested_at, u.auth_version FROM calendar_subscriptions s
+       JOIN user_accounts u ON u.id = s.user_id WHERE s.user_id = $1`, [userId],
     );
     return {
-      key: row ? row.id + '.' + this.signature(row.id) : null,
+      key: row ? row.id + '.' + this.signature(row.id, row.auth_version) : null,
       lastRequestedAt: row?.last_requested_at ?? null,
     };
   }
@@ -49,7 +51,12 @@ export class CalendarSubscriptionService {
 
   async feed(key: unknown) {
     const parts = typeof key === 'string' && /^([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})\.([\w-]{43})$/.exec(key);
-    if (!parts || !timingSafeEqual(Buffer.from(parts[2]), Buffer.from(this.signature(parts[1])))) {
+    if (!parts) throw new NotFoundException();
+    const [owner] = await this.db.query(
+      `SELECT u.auth_version FROM calendar_subscriptions s
+       JOIN user_accounts u ON u.id = s.user_id WHERE s.id = $1`, [parts[1]],
+    );
+    if (!owner || !timingSafeEqual(Buffer.from(parts[2]), Buffer.from(this.signature(parts[1], owner.auth_version)))) {
       throw new NotFoundException();
     }
 

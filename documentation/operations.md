@@ -38,6 +38,11 @@ Pointers are `path:line`. Admin endpoints are under `/api/admin`, in
 - `ProfilePrivacyBackfill` clears the owner opt-out that `ProfilePrivacy` set on profiles last changed
   before 2026-12-19 03:58 UTC. Those welpers become public again at their next setup check if their
   setup is complete. `TimeOffSlotLink` drops the old foreign key from time off to weekly hours.
+- Set `CRON_SECRET` on the backend project. Vercel calls `POST /api/internal/expire-direct-requests`
+  every 5 minutes with it, on production deployments only. Without it the endpoint answers 404, new
+  direct requests get no 24-hour deadline, and the backend logs a warning at startup. On preview
+  deployments an overdue request reads as cancelled, but its card hold and promo code are only
+  released when the endpoint is called by hand.
 - Apply the `CreateAuthExpirations` migration before deploying the API. Reset links and session
   revocations held only in memory on older instances do not carry over during the upgrade.
 - Scheduled jobs still require an always-running process. Geocode caching is per instance.

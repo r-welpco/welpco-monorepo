@@ -259,6 +259,14 @@ export class AccountDeletionService {
       profilePhotoUrl: null,
       servicePreferences: null,
     });
+    // The link is erased with the profile, but stays reserved: see RetiredHandles.
+    await manager.query(
+      `INSERT INTO retired_welper_handles (handle_hash)
+       SELECT encode(sha256(convert_to(handle, 'UTF8')), 'hex') FROM welper_profiles
+       WHERE welper_id = $1 AND handle IS NOT NULL
+       ON CONFLICT DO NOTHING`,
+      [userId],
+    );
     await manager.update(WelperProfile, { welperId: userId }, {
       ...name,
       phoneNumber: null,

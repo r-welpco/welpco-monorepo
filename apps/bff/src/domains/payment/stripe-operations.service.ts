@@ -494,16 +494,26 @@ export class StripeOperationsService {
       }
       let task = await this.recoveryTaskRepo.findOne({ where: { resolutionId: resolution.id } });
       if (!task) {
+        // A reversal made in Stripe before this task existed was recorded on the transfer
+        // only. Count what no other task has claimed, or the case would wait for ever.
+        const [state, claimed] = await Promise.all([
+          this.transferStateRepo.findOne({ where: { stripeTransferId: ledger.stripeTransferId } }),
+          this.recoveryTaskRepo.find({ where: { stripeTransferId: ledger.stripeTransferId } }),
+        ]);
+        const unclaimed = Math.max(0, (state?.amountReversedCents ?? 0)
+          - claimed.reduce((sum, other) => sum + other.recoveredCents, 0));
+        const recovered = Math.min(required, unclaimed);
+        const done = recovered >= required;
         task = this.recoveryTaskRepo.create({
           bookingId,
           resolutionId: resolution.id,
           stripeTransferId: ledger.stripeTransferId,
           requiredReversalCents: required,
-          recoveredCents: 0,
-          status: required > 0 ? 'open' : 'completed',
+          recoveredCents: recovered,
+          status: done ? 'completed' : recovered > 0 ? 'partial' : 'open',
           stripeDashboardUrl: this.transferDashboardUrl(ledger.stripeTransferId),
           exceptionMessage: null,
-          completedAt: required > 0 ? null : new Date(),
+          completedAt: done ? new Date() : null,
         });
         await this.recoveryTaskRepo.save(task);
       }

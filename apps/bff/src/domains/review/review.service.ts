@@ -217,7 +217,8 @@ export class ReviewService {
     page = Math.max(1, page);
     limit = Math.min(Math.max(1, limit), 100);
     const [reviews, total] = await this.reviewRepo.findAndCount({
-      where: { revieweeId: welperId },
+      // Only reviews of the person as a welper: a welper account can also book as a customer.
+      where: { revieweeId: welperId, reviewerType: ReviewerType.CUSTOMER },
       order: { createdAt: 'DESC' },
       skip: (page - 1) * limit,
       take: limit,

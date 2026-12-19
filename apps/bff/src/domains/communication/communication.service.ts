@@ -281,17 +281,24 @@ export class CommunicationService {
     return { data, total, page, limit, totalPages: Math.ceil(total / limit), otherLastReadAt: null };
   }
 
-  /** Advance only the caller's cursors, up to the messages actually displayed. */
+  /**
+   * Advance only the caller's cursors, up to the newest message displayed. The merged
+   * conversation is one timeline, so every thread with the same person moves up to that
+   * point: an older thread whose messages were never paged in cannot stay unread forever.
+   */
   async readMessages(userId: string, ids: string[]): Promise<void> {
     await this.threadRepo.query(
       `UPDATE chat_threads t SET
          last_read_at_customer = CASE WHEN b.customer_id = $1 THEN GREATEST(t.last_read_at_customer, r.at) ELSE t.last_read_at_customer END,
          last_read_at_welper = CASE WHEN b.welper_id = $1 THEN GREATEST(t.last_read_at_welper, r.at) ELSE t.last_read_at_welper END
        FROM booking_requests b, (
-         SELECT chat_thread_id, max(created_at) AS at FROM messages
-         WHERE id = ANY($2::uuid[]) AND sender_id <> $1 GROUP BY chat_thread_id
+         SELECT rb.customer_id, rb.welper_id, max(m.created_at) AS at FROM messages m
+         JOIN chat_threads rt ON rt.id = m.chat_thread_id
+         JOIN booking_requests rb ON rb.id = rt.booking_id
+         WHERE m.id = ANY($2::uuid[]) AND m.sender_id <> $1 AND $1 IN (rb.customer_id, rb.welper_id)
+         GROUP BY rb.customer_id, rb.welper_id
        ) r
-       WHERE t.id = r.chat_thread_id AND b.id = t.booking_id AND $1 IN (b.customer_id, b.welper_id)`,
+       WHERE b.id = t.booking_id AND b.customer_id = r.customer_id AND b.welper_id = r.welper_id`,
       [userId, ids],
     );
   }
@@ -601,10 +608,8 @@ export class CommunicationService {
         .findByWelperId(message.senderId)
         .catch(() => null);
       if (welperProfile?.firstName != null || welperProfile?.lastName != null) {
-        senderDisplayName = [welperProfile.firstName, welperProfile.lastName]
-          .filter(Boolean)
-          .join(' ')
-          .trim() || 'Welper';
+        // Same public form as everywhere else: the last name stays an initial, also in push text.
+        senderDisplayName = formatWelperDisplayNameForCustomer(welperProfile.firstName, welperProfile.lastName);
         senderPhotoUrl = welperProfile.profilePhotoUrl ?? null;
         return {
           id: message.id,
@@ -623,10 +628,7 @@ export class CommunicationService {
         .findByCustomerId(message.senderId)
         .catch(() => null);
       if (customerProfile?.firstName != null || customerProfile?.lastName != null) {
-        senderDisplayName = [customerProfile.firstName, customerProfile.lastName]
-          .filter(Boolean)
-          .join(' ')
-          .trim() || 'Customer';
+        senderDisplayName = formatWelperDisplayNameForCustomer(customerProfile.firstName, customerProfile.lastName, 'Customer');
         senderPhotoUrl = customerProfile.profilePhotoUrl ?? null;
         return {
           id: message.id,

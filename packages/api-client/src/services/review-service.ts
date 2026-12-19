@@ -20,13 +20,6 @@ export interface CreateReviewParams {
   comment?: string;
 }
 
-export interface WelperReviewsResponse {
-  data: ReviewItem[];
-  total: number;
-  page: number;
-  limit: number;
-  totalPages: number;
-}
 
 export interface WelperReviewsParams {
   page?: number;
@@ -79,17 +72,4 @@ export async function getBookingReviewOrNull(
     `/api/bookings/${bookingId}/review`,
   );
   return unwrapBookingReview(body);
-}
-
-/** List reviews for a welper (paginated). */
-export async function getWelperReviews(
-  welperId: string,
-  params: WelperReviewsParams = {},
-): Promise<WelperReviewsResponse> {
-  const searchParams = new URLSearchParams();
-  if (params.page != null) searchParams.set("page", String(params.page));
-  if (params.limit != null) searchParams.set("limit", String(params.limit));
-  const query = searchParams.toString();
-  const url = `/api/welpers/${encodeURIComponent(welperId)}/reviews${query ? `?${query}` : ""}`;
-  return apiClient.get<WelperReviewsResponse>(url);
 }

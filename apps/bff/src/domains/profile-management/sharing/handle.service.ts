@@ -61,7 +61,12 @@ export class HandleService {
     }
 
     const taken = await this.welperProfileRepo.findOne({ where: { handle } });
-    if (taken) {
+    // A link whose account was erased is never handed out again.
+    const [retired] = taken ? [] : await this.welperProfileRepo.query(
+      `SELECT 1 FROM retired_welper_handles WHERE handle_hash = encode(sha256(convert_to($1, 'UTF8')), 'hex')`,
+      [handle],
+    );
+    if (taken || retired) {
       throw new ConflictException({
         code: 'HANDLE_TAKEN',
         message: 'This handle is already claimed.',

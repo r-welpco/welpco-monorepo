@@ -916,7 +916,7 @@ describe('ServiceDiscoveryService', () => {
         (call) => call[0] && call[0].includes('earth_distance'),
       );
       expect(earthDistanceCalls.length).toBeGreaterThan(0);
-      expect(result.items[0].distanceKm).toBe(3.2);
+      expect(result.items[0].distanceKm).toBe(3);
     });
   });
 });

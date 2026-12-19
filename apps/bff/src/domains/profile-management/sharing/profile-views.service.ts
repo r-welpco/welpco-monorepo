@@ -16,9 +16,8 @@ import {
  * bad input or unknown welpers: the public endpoint always answers 204 so it
  * can't be used as a welper-id enumeration oracle.
  *
- * Rate limiting: no global throttler exists in the BFF today, so none is
- * applied here (noted as future work in the SHARE backlog). The unique-row
- * upsert bounds the damage to inflated counts, never row explosion.
+ * Only public profiles are counted, so made-up ids add no rows. The route is
+ * rate limited per caller address.
  */
 @Injectable()
 export class ProfileViewsService {
@@ -47,7 +46,8 @@ export class ProfileViewsService {
     try {
       await this.viewCountRepo.query(
         `INSERT INTO welper_profile_view_counts (welper_id, src, day, count)
-         VALUES ($1, $2, $3, 1)
+         SELECT $1, $2, $3, 1
+         WHERE EXISTS (SELECT 1 FROM welper_profiles WHERE welper_id = $1 AND profile_visibility = 'Public')
          ON CONFLICT (welper_id, src, day)
          DO UPDATE SET count = welper_profile_view_counts.count + 1, updated_at = CURRENT_TIMESTAMP`,
         [welperId, src, day],

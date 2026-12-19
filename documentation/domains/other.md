@@ -98,6 +98,12 @@ continues the file named just before it. The code is the source of truth.
   photo stays visible to its owner (`profile-management/entities/portfolio-photo-status.enum.ts:9`).
 - **Public handle.** `^[a-z0-9][a-z0-9-]{2,29}$`, reserved words refused, and it can be set once only
   (`profile-management/sharing/handle.constants.ts:9`, `profile-management/sharing/handle.service.ts:58`).
+  After the account is erased the handle stays reserved through a hash in `retired_welper_handles`,
+  so nobody else can claim it.
+- **Profile views** are counted for public profiles only, at most 30 per minute per caller address.
+- **Public search** shows distance in whole kilometres, never under 1, and does not match on last
+  names. Public reviews are those written by customers about the welper.
+- **Calendar subscription links** stop working when the account's password changes or is reset.
 - **Response time** is shown only with 5 or more bookings in the last 90 days
   (`profile-management/welper-profile/welper-profile-aggregates.service.ts:28`).
 

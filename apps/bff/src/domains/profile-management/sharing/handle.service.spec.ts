@@ -31,6 +31,8 @@ describe('HandleService', () => {
   const mockWelperProfileRepo = {
     findOne: jest.fn(),
     update: jest.fn(),
+    // No retired links unless a test says so.
+    query: jest.fn().mockResolvedValue([]),
   };
 
   beforeEach(async () => {
@@ -137,6 +139,14 @@ describe('HandleService', () => {
       const err = await service.claimHandle('welper-1', 'marie-m').catch((e) => e);
       expect(err).toBeInstanceOf(ConflictException);
       expect(errorCode(err)).toBe('HANDLE_TAKEN');
+    });
+
+    it('409 HANDLE_TAKEN for the link of an erased account', async () => {
+      mockWelperProfileRepo.findOne.mockResolvedValueOnce(profile()).mockResolvedValueOnce(null);
+      mockWelperProfileRepo.query.mockResolvedValueOnce([{ '?column?': 1 }]);
+      const err = await service.claimHandle('welper-1', 'marie-m').catch((e) => e);
+      expect(errorCode(err)).toBe('HANDLE_TAKEN');
+      expect(mockWelperProfileRepo.update).not.toHaveBeenCalled();
     });
 
     it('maps a unique-violation race on update to 409 HANDLE_TAKEN', async () => {

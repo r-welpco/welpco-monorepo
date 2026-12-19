@@ -392,11 +392,20 @@ export class AuthService {
       throw new UnauthorizedException('Invalid refresh token');
     }
 
+    // Only a bad token is a 401. A database failure below must surface as a server error,
+    // or every client would sign its user out during an outage.
+    let payload: { sub: string; authVersion?: number; sid?: string };
     try {
-      const payload = this.jwtService.verify(oldRefreshToken, {
+      payload = this.jwtService.verify(oldRefreshToken, {
         secret: refreshSecret,
       });
-
+    } catch (error) {
+      this.logger.warn(
+        `Refresh token verification failed: ${error instanceof Error ? error.name : 'Error'} - ${error instanceof Error ? error.message : String(error)}`,
+      );
+      throw new UnauthorizedException('Invalid refresh token');
+    }
+    {
       if (await this.cacheService.get(this.revokedRefreshKey(oldRefreshToken))) {
         throw new UnauthorizedException('Invalid refresh token');
       }
@@ -436,14 +445,6 @@ export class AuthService {
       // Issue a fresh pair. authVersion revokes all older pairs after a
       // password, role, or account-status security change.
       return this.generateTokens(user, payload.sid);
-    } catch (error) {
-      if (error instanceof UnauthorizedException) {
-        throw error;
-      }
-      this.logger.warn(
-        `Refresh token verification failed: ${error instanceof Error ? error.name : 'Error'} - ${error instanceof Error ? error.message : String(error)}`,
-      );
-      throw new UnauthorizedException('Invalid refresh token');
     }
   }
 

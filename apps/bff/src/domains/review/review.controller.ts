@@ -9,8 +9,6 @@ import {
   UseGuards,
   HttpCode,
   HttpStatus,
-  ParseIntPipe,
-  DefaultValuePipe,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -18,7 +16,6 @@ import {
   ApiResponse,
   ApiBearerAuth,
   ApiParam,
-  ApiQuery,
 } from '@nestjs/swagger';
 import { JwtAuthGuard, SignupCompletedGuard } from '../../common/auth';
 import { CurrentUser, CurrentUserData } from '../../common/auth/decorators/current-user.decorator';
@@ -87,19 +84,5 @@ export class ReviewController {
   ): Promise<{ review: ReviewResponseDto | null }> {
     const review = await this.reviewService.getByBooking(bookingId, user.userId);
     return { review };
-  }
-
-  @Get('welpers/:welperId/reviews')
-  @ApiOperation({ summary: 'List reviews for a welper (public)' })
-  @ApiParam({ name: 'welperId', description: 'Welper user ID' })
-  @ApiQuery({ name: 'page', required: false, type: Number })
-  @ApiQuery({ name: 'limit', required: false, type: Number })
-  @ApiResponse({ status: 200, description: 'Paginated reviews' })
-  async getReviewsForWelper(
-    @Param('welperId') welperId: string,
-    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
-    @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit: number,
-  ) {
-    return this.reviewService.getReviewsForWelper(welperId, page, limit);
   }
 }

@@ -1,5 +1,5 @@
 import { BookingRescheduleService } from './booking-reschedule.service';
-import { Controller, HttpCode, NotFoundException, Post, UnauthorizedException, Headers } from '@nestjs/common';
+import { Controller, HttpCode, Logger, NotFoundException, OnModuleInit, Post, UnauthorizedException, Headers } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
 import { Cron } from '@nestjs/schedule';
 import { timingSafeEqual } from 'node:crypto';
@@ -7,8 +7,16 @@ import { BookingService } from './booking.service';
 
 @ApiExcludeController()
 @Controller('internal')
-export class RequestExpiryController {
+export class RequestExpiryController implements OnModuleInit {
   constructor(private readonly bookings: BookingService, private readonly moves: BookingRescheduleService) {}
+
+  onModuleInit() {
+    if (process.env.VERCEL && !process.env.CRON_SECRET) {
+      new Logger(RequestExpiryController.name).warn(
+        'CRON_SECRET is not set: direct requests get no deadline and time-change proposals never expire.',
+      );
+    }
+  }
 
   @Cron('*/5 * * * *', { disabled: !!process.env.VERCEL || process.env.NODE_ENV === 'test' })
   async localSweep() {
