@@ -1,9 +1,13 @@
 import { INestApplication } from '@nestjs/common';
 import { randomUUID } from 'crypto';
+import type Stripe from 'stripe';
 import request from 'supertest';
 import { DataSource, In } from 'typeorm';
+import { Resolution } from '../src/domains/dispute/entities/resolution.entity';
 import { PaymentService } from '../src/domains/payment/payment.service';
 import { StripeOperationsService } from '../src/domains/payment/stripe-operations.service';
+import { PaymentRecoveryTask } from '../src/domains/payment/entities/payment-recovery-task.entity';
+import { StripeTransferState } from '../src/domains/payment/entities/stripe-transfer-state.entity';
 import { BookingRefund } from '../src/domains/payment/entities/booking-refund.entity';
 import { BookingRequest, BookingRequestStatus } from '../src/domains/booking/entities/booking-request.entity';
 import { BookingServiceReceipt } from '../src/domains/booking/entities/booking-service-receipt.entity';
@@ -288,6 +292,39 @@ describe('Dispute flow (e2e)', () => {
     expect(resolution.body.bookingStatus).toBe('completed');
     // No payment was captured for this seeded booking, so it stays completed.
     expect(await bookingStatus(bookingId)).toBe('completed');
+  });
+
+  it('applies concurrent transfer reversals once even if creation arrives late', async () => {
+    const bookingId = await completedBookingWithReceipt();
+    const dispute = await fileDispute(bookingId, { subject: 'Partial refund', category: 'quality' }).expect(201);
+    const resolution = await dataSource.getRepository(Resolution).save({
+      disputeId: dispute.body.id,
+      resolutionType: 'partial_refund',
+      refundAmount: 5,
+    });
+    const operations = app.get(StripeOperationsService);
+    const tasks = dataSource.getRepository(PaymentRecoveryTask);
+    const states = dataSource.getRepository(StripeTransferState);
+    const stripeTransferId = `tr_e2e_${run}`;
+    const task = await tasks.save({
+      bookingId,
+      resolutionId: resolution.id,
+      stripeTransferId,
+      requiredReversalCents: 500,
+      stripeDashboardUrl: 'https://example.test',
+    });
+    try {
+      const deliver = (amount: number) => operations.syncTransfer({
+        id: stripeTransferId, amount: 500, amount_reversed: amount,
+      } as Stripe.Transfer);
+      await Promise.all([deliver(100), deliver(200), deliver(200), deliver(0)]);
+      await deliver(100);
+      expect(await states.findOneByOrFail({ stripeTransferId })).toMatchObject({ amountReversedCents: 200 });
+      expect(await tasks.findOneByOrFail({ id: task.id })).toMatchObject({ status: 'partial', recoveredCents: 200 });
+    } finally {
+      await tasks.delete(task.id);
+      await states.delete({ stripeTransferId });
+    }
   });
 
   async function checkCancellationPrivacy(bookingId: string, disputeId: string, notes: string) {
