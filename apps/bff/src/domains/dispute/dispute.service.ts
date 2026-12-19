@@ -1270,13 +1270,13 @@ export class DisputeService {
   }
 
   /** Records the amount Stripe actually refunded as the decision, to clear an over-refund exception. */
-  async acceptConfirmedRefund(disputeId: string, adminUserId: string): Promise<DisputeResolutionSummaryDto> {
+  async acceptConfirmedRefund(disputeId: string, adminUserId: string, expectedConfirmedCents: number): Promise<DisputeResolutionSummaryDto> {
     const dispute = await this.disputeRepo.findOne({ where: { id: disputeId } });
     if (!dispute) throw new NotFoundException('Dispute not found');
     const resolution = await this.resolutionRepo.findOne({ where: { disputeId } });
     if (!resolution) throw new NotFoundException('Resolution not found');
     await this.paymentService.reconcileExternalRefunds(dispute.bookingId);
-    const change = await this.paymentService.acceptConfirmedRefund(dispute.bookingId);
+    const change = await this.paymentService.acceptConfirmedRefund(dispute.bookingId, disputeId, expectedConfirmedCents);
     const refreshed = await this.resolutionRepo.findOne({ where: { id: resolution.id } });
     if (!refreshed) throw new NotFoundException('Resolution not found after reconciliation');
     await this.adminAuditService.record(adminUserId, 'dispute.refund_decision.amended', {

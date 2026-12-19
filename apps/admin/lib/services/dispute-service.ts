@@ -170,9 +170,10 @@ export async function reconcileDisputeRefund(disputeId: string): Promise<Dispute
 }
 
 /** Records the amount Stripe refunded as the decision when it exceeds the recorded one. */
-export async function acceptConfirmedDisputeRefund(disputeId: string): Promise<DisputeResolutionSummary> {
+export async function acceptConfirmedDisputeRefund(disputeId: string, expectedConfirmedCents: number): Promise<DisputeResolutionSummary> {
   return apiClient.post<DisputeResolutionSummary>(
     `/api/disputes/${encodeURIComponent(disputeId)}/resolution/refund/accept-confirmed`,
+    { expectedConfirmedCents },
   );
 }
 

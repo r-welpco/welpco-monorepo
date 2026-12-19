@@ -35,9 +35,9 @@ Pointers are `path:line`. Admin endpoints are under `/api/admin`, in
   only when `NODE_ENV` is not `production` (`apps/bff/src/main.ts:151`).
 - **Email.** Set `RESEND_API_KEY` in hosted environments; SMTP is the local fallback
   (`apps/bff/.env.example:26`).
-- `ProfilePrivacyBackfill` clears the owner opt-out that `ProfilePrivacy` set on profiles last changed
-  before 2026-12-19 03:58 UTC. Those welpers become public again at their next setup check if their
-  setup is complete. `TimeOffSlotLink` drops the old foreign key from time off to weekly hours.
+- Preserve owner privacy choices regardless of when the profile was last updated.
+  `TimeOffSlotLink` drops the old foreign key from time off to weekly hours.
+  Apply `RetiredHandles` before deploying the handle and account deletion changes.
 - Set `CRON_SECRET` on the backend project. Vercel calls `POST /api/internal/expire-direct-requests`
   every 5 minutes with it, on production deployments only. Without it the endpoint answers 404, new
   direct requests get no 24-hour deadline, and the backend logs a warning at startup. On preview

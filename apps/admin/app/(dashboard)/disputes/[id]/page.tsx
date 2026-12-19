@@ -282,10 +282,12 @@ export default async function DisputeDetailPage({ params }: { params: Promise<{ 
           {dispute.status === "awaiting-refund" || (dispute.status === "awaiting-recovery" && !dispute.recoveryTask) ? (
             <Flex mt="3" gap="3" wrap="wrap">
               <RefundReconcileAction currency={currency} disputeId={dispute.id} />
-              {dispute.resolution.refundException ? (
+              {dispute.resolution.refundException && dispute.resolution.refundConfirmedCents != null ? (
                 <AcceptRefundedAmountAction
+                  key={dispute.resolution.refundConfirmedCents}
                   disputeId={dispute.id}
-                  amount={formatAdminMoneyCents(dispute.resolution.refundConfirmedCents ?? 0, currency)}
+                  amountCents={dispute.resolution.refundConfirmedCents}
+                  currency={currency}
                 />
               ) : null}
             </Flex>

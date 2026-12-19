@@ -8,6 +8,22 @@ async function fits(page: Page) {
 }
 
 for (const width of [1366, 390]) {
+  test(`refund amendment confirms only the displayed amount at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const submissions: unknown[] = [];
+    await page.route("**/refund/accept-confirmed", route => {
+      submissions.push(route.request().postDataJSON());
+      return route.fulfill({ status: 409, json: { message: "The confirmed refund changed. Refresh the case." } });
+    });
+    await page.goto("/disputes/exception-case");
+    await page.getByRole("button", { name: "Record 70.45 CAD as the decision" }).click();
+    expect(submissions).toEqual([]);
+    await page.getByRole("button", { name: "Confirm", exact: true }).click();
+    await expect(page.getByText(/The confirmed refund changed/)).toBeVisible();
+    expect(submissions).toEqual([{ expectedConfirmedCents: 7045 }]);
+    await fits(page);
+  });
+
   test(`case review, partial recovery and audit at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/disputes/case-2");

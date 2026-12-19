@@ -43,7 +43,8 @@ export function RefundReconcileAction({ disputeId, currency }: { disputeId: stri
 }
 
 /** Shown on a finance exception: Stripe refunded more than the recorded decision. */
-export function AcceptRefundedAmountAction({ disputeId, amount }: { disputeId: string; amount: string }) {
+export function AcceptRefundedAmountAction({ disputeId, amountCents, currency }: { disputeId: string; amountCents: number; currency: string }) {
+  const amount = formatAdminMoneyCents(amountCents, currency);
   const router = useRouter();
   const [step, setStep] = useState<"idle" | "confirm" | "saving">("idle");
   const [error, setError] = useState<string | null>(null);
@@ -52,7 +53,7 @@ export function AcceptRefundedAmountAction({ disputeId, amount }: { disputeId: s
     setStep("saving");
     setError(null);
     try {
-      await acceptConfirmedDisputeRefund(disputeId);
+      await acceptConfirmedDisputeRefund(disputeId, amountCents);
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "The decision could not be updated");

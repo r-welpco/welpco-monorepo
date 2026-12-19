@@ -274,11 +274,12 @@ const api = createServer((req, res) => {
     return reply({ data, page: 1, totalPages: 1, total: data.length });
   }
   if (endpoint === "case-2" && !finance.caseClosed) return reply(serviceCase);
-  if (endpoint === "recovery-case" || endpoint === "pending-case" || (endpoint === "case-2" && finance.caseClosed)) {
+  if (endpoint === "exception-case" || endpoint === "recovery-case" || endpoint === "pending-case" || (endpoint === "case-2" && finance.caseClosed)) {
     const recovery = endpoint === "recovery-case";
     return reply({ ...serviceCase, id: endpoint, status: recovery ? "awaiting-recovery" : "awaiting-refund",
       recoveryTask: recovery ? recoveryTask : null, resolution: {
         id: "decision", resolutionType: "partial_refund", refundTargetCents: 6000, refundConfirmedCents: recovery ? 6000 : 2000,
+        ...(endpoint === "exception-case" && { refundConfirmedCents: 7045, refundException: "Refund exceeds decision" }),
         refundStatus: recovery ? "succeeded" : "partial", resolvedAt: "2026-12-15T17:00:00Z", resolvedById: admin.id,
         stripeLastSyncedAt: "2026-12-15T17:30:00Z", pendingBookingOutcome: "completed",
       } });

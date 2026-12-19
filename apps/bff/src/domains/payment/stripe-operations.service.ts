@@ -413,10 +413,9 @@ export class StripeOperationsService {
    * already left, so the operator can record the refunded amount as the decision; recovery
    * from the Welper and the closing steps then follow from that amount.
    */
-  async acceptConfirmedRefund(bookingId: string): Promise<{ previousTargetCents: number; targetCents: number }> {
+  async acceptConfirmedRefund(bookingId: string, disputeId: string, expectedConfirmedCents: number) {
     const dispute = await this.disputeRepo.findOne({
-      where: { bookingId, status: 'awaiting_refund' as never },
-      order: { createdAt: 'DESC' },
+      where: { id: disputeId, bookingId, status: 'awaiting_refund' },
     });
     const resolution = dispute && await this.resolutionRepo.findOne({ where: { disputeId: dispute.id } });
     if (!resolution?.refundTargetCents) throw new ConflictException('This case has no pending refund decision');
@@ -429,11 +428,14 @@ export class StripeOperationsService {
     if (confirmed <= previousTargetCents) {
       throw new ConflictException('Confirmed refunds no longer exceed the decision. Refresh the case.');
     }
-    resolution.refundTargetCents = confirmed;
-    resolution.refundAmount = confirmed / 100;
-    resolution.refundException = null;
-    resolution.workflowStatus = 'awaiting_refund';
-    await this.resolutionRepo.save(resolution);
+    const changed = 'The confirmed refund changed. Refresh the case and review the amount again.';
+    if (confirmed !== expectedConfirmedCents) throw new ConflictException(changed);
+    // A concurrent webhook or another admin may have changed the case since the refresh.
+    const result = await this.resolutionRepo.update(
+      { id: resolution.id, workflowStatus: 'exception', refundTargetCents: previousTargetCents, refundConfirmedCents: confirmed },
+      { refundTargetCents: confirmed, refundAmount: confirmed / 100, refundException: null, workflowStatus: 'awaiting_refund' },
+    );
+    if (result.affected !== 1) throw new ConflictException(changed);
     await this.reconcileRefundWorkflow(bookingId);
     return { previousTargetCents, targetCents: confirmed };
   }
@@ -492,31 +494,30 @@ export class StripeOperationsService {
           - ledger.welperRefundCents - previousRequired,
         ));
       }
-      let task = await this.recoveryTaskRepo.findOne({ where: { resolutionId: resolution.id } });
-      if (!task) {
-        // A reversal made in Stripe before this task existed was recorded on the transfer
-        // only. Count what no other task has claimed, or the case would wait for ever.
-        const [state, claimed] = await Promise.all([
-          this.transferStateRepo.findOne({ where: { stripeTransferId: ledger.stripeTransferId } }),
-          this.recoveryTaskRepo.find({ where: { stripeTransferId: ledger.stripeTransferId } }),
-        ]);
+      const transferId = ledger.stripeTransferId;
+      const task = await this.transferStateRepo.manager.transaction(async manager => {
+        // Share the webhook lock so a new reversal cannot be lost or credited twice.
+        await manager.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [transferId]);
+        const tasks = manager.getRepository(PaymentRecoveryTask);
+        const current = await tasks.findOne({ where: { resolutionId: resolution.id } });
+        if (current && current.requiredReversalCents >= required) return current;
+
+        const state = await manager.findOneBy(StripeTransferState, { stripeTransferId: transferId });
+        const claimed = await tasks.find({ where: { stripeTransferId: transferId } });
         const unclaimed = Math.max(0, (state?.amountReversedCents ?? 0)
           - claimed.reduce((sum, other) => sum + other.recoveredCents, 0));
-        const recovered = Math.min(required, unclaimed);
+        const recovered = Math.min(required, (current?.recoveredCents ?? 0) + unclaimed);
         const done = recovered >= required;
-        task = this.recoveryTaskRepo.create({
-          bookingId,
-          resolutionId: resolution.id,
-          stripeTransferId: ledger.stripeTransferId,
-          requiredReversalCents: required,
-          recoveredCents: recovered,
-          status: done ? 'completed' : recovered > 0 ? 'partial' : 'open',
-          stripeDashboardUrl: this.transferDashboardUrl(ledger.stripeTransferId),
-          exceptionMessage: null,
-          completedAt: done ? new Date() : null,
+        const task = current ?? tasks.create({
+          bookingId, resolutionId: resolution.id, stripeTransferId: transferId,
+          stripeDashboardUrl: this.transferDashboardUrl(transferId),
         });
-        await this.recoveryTaskRepo.save(task);
-      }
+        task.requiredReversalCents = required;
+        task.recoveredCents = recovered;
+        task.status = done ? 'completed' : recovered > 0 ? 'partial' : 'open';
+        task.completedAt = done ? new Date() : null;
+        return tasks.save(task);
+      });
       if (task.status !== 'completed') {
         resolution.workflowStatus = 'awaiting_recovery';
         dispute.status = 'awaiting_recovery';
@@ -577,10 +578,9 @@ export class StripeOperationsService {
 
     for (const id of completed) {
       const resolution = await this.resolutionRepo.findOne({ where: { id } });
-      const dispute = resolution
-        ? await this.disputeRepo.findOne({ where: { id: resolution.disputeId } })
-        : null;
-      if (resolution && dispute) await this.finalizeRefundResolution(dispute, resolution);
+      // A larger refund may have arrived while the original reversal was outstanding.
+      const dispute = resolution && await this.disputeRepo.findOne({ where: { id: resolution.disputeId } });
+      if (dispute) await this.reconcileRefundWorkflow(dispute.bookingId);
     }
   }
 

@@ -6,6 +6,8 @@ import { DataSource, In } from 'typeorm';
 import { Resolution } from '../src/domains/dispute/entities/resolution.entity';
 import { PaymentService } from '../src/domains/payment/payment.service';
 import { StripeOperationsService } from '../src/domains/payment/stripe-operations.service';
+import { WelperPayoutLedger } from '../src/domains/payment/entities/welper-payout-ledger.entity';
+import { WelperPayoutLedgerStatus } from '../src/domains/payment/entities/payout-ledger-status.enum';
 import { PaymentRecoveryTask } from '../src/domains/payment/entities/payment-recovery-task.entity';
 import { StripeTransferState } from '../src/domains/payment/entities/stripe-transfer-state.entity';
 import { BookingRefund } from '../src/domains/payment/entities/booking-refund.entity';
@@ -339,7 +341,7 @@ describe('Dispute flow (e2e)', () => {
     }
   }
 
-  it('records one concurrent refund decision and keeps notes private through reconciliation', async () => {
+  it.each([4500, 6000])('records one concurrent decision and checks refund confirmation at %i cents', async amountCents => {
     const bookingId = await inProgressBooking();
     const dispute = await fileDispute(bookingId, {
       subject: 'Refund review', category: 'other', description: 'Service was not delivered',
@@ -368,15 +370,88 @@ describe('Dispute flow (e2e)', () => {
       expect(await bookingStatus(bookingId)).toBe('disputed');
       await dataSource.getRepository(BookingRefund).save({
         bookingId, stripeRefundId: 're_' + run, stripeChargeId: 'ch_' + run,
-        stripePaymentIntentId: 'pi_' + run, amountCents: 4500, status: 'succeeded',
+        stripePaymentIntentId: 'pi_' + run, amountCents, status: 'succeeded',
       });
-      await app.get(StripeOperationsService).reconcileRefundWorkflow(bookingId);
+      const operations = app.get(StripeOperationsService);
+      await operations.reconcileRefundWorkflow(bookingId);
+      if (amountCents > 4500) {
+        const refresh = jest.spyOn(payment, 'reconcileExternalRefunds')
+          .mockImplementation(id => operations.reconcileRefundWorkflow(id));
+        try {
+          const accept = () => http().post(path + '/resolution/refund/accept-confirmed').set('Authorization', bearer(admin));
+          await accept().send({}).expect(400);
+          await accept().send({ expectedConfirmedCents: 3000 }).expect(409);
+          expect(await bookingStatus(bookingId)).toBe('disputed');
+          const amended = await accept().send({ expectedConfirmedCents: 4000 }).expect(200);
+          expect(amended.body).toMatchObject({ refundTargetCents: 4000, workflowStatus: 'completed' });
+          await accept().send({ expectedConfirmedCents: 4000 }).expect(409);
+        } finally {
+          refresh.mockRestore();
+        }
+      }
       expect(await bookingStatus(bookingId)).toBe('cancelled');
       await checkCancellationPrivacy(bookingId, dispute.body.id, notes);
     } finally {
       preview.mockRestore();
       snapshot.mockRestore();
       await dataSource.getRepository(BookingRefund).delete({ bookingId });
+    }
+  });
+
+  it('keeps a partially recovered transfer open until the amended amount is covered', async () => {
+    const bookingId = await completedBookingWithReceipt();
+    const { body } = await fileDispute(bookingId, { subject: 'Refund correction', category: 'quality' }).expect(201);
+    const path = '/api/disputes/' + body.id + '/resolution';
+    const payment = app.get(PaymentService);
+    const operations = app.get(StripeOperationsService);
+    const snapshot = jest.spyOn(payment, 'getRefundDecisionSnapshot').mockResolvedValue({
+      capturedTotalCents: 10000, refundedBaselineCents: 0, additionalRefundTargetCents: 2000,
+      currency: 'cad', allocation: [],
+    });
+    const refresh = jest.spyOn(payment, 'reconcileExternalRefunds').mockImplementation(id => operations.reconcileRefundWorkflow(id));
+    const stripeTransferId = 'tr_amended_' + run;
+    const tasks = dataSource.getRepository(PaymentRecoveryTask);
+    const reverse = (amount: number) => operations.syncTransfer({
+      id: stripeTransferId, amount: 8000, amount_reversed: amount,
+    } as Stripe.Transfer);
+    try {
+      await http().post(path).set('Authorization', bearer(admin)).send({
+        resolutionType: 'partial_refund', refundAmount: 20, expectedRefundableCents: 10000,
+        expectedCurrency: 'CAD', bookingOutcome: 'cancelled', notes: 'Refund correction',
+      }).expect(201);
+      await dataSource.getRepository(WelperPayoutLedger).save({
+        bookingId, customerId: customer.id, welperId: welper.id, paymentReleasedAt: new Date(),
+        customerSubtotalCents: 10000, customerTaxCents: 0, customerTotalCents: 10000,
+        welperGrossCents: 8000, welperNetCents: 8000, platformGrossCents: 2000,
+        status: WelperPayoutLedgerStatus.TRANSFERRED, stripeTransferId,
+      });
+      const refund = (n: number) => dataSource.getRepository(BookingRefund).save({
+        bookingId, stripeRefundId: 're_amend_' + n + run, stripeChargeId: 'ch_' + run,
+        stripePaymentIntentId: 'pi_' + run, amountCents: 2000, status: 'succeeded',
+      });
+      await refund(1);
+      await operations.reconcileRefundWorkflow(bookingId);
+      const original = await tasks.findOneByOrFail({ bookingId });
+      expect(original.requiredReversalCents).toBe(1600);
+      await reverse(600);
+      await refund(2);
+      await http().post(path + '/refund/accept-confirmed').set('Authorization', bearer(admin))
+        .send({ expectedConfirmedCents: 4000 }).expect(200);
+      expect(await tasks.findBy({ bookingId })).toMatchObject([
+        { id: original.id, requiredReversalCents: 3200, recoveredCents: 600, status: 'partial' },
+      ]);
+      await reverse(1600);
+      await reverse(1600);
+      expect(await bookingStatus(bookingId)).toBe('disputed');
+      await reverse(3200);
+      expect(await bookingStatus(bookingId)).toBe('cancelled');
+    } finally {
+      snapshot.mockRestore();
+      refresh.mockRestore();
+      await tasks.delete({ bookingId });
+      await dataSource.getRepository(StripeTransferState).delete({ stripeTransferId });
+      await dataSource.getRepository(BookingRefund).delete({ bookingId });
+      await dataSource.getRepository(WelperPayoutLedger).delete({ bookingId });
     }
   });
 

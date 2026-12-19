@@ -262,7 +262,11 @@ export class DisputeController {
     summary: 'Record the amount Stripe refunded as the decision when it exceeds the recorded one',
   })
   @ApiParam({ name: 'id', description: 'Dispute ID' })
-  acceptConfirmedRefund(@CurrentUser() user: CurrentUserData, @Param('id', ParseUUIDPipe) id: string) {
-    return this.disputeService.acceptConfirmedRefund(id, user.userId);
+  acceptConfirmedRefund(
+    @CurrentUser() user: CurrentUserData,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body('expectedConfirmedCents', ParseIntPipe) expectedConfirmedCents: number,
+  ) {
+    return this.disputeService.acceptConfirmedRefund(id, user.userId, expectedConfirmedCents);
   }
 }

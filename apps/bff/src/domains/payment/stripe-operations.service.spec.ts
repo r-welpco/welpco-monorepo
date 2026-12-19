@@ -36,6 +36,7 @@ describe('StripeOperationsService', () => {
   const bookingRepo = { findOne: jest.fn(), save: jest.fn() };
   const receiptRepo = { findOne: jest.fn(), save: jest.fn(), createQueryBuilder: jest.fn() };
   const resolutionRepo = {
+    update: jest.fn(),
     findOne: jest.fn(),
     save: jest.fn(async (value) => value),
     createQueryBuilder: jest.fn(),
@@ -60,6 +61,12 @@ describe('StripeOperationsService', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    transferStateRepo.manager.transaction.mockImplementation(async work => work({
+      query: jest.fn(),
+      findOneBy: () => transferStateRepo.findOne(),
+      getRepository: (entity: unknown) => entity === StripeTransferState ? transferStateRepo : recoveryTaskRepo,
+    }));
+    transferStateRepo.findOne.mockResolvedValue(null);
     service = new StripeOperationsService(
       { get: jest.fn().mockReturnValue(undefined) } as unknown as ConfigService,
       bookingPaymentRepo as never,
@@ -94,6 +101,56 @@ describe('StripeOperationsService', () => {
   });
 
   describe('acceptConfirmedRefund', () => {
+    it('rejects a changed amount even when it still exceeds the prior decision', async () => {
+      disputeRepo.findOne.mockResolvedValue({ id: 'd1' });
+      resolutionRepo.findOne.mockResolvedValue({ id: 'r1', refundTargetCents: 2000, refundBaselineCents: 500 });
+      bookingRefundRepo.find.mockResolvedValue([{ amountCents: 5000 }]);
+      await expect(service.acceptConfirmedRefund('b1', 'd1', 4000)).rejects.toMatchObject({ status: 409 });
+      expect(resolutionRepo.update).not.toHaveBeenCalled();
+      expect(recoveryTaskRepo.save).not.toHaveBeenCalled();
+    });
+
+    it('refuses an amendment if another update won the race', async () => {
+      disputeRepo.findOne.mockResolvedValue({ id: 'd1' });
+      resolutionRepo.findOne.mockResolvedValue({ id: 'r1', refundTargetCents: 2000 });
+      bookingRefundRepo.find.mockResolvedValue([{ amountCents: 4000 }]);
+      resolutionRepo.update.mockResolvedValueOnce({ affected: 0 });
+      await expect(service.acceptConfirmedRefund('b1', 'd1', 4000)).rejects.toMatchObject({ status: 409 });
+      expect(resolutionRepo.update).toHaveBeenCalledWith(
+        { id: 'r1', workflowStatus: 'exception', refundTargetCents: 2000, refundConfirmedCents: 4000 },
+        expect.objectContaining({ refundTargetCents: 4000 }),
+      );
+      expect(recoveryTaskRepo.save).not.toHaveBeenCalled();
+    });
+
+    it.each([0, 600, 1600])('increases the existing recovery once and retains %i cents', async recoveredCents => {
+      const dispute = { id: 'd1', bookingId: 'b1', status: 'awaiting_refund' };
+      const resolution = { id: 'r1', refundTargetCents: 2000, refundBaselineCents: 500, workflowStatus: 'exception' };
+      const task = { id: 't1', requiredReversalCents: 1600, recoveredCents,
+        status: recoveredCents === 1600 ? 'completed' : recoveredCents ? 'partial' : 'open',
+        completedAt: recoveredCents === 1600 ? new Date() : null };
+      disputeRepo.findOne.mockResolvedValue(dispute);
+      resolutionRepo.findOne.mockResolvedValue(resolution);
+      resolutionRepo.update.mockImplementationOnce(async (_, patch) => {
+        Object.assign(resolution, patch);
+        return { affected: 1 };
+      });
+      bookingRefundRepo.find.mockResolvedValue([{ amountCents: 4500 }]);
+      ledgerRepo.findOne.mockResolvedValue({ status: 'transferred', stripeTransferId: 'tr_1',
+        discountCents: 0, customerSubtotalCents: 10000, customerTotalCents: 10000 });
+      recoveryTaskRepo.findOne.mockResolvedValue(task);
+      recoveryTaskRepo.find.mockResolvedValue([task, { recoveredCents: 200 }]);
+      transferStateRepo.findOne.mockResolvedValue({ amountReversedCents: recoveredCents + 200 });
+      await service.acceptConfirmedRefund('b1', 'd1', 4000);
+      await service.reconcileRefundWorkflow('b1');
+      expect(task).toMatchObject({ requiredReversalCents: 3200, recoveredCents,
+        status: recoveredCents ? 'partial' : 'open', completedAt: null });
+      expect(recoveryTaskRepo.save).toHaveBeenCalledTimes(1);
+      expect(recoveryTaskRepo.create).not.toHaveBeenCalled();
+      expect(dispute.status).toBe('awaiting_recovery');
+      expect(bookingRepo.save).not.toHaveBeenCalled();
+    });
+
     it('records the amount Stripe refunded as the decision and closes the case', async () => {
       const booking = { id: 'b1', customerId: 'c1', welperId: 'w1', cancellationReason: null };
       const resolution = {
@@ -107,7 +164,11 @@ describe('StripeOperationsService', () => {
       bookingRefundRepo.find.mockResolvedValue([{ amountCents: 4000 }]);
       ledgerRepo.findOne.mockResolvedValue(null);
 
-      await expect(service.acceptConfirmedRefund('b1')).resolves.toEqual({ previousTargetCents: 2500, targetCents: 4000 });
+      resolutionRepo.update.mockImplementationOnce(async (_, patch) => {
+        Object.assign(resolution, patch);
+        return { affected: 1 };
+      });
+      await expect(service.acceptConfirmedRefund('b1', 'd1', 4000)).resolves.toEqual({ previousTargetCents: 2500, targetCents: 4000 });
 
       expect(resolution).toMatchObject({
         refundTargetCents: 4000, refundAmount: 40, refundException: null, workflowStatus: 'completed',
@@ -120,7 +181,7 @@ describe('StripeOperationsService', () => {
       resolutionRepo.findOne.mockResolvedValue({ id: 'r1', disputeId: 'd1', refundBaselineCents: 0, refundTargetCents: 2500 });
       bookingRefundRepo.find.mockResolvedValue([{ amountCents: 1000 }]);
 
-      await expect(service.acceptConfirmedRefund('b1')).rejects.toThrow('no longer exceed');
+      await expect(service.acceptConfirmedRefund('b1', 'd1', 1000)).rejects.toThrow('no longer exceed');
       expect(resolutionRepo.save).not.toHaveBeenCalled();
     });
   });
@@ -264,10 +325,6 @@ describe('StripeOperationsService', () => {
   });
 
   it('allocates transfer reversal deltas oldest-first and ignores duplicate events', async () => {
-    transferStateRepo.manager.transaction.mockImplementation(async work => work({
-      query: jest.fn(),
-      getRepository: (entity: unknown) => entity === StripeTransferState ? transferStateRepo : recoveryTaskRepo,
-    }));
     let transferState: Record<string, unknown> | null = null;
     transferStateRepo.findOne.mockImplementation(async () => transferState);
     transferStateRepo.save.mockImplementation(async (value) => {
@@ -323,7 +380,7 @@ describe('StripeOperationsService', () => {
     recoveryTaskRepo.find.mockResolvedValue([{ recoveredCents: 2000 }]);
     transferStateRepo.findOne.mockResolvedValue({ stripeTransferId: 'tr_1', amountReversedCents: 9000 });
     await service.reconcileRefundWorkflow('b1');
-    expect(recoveryTaskRepo.create).toHaveBeenCalledWith(expect.objectContaining({
+    expect(recoveryTaskRepo.save).toHaveBeenCalledWith(expect.objectContaining({
       requiredReversalCents: 10000, recoveredCents: 7000, status: 'partial', completedAt: null,
     }));
     expect(resolutionRepo.save).toHaveBeenCalledWith(expect.objectContaining({ workflowStatus: 'awaiting_recovery' }));
@@ -338,7 +395,7 @@ describe('StripeOperationsService', () => {
     recoveryTaskRepo.find.mockResolvedValue([]);
     recoveryTaskRepo.findOne.mockResolvedValue(null);
     await service.reconcileRefundWorkflow('promo-booking');
-    expect(recoveryTaskRepo.create).toHaveBeenCalledWith(expect.objectContaining({ requiredReversalCents: 10000, stripeTransferId: 'tr_promo' }));
+    expect(recoveryTaskRepo.save).toHaveBeenCalledWith(expect.objectContaining({ requiredReversalCents: 10000, stripeTransferId: 'tr_promo' }));
     expect(resolutionRepo.save).toHaveBeenCalledWith(expect.objectContaining({ workflowStatus: 'awaiting_recovery' }));
   });
 

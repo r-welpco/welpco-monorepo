@@ -251,7 +251,9 @@ In this section a bare `:line` is in `dispute/dispute.service.ts`.
   is `resolved` and the booking outcome applied (`payment/stripe-operations.service.ts:660`); above
   the target, the workflow becomes an `exception`. An admin can then record the refunded amount as
   the decision (`POST disputes/:id/resolution/refund/accept-confirmed`, audited as
-  `dispute.refund_decision.amended`); recovery and closing follow from that amount. A decision
+  `dispute.refund_decision.amended`). The admin sends the displayed `expectedConfirmedCents`.
+  A changed amount requires a refresh and a new confirmation. Any existing recovery task retains
+  its recovered funds and uses the revised target. A decision
   cannot be changed in any other way.
 - **Refund and the welper.** Before transfer, the welper's net drops in proportion to the refund
   (`booking/booking-pricing.ts:124`, `payment/welper-payout-ledger.service.ts:320`); at net 0 the row
