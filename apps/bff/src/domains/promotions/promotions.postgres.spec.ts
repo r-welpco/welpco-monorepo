@@ -25,7 +25,10 @@ const url = process.env.PROMO_TEST_DATABASE_URL;
       await db.query(`CREATE SCHEMA ${schema}`);
       await db.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
       await db.query("CREATE TABLE user_accounts (id uuid PRIMARY KEY)");
-      await db.query("CREATE TABLE booking_requests (id uuid PRIMARY KEY)");
+      await db.query(`CREATE TABLE booking_requests (
+        id uuid PRIMARY KEY, status text NOT NULL DEFAULT 'pending',
+        request_expires_at timestamptz, payment_authorization_lease_until timestamptz
+      )`);
       await db.query(
         "CREATE TABLE booking_service_receipts (id uuid PRIMARY KEY)",
       );
@@ -119,6 +122,26 @@ const url = process.env.PROMO_TEST_DATABASE_URL;
         [rows[0].bookingId],
       );
       expect(booked[0].promo.percentage).toBe(10);
+    });
+
+    it("allows reuse at expiry before cleanup, but protects the acceptance lease and the new reservation", async () => {
+      const promo = await service.create({
+        code: "EXPIRY10", percentage: 10, usageType: "once_per_customer", active: true,
+      });
+      const first = await reserve(promo.code, promo.revision);
+      await db.query(`UPDATE booking_requests SET request_expires_at = now(),
+        payment_authorization_lease_until = now() + interval '1 minute' WHERE id = $1`, [first]);
+      const claim = () => service.claim(db.manager, customerId, promo.code, 125);
+      await expect(claim()).rejects.toMatchObject({ response: { code: "PROMO_RESERVED" } });
+      await db.query("UPDATE booking_requests SET payment_authorization_lease_until = now() WHERE id = $1", [first]);
+      await expect(claim()).resolves.toMatchObject({ id: promo.id });
+      const results = await Promise.allSettled([
+        reserve(promo.code, promo.revision),
+        reserve(promo.code, promo.revision),
+      ]);
+      expect(results.filter(r => r.status === "fulfilled")).toHaveLength(1);
+      await db.transaction(manager => service.transition(manager, first, "released"));
+      await expect(claim()).rejects.toMatchObject({ response: { code: "PROMO_RESERVED" } });
     });
 
     it("allows repeated reusable bookings, then respects conversion to single-use", async () => {

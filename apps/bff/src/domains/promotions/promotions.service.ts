@@ -4,12 +4,13 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import { DataSource, EntityManager, In } from "typeorm";
+import { DataSource, EntityManager, Raw } from "typeorm";
 import { randomUUID } from "node:crypto";
 import { PromoCode, PromoRedemption } from "./promo.entities";
 import { CreatePromoDto, UpdatePromoDto, ValidatePromoDto } from "./promo.dto";
 import { promoPricing, PromoSnapshot } from "./promo-pricing";
 import { ServiceOffering } from "../profile-management/entities/service-offering.entity";
+import { dueRequest } from "../booking/request-expiry";
 import { customerHourlyChargeFromWelperRate } from "../booking/booking-pricing";
 
 @Injectable()
@@ -48,12 +49,22 @@ export class PromotionsService {
         "This promo code changed. Apply it again before booking.",
       );
     if (promo.usageType === "once_per_customer") {
+      const owner = { promoId: promo.id, customerId };
       const usage = await manager.getRepository(PromoRedemption).find({
-        where: {
-          promoId: promo.id,
-          customerId,
-          state: In(["reserved", "redeemed"]),
-        },
+        where: [
+          { ...owner, state: "redeemed" },
+          {
+            ...owner,
+            state: "reserved",
+            // An expired request frees the code before the next sweep. On a
+            // booking claim, wait for any in-flight acceptance to record its lease.
+            bookingId: Raw(id => `NOT EXISTS (
+              SELECT 1 FROM booking_requests b
+              WHERE b.id = ${id} AND ${dueRequest("b")}
+              ${lock ? "FOR UPDATE" : ""}
+            )`),
+          },
+        ],
       });
       if (usage.some((row) => row.state === "redeemed"))
         this.fail(
