@@ -49,6 +49,16 @@ export class ClaimHandleError extends Error {
   }
 }
 
+export function handleClaimIssue(error: unknown) {
+  switch (error instanceof ClaimHandleError && error.claimCode) {
+    case "HANDLE_TAKEN": return "taken";
+    case "HANDLE_RESERVED": return "reserved";
+    case "HANDLE_ALREADY_SET": return "alreadySet";
+    case "INVALID_HANDLE": return "format";
+    default: return "generic";
+  }
+}
+
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null;
 }

@@ -1532,9 +1532,14 @@
         "confirm": {
           "title": "Réclamer « {handle} »?",
           "description": "Votre lien devient {host}/w/{handle}. Le pseudo est défini une seule fois — impossible de le modifier ou de le libérer ensuite.",
-          "cancel": "Annuler",
-          "claim": "Réclamer le pseudo"
-        }
+          "cancel": "Modifier le lien",
+          "claim": "Enregistrer ce lien"
+        },
+        "choose": "Choisir un lien court",
+        "ideas": "Idées de liens",
+        "review": "Vérifier le lien",
+        "ready": "Votre lien court est prêt. Le lien d’origine fonctionne toujours.",
+        "privacy": "Choisissez un lien public que vous souhaitez conserver. Évitez les numéros de téléphone et les renseignements privés."
       },
       "qr": {
         "title": "Code QR",

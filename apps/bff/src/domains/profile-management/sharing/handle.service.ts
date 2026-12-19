@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { IsNull, Repository } from 'typeorm';
 import { WelperProfile } from '../entities/welper-profile.entity';
 import { HANDLE_REGEX, RESERVED_HANDLES } from './handle.constants';
 import { ClaimHandleResponseDto } from './dto';
@@ -68,11 +68,18 @@ export class HandleService {
       });
     }
 
-    profile.handle = handle;
     try {
-      await this.welperProfileRepo.save(profile);
+      // A unique index protects different owners. This condition protects concurrent
+      // claims of different links by the same owner.
+      const result = await this.welperProfileRepo.update({ welperId, handle: IsNull() }, { handle });
+      if (!result.affected) {
+        throw new ConflictException({
+          code: 'HANDLE_ALREADY_SET',
+          message: 'Your handle is already set and cannot be changed.',
+        });
+      }
     } catch (err) {
-      // Race between the pre-check and the save — the unique index wins.
+      // Race between the pre-check and the update — the unique index wins.
       if ((err as { code?: string })?.code === PG_UNIQUE_VIOLATION) {
         throw new ConflictException({
           code: 'HANDLE_TAKEN',

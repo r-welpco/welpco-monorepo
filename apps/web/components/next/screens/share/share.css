@@ -329,3 +329,21 @@
   object-fit: contain;
   border-radius: 12px;
 }
+
+.nx-share-ideas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.nx-share-address,
+.nx-share-ideas button {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.nx-share-address {
+  color: var(--nx-accent-text);
+  font-size: 14px;
+}

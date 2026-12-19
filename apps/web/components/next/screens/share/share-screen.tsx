@@ -244,10 +244,12 @@ export function ShareScreen({ user }: { user: DashboardServerUser }) {
             {copied === "message" ? t("link.copied") : t("copyMessage")}
           </Btn>
         </details>
-        {!handle && (
+        {handle ? (
+          <span className="nx-small" role="status">{t("handle.ready")}</span>
+        ) : (
           <details className="nx-share-action">
             <summary>{tn("handleTitle")}</summary>
-            <div className="nx-share-divider"><HandleClaim /></div>
+            <div className="nx-share-divider"><HandleClaim name={name} service={service ? categoryName(service) : undefined} /></div>
           </details>
         )}
       </Panel>

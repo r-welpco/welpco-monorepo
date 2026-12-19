@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Alert, Platform, Share, Linking, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Alert, Platform, Share, ScrollView, Linking, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import Constants from "expo-constants";
 import { useQueryClient } from "@tanstack/react-query";
@@ -28,6 +28,7 @@ import { usePublicWelper } from "@/data/discovery";
 import { useAuth } from "@/auth/auth-context";
 import { useAvailability, usePayoutStatus, useWelperProfile, welperKeys } from "@/data/welper";
 import { useWelperSetup, WelperSetupCard } from "./setup-card";
+import { HandleEditor } from "./handle-editor";
 import { ProfileViewsSheet } from "./profile-views-sheet";
 import { setupKeys, useBackgroundCheck, useMyOfferings } from "@/data/welper-setup";
 import { PAYOUT_TONE, payoutState } from "@/features/payout/status";
@@ -335,6 +336,8 @@ function OwnerShareSheet({ id, onClose }: { id: string; onClose: () => void }) {
   const common = useTranslations("mobile.shell.common");
   const [copied, setCopied] = useState(false);
   const [manual, setManual] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const link = useTranslations("dashboard.share.handle");
   const query = usePublicWelper(id);
   const profile = query.data;
   const name = publicWelperDisplayName(profile);
@@ -353,14 +356,22 @@ function OwnerShareSheet({ id, onClose }: { id: string; onClose: () => void }) {
   }
 
   return (
-    <Sheet visible onClose={onClose} title={t("share")} closeLabel={t("closeShare")}>
-      <View style={{ gap: 16, padding: 20 }}>
+    <Sheet visible onClose={onClose} title={editing ? link("choose") : t("share")} closeLabel={t("closeShare")}>
+      <ScrollView key={editing ? "edit" : "share"} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ gap: 16, padding: 20 }}>
         {query.isFetching ? <Text>{t("loading")}</Text> :
           query.isError || !profile || profile.welperId !== id ? (
             <>
               <Text>{t("shareUnavailable")}</Text>
               <Button onPress={() => void query.refetch()}>{common("retry")}</Button>
             </>
+          ) : editing && !profile.handle ? (
+            <HandleEditor profile={profile} onBack={() => setEditing(false)} onSaved={() => {
+              setEditing(false);
+              setCopied(false);
+              setManual(false);
+              void query.refetch();
+            }} />
           ) : (
             <>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
@@ -375,9 +386,10 @@ function OwnerShareSheet({ id, onClose }: { id: string; onClose: () => void }) {
                   .catch(() => Alert.alert(t("shareError")));
               }}>{t("share")}</Button>
               <Button variant="outline" onPress={() => void copy()}>{t(copied ? "copied" : "copy")}</Button>
+              {!profile.handle && <Button variant="ghost" onPress={() => setEditing(true)}>{link("choose")}</Button>}
             </>
           )}
-      </View>
+      </ScrollView>
     </Sheet>
   );
 }

@@ -486,6 +486,34 @@
         "note": "Each profile opening counts, including repeat visits. Days follow UTC.",
         "quiet": "No views in the last 30 days. Share your link or show your QR code to get noticed.",
         "error": "Couldn’t load profile views."
+      },
+      "handle": {
+        "intro": "Claim a short link. Choose carefully — your handle is set once and can't be changed.",
+        "label": "Your handle",
+        "placeholder": "your-name",
+        "helper": "3–30 characters: lowercase letters, numbers, and hyphens, starting with a letter or number. This can't be changed later.",
+        "submit": "Claim handle",
+        "claimedNote": "Your original link with the long ID keeps working too.",
+        "errors": {
+          "required": "Enter a handle to claim.",
+          "length": "Handles are 3 to 30 characters long.",
+          "format": "Use lowercase letters, numbers, and hyphens only, starting with a letter or number.",
+          "taken": "\"{handle}\" is already claimed. Try another one.",
+          "reserved": "\"{handle}\" is reserved and can't be claimed.",
+          "alreadySet": "Your handle is already set — refresh the page to see it.",
+          "generic": "We couldn't claim that handle right now. Try again in a moment."
+        },
+        "confirm": {
+          "title": "Claim \"{handle}\"?",
+          "description": "Your link becomes {host}/w/{handle}. Handles are set once — this can't be changed or released later.",
+          "cancel": "Edit link",
+          "claim": "Save this link"
+        },
+        "choose": "Choose a short link",
+        "ideas": "Link ideas",
+        "review": "Review link",
+        "ready": "Your short link is ready. Your original link still works.",
+        "privacy": "Choose a public link you’ll be happy to keep. Avoid phone numbers and private details."
       }
     },
     "search": {

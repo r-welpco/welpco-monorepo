@@ -30,7 +30,7 @@ describe('HandleService', () => {
 
   const mockWelperProfileRepo = {
     findOne: jest.fn(),
-    save: jest.fn(),
+    update: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -100,13 +100,21 @@ describe('HandleService', () => {
       mockWelperProfileRepo.findOne
         .mockResolvedValueOnce(profile()) // by welperId
         .mockResolvedValueOnce(null); // taken check
-      mockWelperProfileRepo.save.mockImplementation(async (p: WelperProfile) => p);
+      mockWelperProfileRepo.update.mockResolvedValueOnce({ affected: 1 });
 
       const result = await service.claimHandle('welper-1', 'Marie-M');
       expect(result).toEqual({ handle: 'marie-m' });
-      expect(mockWelperProfileRepo.save).toHaveBeenCalledWith(
-        expect.objectContaining({ handle: 'marie-m' }),
+      expect(mockWelperProfileRepo.update).toHaveBeenCalledWith(
+        { welperId: 'welper-1', handle: expect.objectContaining({ type: 'isNull' }) },
+        { handle: 'marie-m' },
       );
+    });
+
+    it('leaves the winning link intact when another device claimed it during the check', async () => {
+      mockWelperProfileRepo.findOne.mockResolvedValueOnce(profile()).mockResolvedValueOnce(null);
+      mockWelperProfileRepo.update.mockResolvedValueOnce({ affected: 0 });
+      const err = await service.claimHandle('welper-1', 'marie-m').catch((e) => e);
+      expect(errorCode(err)).toBe('HANDLE_ALREADY_SET');
     });
 
     it('404s when the welper profile does not exist', async () => {
@@ -119,7 +127,7 @@ describe('HandleService', () => {
       const err = await service.claimHandle('welper-1', 'marie-m').catch((e) => e);
       expect(err).toBeInstanceOf(ConflictException);
       expect(errorCode(err)).toBe('HANDLE_ALREADY_SET');
-      expect(mockWelperProfileRepo.save).not.toHaveBeenCalled();
+      expect(mockWelperProfileRepo.update).not.toHaveBeenCalled();
     });
 
     it('409 HANDLE_TAKEN when another welper already claimed it', async () => {
@@ -131,11 +139,11 @@ describe('HandleService', () => {
       expect(errorCode(err)).toBe('HANDLE_TAKEN');
     });
 
-    it('maps a unique-violation race on save to 409 HANDLE_TAKEN', async () => {
+    it('maps a unique-violation race on update to 409 HANDLE_TAKEN', async () => {
       mockWelperProfileRepo.findOne
         .mockResolvedValueOnce(profile())
         .mockResolvedValueOnce(null);
-      mockWelperProfileRepo.save.mockRejectedValueOnce(
+      mockWelperProfileRepo.update.mockRejectedValueOnce(
         Object.assign(new Error('duplicate key'), { code: '23505' }),
       );
       const err = await service.claimHandle('welper-1', 'marie-m').catch((e) => e);

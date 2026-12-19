@@ -32,3 +32,4 @@ export * from "./welper-calendar";
 export * from "./welper-setup-groups";
 export * from "./welper-setup-progress";
 export * from "./welper-setup-types";
+export * from "./profile-handle";

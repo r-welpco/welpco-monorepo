@@ -1533,9 +1533,14 @@
         "confirm": {
           "title": "Claim \"{handle}\"?",
           "description": "Your link becomes {host}/w/{handle}. Handles are set once — this can't be changed or released later.",
-          "cancel": "Cancel",
-          "claim": "Claim handle"
-        }
+          "cancel": "Edit link",
+          "claim": "Save this link"
+        },
+        "choose": "Choose a short link",
+        "ideas": "Link ideas",
+        "review": "Review link",
+        "ready": "Your short link is ready. Your original link still works.",
+        "privacy": "Choose a public link you’ll be happy to keep. Avoid phone numbers and private details."
       },
       "qr": {
         "title": "QR code",

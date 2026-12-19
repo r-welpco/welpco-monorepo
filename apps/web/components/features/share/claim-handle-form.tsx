@@ -1,5 +1,6 @@
 "use client";
 
+import { handleIssue } from "@welpco/domain";
 import { useCallback, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
@@ -19,7 +20,7 @@ import { TextField } from "@welpco/ui/text-field";
 import { FORM_SPACING, SEMANTIC_COLOR } from "@welpco/ui/tokens";
 import { useAppOrigin } from "@/lib/hooks/use-app-origin";
 import { useClaimHandle } from "@/lib/hooks/use-share-hub";
-import { ClaimHandleError } from "@/lib/services/share-service";
+import { handleClaimIssue } from "@/lib/services/share-service";
 
 /**
  * SHARE-004 — set-once vanity-handle claim.
@@ -33,8 +34,6 @@ import { ClaimHandleError } from "@/lib/services/share-service";
  * specific inline errors.
  */
 
-const HANDLE_PATTERN = /^[a-z0-9][a-z0-9-]{2,29}$/;
-
 export function ClaimHandleForm() {
   const t = useTranslations("dashboard.share.handle");
   // Real host, not a hardcoded domain — previews/local dev show their own.
@@ -46,11 +45,8 @@ export function ClaimHandleForm() {
 
   const validate = useCallback(
     (raw: string): string | null => {
-      const handle = raw.trim().toLowerCase();
-      if (!handle) return t("errors.required");
-      if (handle.length < 3 || handle.length > 30) return t("errors.length");
-      if (!HANDLE_PATTERN.test(handle)) return t("errors.format");
-      return null;
+      const issue = handleIssue(raw);
+      return issue ? t(`errors.${issue}`) : null;
     },
     [t],
   );
@@ -79,24 +75,7 @@ export function ClaimHandleForm() {
     setConfirmOpen(false);
     claimMutation.mutate(normalized, {
       onError: (err) => {
-        if (err instanceof ClaimHandleError) {
-          switch (err.claimCode) {
-            case "HANDLE_TAKEN":
-              setError(t("errors.taken", { handle: normalized }));
-              return;
-            case "HANDLE_RESERVED":
-              setError(t("errors.reserved", { handle: normalized }));
-              return;
-            case "HANDLE_ALREADY_SET":
-              // Stale cache — the invalidation from the hook refreshes the hub.
-              setError(t("errors.alreadySet"));
-              return;
-            case "INVALID_HANDLE":
-              setError(t("errors.format"));
-              return;
-          }
-        }
-        setError(t("errors.generic"));
+        setError(t(`errors.${handleClaimIssue(err)}`, { handle: normalized }));
       },
     });
   }, [claimMutation, normalized, t]);

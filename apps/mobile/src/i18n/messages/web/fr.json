@@ -486,6 +486,34 @@
         "note": "Chaque ouverture compte, même les visites répétées. Les jours suivent l’heure UTC.",
         "quiet": "Aucune vue depuis 30 jours. Partagez votre lien ou montrez votre code QR.",
         "error": "Impossible de charger les vues du profil."
+      },
+      "handle": {
+        "intro": "Réclamez un lien court. Choisissez bien — votre pseudo est défini une seule fois et ne peut pas être modifié.",
+        "label": "Votre pseudo",
+        "placeholder": "votre-nom",
+        "helper": "3 à 30 caractères : lettres minuscules, chiffres et traits d'union, en commençant par une lettre ou un chiffre. Non modifiable ensuite.",
+        "submit": "Réclamer le pseudo",
+        "claimedNote": "Votre lien d'origine avec l'identifiant long fonctionne toujours.",
+        "errors": {
+          "required": "Saisissez un pseudo à réclamer.",
+          "length": "Un pseudo compte de 3 à 30 caractères.",
+          "format": "Utilisez uniquement des lettres minuscules, des chiffres et des traits d'union, en commençant par une lettre ou un chiffre.",
+          "taken": "« {handle} » est déjà pris. Essayez-en un autre.",
+          "reserved": "« {handle} » est réservé et ne peut pas être réclamé.",
+          "alreadySet": "Votre pseudo est déjà défini — actualisez la page pour le voir.",
+          "generic": "Impossible de réclamer ce pseudo pour le moment. Réessayez dans un instant."
+        },
+        "confirm": {
+          "title": "Réclamer « {handle} »?",
+          "description": "Votre lien devient {host}/w/{handle}. Le pseudo est défini une seule fois — impossible de le modifier ou de le libérer ensuite.",
+          "cancel": "Modifier le lien",
+          "claim": "Enregistrer ce lien"
+        },
+        "choose": "Choisir un lien court",
+        "ideas": "Idées de liens",
+        "review": "Vérifier le lien",
+        "ready": "Votre lien court est prêt. Le lien d’origine fonctionne toujours.",
+        "privacy": "Choisissez un lien public que vous souhaitez conserver. Évitez les numéros de téléphone et les renseignements privés."
       }
     },
     "search": {

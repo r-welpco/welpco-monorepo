@@ -6,6 +6,7 @@ import { getPublicWelperProfile } from "@/lib/services/service-discovery.service
 import { useSession } from "next-auth/react";
 import {
   claimHandle,
+  handleClaimIssue,
   getProfileViewStats,
   getShareProfileInfo,
 } from "@/lib/services/share-service";
@@ -60,7 +61,8 @@ export function useClaimHandle() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (handle: string) => claimHandle(handle),
-    onSuccess: () => {
+    onSettled: (_, error) => {
+      if (error && handleClaimIssue(error) !== "alreadySet") return;
       // The handle rides on both the share info and the /me-backed profile cache.
       void queryClient.invalidateQueries({ queryKey: ["shareProfileInfo"] });
       void queryClient.invalidateQueries({ queryKey: ["welperProfile"] });

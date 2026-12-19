@@ -38,6 +38,7 @@ export const SHARED_NAMESPACES = [
   "publicWelperProfile",
   "dashboard.customerSupport",
   "dashboard.share.views",
+  "dashboard.share.handle",
   "dashboard.search",
   "dashboard.welperAvailabilityDisplay",
   "dashboard.bookingNew",
