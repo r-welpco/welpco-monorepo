@@ -22,6 +22,10 @@ export class BookingRequest extends BaseEntity {
   @Column({ name: 'series_id', type: 'uuid', nullable: true })
   seriesId!: string | null;
 
+  /** Set once on the first move. Unmoved visits use scheduledDate as their occurrence. */
+  @Column({ name: 'series_occurrence_date', type: 'date', nullable: true })
+  seriesOccurrenceDate!: string | null;
+
   @Column({ name: 'customer_id', type: 'uuid' })
   customerId!: string;
 

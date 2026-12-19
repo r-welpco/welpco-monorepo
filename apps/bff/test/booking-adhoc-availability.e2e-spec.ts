@@ -23,6 +23,8 @@ import { RecurringPattern } from '../src/domains/profile-management/entities/rec
 import { ServiceCategory } from '../src/domains/content-management/entities/service-category.entity';
 import { BookingRequest, BookingRequestStatus } from '../src/domains/booking/entities/booking-request.entity';
 import { JobPosting } from '../src/domains/job-posting/entities/job-posting.entity';
+import { BookingSeries } from '../src/domains/booking/entities/booking-series.entity';
+import { BookingSeriesService } from '../src/domains/booking/booking-series.service';
 import { BookingRescheduleService } from '../src/domains/booking/booking-reschedule.service';
 import { BookingReschedule } from '../src/domains/booking/entities/booking-reschedule.entity';
 import { BookingService } from '../src/domains/booking/booking.service';
@@ -215,6 +217,7 @@ describe('Booking an ad-hoc-only welper (e2e)', () => {
   afterAll(async () => {
     if (dataSource?.isInitialized) {
       if (welperIds.length) {
+        await dataSource.getRepository(BookingSeries).delete({ welperId: In(welperIds) });
         await dataSource.getRepository(BookingRequest).delete({ welperId: In(welperIds) });
         await dataSource.getRepository(AvailabilityException).delete({ welperId: In(welperIds) });
         await dataSource.getRepository(AvailabilityCalendar).delete({ welperId: In(welperIds) });
@@ -442,7 +445,98 @@ describe('Booking an ad-hoc-only welper (e2e)', () => {
       }
     });
 
-    it('excludes recurring visits and bookings linked to a marketplace job', async () => {
+    async function repeat(first: BookingRequest, ...later: BookingRequest[]) {
+      const series = await dataSource.manager.save(BookingSeries, {
+        customerId: first.customerId, welperId: first.welperId, firstBookingId: first.id, status: 'active',
+        serviceOfferingId: first.serviceOfferingId, intervalWeeks: 1, startDate: first.scheduledDate!,
+        startTime: '10:00', endTime: '12:00', durationMinutes: 120, timezoneName: first.timezoneName,
+        confirmedThrough: '2030-12-31', maxVisits: 1 + later.length,
+      });
+      await dataSource.manager.update(BookingRequest, [first, ...later].map(row => row.id), { seriesId: series.id });
+      return series;
+    }
+
+    it('keeps one occurrence through repeated moves, simultaneous approval and generator retries', async () => {
+      const first = await accepted('2030-10-01');
+      const second = await accepted('2030-10-08');
+      const series = await repeat(first, second);
+      const moves = app.get(BookingRescheduleService);
+      const repo = dataSource.getRepository(BookingRequest);
+      const sibling = await repo.findOneByOrFail({ id: second.id });
+      const propose = (date: string) => moves.request(first.id, customer.id, { date, time: '13:00' });
+      await expect(propose('2030-10-08')).rejects.toMatchObject({ status: 409 });
+      for (const date of ['2030-10-03', '2030-10-05']) {
+        const req = await propose(date);
+        const approve = () => moves.respond(first.id, first.welperId, req.id, { action: 'accept' });
+        const results = await Promise.allSettled([approve(), approve()]);
+        expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(1);
+      }
+      const generate = () => app.get(BookingService).createSeriesVisit({
+        seriesId: series.id, customerId: customer.id, welperId: first.welperId, offeringId: adHocOfferingId,
+        answers: {}, notes: null, date: '2030-10-01', startTime: '10:00', endTime: '12:00',
+        durationMinutes: 120, timezoneOffsetMinutes: null, timezoneName: first.timezoneName,
+      });
+      expect(await Promise.all([generate(), generate()])).toEqual([{ skipped: 'exists' }, { skipped: 'exists' }]);
+      await expect(repo.update(second.id, { seriesOccurrenceDate: '2030-10-01' })).rejects.toMatchObject({ code: '23505' });
+      expect(await repo.findOneByOrFail({ id: second.id })).toEqual(sibling);
+      expect(await repo.findOneByOrFail({ id: first.id })).toMatchObject({
+        seriesOccurrenceDate: '2030-10-01', scheduledDate: '2030-10-05', paymentAuthorizationStatus: 'scheduled',
+        paymentAuthorizationDueAt: new Date('2030-10-02T17:00Z'), paymentAuthorizationAttemptCount: 0,
+      });
+      expect(await dataSource.manager.countBy(BookingPayment, { bookingId: first.id })).toBe(0);
+      const details = await app.get(BookingSeriesService).getForUser(series.id, customer.id);
+      expect(details.visits).toMatchObject([
+        { bookingId: first.id, originalDate: '2030-10-01', date: '2030-10-05', startTime: '13:00', endTime: '15:00' },
+        { bookingId: second.id, date: '2030-10-08' },
+      ]);
+      await expect(moves.request(second.id, customer.id, { date: '2030-10-04', time: '15:00' }))
+        .rejects.toMatchObject({ status: 409 });
+    });
+
+    it('rechecks active series, adjacent moves and payment coverage before approving a held visit', async () => {
+      const { b, hold } = await authorized('2030-11-01', '2030-11-05T21:00Z');
+      const next = await accepted('2030-11-08');
+      const series = await repeat(b, next);
+      const moves = app.get(BookingRescheduleService);
+      const verify = jest.spyOn(app.get(PaymentService), 'verifyRescheduleHold').mockResolvedValue(undefined);
+      try {
+        const request = (date: string) => moves.request(b.id, b.welperId, { date, time: '10:00' });
+        await expect(request('2030-11-05')).rejects.toMatchObject({ status: 409 });
+        const req = await request('2030-11-04');
+        await moves.respond(b.id, customer.id, req.id, { action: 'accept' });
+        expect(verify).toHaveBeenCalledTimes(1);
+        expect(await dataSource.manager.findOneByOrFail(BookingRequest, { id: b.id })).toMatchObject({
+          seriesOccurrenceDate: '2030-11-01', scheduledDate: '2030-11-04', timezoneOffsetMinutes: -300,
+          paymentAuthorizationStatus: 'authorized', paymentAuthorizationAttemptCount: 1,
+        });
+        expect(await dataSource.manager.findBy(BookingPayment, { bookingId: b.id })).toMatchObject([
+          { id: hold.id, stripePaymentIntentId: hold.stripePaymentIntentId, updatedAt: hold.updatedAt },
+        ]);
+        const pending = await request('2030-11-03');
+        await dataSource.manager.update(BookingSeries, series.id, { status: 'ended' });
+        await expect(moves.respond(b.id, customer.id, pending.id, { action: 'accept' })).rejects.toMatchObject({ status: 409 });
+        expect(verify).toHaveBeenCalledTimes(1);
+        expect(await moves.expire()).toBe(1);
+      } finally {
+        verify.mockRestore();
+      }
+    });
+
+    it('invalidates a pending move on repricing and rejects dates beyond the confirmed period', async () => {
+      const first = await accepted('2030-12-30');
+      await repeat(first);
+      const moves = app.get(BookingRescheduleService);
+      const service = app.get(BookingService);
+      await dataSource.manager.update(BookingRequest, first.id, { hourlyRate: 20 });
+      const propose = (date: string) => moves.request(first.id, customer.id, { date, time: '12:30' });
+      await expect(propose('2031-01-01')).rejects.toMatchObject({ status: 409 });
+      const proposal = await propose('2030-12-30');
+      expect(await service.repriceSeriesVisit(first.id, '2030-12-30')).not.toBeNull();
+      await expect(moves.respond(first.id, first.welperId, proposal.id, { action: 'accept' }))
+        .rejects.toMatchObject({ status: 409 });
+    });
+
+    it('excludes orphaned series visits and bookings linked to a marketplace job', async () => {
       const b = await accepted('2030-08-16');
       const moves = app.get(BookingRescheduleService);
       const repo = dataSource.getRepository(BookingRequest);

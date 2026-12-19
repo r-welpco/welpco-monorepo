@@ -156,17 +156,24 @@ export function SeriesCard({
           <ul className="nx-booking-series-visits">
             {series.visits.map((visit) => {
               const label = day.format(parseDay(visit.date));
+              const visitTime = visit.startTime && visit.endTime && formatClockRange(visit.startTime, visit.endTime, dateLocale);
+              const title = visitTime ? label + " · " + visitTime : label;
               const canChoose = choosable.some((item) => item.date === visit.date);
               const isLeftOut = canChoose && excluded.includes(visit.date);
               return (
                 <li key={visit.date}>
-                  {visit.bookingId && visit.bookingId !== bookingId ? (
-                    <Link href={`/dashboard/bookings/${encodeURIComponent(visit.bookingId)}`}>{label}</Link>
-                  ) : (
-                    <span className={visit.bookingId === bookingId ? "nx-booking-series-current" : undefined}>
-                      {label}
-                    </span>
-                  )}
+                  <div>
+                    {visit.bookingId && visit.bookingId !== bookingId ? (
+                      <Link href={`/dashboard/bookings/${encodeURIComponent(visit.bookingId)}`}>{title}</Link>
+                    ) : (
+                      <span className={visit.bookingId === bookingId ? "nx-booking-series-current" : undefined}>
+                        {title}
+                      </span>
+                    )}
+                    {visit.originalDate && <div className="nx-muted nx-small">
+                      {t("movedFrom", { date: day.format(parseDay(visit.originalDate)), time })}
+                    </div>}
+                  </div>
                   <span className="nx-booking-series-state">
                     {visit.bookingId === bookingId ? <span className="nx-small">{t("thisVisit")}</span> : null}
                     {isLeftOut && visit.state !== "conflict" ? (

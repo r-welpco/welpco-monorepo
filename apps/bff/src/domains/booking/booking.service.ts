@@ -1283,7 +1283,7 @@ export class BookingService {
         );
       }
 
-      if (booking.status === BookingRequestStatus.ACCEPTED && !booking.seriesId) {
+      if (booking.status === BookingRequestStatus.ACCEPTED) {
         await queryRunner.manager.update(BookingReschedule, { bookingId, status: 'pending' }, {
           status: 'expired', resolvedAt: new Date(),
         });
@@ -1972,7 +1972,7 @@ export class BookingService {
         }
       }
 
-      if (booking.status === BookingRequestStatus.ACCEPTED && !booking.seriesId) {
+      if (booking.status === BookingRequestStatus.ACCEPTED) {
         await queryRunner.manager.update(BookingReschedule, { bookingId, status: 'pending' }, {
           status: 'expired', resolvedAt: new Date(),
         });
@@ -2089,11 +2089,16 @@ export class BookingService {
     try {
       const result = await this.withTransaction(async (queryRunner) => {
         await this.availabilityService.lockSchedule(queryRunner.manager, input.welperId);
+        // Another scheduler may have filled this occurrence since we read the series.
+        const repo = queryRunner.manager.getRepository(BookingRequest);
+        if (await repo.existsBy([
+          { seriesId: input.seriesId, seriesOccurrenceDate: input.date },
+          { seriesId: input.seriesId, scheduledDate: input.date },
+        ])) return 'exists' as const;
         const available = await this.availabilityService.isSlotAvailable(
           input.welperId, input.date, startTime, endTime, queryRunner.manager,
         );
         if (!available) return 'unavailable' as const;
-        const repo = queryRunner.manager.getRepository(BookingRequest);
         if ((await this.countConflicts(repo, input.welperId, input.date, startTime, endTime)) > 0) {
           return 'conflict' as const;
         }
@@ -2164,11 +2169,11 @@ export class BookingService {
    * Moves a far-off series visit to the Welper's current rate. Only visits
    * with no card hold yet are touched. Returns the new hourly charge when it changed.
    */
-  async repriceSeriesVisit(bookingId: string): Promise<number | null> {
+  async repriceSeriesVisit(bookingId: string, expectedDate: string): Promise<number | null> {
     const booking = await this.bookingRepo.findOne({ where: { id: bookingId } });
     if (
       !booking ||
-      !booking.seriesId ||
+      !booking.seriesId || booking.scheduledDate !== expectedDate || !booking.scheduledStartTime || booking.hourlyRate == null ||
       booking.promo ||
       booking.status !== BookingRequestStatus.ACCEPTED ||
       booking.paymentAuthorizationStatus !== 'scheduled' ||
@@ -2189,11 +2194,18 @@ export class BookingService {
       booking.address ?? (await this.resolveCustomerServiceAddress(booking.customerId)),
     );
     if (pricing.hourlyRate == null || Number(booking.hourlyRate) === pricing.hourlyRate) return null;
-    await this.bookingRepo.update(
-      { id: booking.id, status: BookingRequestStatus.ACCEPTED, paymentAuthorizationStatus: 'scheduled' },
-      { hourlyRate: pricing.hourlyRate, totalPrice: pricing.totalPrice },
-    );
-    return pricing.hourlyRate;
+    return this.withTransaction(async ({ manager }) => {
+      const changed = await manager.update(BookingRequest, {
+        id: booking.id, status: BookingRequestStatus.ACCEPTED, paymentAuthorizationStatus: 'scheduled',
+        scheduledDate: expectedDate, scheduledStartTime: booking.scheduledStartTime!,
+        hourlyRate: booking.hourlyRate!,
+      }, { hourlyRate: pricing.hourlyRate, totalPrice: pricing.totalPrice });
+      if (!changed.affected) return null;
+      await manager.update(BookingReschedule, { bookingId, status: 'pending' }, {
+        status: 'expired', resolvedAt: new Date(),
+      });
+      return pricing.hourlyRate;
+    });
   }
 
   /** True when the Welper works then and has no other booking in the way. */

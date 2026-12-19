@@ -164,13 +164,20 @@ export function SeriesCard({ seriesId, bookingId, isWelper, otherName, onSkipVis
               isLeftOut && visit.state !== "conflict"
                 ? t("state.excluded")
                 : t(visit.state === "conflict" && !isWelper ? "state.conflictCustomer" : `state.${visit.state}`);
-            const label = day(visit.date);
+            const label = visit.startTime && visit.endTime
+              ? day(visit.date) + " · " + formatTimeRange(visit.startTime, visit.endTime, locale)
+              : day(visit.date);
+            const moved = visit.originalDate && t("movedFrom", {
+              date: day(visit.originalDate), time: formatTimeRange(series.startTime, series.endTime, locale),
+            });
+            const summary = [label, moved, state].filter(Boolean).join(", ");
             const body = (
               <>
                 <View style={styles.visitWhen}>
                   <Text weight={current ? "semibold" : "regular"} color={target ? "primary" : undefined}>
                     {label}
                   </Text>
+                  {moved && <Text size="2" color="muted">{moved}</Text>}
                   {current ? (
                     <Text size="2" color="muted">
                       {t("thisVisit")}
@@ -190,14 +197,14 @@ export function SeriesCard({ seriesId, bookingId, isWelper, otherName, onSkipVis
                     <Pressable
                       style={styles.visitMain}
                       accessibilityRole="link"
-                      accessibilityLabel={`${label}, ${state}`}
+                      accessibilityLabel={summary}
                       accessibilityHint={t("visitHint")}
                       onPress={() => onOpenVisit(target)}
                     >
                       {body}
                     </Pressable>
                   ) : (
-                    <View style={styles.visitMain} accessible accessibilityLabel={`${label}, ${state}`}>
+                    <View style={styles.visitMain} accessible accessibilityLabel={summary}>
                       {body}
                     </View>
                   )}

@@ -64,6 +64,9 @@ export type BookingSeriesVisitState =
 export interface BookingSeriesVisitDto {
   date: string;
   state: BookingSeriesVisitState;
+  originalDate?: string;
+  startTime?: string;
+  endTime?: string;
   bookingId?: string;
 }
 

@@ -77,6 +77,7 @@ export interface MoveDetails {
   latest?: string | null;
   reusesHold?: boolean;
   earliest: string;
+  visitWindow?: { from: string; through: string };
   originalStart: string;
   pending: { id: string; proposedStart: string; expiresAt: string; mine: boolean } | null;
 }

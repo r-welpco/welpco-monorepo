@@ -837,6 +837,8 @@
     },
     "bookingsDetail": {
       "move": {
+        "visit": "Reschedule this visit",
+        "visitNote": "Only this visit will change. The rest of your recurring schedule stays the same.",
         "hold": "Your existing card hold stays in place. No additional hold is needed.",
         "holdSuccess": "New time confirmed. Your existing card hold stays in place.",
         "temporary": "We couldn’t verify the change right now. Your original time is still booked. Try again shortly.",

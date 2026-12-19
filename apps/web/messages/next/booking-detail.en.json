@@ -92,6 +92,7 @@
     "endsAfter": "Ends after {count} visits.",
     "endsOn": "Ends on {date}.",
     "visitsTitle": "Coming visits",
+    "movedFrom": "Moved from {date} · {time}",
     "thisVisit": "This visit",
     "state": {
       "requested": "Requested",

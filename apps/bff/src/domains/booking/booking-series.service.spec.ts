@@ -113,6 +113,21 @@ describe('BookingSeriesService', () => {
     expect(bookingService.createSeriesVisit.mock.calls.map(([input]) => input.date)).toEqual(['2026-12-28']);
   });
 
+  it.each([BookingRequestStatus.ACCEPTED, BookingRequestStatus.CANCELLED, BookingRequestStatus.COMPLETED])(
+    'never generates or lists the original slot again for a moved %s visit', async status => {
+      const series = makeSeries({ status: 'active', maxVisits: 2 });
+      const { service, bookingService } = setup(series, [
+        visit('visit-1', '2026-12-21', BookingRequestStatus.ACCEPTED),
+        visit('visit-2', '2026-12-30', status, { seriesOccurrenceDate: '2026-12-28', scheduledEndTime: '11:00:00' }),
+      ]);
+      await service.reconcile(series.id);
+      await service.reconcile(series.id);
+      expect(bookingService.createSeriesVisit).not.toHaveBeenCalled();
+      const result = await service.getForUser(series.id, series.customerId);
+      expect(result.visits.map(v => v.date)).toEqual(['2026-12-21', '2026-12-30']);
+    },
+  );
+
   it('follows a declined first request', async () => {
     const series = makeSeries();
     const { service } = setup(series, [visit('visit-1', '2026-12-21', BookingRequestStatus.DECLINED)]);

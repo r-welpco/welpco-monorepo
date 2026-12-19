@@ -837,6 +837,8 @@
     },
     "bookingsDetail": {
       "move": {
+        "visit": "Déplacer cette visite",
+        "visitNote": "Seule cette visite sera déplacée. Le reste de votre horaire récurrent demeure inchangé.",
         "hold": "Le montant déjà réservé sur votre carte reste le même. Aucune nouvelle autorisation n’est nécessaire.",
         "holdSuccess": "Nouvel horaire confirmé. Le montant réservé sur votre carte reste le même.",
         "temporary": "La vérification est temporairement indisponible. Votre horaire initial reste confirmé. Réessayez dans un instant.",

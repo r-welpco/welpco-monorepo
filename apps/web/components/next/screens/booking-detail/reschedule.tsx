@@ -22,9 +22,11 @@ export function Reschedule({ booking, move }: { booking: BookingItem; move: Move
   const { pending } = move;
   const now = useNow().getTime();
   const earliest = Date.parse(move.earliest);
-  const minimum = serviceTodayIso(zone, earliest);
+  const first = serviceTodayIso(zone, earliest);
+  const minimum = move.visitWindow && move.visitWindow.from > first ? move.visitWindow.from : first;
   const latest = move.latest ? Date.parse(move.latest) : undefined;
-  const maximum = latest == null ? undefined : serviceTodayIso(zone, latest);
+  const last = latest == null ? undefined : serviceTodayIso(zone, latest);
+  const maximum = move.visitWindow && (!last || move.visitWindow.through < last) ? move.visitWindow.through : last;
   const from = openingRangeStart(minimum, date);
   const options = useQuery(moveOpeningsQuery(booking.id, from, editing && !pending));
   const { day, days } = visitOptions(options.data, date, time, booking.durationMinutes!, earliest, latest);
@@ -41,6 +43,7 @@ export function Reschedule({ booking, move }: { booking: BookingItem; move: Move
     onSettled: () => Promise.all([
       client.invalidateQueries({ queryKey: ["booking", booking.id] }),
       client.invalidateQueries({ queryKey: ["bookings"] }),
+      booking.seriesId && client.invalidateQueries({ queryKey: ["booking-series", booking.seriesId] }),
       client.invalidateQueries({ queryKey: ["booking-openings"] }),
     ]),
   });
@@ -55,7 +58,7 @@ export function Reschedule({ booking, move }: { booking: BookingItem; move: Move
   if (!pending && !editing) return (
     <div className="nx-col nx-gap-2">
       {success && <p role="status">{success}</p>}
-      <Btn variant="secondary" onClick={() => { change.reset(); setEditing(true); }}><CalendarClock size={17} />{t("open")}</Btn>
+      <Btn variant="secondary" onClick={() => { change.reset(); setEditing(true); }}><CalendarClock size={17} />{t(booking.seriesId ? "visit" : "open")}</Btn>
     </div>
   );
   return (
@@ -68,7 +71,7 @@ export function Reschedule({ booking, move }: { booking: BookingItem; move: Move
         </>
       ) : (
         <>
-          {move.latest && <p className="nx-muted">{t("limited", { when: when(move.latest) })}</p>}
+          {move.latest && maximum === last && <p className="nx-muted">{t("limited", { when: when(move.latest) })}</p>}
           {days.length > 0 && <DayChips value={date} onChange={pick} openings={days} today={serviceTodayIso(zone, now)} />}
           <div className="nx-row nx-gap-2">
             <Field flex="1" label={t("date")}>{({ id }) => (
@@ -90,7 +93,7 @@ export function Reschedule({ booking, move }: { booking: BookingItem; move: Move
           ) : <p>{t("empty")}</p>)}
         </>
       )}
-      <p className="nx-muted">{t("note")}</p>
+      <p className="nx-muted">{booking.seriesId && t("visitNote") + " "}{t("note")}</p>
       {move.reusesHold && <p>{t("hold")}</p>}
       {problem && <p role="alert">{problem}</p>}
       <div className="nx-row nx-gap-2 nx-booking-detail-btns">

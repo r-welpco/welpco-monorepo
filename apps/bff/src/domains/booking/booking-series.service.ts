@@ -324,7 +324,7 @@ export class BookingSeriesService {
       // Create the visits of the coming weeks.
       const through = [addDays(today, SERIES_HORIZON_DAYS), series.confirmedThrough].sort()[0];
       const taken = new Set([
-        ...visits.map((visit) => String(visit.scheduledDate).slice(0, 10)),
+        ...visits.map(visit => visit.seriesOccurrenceDate ?? visit.scheduledDate),
         ...series.excludedDates,
         ...series.skippedDates.map((skip) => skip.date),
       ]);
@@ -366,7 +366,7 @@ export class BookingSeriesService {
       for (const visit of visits) {
         const date = String(visit.scheduledDate).slice(0, 10);
         if (visit.status !== BookingRequestStatus.ACCEPTED || date <= repriceFrom) continue;
-        const rate = await this.bookingService.repriceSeriesVisit(visit.id);
+        const rate = await this.bookingService.repriceSeriesVisit(visit.id, date);
         if (rate != null) {
           newRate = rate;
           newRateFrom = newRateFrom ?? date;
@@ -528,7 +528,11 @@ export class BookingSeriesService {
     const skipped = new Set(series.skippedDates.map((skip) => skip.date));
 
     const dates = new Set(seriesDates(pattern, from, through));
-    for (const date of byDate.keys()) if (date >= from) dates.add(date);
+    // A moved visit replaces its pattern entry, including after cancellation or completion.
+    for (const booking of bookings) {
+      if (booking.seriesOccurrenceDate) dates.delete(booking.seriesOccurrenceDate);
+      if (booking.scheduledDate && booking.scheduledDate >= from) dates.add(booking.scheduledDate);
+    }
 
     const visits: BookingSeriesVisitDto[] = [];
     for (const date of [...dates].sort()) {
@@ -550,7 +554,15 @@ export class BookingSeriesService {
           ? 'planned'
           : 'conflict';
       }
-      visits.push({ date, state, ...(booking ? { bookingId: booking.id } : {}) });
+      visits.push({
+        date, state, ...(booking && { bookingId: booking.id }),
+        ...(booking?.seriesOccurrenceDate && booking.scheduledStartTime && booking.scheduledEndTime &&
+          (booking.seriesOccurrenceDate !== date || booking.scheduledStartTime.slice(0, 5) !== series.startTime.slice(0, 5)) && {
+          originalDate: booking.seriesOccurrenceDate,
+          startTime: booking.scheduledStartTime.slice(0, 5),
+          endTime: booking.scheduledEndTime.slice(0, 5),
+        }),
+      });
     }
 
     const needsConfirmation =

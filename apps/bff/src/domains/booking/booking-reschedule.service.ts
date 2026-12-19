@@ -2,6 +2,8 @@ import { ConflictException, ForbiddenException, Injectable, Logger, NotFoundExce
 import { IsIn, Matches } from 'class-validator';
 import { DataSource, EntityManager, LessThanOrEqual } from 'typeorm';
 import { BookingRequest, BookingRequestStatus } from './entities/booking-request.entity';
+import { BookingSeries } from './entities/booking-series.entity';
+import { addDays, seriesDates } from './booking-series-schedule';
 import { BookingReschedule } from './entities/booking-reschedule.entity';
 import { PaymentService } from '../payment/payment.service';
 import { BOOKING_HOLD_DURATION_HOURS } from './booking-pricing';
@@ -54,8 +56,34 @@ export class BookingRescheduleService {
     return booking;
   }
 
+  private async visitWindow(b: BookingRequest, manager: EntityManager) {
+    if (!b.seriesId || !b.scheduledDate) return null;
+    // Serialize approvals on neighboring visits so they cannot cross each other.
+    const series = await manager.findOne(BookingSeries, {
+      where: { id: b.seriesId, status: 'active' },
+      ...(manager.queryRunner?.isTransactionActive && { lock: { mode: 'pessimistic_write' as const } }),
+    });
+    const date = b.seriesOccurrenceDate ?? b.scheduledDate;
+    if (!series || !seriesDates(series, date, date).length || series.excludedDates.includes(date) ||
+      series.skippedDates.some(skip => skip.date === date)) return null;
+
+    // Respect the pattern even when the next visit hasn't been generated yet.
+    const step = series.intervalWeeks * 7;
+    let from = date === series.startDate ? date : addDays(date, 1 - step);
+    let through = [addDays(date, step - 1), series.endDate ?? series.confirmedThrough, series.confirmedThrough].sort()[0];
+    const siblings = await manager.find(BookingRequest, {
+      where: { seriesId: b.seriesId }, select: { scheduledDate: true },
+    });
+    for (const { scheduledDate: other } of siblings) {
+      if (!other) continue;
+      if (other < b.scheduledDate && other >= from) from = addDays(other, 1);
+      if (other > b.scheduledDate && other <= through) through = addDays(other, -1);
+    }
+    return { from, through };
+  }
+
   private async eligibility(b: BookingRequest, manager: EntityManager) {
-    if (b.status !== BookingRequestStatus.ACCEPTED || b.seriesId || !b.timezoneName ||
+    if (b.status !== BookingRequestStatus.ACCEPTED || !b.timezoneName ||
       !b.scheduledDate || !b.scheduledStartTime || !b.scheduledEndTime || !b.durationMinutes ||
       b.paymentAuthorizationLeaseUntil || b.paymentAuthorizationFailureCode || b.paymentAuthorizationRiskCode) return null;
     const original = scheduledTimeToUtcMs(b.scheduledDate, b.scheduledStartTime, null, b.timezoneName);
@@ -63,12 +91,15 @@ export class BookingRescheduleService {
     const now = Date.now();
     if (original <= now + day || await manager.existsBy(JobPosting, { bookingId: b.id })) return null;
 
+    const window = await this.visitWindow(b, manager);
+    if (b.seriesId && !window) return null;
+
     if (b.paymentAuthorizationStatus === 'scheduled') {
       if (!b.paymentAuthorizationDueAt || b.paymentAuthorizationAttemptCount || b.paymentAuthorizationLastAttemptAt ||
         b.paymentAuthorizationExpiresAt || await manager.existsBy(BookingPayment, { bookingId: b.id })) return null;
       const lead = Math.max(day, original - timing.dueAt.getTime());
       const cutoff = Math.min(b.paymentAuthorizationDueAt.getTime(), original - lead);
-      return cutoff > now ? { original, cutoff, lead, hold: null, latest: null } : null;
+      return cutoff > now ? { original, cutoff, lead, window, hold: null, latest: null } : null;
     }
 
     if (b.paymentAuthorizationStatus !== 'authorized' || !b.paymentAuthorizationExpiresAt) return null;
@@ -88,7 +119,7 @@ export class BookingRescheduleService {
     const lead = Math.max(day, original - timing.deadlineAt.getTime());
     const cutoff = original - lead;
     const latest = this.payments.latestCoveredEnd(b.paymentAuthorizationExpiresAt) - b.durationMinutes * 60000;
-    return cutoff > now && original <= latest ? { original, cutoff, lead, hold, latest } : null;
+    return cutoff > now && original <= latest ? { original, cutoff, lead, window, hold, latest } : null;
   }
 
   async detail(id: string, user: string) {
@@ -102,6 +133,7 @@ export class BookingRescheduleService {
       mine: proposal.requestedBy === user,
     } : null;
     return {
+      ...(eligible.window && { visitWindow: eligible.window }),
       pending, earliest: new Date(Date.now() + eligible.lead), originalStart: new Date(eligible.original),
       latest: eligible.latest == null ? null : new Date(eligible.latest),
       reusesHold: !!eligible.hold && user === b.customerId,
@@ -110,13 +142,19 @@ export class BookingRescheduleService {
 
   async openings(id: string, user: string, from?: string) {
     const b = await this.load(id, user);
-    if (!await this.eligibility(b, this.db.manager)) throw unavailable();
-    return this.bookings.openWindows(b.customerId, b.welperId, from, b);
+    const eligible = await this.eligibility(b, this.db.manager);
+    if (!eligible) throw unavailable();
+    const { window } = eligible;
+    const slots = await this.bookings.openWindows(b.customerId, b.welperId, from ?? window?.from, b);
+    if (window) slots.days = slots.days.filter(d => d.date >= window.from && d.date <= window.through);
+    return slots;
   }
 
   private async target(manager: EntityManager, b: BookingRequest, input: MoveTime) {
     const eligible = await this.eligibility(b, manager);
     if (!eligible) throw unavailable();
+    const { window } = eligible;
+    if (window && (input.date < window.from || input.date > window.through)) throw unavailable();
     const zone = b.timezoneName!;
     const minutes = Number(input.time.slice(0, 2)) * 60 + Number(input.time.slice(3)) + b.durationMinutes!;
     const end = String(Math.floor(minutes / 60)).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0');
@@ -185,6 +223,7 @@ export class BookingRescheduleService {
         const { dueAt, deadlineAt } = this.payments.authorizationTiming(target.start);
         await manager.update(BookingRequest, id, {
           ...target.fields, paymentAuthorizationDeadlineAt: deadlineAt,
+          ...(b.seriesId && { seriesOccurrenceDate: b.seriesOccurrenceDate ?? b.scheduledDate }),
           ...(hold ? {} : { paymentAuthorizationDueAt: dueAt }),
         });
       }
@@ -202,6 +241,9 @@ export class BookingRescheduleService {
       const rows = await manager.createQueryBuilder(BookingReschedule, 'm')
         .innerJoinAndSelect('m.booking', 'b')
         .where(`m.status = 'pending' AND (m.expires_at <= CURRENT_TIMESTAMP OR b.status <> 'accepted'
+          OR (b.series_id IS NOT NULL AND NOT EXISTS (
+            SELECT 1 FROM booking_series s WHERE s.id = b.series_id AND s.status = 'active'
+          ))
           OR b.payment_authorization_status IS DISTINCT FROM
             CASE WHEN m.hold_payment_id IS NULL THEN 'scheduled' ELSE 'authorized' END
           OR (m.hold_payment_id IS NOT NULL AND NOT EXISTS (

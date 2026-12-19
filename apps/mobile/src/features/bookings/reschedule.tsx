@@ -19,9 +19,11 @@ export function Reschedule({ booking, move }: { booking: BookingItem; move: Move
   const zone = booking.timezoneName!;
   const { pending } = move;
   const earliest = Date.parse(move.earliest);
-  const minimum = serviceTodayIso(zone, earliest);
+  const first = serviceTodayIso(zone, earliest);
+  const minimum = move.visitWindow && move.visitWindow.from > first ? move.visitWindow.from : first;
   const latest = move.latest ? Date.parse(move.latest) : undefined;
-  const maximum = latest == null ? undefined : serviceTodayIso(zone, latest);
+  const last = latest == null ? undefined : serviceTodayIso(zone, latest);
+  const maximum = move.visitWindow && (!last || move.visitWindow.through < last) ? move.visitWindow.through : last;
   const from = openingRangeStart(minimum, date);
   const options = useQuery(moveOpeningsQuery(booking.id, from, editing && !pending));
   const { day, next } = visitOptions(options.data, date, time, booking.durationMinutes!, earliest, latest);
@@ -38,6 +40,7 @@ export function Reschedule({ booking, move }: { booking: BookingItem; move: Move
     onSettled: () => Promise.all([
       client.invalidateQueries({ queryKey: ["booking", booking.id] }),
       client.invalidateQueries({ queryKey: ["bookings"] }),
+      booking.seriesId && client.invalidateQueries({ queryKey: ["booking-series", booking.seriesId] }),
       client.invalidateQueries({ queryKey: ["booking-openings"] }),
     ]),
   });
@@ -53,7 +56,7 @@ export function Reschedule({ booking, move }: { booking: BookingItem; move: Move
   if (!pending && !editing) return (
     <View style={styles.stack}>
       {success && <Text accessibilityLiveRegion="polite">{success}</Text>}
-      <Button variant="outline" onPress={() => { change.reset(); setEditing(true); }}>{t("open")}</Button>
+      <Button variant="outline" onPress={() => { change.reset(); setEditing(true); }}>{t(booking.seriesId ? "visit" : "open")}</Button>
     </View>
   );
   return (
@@ -67,7 +70,7 @@ export function Reschedule({ booking, move }: { booking: BookingItem; move: Move
         </>
       ) : (
         <>
-          {move.latest && <Text color="muted">{t("limited", { when: when(move.latest) })}</Text>}
+          {move.latest && maximum === last && <Text color="muted">{t("limited", { when: when(move.latest) })}</Text>}
           <DateField label={t("date")} value={date || null} onChange={value => pick(value ?? "")}
             placeholder={t("date")} locale={dateLocale} doneLabel={t("done")}
             maximumDate={maximum ? parseDateOnly(maximum) ?? undefined : undefined}
@@ -95,7 +98,7 @@ export function Reschedule({ booking, move }: { booking: BookingItem; move: Move
           )}
         </>
       )}
-      <Text color="muted" size="2">{t("note")}</Text>
+      <Text color="muted" size="2">{booking.seriesId && t("visitNote") + " "}{t("note")}</Text>
       {move.reusesHold && <Text size="2">{t("hold")}</Text>}
       {problem && <Text accessibilityLiveRegion="polite">{problem}</Text>}
       {!pending?.mine && <Button disabled={busy || (!pending && (!day?.fits || same || options.isError))}

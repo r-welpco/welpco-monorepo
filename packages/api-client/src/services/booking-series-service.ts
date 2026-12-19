@@ -19,6 +19,9 @@ export interface BookingSeriesVisit {
   /** `yyyy-MM-dd` */
   date: string;
   state: BookingSeriesVisitState;
+  originalDate?: string;
+  startTime?: string;
+  endTime?: string;
   bookingId?: string;
 }
 
