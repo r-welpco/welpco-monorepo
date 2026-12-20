@@ -4,6 +4,7 @@ import type { groupedHours, HoursDraft } from "./grouped-hours";
 import type { TimeOffAction } from "./welper-calendar";
 
 export interface WeeklyGridProps {
+  welperId: string;
   preview?: SavedWeek & { id: string; flexibleWithoutHours?: boolean };
   editor: ReturnType<typeof groupedHours>;
   disabled: boolean;

@@ -2,6 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { calendarPaletteQuery } from "@/lib/services/profile-service";
+import { useIsDarkTheme } from "@/components/next/lib/use-is-dark-theme";
+import { CalendarColors } from "./calendar-colors";
 import { welperWeekQuery } from "@/lib/services/booking-service";
 import { useAvailabilityExceptions } from "@/lib/hooks/use-profile";
 import FullCalendar from "@fullcalendar/react";
@@ -14,6 +17,7 @@ import "@fullcalendar/react/themes/forma/palettes/green.css";
 import { CalendarCheck, CalendarOff, ChevronLeft, ChevronRight, Clock, Hourglass } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import {
+  calendarColors, calendarKinds, paletteName, type CalendarPalette,
   apiDayToUi, moveDay, parseDateOnly, previewPage, previewWeek, timeOffAction, todayLocalIso, weekDates, type PreviewBlock,
   fromMinutes, hoursLabel, minutesBetween, gridBounds, gridDate, gridError, gridInterval, gridRange,
   type ApiTimeSlot, type IntervalSelection, type WeeklyGridProps,
@@ -25,12 +29,17 @@ import "./hours-calendar.css";
 const plugins = [timeGrid, interaction, forma];
 const blockIcons = { booked: CalendarCheck, pending: Hourglass, off: CalendarOff, working: Clock };
 
-export default function HoursCalendar({ editor, disabled: blocked, onChange, onTimeOff, preview }: WeeklyGridProps) {
+export default function HoursCalendar({ welperId, editor, disabled: blocked, onChange, onTimeOff, preview }: WeeklyGridProps) {
   const disabled = blocked || !!preview;
   const t = useTranslations("next.profile.panels.availability");
   const locale = useLocale();
   const container = useRef<HTMLDivElement>(null);
   const [compact, setCompact] = useState<boolean>();
+  const dark = useIsDarkTheme();
+  const preference = calendarPaletteQuery(welperId);
+  const saved = paletteName(useQuery(preference).data);
+  const [draft, setDraft] = useState<CalendarPalette | null>(null);
+  const colors = calendarColors(draft ?? saved, dark);
   const today = todayLocalIso();
   const [page, setPage] = useState(() => preview ? previewPage(today) : 0);
   const [expanded, setExpanded] = useState(false);
@@ -125,8 +134,8 @@ export default function HoursCalendar({ editor, disabled: blocked, onChange, onT
         }}>{t("grid.retry")}</Btn></p> : loading ? <p role="status">{t("grid.load")}</p> : (
           <>
             <div className="nx-grid-key">
-              {(["working", "booked", "pending", "off"] as const).map(kind =>
-                <span key={kind} data-kind={kind}>{t(`grid.${kind}`)}</span>)}
+              {calendarKinds.map(kind =>
+                <span key={kind}><i aria-hidden style={{ backgroundColor: colors[kind].accent }} />{t(`grid.${kind}`)}</span>)}
             </div>
             {warningDate && <p className="nx-grid-note" role="status">
               {dateLabel(warningDate)} · {t(plan.conflict ? "grid.conflict" : "grid.outside")}
@@ -137,6 +146,9 @@ export default function HoursCalendar({ editor, disabled: blocked, onChange, onT
       {(!plan || (!failed && !loading)) && <>
         <div className="nx-grid-tools">
           <span className="nx-muted">{t(plan ? editor.dirty ? "grid.draft" : "grid.read" : "grid.hint")}</span>
+        </div>
+        <div className="nx-grid-tools">
+          <CalendarColors saved={saved} draft={draft} setDraft={setDraft} queryKey={preference.queryKey} dark={dark} />
           <button type="button" className="nx-grid-expand" aria-pressed={expanded}
             onClick={() => setExpanded(!expanded)}>{t(expanded ? "grid.compact" : "grid.fullDay")}</button>
         </div>
@@ -168,6 +180,7 @@ export default function HoursCalendar({ editor, disabled: blocked, onChange, onT
         {compact !== undefined && <FullCalendar
           key={compact ? page : "week"}
           plugins={plugins}
+          colorScheme={dark ? "dark" : "light"}
           locale={locale}
           initialDate={gridDate(compact ? page * 2 : 0)}
           initialView={compact ? "three" : "timeGridWeek"}
@@ -190,6 +203,8 @@ export default function HoursCalendar({ editor, disabled: blocked, onChange, onT
           slotHeaderFormat={{ hour: "2-digit", minute: "2-digit", hour12: false }}
           events={intervals.map((slot, id) => ({
             id: String(id), ...gridRange(slot),
+            color: colors[plan?.blocks[id]?.kind ?? "working"].background,
+            contrastColor: colors[plan?.blocks[id]?.kind ?? "working"].text,
             title: plan ? t(`grid.${plan.blocks[id]!.kind}`) + " " + dateLabel(plan.blocks[id]!.date) + " " + blockTime(plan.blocks[id]!)
               : day(slot) + " " + slot.startTime + " – " + slot.endTime,
           }))}
@@ -199,14 +214,14 @@ export default function HoursCalendar({ editor, disabled: blocked, onChange, onT
             if (block) {
               const Icon = blockIcons[block.kind];
               return (
-                <span className="nx-work-label" data-kind={block.kind}>
+                <span className="nx-work-label" data-kind={block.kind} style={{ borderColor: colors[block.kind].accent }}>
                   <b>{t(`grid.${block.kind}`)}</b>
                   <Icon size={13} aria-hidden />
                   {block.untimed ? blockTime(block) : <>{block.startTime}<span> – </span>{block.endTime}</>}
                 </span>
               );
             }
-            return slot ? <span className="nx-work-label">{slot.startTime}<span> – </span>{slot.endTime}</span> : null;
+            return slot ? <span className="nx-work-label" style={{ borderColor: colors.working.accent }}>{slot.startTime}<span> – </span>{slot.endTime}</span> : null;
           }}
           editable={!disabled}
           eventResizableFromStart

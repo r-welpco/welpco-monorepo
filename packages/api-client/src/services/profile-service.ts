@@ -479,3 +479,17 @@ export async function updateServicePreferences(
   const response = await apiClient.put<ServicePreferences>("/api/profiles/me/preferences", preferences);
   return response;
 }
+
+const palettePath = "/api/profiles/welper/me/calendar-palette";
+
+export function calendarPaletteQuery(welperId: string) {
+  return {
+    queryKey: ["calendarPalette", welperId] as const,
+    queryFn: async () => (await apiClient.get<{ palette: string }>(palettePath)).palette,
+    enabled: !!welperId,
+  };
+}
+
+export async function saveCalendarPalette(palette: string) {
+  return (await apiClient.put<{ palette: string }>(palettePath, { palette })).palette;
+}

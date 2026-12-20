@@ -120,6 +120,18 @@
       "flexibleHours": "Les clients peuvent proposer une heure à confirmer. Ajoutez un horaire hebdomadaire pour limiter les demandes à ces heures.",
       "summaryEmpty": "Aucun horaire défini. Ajoutez une plage pour recevoir des réservations.",
       "summary": "{duration} · {days, plural, one {# jour} other {# jours}} par semaine",
+      "palette": {
+        "title": "Couleurs du calendrier",
+        "classic": "Classique",
+        "ocean": "Océan",
+        "sunset": "Crépuscule",
+        "botanical": "Jardin",
+        "lavender": "Lavande",
+        "minimal": "Minimaliste",
+        "reset": "Par défaut",
+        "done": "Terminé",
+        "error": "Impossible d’enregistrer vos couleurs. Réessayez."
+      },
       "grid": {
         "preview": "Aperçu",
         "intro": "Comparez votre horaire aux visites et aux congés.",

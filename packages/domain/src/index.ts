@@ -36,3 +36,4 @@ export * from "./welper-setup-progress";
 export * from "./welper-setup-types";
 export * from "./profile-handle";
 export * from "./weekly-grid";
+export * from "./calendar-palette";

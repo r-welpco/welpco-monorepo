@@ -210,7 +210,7 @@ export function AvailabilityPanel({
               ) : null}
             </div>
             {view !== "groups" ? (
-              <HoursCalendar key={view} onTimeOff={setTimeOff} editor={editor} preview={view === "preview" ? schedule.data : undefined}
+              <HoursCalendar key={view} welperId={userId} onTimeOff={setTimeOff} editor={editor} preview={view === "preview" ? schedule.data : undefined}
                 disabled={!!blocked || busy} onChange={change} />
             ) : groups.map((group, index) => {
               const error = errors[index];

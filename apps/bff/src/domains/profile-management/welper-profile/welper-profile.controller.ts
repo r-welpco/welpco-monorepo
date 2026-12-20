@@ -1,5 +1,6 @@
 import {
   Controller,
+  Get,
   Put,
   Param,
   Body,
@@ -19,7 +20,8 @@ import {
 import { WelperProfileService } from './welper-profile.service';
 import { UpdateWelperProfileDto } from './dto/update-welper-profile.dto';
 import { WelperProfileResponseDto } from './dto/welper-profile-response.dto';
-import { CurrentUser, JwtAuthGuard } from '../../../common/auth';
+import { CalendarPaletteDto } from './dto/calendar-palette.dto';
+import { CurrentUser, JwtAuthGuard, Roles, RolesGuard } from '../../../common/auth';
 import { ProfileVisibility } from '../entities/profile-visibility.enum';
 import { SignupOrchestratorService } from '../../user-management/auth/signup-orchestrator.service';
 
@@ -34,6 +36,20 @@ export class WelperProfileController {
     private readonly welperProfileService: WelperProfileService,
     private readonly moduleRef: ModuleRef,
   ) {}
+
+  @Get('me/calendar-palette')
+  @UseGuards(RolesGuard)
+  @Roles('welper')
+  getCalendarPalette(@CurrentUser() user: { userId: string }) {
+    return this.welperProfileService.getCalendarPalette(user.userId);
+  }
+
+  @Put('me/calendar-palette')
+  @UseGuards(RolesGuard)
+  @Roles('welper')
+  setCalendarPalette(@CurrentUser() user: { userId: string }, @Body() dto: CalendarPaletteDto) {
+    return this.welperProfileService.setCalendarPalette(user.userId, dto.palette);
+  }
 
   @Put(':welperId')
   @HttpCode(HttpStatus.OK)

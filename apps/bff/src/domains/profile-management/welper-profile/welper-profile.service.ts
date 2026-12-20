@@ -97,6 +97,21 @@ export class WelperProfileService {
     private readonly aggregatesService: WelperProfileAggregatesService,
   ) {}
 
+  async getCalendarPalette(welperId: string) {
+    const profile = await this.welperProfileRepository.findOne({
+      where: { welperId }, select: { calendarPalette: true },
+    });
+    return { palette: profile?.calendarPalette ?? 'classic' };
+  }
+
+  async setCalendarPalette(welperId: string, palette: string) {
+    const result = await this.welperProfileRepository.update(
+      { welperId }, { calendarPalette: palette === 'classic' ? null : palette },
+    );
+    if (!result.affected) throw new NotFoundException('Welper profile not found');
+    return { palette };
+  }
+
   async findByWelperId(welperId: string): Promise<WelperProfile> {
     const profile = await this.welperProfileRepository.findOne({
       where: { welperId },

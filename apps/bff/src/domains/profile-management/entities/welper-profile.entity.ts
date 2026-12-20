@@ -19,6 +19,10 @@ export class WelperProfile extends BaseEntity {
   @Column({ name: 'welper_id', type: 'uuid', unique: true })
   welperId!: string; // Foreign key to UserAccount (UUID, not actual FK)
 
+  // Private appearance preference, excluded from profile reads and schedule revisions.
+  @Column({ name: 'calendar_palette', type: 'varchar', length: 16, nullable: true, select: false })
+  calendarPalette?: string | null;
+
   @Column({ name: 'first_name', type: 'varchar', length: 100, nullable: true })
   firstName!: string | null;
 

@@ -1,12 +1,15 @@
 import { useState } from "react";
 import { useIsFocused, useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
+import { calendarPaletteQuery } from "@welpco/api-client/services/profile-service";
+import { CalendarColors } from "./calendar-colors";
 import { welperWeekQuery } from "@welpco/api-client/services/booking-service";
 import { useAvailabilityExceptions } from "@/data/welper";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { CalendarBody, CalendarContainer, CalendarHeader } from "@howljs/calendar-kit";
 import {
+  calendarColors, calendarKinds, paletteName, type CalendarPalette,
   moveDay, parseDateOnly, previewPage, previewWeek, timeOffAction, todayLocalIso, weekDates, type PreviewBlock,
   apiDayToUi, gridBounds, gridDate, gridError, gridInterval, gridRange,
   type ApiTimeSlot, type IntervalSelection, type WeeklyGridProps,
@@ -15,11 +18,13 @@ import { Button, IconButton, PAGE_GUTTER, RADIUS, Sheet, SPACE, Text, TimeField,
 import { weekdayNames } from "@/features/welper/format";
 import { dateLocale, useLocale, useTranslations } from "@/i18n";
 
-const tones = { booked: "info", pending: "warning", off: "neutral", working: "primary" } as const;
-
-export function HoursCalendar({ editor, disabled: blocked, onChange, onTimeOff, preview }: WeeklyGridProps) {
+export function HoursCalendar({ welperId, editor, disabled: blocked, onChange, onTimeOff, preview }: WeeklyGridProps) {
   const disabled = blocked || !!preview;
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
+  const preference = calendarPaletteQuery(welperId);
+  const saved = paletteName(useQuery(preference).data);
+  const [draft, setDraft] = useState<CalendarPalette | null>(null);
+  const palette = calendarColors(draft ?? saved, scheme === "dark");
   const t = useTranslations("mobile.availability");
   const locale = dateLocale(useLocale());
   const names = weekdayNames(locale, "long");
@@ -69,7 +74,7 @@ export function HoursCalendar({ editor, disabled: blocked, onChange, onTimeOff, 
       id: String(id),
       title: plan ? t(`grid.${plan.blocks[id]!.kind}`) : day(slot),
       slot,
-      color: colors.roles[tones[plan?.blocks[id]?.kind ?? "working"]][3],
+      color: palette[plan?.blocks[id]?.kind ?? "working"].background,
       start: { dateTime: range.start.toISOString() },
       end: { dateTime: range.end.toISOString() },
     };
@@ -112,10 +117,11 @@ export function HoursCalendar({ editor, disabled: blocked, onChange, onTimeOff, 
           <Button variant="outline" onPress={() => { void visits.refetch(); void timeOff.refetch(); }}>{t("grid.retry")}</Button>
         </> : loading ? <Text color="muted">{t("grid.load")}</Text> : <>
           <View style={styles.legend}>
-            {(["working", "booked", "pending", "off"] as const).map(kind =>
-              <Text size="1" weight="semibold" style={{ color: colors.roles[tones[kind]][11] }} key={kind}>
-                {"● "}{t(`grid.${kind}`)}
-              </Text>)}
+            {calendarKinds.map(kind =>
+              <View key={kind} style={styles.key}>
+                <View style={[styles.dot, { backgroundColor: palette[kind].accent }]} />
+                <Text size="1" weight="semibold">{t(`grid.${kind}`)}</Text>
+              </View>)}
           </View>
           {warningDate && <Text color="muted" size="2">
             {dateLabel(warningDate)} · {t(plan.conflict ? "grid.conflict" : "grid.outside")}
@@ -124,6 +130,12 @@ export function HoursCalendar({ editor, disabled: blocked, onChange, onTimeOff, 
       </>}
       {(!plan || (!failed && !loading)) && <>
         <Text color="muted" size="2">{t(plan ? editor.dirty ? "grid.draft" : "grid.read" : "grid.hint")}</Text>
+        <View style={styles.actions}>
+          <CalendarColors saved={saved} draft={draft} setDraft={setDraft} queryKey={preference.queryKey} />
+          <Button size="2" variant="ghost" onPress={() => setExpanded(!expanded)}>
+            {t(expanded ? "grid.compact" : "grid.fullDay")}
+          </Button>
+        </View>
         <View style={styles.nav}>
           <IconButton icon="chevron-back" accessibilityLabel={t("grid.previous")} disabled={page === 0}
             onPress={() => setPage(page - 1)} />
@@ -179,14 +191,14 @@ export function HoursCalendar({ editor, disabled: blocked, onChange, onTimeOff, 
                   renderEvent={(event) => {
                     const slot: ApiTimeSlot = event.slot;
                     const block = plan?.blocks[Number(event.id)];
-                    const scale = colors.roles[tones[block?.kind ?? "working"]];
+                    const tone = palette[block?.kind ?? "working"];
                     const narrow = block && (event._internal.total ?? 1) > 1;
                     return (
-                      <View style={[styles.event, narrow && styles.narrow, { borderColor: scale[9] }]}>
-                        {block && <Text weight="semibold" size="1" style={{ color: scale[11] }} numberOfLines={1} adjustsFontSizeToFit>
+                      <View style={[styles.event, narrow && styles.narrow, { borderColor: tone.accent, backgroundColor: tone.background }]}>
+                        {block && <Text weight="semibold" size="1" style={{ color: tone.text }} numberOfLines={1} adjustsFontSizeToFit>
                           {t(`grid.${block.kind}`)}
                         </Text>}
-                        <Text weight="semibold" size="1" style={{ color: scale[11] }} numberOfLines={narrow ? 2 : 1} adjustsFontSizeToFit>
+                        <Text weight="semibold" size="1" style={{ color: tone.text }} numberOfLines={narrow ? 2 : 1} adjustsFontSizeToFit>
                           {block?.untimed ? blockTime(block) : slot.startTime + (narrow ? "\n" : " – ") + slot.endTime}
                         </Text>
                       </View>
@@ -196,9 +208,6 @@ export function HoursCalendar({ editor, disabled: blocked, onChange, onTimeOff, 
             </GestureHandlerRootView>
           )}
         </View>
-        <Button size="2" variant="ghost" onPress={() => setExpanded(!expanded)}>
-          {t(expanded ? "grid.compact" : "grid.fullDay")}
-        </Button>
       </>}
       {detail && <Sheet visible onClose={() => setDetail(null)} closeLabel={t("done")}
         title={t(`grid.${detail.kind}`) + " · " + dateLabel(detail.date)}>
@@ -243,6 +252,9 @@ export function HoursCalendar({ editor, disabled: blocked, onChange, onTimeOff, 
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  actions: { flexDirection: "row", justifyContent: "space-between", flexWrap: "wrap", gap: SPACE["2"] },
+  key: { flexDirection: "row", alignItems: "center", gap: SPACE["1"] },
+  dot: { width: 10, height: 10, borderRadius: 3 },
   legend: { flexDirection: "row", gap: SPACE["3"], flexWrap: "wrap" },
   sheet: { padding: PAGE_GUTTER, gap: SPACE["4"] },
   day: { textAlign: "center", width: "100%" },

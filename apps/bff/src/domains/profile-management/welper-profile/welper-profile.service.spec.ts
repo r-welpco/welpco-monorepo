@@ -1,3 +1,5 @@
+import { validate } from 'class-validator';
+import { CalendarPaletteDto } from './dto/calendar-palette.dto';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { WelperProfileService, buildServiceAreaInfo } from './welper-profile.service';
@@ -13,6 +15,7 @@ describe('WelperProfileService', () => {
   let service: WelperProfileService;
 
   const mockWelperProfileRepository = {
+    update: jest.fn(),
     find: jest.fn(),
     findOne: jest.fn(),
     create: jest.fn(),
@@ -40,6 +43,23 @@ describe('WelperProfileService', () => {
       responseTimeMinutes: null,
     }),
   };
+
+  it('restricts palette changes to the preference on the authenticated profile', async () => {
+    mockWelperProfileRepository.findOne.mockResolvedValueOnce({ calendarPalette: null });
+    expect(await service.getCalendarPalette('owner')).toEqual({ palette: 'classic' });
+    mockWelperProfileRepository.update.mockResolvedValueOnce({ affected: 1 });
+    await service.setCalendarPalette('owner', 'ocean');
+    expect(mockWelperProfileRepository.update).toHaveBeenCalledWith({ welperId: 'owner' }, { calendarPalette: 'ocean' });
+    expect(mockWelperProfileRepository.save).not.toHaveBeenCalled();
+    expect(mockEventPublisher.publishProfileUpdated).not.toHaveBeenCalled();
+  });
+
+  it('only accepts known palette names', async () => {
+    const errors = (palette: unknown) => validate(Object.assign(new CalendarPaletteDto(), { palette }));
+    expect(await errors('lavender')).toHaveLength(0);
+    expect(await errors('#ffffff')).toHaveLength(1);
+    expect(await errors(null)).toHaveLength(1);
+  });
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({

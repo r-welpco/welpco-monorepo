@@ -120,6 +120,18 @@
       "flexibleHours": "Customers can suggest a time for you to confirm. Add weekly hours to limit requests to those times.",
       "summaryEmpty": "No weekly hours. Add a time range so customers can book you.",
       "summary": "{duration} · {days, plural, one {# day} other {# days}} a week",
+      "palette": {
+        "title": "Calendar colors",
+        "classic": "Classic",
+        "ocean": "Ocean",
+        "sunset": "Sunset",
+        "botanical": "Botanical",
+        "lavender": "Lavender",
+        "minimal": "Minimal",
+        "reset": "Reset to default",
+        "done": "Done",
+        "error": "Couldn’t save your colors. Try again."
+      },
       "grid": {
         "preview": "Preview",
         "intro": "Compare your weekly hours with visits and time off.",

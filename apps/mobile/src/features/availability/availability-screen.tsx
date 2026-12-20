@@ -148,7 +148,7 @@ export function AvailabilityScreen() {
           ) : null}
           {!groups.length ? <Callout tone="info">{t(schedule.data.flexibleWithoutHours ? "flexibleHours" : "noHours")}</Callout> : null}
           {view !== "groups" ? (
-            <HoursCalendar key={view} onTimeOff={setTimeOff} editor={editor} preview={view === "preview" ? schedule.data : undefined}
+            <HoursCalendar key={view} welperId={schedule.data.welperId} onTimeOff={setTimeOff} editor={editor} preview={view === "preview" ? schedule.data : undefined}
               disabled={!!blocked || busy} onChange={setDraft} />
           ) : groups.map((group, index) => {
             const issue = errors[index];
