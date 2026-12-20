@@ -302,126 +302,118 @@
   font-variant-numeric: tabular-nums;
 }
 
-.nx-week-presets {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-}
-
-.nx-hours {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.nx-hours-day {
-  display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
-  gap: 8px 16px;
-  align-items: start;
-  padding: 14px 0;
-  border-top: 1px solid var(--nx-divider);
-}
-
-.nx-hours-day:first-child {
-  border-top: 0;
-  padding-top: 0;
-}
-
-.nx-hours-day:last-child {
-  padding-bottom: 0;
-}
-
-.nx-hours-day[data-open="false"] {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.nx-hours-day-head {
+.nx-hours-overview,
+.nx-hours-head,
+.nx-hours-add {
   display: flex;
   align-items: center;
   gap: 12px;
+}
+
+.nx-hours-overview, .nx-hours-head {
+  justify-content: space-between;
+}
+
+.nx-hours-overview { min-height: 40px; }
+.nx-hours-overview .nx-btn { flex-shrink: 0; }
+
+.nx-hours-group {
+  margin: 0;
+  min-width: 0;
+  padding: 14px 18px 18px;
+  border: 1px solid var(--nx-border);
+  border-radius: var(--nx-radius-card);
+  background: var(--nx-surface);
+  container-type: inline-size;
+}
+
+.nx-hours-presets, .nx-hours-days, .nx-hours-times {
+  display: grid;
+  gap: 6px;
+}
+
+.nx-hours-presets {
+  grid-template-columns: repeat(3, auto);
+  padding: 4px;
+  background: var(--nx-gray-pill);
+  border-radius: var(--nx-radius-control);
+  gap: 2px;
+}
+
+.nx-hours-group button:not(.nx-icon-btn) {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  color: var(--nx-muted);
+  background: transparent;
+  cursor: pointer;
+  min-height: 36px;
+  padding: 4px 12px;
+}
+
+.nx-hours-group button:disabled { opacity: .7; cursor: default; }
+
+.nx-hours-group .nx-hours-presets button[aria-pressed="true"] {
+  background: var(--nx-surface);
+  color: var(--nx-accent-text);
+  box-shadow: var(--nx-shadow);
+}
+
+.nx-hours-fields {
+  display: grid;
+  margin-top: 16px;
+  gap: 20px;
+  align-items: end;
+  grid-template-columns: minmax(0, 1fr) minmax(268px, 38%);
+}
+
+.nx-hours-days { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.nx-hours-group .nx-hours-days button {
+  background: var(--nx-surface);
+  border-color: var(--nx-border-strong);
+  padding: 0;
   min-height: 48px;
 }
 
-.nx-hours-day-name {
-  font-size: 16px;
+.nx-hours-group .nx-hours-days button[aria-pressed="true"] {
+  background: var(--nx-primary);
+  color: var(--nx-on-primary);
+  border-color: var(--nx-primary);
+}
+
+.nx-hours-group button:not(:disabled):hover { border-color: var(--nx-primary); }
+
+.nx-hours-times { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.nx-hours-times label {
+  font-size: 14px;
   font-weight: 600;
-}
-
-.nx-hours-day[data-open="false"] .nx-hours-day-name {
-  min-width: 132px;
-  color: var(--nx-muted);
-}
-
-.nx-hours-day[data-open="true"] .nx-hours-day-name {
-  color: var(--nx-accent-text);
-  font-weight: 650;
-}
-
-.nx-hours-day-body {
-  padding: 12px;
-  border-radius: var(--nx-radius-control);
-  background: var(--nx-surface-2);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  display: grid;
+  gap: 6px;
   min-width: 0;
 }
 
-.nx-week-slot {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.nx-week-slot-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.nx-input.nx-week-time {
-  width: 138px;
-  flex: 0 1 138px;
+.nx-hours-times .nx-input {
+  width: 100%;
+  min-width: 0;
   font-variant-numeric: tabular-nums;
+  padding-inline: 10px;
 }
 
-.nx-hours-day-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 20px;
+.nx-hours-add { flex-wrap: wrap; font-size: 14px; }
+.nx-hours-group .nx-error { display: block; margin-top: 12px; }
+
+@container (max-width: 660px) {
+  .nx-hours-fields { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+}
+@container (max-width: 400px) {
+  .nx-hours-head, .nx-hours-days { gap: 4px; }
+  .nx-hours-group .nx-hours-presets button { padding: 4px 6px; font-size: 12px; }
+  .nx-hours-group .nx-hours-days button { min-height: 42px; font-size: 12px; }
+  .nx-hours-times .nx-input::-webkit-calendar-picker-indicator { display: none; }
 }
 
-.nx-week-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--nx-accent-text);
-  font: inherit;
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.nx-week-link:hover {
-  text-decoration: underline;
-}
-
-.nx-week-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 16px;
-  border-radius: 16px;
-  background: var(--nx-surface-2);
-}
 
 /* ---------- time off ---------- */
 
@@ -586,25 +578,8 @@
 }
 
 @media (max-width: 640px) {
-  .nx-hours-day {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .nx-input.nx-week-time {
-    flex: 1 1 0;
-    width: auto;
-    min-width: 0;
-    padding-inline: 12px;
-  }
-
-  /* Phones open their own time picker on tap; the icon only costs width. */
-  .nx-input.nx-week-time::-webkit-calendar-picker-indicator {
-    display: none;
-  }
-
-  .nx-week-slot-row {
-    gap: 6px;
-  }
+  .nx-hours-group { padding: 10px; }
+  .nx-hours-add > .nx-btn { width: 100%; }
 
   .nx-service {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -822,35 +797,6 @@
   }
 }
 
-/* Wide screens: a day's hours and its actions share one line. */
-@media (min-width: 1120px) {
-  .nx-hours-day {
-    grid-template-columns: 200px minmax(0, 1fr);
-    padding: 8px 0;
-  }
-
-  .nx-hours-day-body {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 8px 20px;
-  }
-
-  .nx-hours-day-body > * {
-    grid-column: 1 / -1;
-  }
-
-  .nx-hours-day-body > .nx-week-slot {
-    grid-column: 1;
-  }
-
-  .nx-hours-day-body > .nx-hours-day-actions {
-    grid-column: 2;
-    grid-row: 1;
-    justify-self: end;
-    align-self: center;
-  }
-}
-
 @media (max-width: 640px) {
   .nx-profile-head-top { gap: 12px; }
   .nx-profile-head-top > .nx-btn { flex-basis: 100%; }
@@ -890,4 +836,35 @@
   .nx-panel:has(.nx-week-summary) :is(input, button) {
     scroll-margin-bottom: 208px;
   }
+}
+
+.nx-grid-switch {
+  display: flex;
+  align-self: flex-start;
+  background: var(--nx-gray-pill);
+  border-radius: var(--nx-radius-control);
+  padding: 4px;
+}
+.nx-grid-switch button {
+  flex: 1 0 auto;
+  border: 0;
+  background: transparent;
+  padding: 8px 14px;
+  color: var(--nx-muted);
+  border-radius: 9px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.nx-grid-switch [aria-pressed="true"] {
+  background: var(--nx-surface);
+  color: var(--nx-accent-text);
+  box-shadow: var(--nx-shadow);
+}
+.nx-grid-switch button:disabled { opacity: .6; cursor: default; }
+
+@media (max-width: 520px) {
+  .nx-grid-switch { align-self: stretch; }
+  .nx-grid-switch button { flex: 1 1 auto; font-size: 13px; padding: 8px 5px; }
 }

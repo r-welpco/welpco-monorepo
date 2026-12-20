@@ -59,6 +59,14 @@ describe("validateDayOff", () => {
 });
 
 describe("holidayRows", () => {
+  it("recognizes a holiday inside a vacation without matching a partial day", () => {
+    const holiday = { id: "h", name: "Holiday", date: "2026-12-25" };
+    const leave = { id: "v", start: "2026-12-23", end: "2026-12-27", reason: null };
+    expect(holidayRows([holiday], [leave], "2026-12-01")[0]?.dayOffId).toBe("v");
+    expect(holidayRows([holiday], [{ ...leave, start: holiday.date, end: holiday.date,
+      startTime: "10:00", endTime: "11:00" }], "2026-12-01")[0]?.dayOffId).toBeNull();
+  });
+
   it("lists upcoming holidays once, matched to existing days off", () => {
     const rows = holidayRows(
       [

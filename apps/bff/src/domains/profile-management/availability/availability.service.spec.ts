@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { AvailabilityService } from './availability.service';
+import { AvailabilityService, weeklyScheduleState } from './availability.service';
 import { AvailabilityCalendar } from '../entities/availability-calendar.entity';
 import { AvailabilityException } from '../entities/availability-exception.entity';
 import { WelperProfile } from '../entities/welper-profile.entity';
@@ -80,6 +80,69 @@ describe('AvailabilityService', () => {
 
   it('should be defined', () => {
     expect(service).toBeDefined();
+  });
+
+  describe('weekly editor safety', () => {
+    const row = {
+      id: 'slot-1', dayOfWeek: DayOfWeek.MONDAY, startTime: '09:00:00', endTime: '17:00:00',
+      recurringPattern: RecurringPattern.WEEKLY, available: true,
+      effectiveDateStart: new Date('2027-04-12'), effectiveDateEnd: new Date('2027-05-01'),
+    } as AvailabilityCalendar;
+    const other = { ...row, id: 'slot-2', dayOfWeek: DayOfWeek.TUESDAY };
+
+    it('compares all saved slots, independent of ordering and database time formatting', () => {
+      const state = weeklyScheduleState([row, other]);
+      expect(state.readOnly).toBe(false);
+      expect(weeklyScheduleState([other, { ...row, startTime: '09:00' }])).toEqual(state);
+      expect(weeklyScheduleState([row]).revision).not.toBe(state.revision);
+    });
+
+    it('rejects stale saves under the lock before touching any rows or publishing', async () => {
+      mockAvailabilityRepository.find.mockResolvedValue([row, other]);
+      const { revision } = weeklyScheduleState([row]);
+      await expect(service.update('w', [], 'w', { revision })).rejects.toMatchObject({ status: 409 });
+      expect(mockWelperProfileRepository.findOne).toHaveBeenCalledWith(expect.objectContaining({
+        lock: { mode: 'pessimistic_write' },
+      }));
+      expect(mockAvailabilityRepository.remove).not.toHaveBeenCalled();
+      expect(mockAvailabilityRepository.save).not.toHaveBeenCalled();
+      expect(mockEventPublisher.publishAvailabilityUpdated).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      { available: false },
+      { effectiveDateEnd: null },
+      { recurringPattern: RecurringPattern.MONTHLY },
+      { startTime: '09:00:30' },
+    ])('protects metadata the weekly editor cannot represent (%p)', async (change) => {
+      const rows = [row, { ...other, ...change }];
+      mockAvailabilityRepository.find.mockResolvedValue(rows);
+      expect(weeklyScheduleState(rows).readOnly).toBe(true);
+      await expect(service.update('w', [], 'w', {})).rejects.toMatchObject({ status: 409 });
+      expect(mockAvailabilityRepository.remove).not.toHaveBeenCalled();
+    });
+
+    it('retains date limits and slot IDs for an older client that omits dates', async () => {
+      mockAvailabilityRepository.find.mockResolvedValue([row]);
+      const result = await service.update('w', [{
+        dayOfWeek: DayOfWeek.MONDAY, startTime: '09:00', endTime: '17:00',
+        recurringPattern: RecurringPattern.WEEKLY, available: true,
+      }], 'w', {});
+      expect(result).toEqual([row]);
+      expect(mockAvailabilityRepository.remove).not.toHaveBeenCalled();
+      expect(mockAvailabilityRepository.save).not.toHaveBeenCalled();
+    });
+
+    it('reads every slot for the editor and prevents legacy partial replacements', async () => {
+      const rows = Array.from({ length: 105 }, (_, i) => ({ ...row, id: String(i) }));
+      mockAvailabilityRepository.findAndCount.mockResolvedValue([rows, rows.length]);
+      const full = await service.findByWelperId('w', 1, null);
+      expect(full.data).toHaveLength(105);
+      expect(mockAvailabilityRepository.findAndCount.mock.calls[0][0]).not.toHaveProperty('take');
+      mockAvailabilityRepository.find.mockResolvedValue(rows);
+      await expect(service.update('w', [], 'w', {})).rejects.toMatchObject({ status: 409 });
+      expect(mockAvailabilityRepository.remove).not.toHaveBeenCalled();
+    });
   });
 
   describe('findByWelperId', () => {

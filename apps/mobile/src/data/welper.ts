@@ -24,7 +24,7 @@ import {
 import { getWelperSetupChecklist } from "@welpco/api-client/services/welper-setup-service";
 import { todayLocalIso } from "@welpco/domain";
 import { useAuth } from "@/auth/auth-context";
-import type { ApiTimeSlot } from "@/features/availability/draft";
+import type { weeklyUpdate } from "@welpco/domain";
 import { utcDate } from "@/features/availability/days-off";
 import { openInAppBrowser } from "@/features/welper-home/in-app-browser";
 import { queryKeys } from "./keys";
@@ -68,18 +68,17 @@ export function useWelperProfile() {
   return useQuery({ queryKey: welperKeys.profile, queryFn: () => getWelperProfile(), enabled });
 }
 
-/** Weekly schedule; null when none exists yet. */
+/** A Welper without regular hours has an empty schedule. */
 export function useAvailability() {
   const enabled = useIsWelperMode();
   return useQuery({ queryKey: welperKeys.availability, queryFn: () => getAvailability(""), enabled });
 }
 
-/** Replaces the whole weekly schedule (PUT is not validated server-side; validate first). */
+/** Preserve the loaded revision and date limits when replacing the week. */
 export function useSaveAvailability() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (timeSlots: ApiTimeSlot[]) =>
-      updateAvailability("", { timeSlots, recurringPattern: "weekly" }),
+    mutationFn: (schedule: ReturnType<typeof weeklyUpdate>) => updateAvailability("", schedule),
     onSuccess: (schedule) => {
       if (schedule) queryClient.setQueryData(welperKeys.availability, schedule);
       void queryClient.invalidateQueries({ queryKey: welperKeys.availability });

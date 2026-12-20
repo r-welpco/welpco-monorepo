@@ -5,22 +5,20 @@
  * (end after start, at least an hour, no overlap), as in the phone app.
  */
 
+import { useQuery } from "@tanstack/react-query";
+import { getUpcomingBookings, welperWeekQuery } from "@/lib/services/booking-service";
+import { Dialog, ConfirmDialog } from "@/components/next/ui/dialog";
+import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import { formatClockRange } from "@/components/next/lib/clock";
-import { CalendarClock, CalendarOff, Copy, Plus, X } from "lucide-react";
+import { CalendarClock, CalendarOff, Plus, Trash2, Undo2, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { toMinutes } from "@welpco/domain";
 
-import { Btn, Callout, ErrorState, Field, FormLine, Input, Skeleton, Switch } from "@/components/next/ui";
+import { Btn, Callout, ErrorState, Field, FormLine, Input, Skeleton } from "@/components/next/ui";
 import {
-  draftFromApi,
-  draftToApi,
-  isDirty,
-  validateWeek,
-  weekReducer,
-  type WeekAction,
-  type WeekDraft,
-} from "@/lib/availability/week-draft";
+  apiDayToUi, groupedHours, hoursLabel, selectedPreset, toggleWeekday, WEEK_PRESETS,
+  narrowsHours, weeklyVisitImpact, parseDateOnly, todayLocalIso, reviewTimeOff, type TimeOffDraft, type TimeOffAction, type HoursDraft, type WeeklyGroup,
+} from "@welpco/domain";
 import {
   useAddAvailabilityException,
   useAvailability,
@@ -34,15 +32,19 @@ import type { WelperProfile } from "@/types";
 
 import { Panel, SaveFoot, type PanelStatus } from "@/components/next/ui/panel";
 
-const WEEKDAYS = [0, 1, 2, 3, 4];
-const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
+const HoursCalendar = dynamic(() => import("./hours-calendar"), {
+  ssr: false,
+  loading: () => <Skeleton height={460} />,
+});
+
+const presets = Object.keys(WEEK_PRESETS) as (keyof typeof WEEK_PRESETS)[];
 
 /** Monday-first weekday names, capitalised for use as row titles. */
-function weekdayNames(locale: string): string[] {
-  const format = new Intl.DateTimeFormat(locale, { weekday: "long" });
+function weekdayNames(locale: string, width: "short" | "long"): string[] {
+  const format = new Intl.DateTimeFormat(locale, { weekday: width });
   // 2 January 2023 was a Monday.
-  return ALL_DAYS.map((day) => {
-    const name = format.format(new Date(2023, 0, 2 + day));
+  return WEEK_PRESETS.everyDay.map((_, day) => {
+    const name = format.format(new Date(2023, 0, 2 + day)).replace(/\.$/, "");
     return name.charAt(0).toLocaleUpperCase(locale) + name.slice(1);
   });
 }
@@ -54,10 +56,6 @@ function toInputTime(time: string): string {
 
 function fromInputTime(value: string, field: "start" | "end"): string {
   return field === "end" && value === "00:00" ? "24:00" : value;
-}
-
-function applyAll(week: WeekDraft, actions: WeekAction[]): WeekDraft {
-  return actions.reduce(weekReducer, week);
 }
 
 export function AvailabilityPanel({
@@ -75,55 +73,58 @@ export function AvailabilityPanel({
   const common = useTranslations("next.shell.common");
   const schedule = useAvailability(userId);
   const save = useUpdateAvailability(userId);
-  const dayNames = useMemo(() => weekdayNames(locale), [locale]);
-
-  const savedSlots = schedule.data?.timeSlots;
-  const base = useMemo(() => draftFromApi(savedSlots), [savedSlots]);
-  const [draft, setDraft] = useState<WeekDraft | null>(null);
-  const [copyFrom, setCopyFrom] = useState<number | null>(null);
-  const [copyTo, setCopyTo] = useState<number[]>([]);
+  const dayNames = useMemo(() => weekdayNames(locale, "long"), [locale]);
+  const shortNames = useMemo(() => weekdayNames(locale, "short"), [locale]);
+  const [draft, setDraft] = useState<HoursDraft | null>(null);
+  const [timeOff, setTimeOff] = useState<TimeOffAction | null>(null);
+  const [view, setView] = useState<"groups" | "calendar" | "preview">("groups");
+  const [checking, setChecking] = useState(false);
+  const [checkFailed, setCheckFailed] = useState(false);
+  const [affected, setAffected] = useState(0);
+  const busy = checking || save.isPending;
   const [justSaved, setJustSaved] = useState(false);
+  const editor = groupedHours(schedule.data, draft);
+  const { groups, minutes, days, dirty, valid, stale, errors, update } = editor;
+  const blocked = stale || schedule.isError || !schedule.data || schedule.data.readOnly;
 
-  // An untouched draft follows the server; an edited one is kept.
-  const savedKey = JSON.stringify(draftToApi(base));
-  const [seenKey, setSeenKey] = useState(savedKey);
-  if (seenKey !== savedKey) {
-    setSeenKey(savedKey);
-    if (draft && JSON.stringify(draftToApi(draft)) === seenKey) setDraft(null);
+  function change(next: HoursDraft | null) {
+    setDraft(next);
+    setJustSaved(false);
+    setCheckFailed(false);
+    save.reset();
   }
 
-  const week = draft ?? base;
-  const dirty = isDirty(week, savedSlots);
-  const errors = useMemo(() => validateWeek(week), [week]);
-  const valid = Object.keys(errors).length === 0;
-
-  const dispatch = (...actions: WeekAction[]) => {
-    setDraft(applyAll(week, actions));
-    setJustSaved(false);
-  };
-
-  const openDays = week.days.filter((day) => day.slots.length > 0).length;
-  const minutes = week.days
-    .flatMap((day) => day.slots)
-    .reduce((sum, slot) => {
-      const start = toMinutes(slot.start);
-      const end = toMinutes(slot.end);
-      return start === null || end === null || end <= start ? sum : sum + (end - start);
-    }, 0);
-  const hours = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(minutes / 60);
+  async function reviewHours() {
+    if (blocked || !schedule.data || !update || busy) return;
+    if (narrowsHours(schedule.data, update.timeSlots)) {
+      setChecking(true);
+      setCheckFailed(false);
+      try {
+        const visits = await getUpcomingBookings(todayLocalIso());
+        const count = weeklyVisitImpact(schedule.data, update.timeSlots, visits.data);
+        if (count) {
+          setAffected(count);
+          return;
+        }
+      } catch {
+        setCheckFailed(true);
+        return;
+      } finally {
+        setChecking(false);
+      }
+    }
+    await handleSave();
+  }
 
   async function handleSave() {
-    if (!dirty || !valid || save.isPending) return;
+    setAffected(0);
+    if (!update || blocked || busy) return;
     try {
-      await save.mutateAsync({
-        timeSlots: draftToApi(week),
-        recurringPattern: "weekly",
-        effectiveStartDate: schedule.data?.effectiveStartDate,
-        effectiveEndDate: schedule.data?.effectiveEndDate,
-      });
+      await save.mutateAsync(update);
+      setDraft(null);
       setJustSaved(true);
     } catch {
-      // Shown from the mutation below.
+      void schedule.refetch();
     }
   }
 
@@ -139,40 +140,43 @@ export function AvailabilityPanel({
       <Panel
         Icon={CalendarClock}
         title={t("title")}
-        lead={t("lead")}
+        lead={t(view === "preview" ? "grid.intro" : view === "calendar" ? "grid.weekly" : "lead")}
         status={status}
         footer={
           loading ? undefined : (
             <SaveFoot
               note={
-                dirty ? (valid ? t("unsaved") : t("fixErrors")) : justSaved ? t("saved") : null
+                checkFailed ? t("grid.checkFailed") : dirty ? (valid ? t("unsaved") : t("fixErrors")) : justSaved ? t("saved") : null
               }
-              tone={dirty ? (valid ? "muted" : "bad") : justSaved ? "good" : "muted"}
+              tone={checkFailed ? "bad" : dirty ? (valid ? "muted" : "bad") : justSaved ? "good" : "muted"}
             >
-              {dirty ? (
+              {draft ? (
                 <Btn
                   variant="secondary"
-                  disabled={save.isPending}
+                  disabled={busy}
                   onClick={() => {
-                    setDraft(null);
-                    setCopyFrom(null);
+                    change(null);
                   }}
                 >
                   {t("discard")}
                 </Btn>
               ) : null}
               <Btn
-                onClick={() => void handleSave()}
-                loading={save.isPending}
-                disabled={!dirty || !valid || save.isPending}
+                onClick={() => void reviewHours()}
+                loading={busy}
+                disabled={blocked || !update || busy}
               >
-                {t("save")}
+                {checkFailed ? common("retry") : t("save")}
               </Btn>
             </SaveFoot>
           )
         }
       >
-        {saveError ? (
+        {stale || schedule.data?.readOnly ? (
+          <Callout tone="red" role="alert">{t(stale ? "stale" : "readOnly")}</Callout>
+        ) : schedule.isError ? (
+          <ErrorState message={common("loadError")} retryLabel={common("retry")} onRetry={() => void schedule.refetch()} />
+        ) : saveError ? (
           <Callout tone="red" role="alert">
             {saveError}
           </Callout>
@@ -186,200 +190,97 @@ export function AvailabilityPanel({
           </div>
         ) : (
           <>
-            <p className="nx-week-summary" data-dirty={dirty} aria-live="polite">
-              {openDays === 0 ? t(schedule.data?.flexibleWithoutHours ? "flexibleHours" : "summaryEmpty") : t("summary", { days: openDays, hours })}
-            </p>
-
-            {openDays === 0 ? (
-              <div className="nx-week-presets">
-                <span className="nx-muted">{t("presets.label")}</span>
-                <div className="nx-chips">
-                  <button
-                    type="button"
-                    className="nx-chip"
-                    onClick={() =>
-                      dispatch(...WEEKDAYS.map((day) => ({ type: "toggleDay" as const, day, open: true })))
-                    }
-                  >
-                    {t("presets.weekdays")}
-                  </button>
-                  <button
-                    type="button"
-                    className="nx-chip"
-                    onClick={() =>
-                      dispatch(...ALL_DAYS.map((day) => ({ type: "toggleDay" as const, day, open: true })))
-                    }
-                  >
-                    {t("presets.everyDay")}
-                  </button>
-                </div>
-              </div>
-            ) : null}
-
-            <ul className="nx-hours">
-              {week.days.map((day, index) => {
-                const name = dayNames[index] ?? "";
-                const open = day.slots.length > 0;
-                return (
-                  <li key={index} className="nx-hours-day" data-open={open}>
-                    <div className="nx-hours-day-head">
-                      <Switch
-                        checked={open}
-                        onChange={(next) => {
-                          if (!next && copyFrom === index) setCopyFrom(null);
-                          dispatch({ type: "toggleDay", day: index, open: next });
-                        }}
-                        label={t("dayToggle", { day: name })}
-                      />
-                      <span className="nx-hours-day-name">{name}</span>
-                      {!open ? <span className="nx-muted">{t("closed")}</span> : null}
+            <div className="nx-grid-switch">
+              {(["groups", "calendar", "preview"] as const).map((mode) => (
+                <button key={mode} type="button" aria-pressed={view === mode}
+                  disabled={mode !== "groups" && !valid} onClick={() => setView(mode)}>
+                  {t(`grid.${mode}`)}
+                </button>
+              ))}
+            </div>
+            <div className="nx-hours-overview">
+              <p className="nx-week-summary" data-dirty={dirty} aria-live="polite">
+                {!valid ? t("fixErrors") : !days ? t(schedule.data?.flexibleWithoutHours ? "flexibleHours" : "summaryEmpty")
+                  : view === "preview" ? t("grid.base", { duration: hoursLabel(minutes) }) : t("summary", { days, duration: hoursLabel(minutes) })}
+              </p>
+              {draft && !stale && view !== "preview" ? (
+                <Btn size="sm" variant="secondary" disabled={busy} onClick={() => change(draft.previous)}>
+                  <Undo2 size={16} aria-hidden /> {t("undo")}
+                </Btn>
+              ) : null}
+            </div>
+            {view !== "groups" ? (
+              <HoursCalendar key={view} onTimeOff={setTimeOff} editor={editor} preview={view === "preview" ? schedule.data : undefined}
+                disabled={!!blocked || busy} onChange={change} />
+            ) : groups.map((group, index) => {
+              const error = errors[index];
+              const selected = selectedPreset(group.days);
+              const edit = (patch: Partial<WeeklyGroup>) => change(editor.edit(index, patch));
+              return (
+                <fieldset className="nx-hours-group" key={index} disabled={blocked || busy}
+                  aria-label={t("range", { number: index + 1 })}>
+                  <div className="nx-hours-head">
+                    <div className="nx-hours-presets">
+                      {presets.map((key) => (
+                        <button type="button" key={key} aria-pressed={selected === key}
+                          onClick={() => edit({ days: [...WEEK_PRESETS[key]] })}>
+                          {t(`presets.${key}`)}
+                        </button>
+                      ))}
                     </div>
-
-                    {open ? (
-                      <div className="nx-hours-day-body">
-                        {day.slots.map((slot) => {
-                          const error = errors[slot.key];
-                          return (
-                            <div key={slot.key} className="nx-week-slot">
-                              <div className="nx-week-slot-row">
-                                <input
-                                  type="time"
-                                  step={900}
-                                  className="nx-input nx-week-time"
-                                  aria-label={t("startAria", { day: name })}
-                                  aria-invalid={error ? true : undefined}
-                                  value={toInputTime(slot.start)}
-                                  onChange={(event) =>
-                                    dispatch({
-                                      type: "setTime",
-                                      day: index,
-                                      key: slot.key,
-                                      field: "start",
-                                      value: fromInputTime(event.target.value, "start"),
-                                    })
-                                  }
-                                />
-                                <span className="nx-muted">{t("to")}</span>
-                                <input
-                                  type="time"
-                                  step={900}
-                                  className="nx-input nx-week-time"
-                                  aria-label={t("endAria", { day: name })}
-                                  aria-invalid={error ? true : undefined}
-                                  value={toInputTime(slot.end)}
-                                  onChange={(event) =>
-                                    dispatch({
-                                      type: "setTime",
-                                      day: index,
-                                      key: slot.key,
-                                      field: "end",
-                                      value: fromInputTime(event.target.value, "end"),
-                                    })
-                                  }
-                                />
-                                {day.slots.length > 1 ? (
-                                  <button
-                                    type="button"
-                                    className="nx-icon-btn"
-                                    aria-label={t("removeSlotAria", { day: name })}
-                                    onClick={() =>
-                                      dispatch({ type: "removeSlot", day: index, key: slot.key })
-                                    }
-                                  >
-                                    <X size={18} strokeWidth={2} aria-hidden />
-                                  </button>
-                                ) : null}
-                              </div>
-                              {error ? (
-                                <span className="nx-error" role="alert">
-                                  {t(`errors.${error}`)}
-                                </span>
-                              ) : null}
-                            </div>
-                          );
-                        })}
-
-                        <div className="nx-hours-day-actions">
-                          <button
-                            type="button"
-                            className="nx-week-link"
-                            onClick={() => dispatch({ type: "addSlot", day: index })}
-                          >
-                            <Plus size={16} strokeWidth={2.2} aria-hidden />
-                            {t("addSlot")}
-                          </button>
-                          <button
-                            type="button"
-                            className="nx-week-link"
-                            aria-expanded={copyFrom === index}
-                            onClick={() => {
-                              setCopyFrom(copyFrom === index ? null : index);
-                              setCopyTo([]);
-                            }}
-                          >
-                            <Copy size={15} strokeWidth={2.2} aria-hidden />
-                            {t("copy")}
-                          </button>
-                        </div>
-
-                        {copyFrom === index ? (
-                          <div className="nx-week-copy" role="group" aria-label={t("copyTitle", { day: name })}>
-                            <span className="nx-strong">{t("copyTitle", { day: name })}</span>
-                            <div className="nx-chips">
-                              {ALL_DAYS.filter((other) => other !== index).map((other) => (
-                                <button
-                                  key={other}
-                                  type="button"
-                                  className="nx-chip"
-                                  aria-pressed={copyTo.includes(other)}
-                                  onClick={() =>
-                                    setCopyTo((current) =>
-                                      current.includes(other)
-                                        ? current.filter((value) => value !== other)
-                                        : [...current, other],
-                                    )
-                                  }
-                                >
-                                  {dayNames[other]}
-                                </button>
-                              ))}
-                            </div>
-                            <div className="nx-panel-actions">
-                              <Btn
-                                size="sm"
-                                disabled={copyTo.length === 0}
-                                onClick={() => {
-                                  dispatch({ type: "copyDay", from: index, to: copyTo });
-                                  setCopyFrom(null);
-                                }}
-                              >
-                                {t("copyApply")}
-                              </Btn>
-                              <Btn
-                                size="sm"
-                                variant="secondary"
-                                onClick={() => setCopyTo(ALL_DAYS.filter((other) => other !== index))}
-                              >
-                                {t("copyAll")}
-                              </Btn>
-                              <Btn size="sm" variant="secondary" onClick={() => setCopyFrom(null)}>
-                                {t("cancel")}
-                              </Btn>
-                            </div>
-                          </div>
-                        ) : null}
-                      </div>
-                    ) : null}
-                  </li>
-                );
-              })}
-            </ul>
+                    <button type="button" className="nx-icon-btn" aria-label={t("removeRange", { number: index + 1 })}
+                      onClick={() => change(editor.remove(index))}>
+                      <Trash2 size={18} aria-hidden />
+                    </button>
+                  </div>
+                  <div className="nx-hours-fields">
+                    <div className="nx-hours-days">
+                      {WEEK_PRESETS.everyDay.map((day, i) => (
+                        <button type="button" key={day} aria-pressed={group.days.includes(day)} aria-label={dayNames[i]}
+                          onClick={() => edit({ days: toggleWeekday(group.days, day) })}>
+                          {shortNames[i]}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="nx-hours-times">
+                      {(["start", "end"] as const).map((field) => (
+                        <label key={field}>
+                          {t(field)}
+                          <Input type="time" step={60} value={toInputTime(field === "start" ? group.startTime : group.endTime)}
+                            aria-invalid={!!error && error.code !== "days"}
+                            onChange={(event) => edit({ [field + "Time"]: fromInputTime(event.target.value, field) })} />
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                  {error ? (
+                    <span className="nx-error" role="alert">
+                      {error.code === "overlap"
+                        ? t("errors.overlap", { day: dayNames[apiDayToUi(error.day!)]! })
+                        : t(`errors.${error.code}`)}
+                    </span>
+                  ) : null}
+                </fieldset>
+              );
+            })}
+            <div className="nx-hours-add">
+              {view === "groups" && <Btn variant="secondary" disabled={blocked || busy || !valid} onClick={() => change(editor.add())}>
+                <Plus size={18} aria-hidden /> {t("addSlot")}
+              </Btn>}
+              <span className="nx-muted">{t("protected")}</span>
+            </div>
           </>
         )}
       </Panel>
 
+      {affected > 0 && <ConfirmDialog open title={t("grid.reviewTitle")}
+        description={t("grid.reviewMessage", { count: affected })}
+        confirmLabel={t("save")} cancelLabel={t("grid.keepEditing")}
+        onOpenChange={open => { if (!open) setAffected(0); }} onConfirm={handleSave} />}
+
       {loading ? null : (
         <TimeOffPanel
+          action={timeOff} onAction={setTimeOff}
           calendarId={calendarId}
           province={profile?.serviceArea?.centerAddress?.stateProvince || undefined}
           country={profile?.serviceArea?.centerAddress?.country || "CA"}
@@ -390,11 +291,6 @@ export function AvailabilityPanel({
 }
 
 /* ---------- time off ---------- */
-
-function localIso(date: Date): string {
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
 
 /** API dates arrive as "YYYY-MM-DD", full ISO strings or Dates; keep the calendar date. */
 function toDateOnly(value: string | Date | null | undefined): string | null {
@@ -414,11 +310,102 @@ function utcDate(iso: string): Date {
 
 const REASON_MAX = 200;
 
+function TimeOffDialog({ initial, calendarId, onClose }: {
+  initial: TimeOffDraft; calendarId: string; onClose: () => void;
+}) {
+  const t = useTranslations("next.profile.panels.timeOff");
+  const apiErrorMessage = useApiErrorMessage();
+  const add = useAddAvailabilityException(calendarId);
+  const [kind, setKind] = useState<"single" | "partial" | "rangeDays">(
+    initial.startTime ? "partial" : initial.endDate && initial.endDate !== initial.date ? "rangeDays" : "single");
+  const [date, setDate] = useState(initial.date ?? "");
+  const [end, setEnd] = useState(initial.endDate ?? "");
+  const [startTime, setStartTime] = useState(initial.startTime ?? "12:00");
+  const [endTime, setEndTime] = useState(initial.endTime ?? "13:00");
+  const [reason, setReason] = useState(initial.reason ?? "");
+  const todayIso = todayLocalIso();
+  const partial = kind === "partial";
+  const endDate = kind === "rangeDays" ? end : date;
+  const times = partial ? { startTime, endTime } : {};
+  const checkDates = !!parseDateOnly(date) && !!parseDateOnly(endDate) && date >= todayIso && endDate >= date;
+  const visits = useQuery({ ...welperWeekQuery(date, endDate), enabled: checkDates });
+  const exceptions = useAvailabilityExceptions(calendarId);
+  const review = reviewTimeOff({ date, endDate, ...times }, todayIso, calendarId,
+    visits.data?.data ?? [], exceptions.data ?? []);
+  const failed = visits.isError || exceptions.isError;
+  const checking = visits.isPending || visits.isFetching || exceptions.isPending || exceptions.isFetching;
+  const disabled = review.invalid || review.duplicate || checking || failed || add.isPending;
+  const warning = !date || !endDate ? null : review.invalidDate ? "invalidDate" : review.invalid ? "invalidTime"
+    : failed ? "failed" : checking ? "checking" : review.duplicate ? "duplicate" : review.overlap ? "overlap" : null;
+
+  return (
+    <Dialog open title={t("addOpen")} description={t("immediate")} busy={add.isPending}
+      onOpenChange={(open) => { if (!open) onClose(); }}>
+      <form className="nx-timeoff-form" onSubmit={(event) => {
+        event.preventDefault();
+        if (disabled) return;
+        add.mutate({
+          date: utcDate(date), endDate: endDate > date ? utcDate(endDate) : undefined,
+          ...times, available: false, reason: reason.trim() || undefined,
+        }, { onSuccess: onClose });
+      }}>
+        <div className="nx-grid-switch">
+          {(["single", "partial", "rangeDays"] as const).map(option => (
+            <button type="button" key={option} aria-pressed={kind === option} onClick={() => setKind(option)}>
+              {t(option)}
+            </button>
+          ))}
+        </div>
+        <FormLine>
+          <Field label={kind === "rangeDays" ? t("from") : t("date")} flex="1 1 145px">
+            {({ id }) => <Input id={id} type="date" min={todayIso} value={date} required
+              onChange={e => { setDate(e.target.value); if (end < e.target.value) setEnd(""); }} />}
+          </Field>
+          {kind === "rangeDays" && (
+            <Field label={t("to")} flex="1 1 145px">
+              {({ id }) => <Input id={id} type="date" min={date || todayIso} value={end} required
+                onChange={e => setEnd(e.target.value)} />}
+            </Field>
+          )}
+        </FormLine>
+        {partial && (
+          <FormLine>
+            <Field label={t("startTime")} flex="1 1 110px">
+              {({ id }) => <Input id={id} type="time" value={startTime} required onChange={e => setStartTime(e.target.value)} />}
+            </Field>
+            <Field label={t("endTime")} flex="1 1 110px">
+              {({ id }) => <Input id={id} type="time" value={endTime} required onChange={e => setEndTime(e.target.value)} />}
+            </Field>
+          </FormLine>
+        )}
+        <Field label={t("reason")}>
+          {({ id }) => <Input id={id} value={reason} maxLength={REASON_MAX}
+            onChange={e => setReason(e.target.value)} placeholder={t("reasonPlaceholder")} />}
+        </Field>
+        {warning && <p role="status" className="nx-strong">{t(warning)}</p>}
+        {failed && checkDates && <Btn type="button" variant="secondary" onClick={() => {
+          void visits.refetch(); void exceptions.refetch();
+        }}>{t("retry")}</Btn>}
+        {add.isError && <Callout tone="red" role="alert">{apiErrorMessage(add.error)}</Callout>}
+        <div className="nx-panel-actions">
+          <Btn type="submit" loading={add.isPending} disabled={disabled}>
+            {t(warning === "overlap" ? "saveAnyway" : "add")}
+          </Btn>
+          <Btn type="button" variant="secondary" disabled={add.isPending} onClick={onClose}>{t("cancel")}</Btn>
+        </div>
+      </form>
+    </Dialog>
+  );
+}
+
 function TimeOffPanel({
+  action, onAction,
   calendarId,
   province,
   country,
 }: {
+  action: TimeOffAction | null;
+  onAction: (action: TimeOffAction | null) => void;
   calendarId: string;
   province?: string;
   country: string;
@@ -426,9 +413,9 @@ function TimeOffPanel({
   const t = useTranslations("next.profile.panels.timeOff");
   const locale = useLocale();
   const apiErrorMessage = useApiErrorMessage();
-  const [todayIso] = useState(() => localIso(new Date()));
-  const { data: exceptions = [] } = useAvailabilityExceptions(calendarId);
-  const add = useAddAvailabilityException(calendarId);
+  const todayIso = todayLocalIso();
+  const query = useAvailabilityExceptions(calendarId);
+  const exceptions = query.data ?? [];
   const remove = useRemoveAvailabilityException(calendarId);
   const year = todayIso.slice(0, 4);
   const { data: holidays = [] } = useHolidays({
@@ -438,15 +425,10 @@ function TimeOffPanel({
     to: `${Number(year) + 1}-01-31`,
   });
 
-  const [adding, setAdding] = useState(false);
-  const [start, setStart] = useState("");
-  const [end, setEnd] = useState("");
-  const [reason, setReason] = useState("");
-  const [formError, setFormError] = useState<string | null>(null);
-
   const dateFormat = useMemo(
     () =>
       new Intl.DateTimeFormat(locale, {
+        year: "numeric",
         weekday: "short",
         month: "short",
         day: "numeric",
@@ -487,51 +469,25 @@ function TimeOffPanel({
       const key = `${date}|${holiday.name}`;
       if (seen.has(key)) return [];
       seen.add(key);
-      if (upcoming.some((item) => !item.hours && item.from <= date && date <= item.to)) return [];
       const endRaw = toDateOnly(holiday.endDate ?? null);
-      return [{ id: holiday.id, name: holiday.name, date, end: endRaw && endRaw > date ? endRaw : date }];
+      const end = endRaw && endRaw > date ? endRaw : date;
+      if (upcoming.some(item => !item.available && !item.hours && item.from <= date && end <= item.to)) return [];
+      return [{ id: holiday.id, name: holiday.name, date, end }];
     })
     .sort((a, b) => a.date.localeCompare(b.date))
     .slice(0, 4);
 
-  async function addTimeOff(from: string, to: string, why: string) {
-    if (!calendarId || add.isPending) return;
-    try {
-      await add.mutateAsync({
-        date: utcDate(from),
-        endDate: to > from ? utcDate(to) : undefined,
-        available: false,
-        reason: why.trim() || undefined,
-      });
-      setAdding(false);
-      setStart("");
-      setEnd("");
-      setReason("");
-      setFormError(null);
-    } catch {
-      // Shown from the mutation below.
-    }
-  }
-
-  const requestError =
-    add.error instanceof Error
-      ? apiErrorMessage(add.error)
-      : remove.error instanceof Error
-        ? apiErrorMessage(remove.error)
-        : null;
+  const removing = action && "removeId" in action ? upcoming.find(item => item.id === action.removeId) : null;
+  const close = () => onAction(null);
 
   return (
     <Panel Icon={CalendarOff} title={t("title")} lead={t("lead")}>
-      {requestError ? (
-        <Callout tone="red" role="alert">
-          {requestError}
-        </Callout>
-      ) : null}
-
       {!calendarId ? (
         <p className="nx-muted" style={{ margin: 0 }}>
           {t("needsHours")}
         </p>
+      ) : query.isPending ? <Skeleton height={60} /> : query.isError && !action ? (
+        <Callout tone="red" role="alert">{t("failed")} <Btn variant="secondary" onClick={() => void query.refetch()}>{t("retry")}</Btn></Callout>
       ) : (
         <>
           {upcoming.length === 0 ? (
@@ -553,7 +509,7 @@ function TimeOffPanel({
                     className="nx-icon-btn"
                     aria-label={t("removeAria", { dates: [formatRange(item.from, item.to), item.hours].filter(Boolean).join(" · ") })}
                     disabled={remove.isPending}
-                    onClick={() => void remove.mutateAsync(item.id).catch(() => {})}
+                    onClick={() => onAction({ removeId: item.id })}
                   >
                     <X size={18} strokeWidth={2} aria-hidden />
                   </button>
@@ -562,81 +518,24 @@ function TimeOffPanel({
             </ul>
           )}
 
-          {adding ? (
-            <form
-              className="nx-timeoff-form"
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (!start) return setFormError(t("errors.start"));
-                if (end && end < start) return setFormError(t("errors.endBeforeStart"));
-                setFormError(null);
-                void addTimeOff(start, end || start, reason);
-              }}
-            >
-              <FormLine>
-                <Field label={t("from")} flex="1 1 160px">
-                  {(ids) => (
-                    <Input
-                      id={ids.id}
-                      type="date"
-                      min={todayIso}
-                      value={start}
-                      onChange={(event) => setStart(event.target.value)}
-                      required
-                    />
-                  )}
-                </Field>
-                <Field label={t("to")} hint={t("toHint")} flex="1 1 160px">
-                  {(ids) => (
-                    <Input
-                      id={ids.id}
-                      aria-describedby={ids.describedBy}
-                      type="date"
-                      min={start || todayIso}
-                      value={end}
-                      onChange={(event) => setEnd(event.target.value)}
-                    />
-                  )}
-                </Field>
-              </FormLine>
-              <Field label={t("reason")}>
-                {(ids) => (
-                  <Input
-                    id={ids.id}
-                    value={reason}
-                    maxLength={REASON_MAX}
-                    onChange={(event) => setReason(event.target.value)}
-                    placeholder={t("reasonPlaceholder")}
-                  />
-                )}
-              </Field>
-              {formError ? (
-                <span className="nx-error" role="alert">
-                  {formError}
-                </span>
-              ) : null}
-              <div className="nx-panel-actions">
-                <Btn type="submit" loading={add.isPending} disabled={add.isPending}>
-                  {t("add")}
-                </Btn>
-                <Btn
-                  variant="secondary"
-                  onClick={() => {
-                    setAdding(false);
-                    setFormError(null);
-                  }}
-                >
-                  {t("cancel")}
-                </Btn>
-              </div>
-            </form>
-          ) : (
-            <div className="nx-panel-actions">
-              <Btn variant="secondary" onClick={() => setAdding(true)}>
-                <Plus size={18} strokeWidth={2} aria-hidden />
-                {t("addOpen")}
-              </Btn>
-            </div>
+          <div className="nx-panel-actions">
+            <Btn variant="secondary" onClick={() => onAction({})}>
+              <Plus size={18} strokeWidth={2} aria-hidden />
+              {t("addOpen")}
+            </Btn>
+          </div>
+          {action && !("removeId" in action) && (
+            <TimeOffDialog initial={action} calendarId={calendarId} onClose={close} />
+          )}
+          {removing && (
+            <ConfirmDialog open variant="danger" title={t("removeTitle")} confirmLabel={t("removeConfirm")} cancelLabel={t("cancel")}
+              description={<>
+                <strong>{[formatRange(removing.from, removing.to), removing.hours, removing.reason].filter(Boolean).join(" · ")}</strong>
+                <p>{t("removeMessage")}</p>
+                {remove.isError && <span role="alert">{apiErrorMessage(remove.error)}</span>}
+              </>}
+              pending={remove.isPending} onOpenChange={open => { if (!open) { remove.reset(); close(); } }}
+              onConfirm={() => remove.mutate(removing.id, { onSuccess: close })} />
           )}
 
           {holidayChips.length > 0 ? (
@@ -648,12 +547,11 @@ function TimeOffPanel({
                     key={holiday.id}
                     type="button"
                     className="nx-chip"
-                    disabled={add.isPending}
                     aria-label={t("holidayAria", {
                       name: holiday.name,
                       date: formatRange(holiday.date, holiday.end),
                     })}
-                    onClick={() => void addTimeOff(holiday.date, holiday.end, holiday.name)}
+                    onClick={() => onAction({ date: holiday.date, endDate: holiday.end, reason: holiday.name })}
                   >
                     <Plus size={15} strokeWidth={2.2} aria-hidden />
                     {holiday.name}

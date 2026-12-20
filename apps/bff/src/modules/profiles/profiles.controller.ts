@@ -228,7 +228,7 @@ export class ProfilesController {
   @ApiBearerAuth('JWT-auth')
   @ApiOperation({ summary: 'Get availability schedule for current welper' })
   @ApiQuery({ name: 'page', required: false, type: Number, description: 'Page number (default: 1)' })
-  @ApiQuery({ name: 'limit', required: false, type: Number, description: 'Items per page (default: 100)' })
+  @ApiQuery({ name: 'limit', required: false, type: Number, description: 'Items per page (omit both page and limit for the complete schedule)' })
   @ApiResponse({ status: 200, description: 'Availability schedule retrieved successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getAvailability(

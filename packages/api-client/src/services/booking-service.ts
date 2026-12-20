@@ -373,19 +373,22 @@ export function bookingOpeningsQuery(welperId: string | null | undefined, from: 
   };
 }
 
+/** Omit the end date when checking a change to the whole recurring week. */
+export async function getUpcomingBookings(dateFrom: string, dateTo?: string) {
+  const params = { dateFrom, dateTo, group: "upcoming" as const, limit: 100 };
+  const first = await getBookings(params);
+  const data = [...first.data];
+  for (let page = 2; page <= first.totalPages; page++) {
+    data.push(...(await getBookings({ ...params, page })).data);
+  }
+  return { ...first, data };
+}
+
 /** Keep the calendar separate from the paginated jobs list, under the same invalidation key. */
 export function welperWeekQuery(dateFrom: string, dateTo: string) {
   return {
     queryKey: ["bookings", "welper-week", dateFrom, dateTo] as const,
-    queryFn: async () => {
-      const params = { dateFrom, dateTo, group: "upcoming" as const, limit: 100 };
-      const first = await getBookings(params);
-      const data = [...first.data];
-      for (let page = 2; page <= first.totalPages; page++) {
-        data.push(...(await getBookings({ ...params, page })).data);
-      }
-      return { ...first, data };
-    },
+    queryFn: () => getUpcomingBookings(dateFrom, dateTo),
     staleTime: 0,
     refetchInterval: 60_000,
   };

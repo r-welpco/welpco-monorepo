@@ -1,9 +1,12 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
   ForbiddenException,
 } from '@nestjs/common';
+import { createHash } from 'node:crypto';
+import { RecurringPattern } from '../entities/recurring-pattern.enum';
 import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, Repository, In } from 'typeorm';
 import { AvailabilityCalendar } from '../entities/availability-calendar.entity';
@@ -59,6 +62,22 @@ export function excludeTime(windows: Window[], start: string, end: string): Wind
   });
 }
 
+/** The profile editor represents one weekly pattern and one pair of date limits. */
+export function weeklyScheduleState(rows: AvailabilityCalendar[]) {
+  const dates = (row: AvailabilityCalendar) => [row.effectiveDateStart, row.effectiveDateEnd]
+    .map((date) => date ? new Date(date).toISOString().slice(0, 10) : '').join('/');
+  const bounds = rows.length ? dates(rows[0]) : '';
+  const readOnly = rows.some((row) =>
+    !row.available || row.recurringPattern !== RecurringPattern.WEEKLY || dates(row) !== bounds ||
+    [row.startTime, row.endTime].some((time) => !/^\d{2}:\d{2}(?::00(?:\.0+)?)?$/.test(time)));
+  // Stable across result ordering and Postgres HH:mm:ss vs newly inserted HH:mm.
+  const keys = rows.map((row) => [
+    row.id, row.dayOfWeek, toHHmm(row.startTime), toHHmm(row.endTime),
+    row.recurringPattern, dates(row), row.available,
+  ].join('|')).sort();
+  return { readOnly, revision: createHash('sha256').update(JSON.stringify(keys)).digest('hex') };
+}
+
 @Injectable()
 export class AvailabilityService {
   constructor(
@@ -74,7 +93,7 @@ export class AvailabilityService {
   async findByWelperId(
     welperId: string,
     page: number = 1,
-    limit: number = 20,
+    limit: number | null = 20,
     dayOfWeek?: string,
     available?: boolean,
   ): Promise<{ data: AvailabilityCalendar[]; total: number; page: number; limit: number; totalPages: number }> {
@@ -89,16 +108,15 @@ export class AvailabilityService {
     const [data, total] = await this.availabilityRepository.findAndCount({
       where,
       order: { dayOfWeek: 'ASC', startTime: 'ASC' },
-      skip: (page - 1) * limit,
-      take: limit,
+      ...(limit == null ? {} : { skip: (page - 1) * limit, take: limit }),
     });
 
     return {
       data,
       total,
       page,
-      limit,
-      totalPages: Math.ceil(total / limit),
+      limit: limit ?? total,
+      totalPages: limit == null ? 1 : Math.ceil(total / limit),
     };
   }
 
@@ -141,6 +159,7 @@ export class AvailabilityService {
     welperId: string,
     updateDto: UpdateAvailabilityDto[],
     userId: string,
+    editor?: { revision?: string },
   ): Promise<AvailabilityCalendar[]> {
     // Verify ownership
     if (welperId !== userId) {
@@ -149,7 +168,7 @@ export class AvailabilityService {
 
     const saved = await this.availabilityRepository.manager.transaction(async (manager) => {
       await this.lockSchedule(manager, welperId);
-      return this.replaceHours(manager.getRepository(AvailabilityCalendar), welperId, updateDto);
+      return this.replaceHours(manager.getRepository(AvailabilityCalendar), welperId, updateDto, editor);
     });
     await this.eventPublisher.publishAvailabilityUpdated({ welperId, timestamp: new Date().toISOString() });
     return saved;
@@ -169,11 +188,28 @@ export class AvailabilityService {
     slots: Repository<AvailabilityCalendar>,
     welperId: string,
     updateDto: UpdateAvailabilityDto[],
+    editor?: { revision?: string },
   ): Promise<AvailabilityCalendar[]> {
     const existingCalendars = await slots.find({
       where: { welperId },
       order: { dayOfWeek: 'ASC', startTime: 'ASC' },
     });
+
+    if (editor) {
+      const current = weeklyScheduleState(existingCalendars);
+      if (current.readOnly || (editor.revision !== undefined && editor.revision !== current.revision) ||
+          (!editor.revision && existingCalendars.length > 100)) {
+        throw new ConflictException('Reload your weekly hours before saving');
+      }
+      // Older native clients omit the date limits. Never widen their saved schedule.
+      const first = existingCalendars[0];
+      if (first) {
+        for (const slot of updateDto) {
+          if (first.effectiveDateStart) slot.effectiveDateStart ??= new Date(first.effectiveDateStart).toISOString().slice(0, 10);
+          if (first.effectiveDateEnd) slot.effectiveDateEnd ??= new Date(first.effectiveDateEnd).toISOString().slice(0, 10);
+        }
+      }
+    }
 
     const usedExistingIds = new Set<string>();
     const matchedIncomingKeys = new Set<string>();

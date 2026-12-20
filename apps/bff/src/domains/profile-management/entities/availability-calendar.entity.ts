@@ -46,9 +46,9 @@ export class AvailabilityCalendar extends BaseEntity {
   @Column({ type: 'boolean', default: true })
   available!: boolean;
 
-  @Column({ name: 'effective_date_start', type: 'date', nullable: true })
+  @Column({ name: 'effective_date_start', type: 'date', utc: true, nullable: true })
   effectiveDateStart!: Date | null;
 
-  @Column({ name: 'effective_date_end', type: 'date', nullable: true })
+  @Column({ name: 'effective_date_end', type: 'date', utc: true, nullable: true })
   effectiveDateEnd!: Date | null;
 }

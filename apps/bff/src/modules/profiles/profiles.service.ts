@@ -1,6 +1,6 @@
 import type { CreateAvailabilityExceptionDto } from '../../domains/profile-management/availability/dto/create-availability-exception.dto';
 import { serviceTimeZone } from '../../domains/booking/booking-schedule-time';
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
 import { UpdateMyProfileDto } from './dto/update-my-profile.dto';
 import { ProfileCreationService } from '../../domains/profile-management/profile-creation/profile-creation.service';
 import { CustomerProfile } from '../../domains/profile-management/entities/customer-profile.entity';
@@ -10,14 +10,13 @@ import { CustomerProfileService } from '../../domains/profile-management/custome
 import { WelperProfileService } from '../../domains/profile-management/welper-profile/welper-profile.service';
 import { ServiceOfferingService } from '../../domains/profile-management/service-offering/service-offering.service';
 import { FavoriteService } from '../../domains/profile-management/favorite/favorite.service';
-import { AvailabilityService } from '../../domains/profile-management/availability/availability.service';
+import { AvailabilityService, weeklyScheduleState } from '../../domains/profile-management/availability/availability.service';
 import { UsersService } from '../../domains/user-management/users/users.service';
 import { SignupOrchestratorService } from '../../domains/user-management/auth/signup-orchestrator.service';
 import {
   customerWelperRoleForAuthUser,
   roleFromAccountType,
 } from '../../common/auth/effective-role.util';
-import { DayOfWeek } from '../../domains/profile-management/entities/day-of-week.enum';
 import { RecurringPattern } from '../../domains/profile-management/entities/recurring-pattern.enum';
 import { ProfileVisibility } from '../../domains/profile-management/entities/profile-visibility.enum';
 import {
@@ -253,16 +252,17 @@ export class ProfilesService {
     options?: { page?: number; limit?: number; dayOfWeek?: string; available?: boolean },
   ) {
     const page = options?.page ?? 1;
-    const limit = options?.limit ?? 100;
+    // The editor replaces the whole week. Only paginate explicitly paged requests.
+    const limit = options?.limit ?? (options?.page ? 100 : null);
     const result = await this.availabilityService.findByWelperId(
       userId, page, limit, options?.dayOfWeek, options?.available,
     );
-    return this.mapAvailabilityToFrontend(userId, result.data);
+    return this.mapAvailabilityToFrontend(userId, result.data, result.total > result.data.length);
   }
 
   async updateAvailability(userId: string, body: any) {
     const dtos = this.mapFrontendScheduleToUpdateDtos(body);
-    const saved = await this.availabilityService.update(userId, dtos, userId);
+    const saved = await this.availabilityService.update(userId, dtos, userId, { revision: body.revision });
     return this.mapAvailabilityToFrontend(userId, saved);
   }
 
@@ -294,10 +294,13 @@ export class ProfilesService {
     };
   }
 
-  private async mapAvailabilityToFrontend(welperId: string, calendars: any[]) {
+  private async mapAvailabilityToFrontend(welperId: string, calendars: any[], partial = false) {
+    const state = weeklyScheduleState(calendars);
+    if (partial) state.readOnly = true;
     const flexibleWithoutHours = await this.availabilityService.takesRequestsWithoutHours(welperId);
     if (!calendars.length) {
       return {
+        ...state,
         id: welperId,
         welperId,
         flexibleWithoutHours,
@@ -317,6 +320,7 @@ export class ProfilesService {
     }));
     const latest = calendars[calendars.length - 1];
     return {
+      ...state,
       id: welperId,
       flexibleWithoutHours,
       welperId,
@@ -330,7 +334,17 @@ export class ProfilesService {
   }
 
   private mapFrontendScheduleToUpdateDtos(body: any): any[] {
-    const timeSlots = body?.timeSlots ?? [];
+    const timeSlots = body?.timeSlots;
+    if (!Array.isArray(timeSlots)) throw new BadRequestException('A complete weekly schedule is required');
+    const clock = /^(?:[01]\d|2[0-3]):[0-5]\d(?::00)?$|^24:00(?::00)?$/;
+    for (const slot of timeSlots) {
+      if (!Number.isInteger(slot?.dayOfWeek) || !DAY_NUM_TO_BACKEND[slot.dayOfWeek] ||
+          typeof slot.startTime !== 'string' || typeof slot.endTime !== 'string' ||
+          !clock.test(slot.startTime) || !clock.test(slot.endTime) ||
+          slot.startTime.slice(0, 5) >= slot.endTime.slice(0, 5)) {
+        throw new BadRequestException('Invalid weekly time slot');
+      }
+    }
     const recurringPattern =
       RECURRING_FRONT_TO_BACK[body?.recurringPattern?.toLowerCase?.()] ?? RecurringPattern.WEEKLY;
     const effectiveDateStart = body?.effectiveStartDate
@@ -340,9 +354,9 @@ export class ProfilesService {
       ? new Date(body.effectiveEndDate).toISOString().slice(0, 10)
       : undefined;
     return timeSlots.map((slot: any) => ({
-      dayOfWeek: DAY_NUM_TO_BACKEND[slot.dayOfWeek] ?? DayOfWeek.MONDAY,
-      startTime: slot.startTime ?? '09:00',
-      endTime: slot.endTime ?? '17:00',
+      dayOfWeek: DAY_NUM_TO_BACKEND[slot.dayOfWeek],
+      startTime: slot.startTime,
+      endTime: slot.endTime,
       recurringPattern,
       available: true,
       effectiveDateStart,

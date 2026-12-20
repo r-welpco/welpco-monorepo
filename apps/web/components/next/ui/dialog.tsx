@@ -53,7 +53,6 @@ export function Dialog({
   className,
 }: DialogProps) {
   const t = useTranslations("next.shell.common");
-  const descriptionId = useId();
   const hasBody = Children.toArray(children).length > 0;
   const blockDismiss = (event: Event) => {
     if (busy || alert) event.preventDefault();
@@ -73,7 +72,7 @@ export function Dialog({
           data-size={size}
           role={alert ? "alertdialog" : "dialog"}
           onCloseAutoFocus={onCloseAutoFocus}
-          aria-describedby={description ? descriptionId : undefined}
+          {...(!description && { "aria-describedby": undefined })}
           onKeyDown={onKeyDown}
           onPointerDownOutside={blockDismiss}
           onInteractOutside={blockDismiss}
@@ -85,9 +84,9 @@ export function Dialog({
             <div className="nx-dialog-head-text">
               <RadixDialog.Title className="nx-dialog-title">{title}</RadixDialog.Title>
               {description ? (
-                <div id={descriptionId} className="nx-dialog-desc">
-                  {description}
-                </div>
+                <RadixDialog.Description asChild>
+                  <div className="nx-dialog-desc">{description}</div>
+                </RadixDialog.Description>
               ) : null}
             </div>
             {alert ? null : (

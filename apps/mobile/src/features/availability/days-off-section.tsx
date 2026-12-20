@@ -1,13 +1,15 @@
 import { formatTimeRange } from "@/features/booking/format";
-import { useEffect, useMemo, useState } from "react";
-import { ScrollView, StyleSheet, Switch, View } from "react-native";
+import { useMemo, useState } from "react";
+import { ScrollView, StyleSheet, View } from "react-native";
 import * as Haptics from "expo-haptics";
-import { parseDateOnly, todayLocalIso } from "@welpco/domain";
+import { useQuery } from "@tanstack/react-query";
+import { welperWeekQuery } from "@welpco/api-client/services/booking-service";
+import { reviewTimeOff, type TimeOffAction, type TimeOffDraft, parseDateOnly, todayLocalIso } from "@welpco/domain";
 import {
   BottomBar,
   Button,
   Callout,
-  confirmAction,
+  TimeField,
   DateField,
   IconButton,
   ListItem,
@@ -20,7 +22,6 @@ import {
   SPACE,
   Text,
   TextArea,
-  useTheme,
   useToast,
 } from "@welpco/ui-native";
 import {
@@ -58,35 +59,43 @@ function formatRange(dayOff: Pick<DayOff, "start" | "end">, intlLocale: string):
 }
 
 interface AddDayOffSheetProps {
-  visible: boolean;
+  initial: TimeOffDraft;
   calendarId: string;
   intlLocale: string;
   onClose: () => void;
 }
 
-function AddDayOffSheet({ visible, calendarId, intlLocale, onClose }: AddDayOffSheetProps) {
+function AddDayOffSheet({ initial, calendarId, intlLocale, onClose }: AddDayOffSheetProps) {
   const t = useTranslations("mobile.availability.daysOff");
   const tr = useTranslations("mobile.availability");
   const toast = useToast();
   const errorMessage = useErrorMessage();
   const handleGuard = useAccountGuardHandler();
   const add = useAddException();
-  const [kind, setKind] = useState<"single" | "range">("single");
-  const [start, setStart] = useState<string | null>(null);
-  const [end, setEnd] = useState<string | null>(null);
-  const [reason, setReason] = useState("");
+  const [kind, setKind] = useState<"single" | "partial" | "range">(
+    initial.startTime ? "partial" : initial.endDate && initial.endDate !== initial.date ? "range" : "single");
+  const [start, setStart] = useState<string | null>(initial.date ?? null);
+  const [end, setEnd] = useState<string | null>(initial.endDate ?? null);
+  const [startTime, setStartTime] = useState(initial.startTime ?? "12:00");
+  const [endTime, setEndTime] = useState(initial.endTime ?? "13:00");
+  const [reason, setReason] = useState(initial.reason ?? "");
   const [error, setError] = useState<DayOffError | null>(null);
-
-  useEffect(() => {
-    if (!visible) return;
-    setKind("single");
-    setStart(null);
-    setEnd(null);
-    setReason("");
-    setError(null);
-  }, [visible]);
-
-  const today = parseDateOnly(todayLocalIso()) ?? new Date();
+  const todayIso = todayLocalIso();
+  const today = parseDateOnly(todayIso) ?? new Date();
+  const partial = kind === "partial";
+  const date = start ?? "";
+  const endDate = kind === "range" ? end ?? "" : date;
+  const times = partial ? { startTime, endTime } : {};
+  const checkDates = !!parseDateOnly(date) && !!parseDateOnly(endDate) && date >= todayIso && endDate >= date;
+  const visits = useQuery({ ...welperWeekQuery(date, endDate), enabled: checkDates });
+  const exceptions = useAvailabilityExceptions(calendarId);
+  const review = reviewTimeOff({ date, endDate, ...times }, todayIso, calendarId,
+    visits.data?.data ?? [], exceptions.data ?? []);
+  const failed = visits.isError || exceptions.isError;
+  const checking = visits.isPending || visits.isFetching || exceptions.isPending || exceptions.isFetching;
+  const disabled = review.invalid || review.duplicate || checking || failed || add.isPending;
+  const warning = !date || !endDate ? null : review.invalidDate ? "invalidDate" : review.invalid ? "invalidTime"
+    : failed ? "failed" : checking ? "checking" : review.duplicate ? "duplicate" : review.overlap ? "overlap" : null;
   const range = kind === "range";
   const errorText = (field: DayOffError["field"]) =>
     error?.field === field ? t(`errors.${error.code}`, { max: DAY_OFF_REASON_MAX }) : undefined;
@@ -94,12 +103,12 @@ function AddDayOffSheet({ visible, calendarId, intlLocale, onClose }: AddDayOffS
   async function submit() {
     const problem = validateDayOff({ start, end: range ? end : null, reason }, range);
     setError(problem);
-    if (problem || !start) {
+    if (disabled || problem || !start) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
       return;
     }
     try {
-      await add.mutateAsync({ calendarId, date: start, endDate: range ? end : null, reason });
+      await add.mutateAsync({ calendarId, date: start, endDate: range ? end : null, ...times, reason });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       toast.show({ message: t("added"), tone: "success", icon: "checkmark-circle" });
       onClose();
@@ -110,9 +119,9 @@ function AddDayOffSheet({ visible, calendarId, intlLocale, onClose }: AddDayOffS
   }
 
   return (
-    <Sheet visible={visible} onClose={onClose} title={t("sheetTitle")} closeLabel={tr("cancel")}>
+    <>
       <ScrollView contentContainerStyle={styles.sheetContent} keyboardShouldPersistTaps="handled">
-        <SegmentedControl<"single" | "range">
+        <SegmentedControl<"single" | "partial" | "range">
           accessibilityLabel={t("kindLabel")}
           value={kind}
           onChange={(next) => {
@@ -121,6 +130,7 @@ function AddDayOffSheet({ visible, calendarId, intlLocale, onClose }: AddDayOffS
           }}
           segments={[
             { value: "single", label: t("single") },
+            { value: "partial", label: t("partial") },
             { value: "range", label: t("range") },
           ]}
         />
@@ -156,6 +166,20 @@ function AddDayOffSheet({ visible, calendarId, intlLocale, onClose }: AddDayOffS
             error={errorText("end")}
           />
         ) : null}
+        {partial && <View style={styles.actions}>
+          <View style={styles.flex}>
+            <TimeField label={t("startTime")} value={startTime} onChange={setStartTime} locale={intlLocale}
+              placeholder={tr("pickTime")} doneLabel={tr("done")} minuteInterval={Number(startTime.slice(-2)) % 15 ? 1 : 15} />
+          </View>
+          <View style={styles.flex}>
+            <TimeField label={t("endTime")} value={endTime} onChange={setEndTime} locale={intlLocale}
+              placeholder={tr("pickTime")} doneLabel={tr("done")} minuteInterval={Number(endTime.slice(-2)) % 15 ? 1 : 15} />
+          </View>
+        </View>}
+        {warning && <Callout tone={warning === "checking" ? "info" : "warning"}>{t(warning)}</Callout>}
+        {failed && checkDates && <Button variant="soft" onPress={() => {
+          void visits.refetch(); void exceptions.refetch();
+        }}>{tr("retry")}</Button>}
         <TextArea
           label={t("reason")}
           value={reason}
@@ -169,135 +193,98 @@ function AddDayOffSheet({ visible, calendarId, intlLocale, onClose }: AddDayOffS
           counter={t("reasonCount", { count: reason.length, max: DAY_OFF_REASON_MAX })}
           error={errorText("reason")}
         />
+        <Text size="2" color="muted">{t("immediate")}</Text>
       </ScrollView>
       <BottomBar safeArea={false}>
-        <Button onPress={() => void submit()} loading={add.isPending}>
-          {t("save")}
+        <Button disabled={disabled} onPress={() => void submit()} loading={add.isPending}>
+          {t(warning === "overlap" ? "saveAnyway" : "save")}
         </Button>
       </BottomBar>
-    </Sheet>
+    </>
   );
 }
 
-interface HolidaysSheetProps {
-  visible: boolean;
-  calendarId: string;
-  daysOff: DayOff[];
-  intlLocale: string;
-  onClose: () => void;
-}
-
-function HolidaysSheet({ visible, calendarId, daysOff, intlLocale, onClose }: HolidaysSheetProps) {
+function HolidaysSheet({ onPick, daysOff, intlLocale }: {
+  onPick: (draft: TimeOffDraft) => void; daysOff: DayOff[]; intlLocale: string;
+}) {
   const t = useTranslations("mobile.availability.daysOff");
-  const tr = useTranslations("mobile.availability");
-  const { colors } = useTheme();
-  const toast = useToast();
-  const errorMessage = useErrorMessage();
   const profile = useWelperProfile();
-  const add = useAddException();
-  const remove = useRemoveException();
-  const [busy, setBusy] = useState<string | null>(null);
-
   const center = profile.data?.serviceArea?.centerAddress;
   const province = center?.stateProvince?.trim() || null;
   const country = center?.country?.trim() || "CA";
   const year = new Date().getFullYear();
-  const enabled = visible && !profile.isPending;
+  const enabled = !profile.isPending;
   const thisYear = useHolidays(province, year, { country, enabled });
   const nextYear = useHolidays(province, year + 1, { country, enabled });
 
   const todayIso = todayLocalIso();
   const rows = useMemo(
-    () => holidayRows([...(thisYear.data ?? []), ...(nextYear.data ?? [])], daysOff, todayIso).slice(0, 15),
+    () => holidayRows([...(thisYear.data ?? []), ...(nextYear.data ?? [])], daysOff, todayIso).filter(row => !row.dayOffId && row.date >= todayIso).slice(0, 15),
     [daysOff, nextYear.data, thisYear.data, todayIso],
   );
-  const loading = enabled && (thisYear.isPending || nextYear.isPending);
-
-  async function toggle(row: (typeof rows)[number], on: boolean) {
-    setBusy(row.id);
-    Haptics.selectionAsync().catch(() => {});
-    try {
-      if (on) {
-        await add.mutateAsync({ calendarId, date: row.date, endDate: row.end, reason: row.name });
-        toast.show({ message: t("holidayAdded"), tone: "success" });
-      } else if (row.dayOffId) {
-        await remove.mutateAsync(row.dayOffId);
-        toast.show({ message: t("holidayRemoved"), tone: "neutral" });
-      }
-    } catch (error) {
-      toast.show({ message: errorMessage(error, t("holidayFailed")), tone: "danger" });
-    } finally {
-      setBusy(null);
-    }
-  }
+  const loading = profile.isPending || thisYear.isPending || nextYear.isPending;
 
   return (
-    <Sheet visible={visible} onClose={onClose} title={t("holidaysTitle")} closeLabel={tr("done")}>
-      <ScrollView contentContainerStyle={styles.sheetContent}>
-        <Text color="muted">{t("holidaysHelp")}</Text>
-        {!province && !profile.isPending ? <Callout tone="info">{t("holidaysNational")}</Callout> : null}
-        {loading ? (
-          <ListSection>
-            {[0, 1, 2, 3].map((i) => (
-              <SkeletonListItem key={i} />
-            ))}
-          </ListSection>
-        ) : thisYear.isError && nextYear.isError ? (
-          <Callout tone="danger">{t("holidaysError")}</Callout>
-        ) : rows.length === 0 ? (
-          <Text color="muted">{t("holidaysEmpty")}</Text>
-        ) : (
-          <ListSection>
-            {rows.map((row) => (
-              <ListItem
-                key={`${row.id}-${row.date}`}
-                title={row.name}
-                subtitle={formatRange({ start: row.date, end: row.end }, intlLocale)}
-                trailing={
-                  <Switch
-                    value={!!row.dayOffId}
-                    disabled={busy !== null}
-                    onValueChange={(on) => void toggle(row, on)}
-                    accessibilityLabel={row.name}
-                    trackColor={{ true: colors.roles.primary[9], false: colors.roles.neutral[6] }}
-                    ios_backgroundColor={colors.roles.neutral[6]}
-                  />
-                }
-              />
-            ))}
-          </ListSection>
-        )}
-      </ScrollView>
-    </Sheet>
+    <ScrollView contentContainerStyle={styles.sheetContent}>
+      <Text color="muted">{t("holidaysHelp")}</Text>
+      {!province && !profile.isPending ? <Callout tone="info">{t("holidaysNational")}</Callout> : null}
+      {loading ? (
+        <ListSection>
+          {[0, 1, 2, 3].map((i) => (
+            <SkeletonListItem key={i} />
+          ))}
+        </ListSection>
+      ) : thisYear.isError && nextYear.isError ? (
+        <Callout tone="danger">{t("holidaysError")}</Callout>
+      ) : rows.length === 0 ? (
+        <Text color="muted">{t("holidaysEmpty")}</Text>
+      ) : (
+        <ListSection>
+          {rows.map((row) => (
+            <ListItem
+              key={`${row.id}-${row.date}`}
+              title={row.name}
+              subtitle={formatRange({ start: row.date, end: row.end }, intlLocale)}
+              onPress={() => onPick({ date: row.date, endDate: row.end, reason: row.name })}
+            />
+          ))}
+        </ListSection>
+      )}
+    </ScrollView>
   );
 }
 
-/**
- * Days off (W-D4): upcoming blocked dates with remove, plus sheets to add one
- * (single day or range) and to toggle provincial holidays.
- */
-export function DaysOffSection({ calendarId, intlLocale }: { calendarId: string | null; intlLocale: string }) {
+function dayOffLabel(dayOff: DayOff, locale: string) {
+  const hours = dayOff.startTime && dayOff.endTime && formatTimeRange(dayOff.startTime, dayOff.endTime, locale);
+  return [formatRange(dayOff, locale), hours].filter(Boolean).join(" · ");
+}
+
+export function DaysOffSection({ calendarId, intlLocale, action, onAction }: {
+  calendarId: string | null; intlLocale: string;
+  action: TimeOffAction | null; onAction: (action: TimeOffAction | null) => void;
+}) {
   const t = useTranslations("mobile.availability.daysOff");
   const tr = useTranslations("mobile.availability");
   const toast = useToast();
   const errorMessage = useErrorMessage();
   const exceptions = useAvailabilityExceptions(calendarId);
   const remove = useRemoveException();
-  const [sheet, setSheet] = useState<"add" | "holidays" | null>(null);
+  const [holidays, setHolidays] = useState(false);
   const todayIso = todayLocalIso();
   const daysOff = useMemo(() => upcomingDaysOff(exceptions.data, todayIso), [exceptions.data, todayIso]);
 
+  const adding = action && !("removeId" in action) ? action : null;
+  const removing = action && "removeId" in action ? daysOff.find(day => day.id === action.removeId) : null;
+  function close() {
+    setHolidays(false);
+    onAction(null);
+  }
+
   async function handleRemove(dayOff: DayOff) {
-    const ok = await confirmAction({
-      title: t("removeTitle"),
-      message: t("removeMessage"),
-      confirmLabel: t("removeConfirm"),
-      cancelLabel: tr("cancel"),
-      destructive: true,
-    });
-    if (!ok) return;
+    if (remove.isPending) return;
     try {
       await remove.mutateAsync(dayOff.id);
+      close();
       toast.show({ message: t("removed"), tone: "neutral" });
     } catch (error) {
       toast.show({ message: errorMessage(error, t("removeFailed")), tone: "danger" });
@@ -319,12 +306,15 @@ export function DaysOffSection({ calendarId, intlLocale }: { calendarId: string 
               <SkeletonListItem />
               <SkeletonListItem />
             </ListSection>
-          ) : exceptions.isError && !exceptions.data ? (
-            <Callout tone="danger">{t("loadError")}</Callout>
+          ) : exceptions.isError ? (
+            <>
+              <Callout tone="danger">{t("loadError")}</Callout>
+              <Button variant="soft" onPress={() => void exceptions.refetch()}>{tr("retry")}</Button>
+            </>
           ) : (
             <ListSection footer={daysOff.length === 0 ? t("empty") : undefined}>
               {daysOff.map((dayOff) => {
-                const range = [formatRange(dayOff, intlLocale), dayOff.startTime && dayOff.endTime && formatTimeRange(dayOff.startTime, dayOff.endTime, intlLocale)].filter(Boolean).join(" · ");
+                const range = dayOffLabel(dayOff, intlLocale);
                 const count = dayCount(dayOff.start, dayOff.end);
                 return (
                   <ListItem
@@ -336,7 +326,7 @@ export function DaysOffSection({ calendarId, intlLocale }: { calendarId: string 
                       <IconButton
                         icon="trash-outline"
                         accessibilityLabel={`${t("remove")}, ${range}`}
-                        onPress={() => void handleRemove(dayOff)}
+                        onPress={() => onAction({ removeId: dayOff.id })}
                       />
                     }
                     chevron={false}
@@ -346,26 +336,31 @@ export function DaysOffSection({ calendarId, intlLocale }: { calendarId: string 
             </ListSection>
           )}
           <View style={styles.actions}>
-            <Button variant="soft" style={styles.flex} onPress={() => setSheet("add")}>
+            <Button disabled={!exceptions.data || exceptions.isError} variant="soft" style={styles.flex} onPress={() => onAction({})}>
               {t("add")}
             </Button>
-            <Button variant="soft" color="neutral" style={styles.flex} onPress={() => setSheet("holidays")}>
+            <Button disabled={!exceptions.data || exceptions.isError} variant="soft" color="neutral" style={styles.flex} onPress={() => setHolidays(true)}>
               {t("addHolidays")}
             </Button>
           </View>
-          <AddDayOffSheet
-            visible={sheet === "add"}
-            calendarId={calendarId}
-            intlLocale={intlLocale}
-            onClose={() => setSheet(null)}
-          />
-          <HolidaysSheet
-            visible={sheet === "holidays"}
-            calendarId={calendarId}
-            daysOff={daysOff}
-            intlLocale={intlLocale}
-            onClose={() => setSheet(null)}
-          />
+          <Sheet visible={holidays || !!removing || !!adding} onClose={close} closeLabel={tr("cancel")}
+            title={t(holidays ? "holidaysTitle" : removing ? "removeTitle" : "sheetTitle")}>
+            {holidays ? (
+              <HolidaysSheet daysOff={daysOff} intlLocale={intlLocale}
+                onPick={draft => { setHolidays(false); onAction(draft); }} />
+            ) : adding ? (
+              <AddDayOffSheet initial={adding} calendarId={calendarId} intlLocale={intlLocale} onClose={close} />
+            ) : removing ? (
+              <View style={styles.sheetContent}>
+                <Text>{dayOffLabel(removing, intlLocale)}</Text>
+                {removing.reason && <Text color="muted">{removing.reason}</Text>}
+                <Text>{t("removeMessage")}</Text>
+                <Button color="danger" loading={remove.isPending} onPress={() => void handleRemove(removing)}>
+                  {t("removeConfirm")}
+                </Button>
+              </View>
+            ) : null}
+          </Sheet>
         </>
       )}
     </View>

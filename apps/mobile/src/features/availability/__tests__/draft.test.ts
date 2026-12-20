@@ -11,7 +11,7 @@ import {
   weekReducer,
   type ApiTimeSlot,
   type WeekDraft,
-} from "../draft";
+} from "@welpco/domain";
 
 const MON = 0;
 const TUE = 1;

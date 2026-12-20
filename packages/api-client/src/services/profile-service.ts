@@ -338,17 +338,16 @@ export async function deleteServiceOffering(offeringId: string): Promise<void> {
 
 // Availability - GET/PUT /api/profiles/me/availability (BFF)
 // Using React.cache() for per-request deduplication when called from server components
-export const getAvailability = async (_welperId: string): Promise<AvailabilitySchedule | null> => {
-  try {
-    const response = await apiClient.get<AvailabilitySchedule>("/api/profiles/me/availability");
-    return response;
-  } catch (error) {
-    const err = error as { statusCode?: number; message?: string };
-    if (err.statusCode === 401 || err.statusCode === 404) {
-      return null;
-    }
-    throw error;
+export const getAvailability = async (_welperId: string): Promise<AvailabilitySchedule> => {
+  const schedule = await apiClient.get<AvailabilitySchedule>("/api/profiles/me/availability");
+  // The API returns { timeSlots: [] } for a new Welper. A failed read isn't an empty week.
+  if (!schedule?.id || !Array.isArray(schedule.timeSlots) || schedule.timeSlots.some((slot) =>
+    !Number.isInteger(slot?.dayOfWeek) || slot.dayOfWeek < 0 || slot.dayOfWeek > 6 ||
+    typeof slot.startTime !== "string" || typeof slot.endTime !== "string"
+  )) {
+    throw new Error("Invalid availability response");
   }
+  return schedule;
 };
 
 export async function updateAvailability(
@@ -359,23 +358,14 @@ export async function updateAvailability(
   return response;
 }
 
-// Using React.cache() for per-request deduplication when called from server components
-export const getAvailabilityExceptions = async (
-  calendarId: string
-): Promise<AvailabilityException[]> => {
-  try {
-    const url = calendarId
-      ? `/api/profiles/me/availability/exceptions?calendarId=${encodeURIComponent(calendarId)}`
-      : "/api/profiles/me/availability/exceptions";
-    const response = await apiClient.get<AvailabilityException[]>(url);
-    return response;
-  } catch (error) {
-    const err = error as { statusCode?: number; message?: string };
-    if (err.statusCode === 401 || err.statusCode === 404) {
-      return [];
-    }
-    throw error;
-  }
+/** A failed time-off check must not look like a clear calendar. */
+export const getAvailabilityExceptions = async (calendarId: string): Promise<AvailabilityException[]> => {
+  const url = calendarId
+    ? `/api/profiles/me/availability/exceptions?calendarId=${encodeURIComponent(calendarId)}`
+    : "/api/profiles/me/availability/exceptions";
+  const response = await apiClient.get<AvailabilityException[]>(url);
+  if (!Array.isArray(response)) throw new Error("Invalid time off response");
+  return response;
 };
 
 /** Format date as YYYY-MM-DD using UTC components. Use when sending date-only values to the API so the selected calendar day is preserved (date inputs create UTC-midnight Date). */
@@ -489,4 +479,3 @@ export async function updateServicePreferences(
   const response = await apiClient.put<ServicePreferences>("/api/profiles/me/preferences", preferences);
   return response;
 }
-

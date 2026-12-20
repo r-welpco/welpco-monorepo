@@ -208,7 +208,7 @@ export function useAvailabilityExceptions(calendarId: string) {
     queryKey: ["availabilityExceptions", calendarId],
     queryFn: () => getAvailabilityExceptions(calendarId),
     enabled: !!calendarId && isAuthenticated,
-    staleTime: 5 * 60 * 1000,
+    staleTime: 0,
   });
 }
 
@@ -217,7 +217,8 @@ export function useUpdateAvailability(welperId: string) {
   return useMutation({
     mutationFn: (schedule: Parameters<typeof updateAvailability>[1]) =>
       updateAvailability(welperId, schedule),
-    onSuccess: () => {
+    onSuccess: (saved) => {
+      queryClient.setQueryData(["availability", welperId], saved);
       queryClient.invalidateQueries({ queryKey: ["availability", welperId] });
       void invalidateSetupChecklists(queryClient);
     },
@@ -229,9 +230,7 @@ export function useAddAvailabilityException(calendarId: string) {
   return useMutation({
     mutationFn: (exception: Parameters<typeof addAvailabilityException>[1]) =>
       addAvailabilityException(calendarId, exception),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["availabilityExceptions", calendarId] });
-    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["availabilityExceptions", calendarId] }),
   });
 }
 
@@ -239,9 +238,7 @@ export function useRemoveAvailabilityException(calendarId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (exceptionId: string) => removeAvailabilityException(exceptionId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["availabilityExceptions", calendarId] });
-    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["availabilityExceptions", calendarId] }),
   });
 }
 

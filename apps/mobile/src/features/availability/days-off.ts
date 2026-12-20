@@ -106,7 +106,7 @@ interface RawHoliday {
 
 /**
  * Upcoming holidays (deduplicated by date and name), each matched to an
- * existing day off that starts on the same date.
+ * existing day off covering the entire holiday.
  */
 export function holidayRows(
   holidays: readonly RawHoliday[],
@@ -124,7 +124,7 @@ export function holidayRows(
       const key = `${date}|${holiday.name}`;
       if (seen.has(key)) return [];
       seen.add(key);
-      const match = daysOff.find((dayOff) => !dayOff.startTime && dayOff.start === date);
+      const match = daysOff.find((dayOff) => !dayOff.startTime && dayOff.start <= date && dayOff.end >= end);
       return [{ id: holiday.id, name: holiday.name, date, end, dayOffId: match?.id ?? null }];
     })
     .sort((a, b) => a.date.localeCompare(b.date));

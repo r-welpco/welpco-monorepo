@@ -1,24 +1,13 @@
 /**
- * Weekly hours editor state (docs/mobile-phase-3-plan.md, W-D4). Edits stay
- * in a draft until Save. Pure, so it is unit tested.
+ * Shared weekly hours editor. Edits stay in a draft until Save.
  *
  * The UI lists days Monday first (index 0 = Monday … 6 = Sunday); the API
  * uses `dayOfWeek` 0 = Sunday … 6 = Saturday.
  */
-import {
-  fromMinutes,
-  MIN_WEEKLY_SLOT_MINUTES,
-  MINUTES_PER_DAY,
-  toMinutes,
-  validateWeeklySlots,
-  type WeeklySlotErrorCode,
-} from "@welpco/domain";
+import { fromMinutes, MINUTES_PER_DAY, toMinutes } from "./time";
+import { MIN_WEEKLY_SLOT_MINUTES, validateWeeklySlots, type WeeklySlotErrorCode, type WeeklySlotInput } from "./weekly-slots";
 
-export interface ApiTimeSlot {
-  dayOfWeek: number;
-  startTime: string;
-  endTime: string;
-}
+export type ApiTimeSlot = WeeklySlotInput;
 
 export interface SlotDraft {
   /** Stable key for list rendering and edits. */
@@ -201,4 +190,59 @@ export function validateWeek(week: WeekDraft): Record<string, SlotError> {
 /** Days with at least one slot, Monday first. */
 export function openDays(week: WeekDraft): boolean[] {
   return week.days.map((day) => day.slots.length > 0);
+}
+
+/** Group only identical intervals. API weekdays stay Sunday = 0, even in a Monday-first UI. */
+export type WeeklyGroup = Omit<ApiTimeSlot, "dayOfWeek"> & { days: number[] };
+
+export function groupWeeklySlots(slots: readonly ApiTimeSlot[]): WeeklyGroup[] {
+  const groups = new Map<string, WeeklyGroup>();
+  for (const { dayOfWeek, startTime, endTime } of slots) {
+    const key = startTime + "-" + endTime;
+    const group: WeeklyGroup = groups.get(key) ?? { startTime, endTime, days: [] };
+    group.days.push(dayOfWeek);
+    groups.set(key, group);
+  }
+  return [...groups.values()];
+}
+
+export function ungroupWeeklySlots(groups: readonly WeeklyGroup[]): ApiTimeSlot[] {
+  return groups.flatMap(({ days, startTime, endTime }) =>
+    days.map((dayOfWeek) => ({ dayOfWeek, startTime, endTime })),
+  ).sort((a, b) => a.dayOfWeek - b.dayOfWeek || a.startTime.localeCompare(b.startTime));
+}
+
+/** A refetch can replace the saved week, but must never silently rebase unsaved hours. */
+export type SavedWeek = {
+  readOnly?: boolean;
+  timeSlots: ApiTimeSlot[];
+  revision?: string;
+  recurringPattern: string;
+  effectiveStartDate?: Date;
+  effectiveEndDate?: Date;
+};
+
+export function weekVersion(schedule: SavedWeek): string {
+  return schedule.revision ?? JSON.stringify([
+    draftToApi(draftFromApi(schedule.timeSlots)), schedule.recurringPattern,
+    schedule.effectiveStartDate, schedule.effectiveEndDate,
+  ]);
+}
+
+export type WeekEdit = { week: WeekDraft; version: string };
+
+export function editWeek(saved: SavedWeek, edit: WeekEdit | null, actions: WeekAction[]): WeekEdit | null {
+  const week = actions.reduce(weekReducer, edit?.week ?? draftFromApi(saved.timeSlots));
+  if (!isDirty(week, saved.timeSlots) && !week.days.some((day) => day.stash.length)) return null;
+  return { week, version: edit?.version ?? weekVersion(saved) };
+}
+
+export function weeklyUpdate(saved: SavedWeek, week: WeekDraft) {
+  return {
+    revision: saved.revision,
+    recurringPattern: "weekly" as const,
+    effectiveStartDate: saved.effectiveStartDate,
+    effectiveEndDate: saved.effectiveEndDate,
+    timeSlots: draftToApi(week),
+  };
 }

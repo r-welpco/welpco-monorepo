@@ -305,6 +305,39 @@ describe('Booking an ad-hoc-only welper (e2e)', () => {
       return { b, hold };
     }
 
+    it('keeps bookings and holds intact when editing weekly hours and rejecting a stale save', async () => {
+      const { b, hold } = await authorized('2030-01-21', '2030-01-23T22:00Z');
+      const booking = () => dataSource.manager.findOneByOrFail(BookingRequest, { id: b.id });
+      const payment = () => dataSource.manager.findOneByOrFail(BookingPayment, { id: hold.id });
+      const before = await Promise.all([booking(), payment()]);
+      const api = request(app.getHttpServer());
+      const path = '/api/profiles/me/availability';
+      const token = 'Bearer ' + authHelper.generateAccessToken({
+        id: adHocWelper.id, email: adHocWelper.email, accountType: adHocWelper.accountType,
+      });
+      const load = async () => (await api.get(path).set('Authorization', token).expect(200)).body;
+      const initial = await load();
+      const timeSlots = [{ dayOfWeek: 1, startTime: '13:15', endTime: '18:45' }];
+      try {
+        const { body } = await api.put(path).set('Authorization', token).send({
+          revision: initial.revision, timeSlots, recurringPattern: 'weekly',
+          effectiveStartDate: '2030-01-14', effectiveEndDate: '2030-02-28',
+        }).expect(200);
+        expect(body.revision).not.toEqual(initial.revision);
+        await api.put(path).set('Authorization', token)
+          .send({ revision: initial.revision, timeSlots: [] }).expect(409);
+        expect(await load()).toMatchObject({
+          revision: body.revision, timeSlots, effectiveStartDate: '2030-01-14T00:00:00.000Z',
+          effectiveEndDate: '2030-02-28T00:00:00.000Z',
+        });
+        expect((await openings(b.welperId, '2030-01-21').expect(200)).body.days[0].windows)
+          .toEqual([{ startTime: '13:15', endTime: '18:45' }]);
+        expect(await Promise.all([booking(), payment()])).toEqual(before);
+      } finally {
+        await app.get(AvailabilityService).update(b.welperId, [], b.welperId);
+      }
+    });
+
     it('explains a blocked move to both participants without opening a new time window', async () => {
       const b = await accepted('2030-08-19');
       const moves = app.get(BookingRescheduleService);

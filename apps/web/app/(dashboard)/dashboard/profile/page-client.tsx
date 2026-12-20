@@ -248,7 +248,7 @@ export default function ProfilePageClient({ user: serverUser }: ProfilePageClien
   const { data: favoriteWelpersRaw } = useFavoriteWelpers(isCustomer && sessionReady ? user.id : "");
   const favoriteWelpers = favoriteWelpersRaw?.items ?? [];
   const { data: serviceOfferings = [] } = useServiceOfferings(isWelper && sessionReady ? user.id : "");
-  const { data: availabilitySchedule } = useAvailability(isWelper && sessionReady ? user.id : "");
+  const { data: availabilitySchedule, isError: availabilityError } = useAvailability(isWelper && sessionReady ? user.id : "");
   const { data: availabilityExceptions = [] } = useAvailabilityExceptions(
     sessionReady && availabilitySchedule?.id ? availabilitySchedule.id : ""
   );
@@ -858,15 +858,16 @@ export default function ProfilePageClient({ user: serverUser }: ProfilePageClien
                         dayNames: welperAvailabilityLabels.dayNames,
                       }}
                       defaultSchedule={availabilitySchedule || undefined}
-                      loading={isLoading || updateAvailabilityMutation.isPending}
+                      loading={isLoading || !availabilitySchedule || availabilityError || availabilitySchedule.readOnly || updateAvailabilityMutation.isPending}
                       onChange={async (schedule) => {
-                        if (!isWelper || !user?.id) return;
+                        if (!isWelper || !user?.id || !availabilitySchedule || availabilityError || availabilitySchedule.readOnly) return;
                         try {
                           await updateAvailabilityMutation.mutateAsync({
+                            revision: availabilitySchedule.revision,
                             timeSlots: schedule.timeSlots,
                             recurringPattern: "weekly",
-                            effectiveStartDate: schedule.effectiveStartDate,
-                            effectiveEndDate: schedule.effectiveEndDate,
+                            effectiveStartDate: availabilitySchedule.effectiveStartDate,
+                            effectiveEndDate: availabilitySchedule.effectiveEndDate,
                           });
                         } catch (err) {
                           console.error("Failed to update availability:", err);

@@ -13,6 +13,7 @@ import { AccountType } from '../../domains/user-management/entities/user-account
 
 describe('ProfilesService', () => {
   let service: ProfilesService;
+  let availability: jest.Mocked<AvailabilityService>;
   let customerProfileService: jest.Mocked<Pick<CustomerProfileService, 'findByCustomerId' | 'update' | 'markOnboardingComplete'>>;
   let welperProfileService: jest.Mocked<
     Pick<
@@ -55,6 +56,7 @@ describe('ProfilesService', () => {
     };
 
     const mockAvailabilityService = {
+      takesRequestsWithoutHours: jest.fn().mockResolvedValue(false),
       findByWelperId: jest.fn(),
       update: jest.fn(),
       findExceptionsByWelperId: jest.fn(),
@@ -94,10 +96,35 @@ describe('ProfilesService', () => {
     }).compile();
 
     service = module.get<ProfilesService>(ProfilesService);
+    availability = module.get(AvailabilityService);
     customerProfileService = module.get(CustomerProfileService);
     welperProfileService = module.get(WelperProfileService);
     usersService = module.get(UsersService);
     signupOrchestrator = module.get(SignupOrchestratorService);
+  });
+
+  describe('weekly schedule transport', () => {
+    it('requests the complete week and flags partial pages as read-only', async () => {
+      availability.findByWelperId.mockResolvedValue({ data: [], total: 0, page: 1, limit: 0, totalPages: 1 });
+      const empty = await service.getAvailability('w');
+      expect(availability.findByWelperId).toHaveBeenCalledWith('w', 1, null, undefined, undefined);
+      expect(empty).toMatchObject({ timeSlots: [], readOnly: false, revision: expect.any(String) });
+      availability.findByWelperId.mockResolvedValue({ data: [], total: 2, page: 3, limit: 1, totalPages: 2 });
+      expect((await service.getAvailability('w', { page: 3, limit: 1 })).readOnly).toBe(true);
+    });
+
+    it('forwards the version and preserves an explicit empty week', async () => {
+      availability.update.mockResolvedValue([]);
+      await service.updateAvailability('w', { revision: 'v1', timeSlots: [] });
+      expect(availability.update).toHaveBeenCalledWith('w', [], 'w', { revision: 'v1' });
+    });
+
+    it.each([{}, { timeSlots: null }, { timeSlots: [{}] }, { timeSlots: [
+      { dayOfWeek: 7, startTime: '08:00', endTime: '11:00' },
+    ] }])('rejects malformed replacements without inventing a default week', async (payload) => {
+      await expect(service.updateAvailability('w', payload)).rejects.toMatchObject({ status: 400 });
+      expect(availability.update).not.toHaveBeenCalled();
+    });
   });
 
   describe('getSetupChecklist', () => {

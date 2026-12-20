@@ -219,6 +219,9 @@ export interface TimeSlot {
 }
 
 export interface AvailabilitySchedule {
+  /** Opaque version of the saved hours. The server compares it while holding the schedule lock. */
+  revision?: string;
+  readOnly?: boolean;
   flexibleWithoutHours?: boolean;
   id: string;
   welperId: string;

@@ -1,5 +1,8 @@
 import { MESSAGES } from "../index";
 
+// The catalogue checks don't need a device locale.
+jest.mock("expo-localization", () => ({ getLocales: () => [] }));
+
 function leafKeys(value: unknown, prefix = ""): string[] {
   if (value === null || typeof value !== "object") return [prefix];
   return Object.entries(value as Record<string, unknown>).flatMap(([k, v]) =>
