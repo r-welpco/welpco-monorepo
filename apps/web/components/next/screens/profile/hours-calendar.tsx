@@ -174,6 +174,8 @@ export default function HoursCalendar({ editor, disabled: blocked, onChange, onT
           views={{ three: { type: "timeGrid", duration: { days: 3 } } }}
           firstDay={1}
           headerToolbar={false}
+          // FullCalendar uses the title as the table label. Keep the template week out of it.
+          titleFormat={() => plan ? range : t("grid.busy")}
           dayHeaders={false}
           allDaySlot={false}
           height="auto"
