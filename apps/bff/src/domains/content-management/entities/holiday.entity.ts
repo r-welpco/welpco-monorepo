@@ -14,9 +14,10 @@ export class Holiday extends BaseEntity {
   @Column({ type: 'varchar', length: 200 })
   name!: string;
 
+  /** YYYY-MM-DD. */
   @Column({ type: 'date' })
-  date!: Date;
+  date!: string;
 
   @Column({ name: 'end_date', type: 'date', nullable: true })
-  endDate!: Date | null;
+  endDate!: string | null;
 }

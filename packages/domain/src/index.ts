@@ -20,6 +20,7 @@ export * from "./customer-setup-types";
 export * from "./date-only";
 export * from "./display-name";
 export * from "./dispute-report-window";
+export * from "./holiday-name";
 export * from "./money";
 export * from "./normalize-customer-setup-checklist";
 export * from "./normalize-welper-setup-checklist";
