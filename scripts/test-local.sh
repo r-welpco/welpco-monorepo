@@ -15,6 +15,10 @@ shift || true
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # One database per run, so two runs at once do not drop each other's copy.
 TEST_DB="welpco_regress_$$"
+# Volta's `node` is a launcher that starts the real one as a child: stopping it would leave the
+# servers running. Put the real binary first, so the process we start is the process we stop.
+PATH="$(dirname "$(node -p process.execPath)"):$PATH"
+export PATH
 BFF_PID=""
 WEB_PID=""
 
