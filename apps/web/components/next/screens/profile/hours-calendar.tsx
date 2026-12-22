@@ -19,7 +19,7 @@ import { useLocale, useTranslations } from "next-intl";
 import {
   calendarColors, calendarKinds, paletteName, type CalendarPalette,
   apiDayToUi, moveDay, parseDateOnly, previewPage, previewWeek, timeOffAction, todayLocalIso, weekDates, type PreviewBlock,
-  fromMinutes, hoursLabel, minutesBetween, gridBounds, gridDate, gridError, gridInterval, gridRange,
+  fromMinutes, hoursLabel, minutesBetween, gridBounds, gridClock, gridDate, gridError, gridInterval, gridRange,
   type ApiTimeSlot, type IntervalSelection, type WeeklyGridProps,
 } from "@welpco/domain";
 import { Btn, Input, LinkBtn } from "@/components/next/ui";
@@ -62,10 +62,13 @@ export default function HoursCalendar({ welperId, editor, disabled: blocked, onC
   const intervals = plan?.blocks ?? editor.intervals;
   const { start, end } = plan?.bounds ?? gridBounds(intervals, expanded);
   const dateLabel = (date: string) => parseDateOnly(date)!.toLocaleDateString(locale, { month: "short", day: "numeric" });
-  const range = dateLabel(dates[0]!) + " – " + dateLabel(dates[6]!) + ", " + dates[6]!.slice(0, 4);
+  // A phone shows three days at a time: its one pair of arrows walks through the days, then the weeks.
+  const shown = compact ? dates.slice(page * 2, page * 2 + 3) : dates;
+  const range = dateLabel(shown[0]!) + " – " + dateLabel(shown.at(-1)!) + ", " + shown.at(-1)!.slice(0, 4);
   const warningDate = plan?.conflict ?? plan?.outside;
+  const slotTime = (slot: ApiTimeSlot) => gridClock(slot.startTime, locale) + " – " + gridClock(slot.endTime, locale);
   const blockTime = (block: PreviewBlock) => block.untimed
-    ? t(block.kind === "off" ? "grid.allDay" : "grid.unknown") : block.startTime + " – " + block.endTime;
+    ? t(block.kind === "off" ? "grid.allDay" : "grid.unknown") : slotTime(block);
   const failed = visits.isError || timeOff.isError;
   const loading = visits.isPending || timeOff.isPending;
   function openPreview(block?: PreviewBlock) {
@@ -75,10 +78,17 @@ export default function HoursCalendar({ welperId, editor, disabled: blocked, onC
     else setDetail(block);
   }
 
-  function navigate(next: number) {
+  function navigate(next: number, nextPage = next === 0 ? previewPage(today) : 0) {
     setWeek(next);
-    setPage(next === 0 ? previewPage(today) : 0);
+    setPage(nextPage);
     setDetail(null);
+  }
+  function step(by: 1 | -1) {
+    if (!compact) return navigate(week + by);
+    const next = page + by;
+    if (next < 0) navigate(week - 1, 2);
+    else if (next > 2) navigate(week + 1, 0);
+    else navigate(week, next);
   }
   const day = (slot: ApiTimeSlot) => gridRange(slot).start.toLocaleDateString(locale, { weekday: "long" });
   const result = selection && editor.changeInterval(selection.original, selection.value);
@@ -116,43 +126,36 @@ export default function HoursCalendar({ welperId, editor, disabled: blocked, onC
       <div ref={container} aria-hidden />
       {plan && <>
         <div className="nx-grid-nav">
-          <button type="button" className="nx-icon-btn" disabled={week === 0} aria-label={t("grid.previousWeek")}
-            onClick={() => navigate(week - 1)}><ChevronLeft size={18} /></button>
+          <button type="button" className="nx-icon-btn" disabled={week === 0 && (!compact || page === 0)}
+            aria-label={t(compact ? "grid.previous" : "grid.previousWeek")} onClick={() => step(-1)}><ChevronLeft size={18} /></button>
           <strong aria-live="polite">{range}</strong>
-          <button type="button" className="nx-icon-btn" aria-label={t("grid.nextWeek")}
-            onClick={() => navigate(week + 1)}><ChevronRight size={18} /></button>
-        </div>
-        <div className="nx-grid-tools">
-          <Btn size="sm" variant="secondary" disabled={blocked || failed || loading}
-            onClick={() => onTimeOff({ date: firstVisible < today ? today : firstVisible })}>
-            {t("grid.block")}
-          </Btn>
-          {week > 0 && <button type="button" className="nx-grid-expand" onClick={() => navigate(0)}>{t("grid.current")}</button>}
+          <button type="button" className="nx-icon-btn" aria-label={t(compact ? "grid.next" : "grid.nextWeek")}
+            onClick={() => step(1)}><ChevronRight size={18} /></button>
         </div>
         {failed ? <p role="alert">{t("grid.failed")} <Btn size="sm" variant="secondary" onClick={() => {
           void visits.refetch(); void timeOff.refetch();
-        }}>{t("grid.retry")}</Btn></p> : loading ? <p role="status">{t("grid.load")}</p> : (
-          <>
-            <div className="nx-grid-key">
-              {calendarKinds.map(kind =>
-                <span key={kind}><i aria-hidden style={{ backgroundColor: colors[kind].accent }} />{t(`grid.${kind}`)}</span>)}
-            </div>
-            {warningDate && <p className="nx-grid-note" role="status">
-              {dateLabel(warningDate)} · {t(plan.conflict ? "grid.conflict" : "grid.outside")}
-            </p>}
-          </>
-        )}
+        }}>{t("grid.retry")}</Btn></p> : loading ? <p role="status">{t("grid.load")}</p> : null}
       </>}
       {(!plan || (!failed && !loading)) && <>
         <div className="nx-grid-tools">
-          <span className="nx-muted">{t(plan ? editor.dirty ? "grid.draft" : "grid.read" : "grid.hint")}</span>
-        </div>
-        <div className="nx-grid-tools">
+          {plan && <Btn size="sm" variant="secondary" disabled={blocked}
+            onClick={() => onTimeOff({ date: firstVisible < today ? today : firstVisible })}>
+            {t("grid.block")}
+          </Btn>}
           <CalendarColors saved={saved} draft={draft} setDraft={setDraft} queryKey={preference.queryKey} dark={dark} />
           <button type="button" className="nx-grid-expand" aria-pressed={expanded}
             onClick={() => setExpanded(!expanded)}>{t(expanded ? "grid.compact" : "grid.fullDay")}</button>
+          {week > 0 && <button type="button" className="nx-grid-expand" onClick={() => navigate(0)}>{t("grid.current")}</button>}
         </div>
-        {compact && (
+        {plan && <div className="nx-grid-key">
+          {calendarKinds.map(kind =>
+            <span key={kind}><i aria-hidden style={{ backgroundColor: colors[kind].accent }} />{t(`grid.${kind}`)}</span>)}
+        </div>}
+        {plan && warningDate && <p className="nx-grid-note" role="status">
+          {dateLabel(warningDate)} · {t(plan.conflict ? "grid.conflict" : "grid.outside")}
+        </p>}
+        <p className="nx-muted nx-grid-hint">{t(plan ? editor.dirty ? "grid.draft" : "grid.read" : "grid.hint")}</p>
+        {compact && !plan && (
           <div className="nx-grid-nav">
             <button type="button" className="nx-icon-btn" disabled={!page} aria-label={t("grid.previous")}
               onClick={() => setPage(page - 1)}><ChevronLeft size={18} /></button>
@@ -200,13 +203,14 @@ export default function HoursCalendar({ welperId, editor, disabled: blocked, onC
           slotMaxTime={end === 1440 ? "24:00" : fromMinutes(end)}
           slotDuration="00:30:00"
           snapDuration="00:15:00"
-          slotHeaderFormat={{ hour: "2-digit", minute: "2-digit", hour12: false }}
+          slotHeaderFormat={locale.startsWith("fr")
+            ? { hour: "2-digit", minute: "2-digit", hour12: false } : { hour: "numeric", hour12: true }}
           events={intervals.map((slot, id) => ({
             id: String(id), ...gridRange(slot),
             color: colors[plan?.blocks[id]?.kind ?? "working"].background,
             contrastColor: colors[plan?.blocks[id]?.kind ?? "working"].text,
             title: plan ? t(`grid.${plan.blocks[id]!.kind}`) + " " + dateLabel(plan.blocks[id]!.date) + " " + blockTime(plan.blocks[id]!)
-              : day(slot) + " " + slot.startTime + " – " + slot.endTime,
+              : day(slot) + " " + slotTime(slot),
           }))}
           eventContent={({ event }) => {
             const slot = intervals[Number(event.id)];
@@ -217,11 +221,11 @@ export default function HoursCalendar({ welperId, editor, disabled: blocked, onC
                 <span className="nx-work-label" data-kind={block.kind} style={{ borderColor: colors[block.kind].accent }}>
                   <b>{t(`grid.${block.kind}`)}</b>
                   <Icon size={13} aria-hidden />
-                  {block.untimed ? blockTime(block) : <>{block.startTime}<span> – </span>{block.endTime}</>}
+                  {block.untimed ? blockTime(block) : <>{gridClock(block.startTime, locale)}<span> – </span>{gridClock(block.endTime, locale)}</>}
                 </span>
               );
             }
-            return slot ? <span className="nx-work-label" style={{ borderColor: colors.working.accent }}>{slot.startTime}<span> – </span>{slot.endTime}</span> : null;
+            return slot ? <span className="nx-work-label" style={{ borderColor: colors.working.accent }}>{gridClock(slot.startTime, locale)}<span> – </span>{gridClock(slot.endTime, locale)}</span> : null;
           }}
           editable={!disabled}
           eventResizableFromStart

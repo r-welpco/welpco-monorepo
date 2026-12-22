@@ -184,7 +184,7 @@ export function AvailabilityScreen() {
           <IconButton icon="chevron-back" variant="surface" accessibilityLabel={t("back")} onPress={() => router.back()} />
         </View>
       }
-      footer={
+      footer={view === "preview" && !dirty ? undefined : (
         <BottomBar row summary={dirty ? (valid ? t("unsaved") : t("fixErrors")) : undefined}>
           {draft ? (
             <Button variant="outline" disabled={busy} onPress={() => setDraft(null)}>{t("discardConfirm")}</Button>
@@ -193,7 +193,7 @@ export function AvailabilityScreen() {
             {t("save")}
           </Button>
         </BottomBar>
-      }
+      )}
       contentStyle={styles.content}
     >
       <View style={styles.titles}>

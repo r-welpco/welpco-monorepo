@@ -1,4 +1,5 @@
 {
+  "greeting": "Welcome back.",
   "search": {
     "title": "What do you need help with?",
     "service": "Service",

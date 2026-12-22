@@ -130,6 +130,10 @@
       "title": "{name} wants to book you",
       "body": "Accept to add it to your schedule, or decline so they can find someone else."
     },
+    "tooLate": {
+      "title": "It's too late to accept",
+      "body": "The start time has passed. Decline the request to let {name} know."
+    },
     "holdIssue": {
       "title": "Waiting on the customer's card",
       "body": "{name} needs to approve or update the payment hold. You'll see it here once it's done."

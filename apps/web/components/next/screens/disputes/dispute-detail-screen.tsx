@@ -1,5 +1,6 @@
 "use client";
 
+import { errorText, isMissing } from "@/lib/api/error-text";
 import { useState } from "react";
 import { format } from "date-fns";
 import { useLocale, useTranslations } from "next-intl";
@@ -177,11 +178,11 @@ export function DisputeDetailScreen({ disputeId }: { disputeId: string }) {
             <Skeleton height={120} />
           </div>
         </Card>
-      ) : isError ? (
+      ) : isError && !isMissing(error) ? (
         <>
           <PageHeader title={labels.title} />
           <ErrorState
-            message={error instanceof Error && error.message ? error.message : d.loadFailed}
+            message={d.loadFailed}
             retryLabel={tCommon("retry")}
             onRetry={() => void refetch()}
           />
@@ -215,7 +216,7 @@ export function DisputeDetailScreen({ disputeId }: { disputeId: string }) {
           withdrawMutation.mutate(undefined, {
             onSuccess: () => setWithdrawConfirmOpen(false),
             onError: (err) => {
-              setWithdrawError(err instanceof Error && err.message ? err.message : d.withdrawFailed);
+              setWithdrawError(errorText(err, d.withdrawFailed));
               setWithdrawConfirmOpen(false);
             },
           });

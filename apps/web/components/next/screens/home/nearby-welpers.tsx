@@ -70,7 +70,7 @@ export function NearbyWelpers({
     <HomeGroup title={t("area", { postal })} right={<TextLink href={searchHref}>{t("seeAll")}</TextLink>}>
       {search.isPending || search.isPlaceholderData ? (
         <div className="nx-card nx-home-nearby" role="status" aria-label={tCommon("loading")}>
-          {[0, 1].map((row) => (
+          {[0, 1, 2].map((row) => (
             <div key={row} className="nx-list-row">
               <Skeleton width={48} height={48} style={{ borderRadius: 999, flexShrink: 0 }} />
               <span className="nx-list-row-text">

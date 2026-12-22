@@ -47,7 +47,7 @@ export function DisputesScreen() {
 
       {isError ? (
         <ErrorState
-          message={error instanceof Error && error.message ? error.message : labels.loadListFailed}
+          message={labels.loadListFailed}
           retryLabel={tCommon("retry")}
           onRetry={() => void refetch()}
         />

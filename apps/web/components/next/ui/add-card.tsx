@@ -1,5 +1,6 @@
 "use client";
 
+import { errorText } from "@/lib/api/error-text";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js";
 import type { StripeElementsOptions } from "@stripe/stripe-js";
@@ -160,7 +161,7 @@ export function AddCardForm({
       // An unverified email opens the verification dialog instead.
       if (guardWrites(err)) return {};
       return {
-        error: err instanceof Error && err.message ? err.message : labels.couldNotStartSetup,
+        error: errorText(err, labels.couldNotStartSetup),
       };
     }
   }, [mutateAsync, guardWrites, labels.couldNotStartSetup]);

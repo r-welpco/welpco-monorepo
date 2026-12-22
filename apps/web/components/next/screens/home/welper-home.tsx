@@ -1,12 +1,13 @@
 "use client";
 
+import { errorText } from "@/lib/api/error-text";
 import { formatClock } from "@/components/next/lib/clock";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useLocale, useNow, useTranslations } from "next-intl";
 import { JobContext } from "@/components/next/ui/job-context";
 import { ConfirmDialog } from "@/components/next/ui/dialog";
-import { bookingWindowEnded, cadLocale, formatCadFromCents, openVisitSections, parseDateOnly } from "@welpco/domain";
+import { bookingWindowEnded, cadLocale, formatCadFromCents, openVisitSections, parseDateOnly, requestStarted } from "@welpco/domain";
 
 import { format } from "date-fns";
 
@@ -467,7 +468,7 @@ function PendingRequests({
         if (err instanceof ApiClientError && err.code === "PAYOUT_ACCOUNT_REQUIRED") {
           setPayoutRequired(true);
         } else {
-          setMutationError(err instanceof Error ? err.message : labels.acceptFailed);
+          setMutationError(errorText(err, labels.acceptFailed));
         }
         setPendingConfirm(null);
       },
@@ -483,7 +484,7 @@ function PendingRequests({
           setResult("declined");
         },
         onError: (err) => {
-          setMutationError(err instanceof Error ? err.message : labels.declineFailed);
+          setMutationError(errorText(err, labels.declineFailed));
           setPendingConfirm(null);
         },
       },
@@ -555,7 +556,7 @@ function PendingRequests({
             ]
               .filter(Boolean)
               .join(" · ");
-            const elapsed = bookingWindowEnded(booking, now);
+            const elapsed = requestStarted(booking, now);
             const canAccept = booking.availableActions?.includes("accept") ?? false;
             const canDecline = booking.availableActions?.includes("decline") ?? false;
             return (

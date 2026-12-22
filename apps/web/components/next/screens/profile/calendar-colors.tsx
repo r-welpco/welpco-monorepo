@@ -33,7 +33,7 @@ export function CalendarColors({ saved, draft, setDraft, dark, queryKey }: {
   return <>
     <Btn size="sm" variant="secondary" aria-haspopup="dialog" aria-label={t("palette.title")}
       title={t("palette.title")} onClick={() => setDraft(saved)}>
-      <Palette size={17} aria-hidden />{t(`palette.${name}`)}
+      <Palette size={17} aria-hidden /><span className="nx-palette-name">{t(`palette.${name}`)}</span>
     </Btn>
     <Dialog size="sm" title={t("palette.title")} open={draft !== null} busy={save.isPending} onOpenChange={close}
       footer={<>

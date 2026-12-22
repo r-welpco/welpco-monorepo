@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import * as Haptics from "expo-haptics";
 import { useQuery } from "@tanstack/react-query";
 import { welperWeekQuery } from "@welpco/api-client/services/booking-service";
-import { reviewTimeOff, type TimeOffAction, type TimeOffDraft, parseDateOnly, todayLocalIso } from "@welpco/domain";
+import { holidayName, reviewTimeOff, type TimeOffAction, type TimeOffDraft, parseDateOnly, todayLocalIso } from "@welpco/domain";
 import {
   BottomBar,
   Button,
@@ -243,9 +243,9 @@ function HolidaysSheet({ onPick, daysOff, intlLocale }: {
           {rows.map((row) => (
             <ListItem
               key={`${row.id}-${row.date}`}
-              title={row.name}
+              title={holidayName(row.name, intlLocale)}
               subtitle={formatRange({ start: row.date, end: row.end }, intlLocale)}
-              onPress={() => onPick({ date: row.date, endDate: row.end, reason: row.name })}
+              onPress={() => onPick({ date: row.date, endDate: row.end, reason: holidayName(row.name, intlLocale) })}
             />
           ))}
         </ListSection>

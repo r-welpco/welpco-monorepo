@@ -38,6 +38,8 @@
   "moreDetails": "Plus de détails",
   "moreActions": "Autres actions",
   "reference": "Numéro de réservation : {id}",
+  "notFoundHint": "Elle n’existe pas ou appartient à un autre compte.",
+  "cancelPending": "Votre Welper n’a pas encore accepté : rien n’est facturé et il n’y a aucuns frais. Dites-lui pourquoi si vous le souhaitez.",
   "lateCancelWarning": "Le service commence dans moins de 24 heures : le blocage d'une heure sur votre carte pourrait être facturé comme frais d'annulation.",
   "payment": {
     "title": "Paiement",
@@ -62,6 +64,8 @@
   "step": {
     "requestTitle": "Nouvelle demande de réservation",
     "requestHint": "Vérifiez les détails ci-dessous, puis acceptez ou refusez. Le client est avisé tout de suite.",
+    "lateTitle": "Il est trop tard pour accepter",
+    "lateHint": "L’heure de début est passée : cette demande ne peut plus être acceptée. Refusez-la pour en aviser le client.",
     "checkInTitle": "Prêt à commencer?",
     "checkOutTitle": "Travail en cours",
     "checkOutHint": "Faites le départ une fois le travail terminé pour confirmer le temps facturé et envoyer le reçu.",

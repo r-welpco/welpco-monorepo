@@ -1,4 +1,7 @@
 import { DisputeDetailScreen } from "@/components/next/screens/disputes/dispute-detail-screen";
+import { pageTitle } from "@/lib/i18n/page-title";
+
+export const generateMetadata = pageTitle("report");
 
 export default async function NextDisputeDetailPage({
   params,

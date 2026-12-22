@@ -76,6 +76,13 @@ export function bookingWindowEnded(booking: BookingWindow, now: number): boolean
   return end !== null && now >= end;
 }
 
+/** The API refuses to accept a request once its start time has passed; hide the button then. */
+export function requestStarted(booking: BookingWindow, now: number): boolean {
+  if (booking.status !== "pending") return false;
+  const start = zonedStartMs(booking.scheduledDate, booking.scheduledStartTime, booking.timezoneName);
+  return (start !== null && now >= start) || bookingWindowEnded(booking, now);
+}
+
 /** Calendar day at the service location, even when the customer is travelling. */
 export function serviceTodayIso(timeZone: string | null | undefined, now: number): string {
   if (timeZone) {

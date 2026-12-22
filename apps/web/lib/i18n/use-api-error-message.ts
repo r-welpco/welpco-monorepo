@@ -3,6 +3,7 @@
 import { useCallback } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ApiClientError } from "@/lib/api/client";
+import { errorText } from "@/lib/api/error-text";
 
 export type PublicContentErrorContext =
   | "auto"
@@ -87,7 +88,7 @@ export function useApiErrorMessage() {
           ? "Impossible d’enregistrer vos modifications. Réessayez."
           : "We couldn't save your changes. Please try again.");
       const body = policyBody(error);
-      if (!body) return error instanceof Error ? error.message : genericFallback;
+      if (!body) return errorText(error, genericFallback);
 
       const violations = violationsFrom(body);
       const labels = violations.map((violation) => {

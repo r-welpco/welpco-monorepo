@@ -1,5 +1,6 @@
 "use client";
 
+import { errorText } from "@/lib/api/error-text";
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { PAYOUT_TONE, payoutState } from "../earnings/helpers";
@@ -65,7 +66,7 @@ export function PayoutSetupScreen() {
         await syncAccount();
         setSyncResult({ error: null });
       } catch (err) {
-        setSyncResult({ error: err instanceof Error ? err.message : genericError });
+        setSyncResult({ error: errorText(err, genericError) });
       }
     })();
   }, [isConnectReturn, syncAccount, genericError]);
@@ -80,7 +81,7 @@ export function PayoutSetupScreen() {
         await syncAccount();
         setSyncResult({ error: null });
       } catch (err) {
-        setSyncResult({ error: err instanceof Error ? err.message : genericError });
+        setSyncResult({ error: errorText(err, genericError) });
       }
     })();
   };
@@ -98,12 +99,8 @@ export function PayoutSetupScreen() {
   // First load only: avoids flashing the "connect" form at a connected welper.
   const statusLoading = stripeConnectStatus.isLoading && !onboardingComplete;
 
-  const error =
-    syncError ??
-    stripeConnectStatus.error?.message ??
-    createConnectLink.error?.message ??
-    completeStep.error?.message ??
-    null;
+  const failure = stripeConnectStatus.error ?? createConnectLink.error ?? completeStep.error;
+  const error = syncError ?? (failure ? errorText(failure, genericError) : null);
 
   return (
     <Page maxWidth={680}>

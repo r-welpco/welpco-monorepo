@@ -30,7 +30,7 @@ New web work goes into the redesigned dashboard ("v2", `apps/web/components/next
 | Weight | 600 headings, buttons, labels; 500 nav, tabs, menu items; 700 count badges; 400 body |
 | Breakpoints | `max-width` 860 (tab bar), 640 (phone layout, sheets), 520 (narrow phone) |
 | Z-index | 1–5 local, 19 booking bar, 20 header and tab bar, 200/201 dialog, 210 menu, 220 select list |
-| Controls | input 48, button 48 (`sm` 40), chip 44, icon button 44×44, switch 52×32 |
+| Controls | input 48, button 48 (`sm` 40, 44 on touch screens and phones), chip 44, icon button 44×44, switch 52×32 |
 
 - Use a token or an `nx-` class; add a token to `next.css` before adding a new literal.
 - Put responsive layout in CSS media queries, never in a viewport hook (`no-js-responsive-hook`).

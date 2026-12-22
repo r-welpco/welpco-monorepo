@@ -6,6 +6,7 @@
  * destinations as the classic checklist.
  */
 
+import { errorText } from "@/lib/api/error-text";
 import { useCallback, useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
@@ -179,7 +180,7 @@ function EmailActions({ href, cta }: { href: string; cta: string }) {
       (err: unknown) => {
         setResetKey((key) => key + 1);
         setToken(null);
-        setNote({ text: err instanceof Error ? err.message : t("resendFailed"), error: true });
+        setNote({ text: errorText(err, t("resendFailed")), error: true });
       },
     );
   };

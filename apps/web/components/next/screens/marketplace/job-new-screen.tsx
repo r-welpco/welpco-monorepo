@@ -1,7 +1,8 @@
 "use client";
 
+import { scrollBehavior } from "@/components/next/lib/scroll-behavior";
 import { focusPageHeading } from "@/components/next/lib/focus-page-heading";
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { normalizePostalCode } from "@/lib/search/area";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -88,6 +89,7 @@ export function JobNewScreen() {
 
   const [step, setStep] = useState<WizardStep>(1);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const servicesRef = useRef<HTMLFieldSetElement>(null);
   const previousStep = useRef(step);
   useLayoutEffect(() => {
     if (previousStep.current !== step) focusPageHeading(headingRef.current);
@@ -111,6 +113,12 @@ export function JobNewScreen() {
   const categoriesQuery = useContentCategories(false);
   const parentCategories = (categoriesQuery.data ?? []).filter((c) => c.level === 1);
   const { data: subcategories = [] } = useCategoriesByParent(categoryId || null, !!categoryId);
+
+  // On a phone the services appear below the fold: bring them up once a category is picked.
+  const servicesShown = subcategories.length > 0;
+  useEffect(() => {
+    if (servicesShown) servicesRef.current?.scrollIntoView({ block: "nearest", behavior: scrollBehavior() });
+  }, [categoryId, servicesShown]);
 
   const { data: serviceQuestions, isLoading: questionsLoading } = useServiceQuestions(
     subcategoryId || undefined,
@@ -329,7 +337,7 @@ export function JobNewScreen() {
             )}
           </fieldset>
           {categoryId ? (
-            <fieldset className="nx-marketplace-pick">
+            <fieldset ref={servicesRef} className="nx-marketplace-pick nx-marketplace-services">
               <legend className="nx-h2">{labels.new.subcategory}</legend>
               <div className="nx-chips">
                 {subcategories.map((c) => (

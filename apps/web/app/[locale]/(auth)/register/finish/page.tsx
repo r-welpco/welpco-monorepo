@@ -1,6 +1,9 @@
 import { Suspense } from "react";
 import { AuthSearchParamsFallback } from "@/components/layout/auth-search-params-fallback";
 import FinishPageClient from "./finish-page-client";
+import { authTitle } from "@/lib/i18n/page-title";
+
+export const generateMetadata = authTitle("register");
 
 /**
  * Day 15 — Phase 2 Dispatch A. Wizard finalize step.

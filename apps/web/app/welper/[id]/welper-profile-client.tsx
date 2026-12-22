@@ -231,7 +231,7 @@ function PublicReviewsSection({ welperId }: { welperId: string }) {
     comment: r.comment ?? undefined,
     date: (() => {
       try {
-        return format(new Date(r.createdAt), "MMM d, yyyy", {
+        return format(new Date(r.createdAt), "PP", {
           locale: dateLocale,
         });
       } catch {

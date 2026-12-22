@@ -1,6 +1,9 @@
 import { Suspense } from "react";
 import { AuthSearchParamsFallback } from "@/components/layout/auth-search-params-fallback";
 import StepPageClient from "./step-page-client";
+import { authTitle } from "@/lib/i18n/page-title";
+
+export const generateMetadata = authTitle("register");
 
 /**
  * Day 15 — Phase 2 Dispatch A. Dynamic step route for the wizard.

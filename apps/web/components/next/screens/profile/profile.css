@@ -405,12 +405,13 @@
 .nx-hours-group .nx-error { display: block; margin-top: 12px; }
 
 @container (max-width: 660px) {
+  .nx-hours-group .nx-hours-presets button { min-height: 44px; }
   .nx-hours-fields { grid-template-columns: minmax(0, 1fr); gap: 14px; }
 }
 @container (max-width: 400px) {
   .nx-hours-head, .nx-hours-days { gap: 4px; }
   .nx-hours-group .nx-hours-presets button { padding: 4px 6px; font-size: 12px; }
-  .nx-hours-group .nx-hours-days button { min-height: 42px; font-size: 12px; }
+  .nx-hours-group .nx-hours-days button { min-height: 44px; font-size: 12px; }
   .nx-hours-times .nx-input::-webkit-calendar-picker-indicator { display: none; }
 }
 
@@ -813,6 +814,11 @@
     font-size: 14px;
     white-space: normal;
   }
+  /* A long label gets its own line instead of three short ones. */
+  .nx-profile-head-top > .nx-row > .nx-btn {
+    flex-basis: auto;
+    white-space: nowrap;
+  }
 }
 
 /* Keep draft controls reachable while editing a long working week. */
@@ -866,5 +872,5 @@
 
 @media (max-width: 520px) {
   .nx-grid-switch { align-self: stretch; }
-  .nx-grid-switch button { flex: 1 1 auto; font-size: 13px; padding: 8px 5px; }
+  .nx-grid-switch button { flex: 1 1 auto; font-size: 13px; padding: 8px 5px; min-height: 44px; }
 }

@@ -4,7 +4,7 @@ import type { BookingItem } from "@welpco/api-client/services/booking-service";
 import { Avatar, Badge, Button, Icon, CARD_SHADOW, RADIUS, Skeleton, SPACE, Text, useTheme, type IconName } from "@welpco/ui-native";
 import { useBookingQuestions } from "@/data/bookings";
 import { buildAnswerRows, createQuestionCopy } from "@/features/bookings/answers";
-import { bookingWindowEnded } from "@welpco/domain";
+import { requestStarted } from "@welpco/domain";
 import { useTranslations } from "@/i18n";
 import { useRequestAmount, type JobFormat } from "./use-job-format";
 
@@ -56,7 +56,7 @@ export const RequestCard = memo(function RequestCard({
   const questions = useBookingQuestions(booking);
   const copy = useMemo(() => createQuestionCopy(format.locale), [format.locale]);
 
-  const pastDate = bookingWindowEnded(booking, now) ? t("elapsed") : null;
+  const pastDate = requestStarted(booking, now) ? t("elapsed") : null;
   const name = format.customerName(booking);
   const service = format.serviceName(booking);
   const when = format.when(booking);

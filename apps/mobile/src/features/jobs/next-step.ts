@@ -3,11 +3,12 @@
  * key and tone. Pure and tested; screens map keys to `mobile.jobs.nextStep.*`.
  */
 import type { BookingItem } from "@welpco/api-client/services/booking-service";
-import type { BookingStatusTone } from "@welpco/domain";
+import { requestStarted, type BookingStatusTone } from "@welpco/domain";
 import { checkInWindow } from "./check-in";
 
 export type JobStepKey =
   | "respond"
+  | "tooLate"
   | "holdIssue"
   | "checkInOpen"
   | "checkInLater"
@@ -38,6 +39,7 @@ type StepBooking = Pick<
   | "checkInAvailableAt"
   | "scheduledDate"
   | "scheduledStartTime"
+  | "scheduledEndTime"
   | "timezoneName"
 >;
 
@@ -48,7 +50,7 @@ export function welperNextStep(booking: StepBooking, now: number = Date.now()): 
   const step = (key: JobStepKey, tone: BookingStatusTone): JobStep => ({ key, tone });
   switch (booking.status) {
     case "pending":
-      return step("respond", "warning");
+      return step(requestStarted(booking, now) ? "tooLate" : "respond", "warning");
     case "accepted": {
       if (HOLD_ISSUE_PHASES.has(booking.paymentPhase ?? "none")) return step("holdIssue", "warning");
       const window = checkInWindow(booking, now);

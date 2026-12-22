@@ -1,5 +1,6 @@
 "use client";
 
+import { errorText } from "@/lib/api/error-text";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
@@ -86,7 +87,7 @@ export function AddressDialog({
         close();
       }
     } catch (err) {
-      setSaveError(err instanceof Error && err.message ? err.message : labels.loadError);
+      setSaveError(errorText(err, labels.loadError));
     }
   }
 

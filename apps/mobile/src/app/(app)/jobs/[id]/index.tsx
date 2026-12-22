@@ -39,7 +39,7 @@ import { TimelineList } from "@/features/bookings/timeline-list";
 import { ProblemReportSection } from "@/features/dispute/problem-report-section";
 import { CancelJobSheet } from "@/features/jobs/cancel-job-sheet";
 import { checkInOpensAt } from "@/features/jobs/check-in";
-import { bookingWindowEnded, canMessageBookingParticipant } from "@welpco/domain";
+import { bookingWindowEnded, canMessageBookingParticipant, requestStarted } from "@welpco/domain";
 import { MessageRow } from "@/features/chat/message-row";
 import { PersonActionsButton } from "@/features/safety/person-actions";
 import { CustomerCard } from "@/features/jobs/customer-card";
@@ -209,9 +209,11 @@ export default function JobDetailScreen() {
         >
           {t("decline")}
         </Button>
-        <Button onPress={() => void respond.accept(booking)} loading={respond.acceptingId === booking.id}>
-          {t("accept")}
-        </Button>
+        {requestStarted(booking, now) ? null : (
+          <Button onPress={() => void respond.accept(booking)} loading={respond.acceptingId === booking.id}>
+            {t("accept")}
+          </Button>
+        )}
       </BottomBar>
     );
   } else if (ready && booking.status === "accepted" && checkInHint) {
@@ -254,7 +256,7 @@ export default function JobDetailScreen() {
           {service}
         </Heading>
         <Text weight="medium" color="onBrandMuted" style={styles.amount}>{format.when(booking)}</Text>
-        {bookingWindowEnded(booking, now) ? <Badge tone="warning" icon="calendar-outline">{requests("elapsed")}</Badge> : null}
+        {bookingWindowEnded(booking, now) || requestStarted(booking, now) ? <Badge tone="warning" icon="calendar-outline">{requests("elapsed")}</Badge> : null}
         {amount ? <Text color="onBrand" weight="semibold">{amount.label} · {amount.value}</Text> : null}
       </Card>
 

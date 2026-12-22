@@ -287,6 +287,28 @@ export function FocusSkeleton({ label }: { label: string }) {
   );
 }
 
+/** The page while it is unknown which sections it will have. */
+export function HomeSkeleton({ label }: { label: string }) {
+  return (
+    <div className="nx-home-stack nx-home-loading" role="status" aria-label={label}>
+      <FocusSkeleton label={label} />
+      {[0, 1].map((group) => (
+        <Card as="div" key={group} className="nx-card-list">
+          {[0, 1, 2].map((row) => (
+            <div key={row} className="nx-list-row">
+              <Skeleton width={56} height={56} />
+              <span className="nx-list-row-text">
+                <Skeleton width="55%" height={20} />
+                <Skeleton width="80%" height={16} />
+              </span>
+            </div>
+          ))}
+        </Card>
+      ))}
+    </div>
+  );
+}
+
 /* ---------- compact booking rows inside one card ---------- */
 
 export function HomeRows({ children }: { children: ReactNode }) {

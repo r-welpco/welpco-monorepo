@@ -18,6 +18,7 @@ import { Btn, Callout, ErrorState, Field, FormLine, Input, Skeleton } from "@/co
 import {
   apiDayToUi, groupedHours, hoursLabel, selectedPreset, toggleWeekday, WEEK_PRESETS,
   narrowsHours, weeklyVisitImpact, parseDateOnly, todayLocalIso, reviewTimeOff, type TimeOffDraft, type TimeOffAction, type HoursDraft, type WeeklyGroup,
+  holidayName,
 } from "@welpco/domain";
 import {
   useAddAvailabilityException,
@@ -472,7 +473,7 @@ function TimeOffPanel({
       const endRaw = toDateOnly(holiday.endDate ?? null);
       const end = endRaw && endRaw > date ? endRaw : date;
       if (upcoming.some(item => !item.available && !item.hours && item.from <= date && end <= item.to)) return [];
-      return [{ id: holiday.id, name: holiday.name, date, end }];
+      return [{ id: holiday.id, name: holidayName(holiday.name, locale), date, end }];
     })
     .sort((a, b) => a.date.localeCompare(b.date))
     .slice(0, 4);

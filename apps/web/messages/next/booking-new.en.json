@@ -73,7 +73,7 @@
     "reasonCard": "Add a payment card to send your request.",
     "reasonDefault": "Choose a default card to send your request.",
     "reasonBoth": "Add your home address and choose a payment card to send your request.",
-    "checkFailed": "Retry the address or card check to continue."
+    "checkFailed": "Try the address or card check again to continue."
   },
   "confirm": {
     "title": "Request sent",

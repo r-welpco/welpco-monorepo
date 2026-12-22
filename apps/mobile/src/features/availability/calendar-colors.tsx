@@ -2,7 +2,7 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { saveCalendarPalette } from "@welpco/api-client/services/profile-service";
 import { calendarColors, calendarKinds, paletteNames, type CalendarPalette } from "@welpco/domain";
-import { Button, Icon, PAGE_GUTTER, RADIUS, Sheet, SPACE, Text, useTheme } from "@welpco/ui-native";
+import { Button, Icon, IconButton, PAGE_GUTTER, RADIUS, Sheet, SPACE, Text, useTheme } from "@welpco/ui-native";
 import { useTranslations } from "@/i18n";
 
 export function CalendarColors({ saved, draft, setDraft, queryKey }: {
@@ -31,8 +31,8 @@ export function CalendarColors({ saved, draft, setDraft, queryKey }: {
   }
 
   return <>
-    <Button icon="color-palette-outline" variant="outline" size="2" accessibilityLabel={t("palette.title")}
-      onPress={() => setDraft(saved)}>{t(`palette.${name}`)}</Button>
+    <IconButton icon="color-palette-outline" variant="surface" accessibilityLabel={t("palette.title") + ", " + t(`palette.${name}`)}
+      onPress={() => setDraft(saved)} />
     {draft && <Sheet visible title={t("palette.title")} closeLabel={t("cancel")} onClose={close}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.grid}>

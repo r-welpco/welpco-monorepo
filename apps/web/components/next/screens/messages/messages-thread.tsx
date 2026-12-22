@@ -1,5 +1,6 @@
 "use client";
 
+import { errorText } from "@/lib/api/error-text";
 import {
   useCallback,
   useId,
@@ -402,13 +403,7 @@ export function MessagesThread({
         setLocal((list) =>
           list.map((item) => (item.localId === localId ? { ...item, status: "failed" } : item)),
         );
-        // Server reasons are shown as sent; a dropped connection (reported by
-        // the API client with status 0) gets our own wording.
-        const fromServer =
-          err instanceof Error &&
-          !(err instanceof TypeError) &&
-          (err as { statusCode?: number }).statusCode !== 0;
-        setChatError(fromServer && err.message ? err.message : sendFailedLabel);
+        setChatError(errorText(err, sendFailedLabel));
         // The other person blocked while this was open: show the closed note.
         if (isUserBlockedError(err)) {
           void queryClient.invalidateQueries({ queryKey: ["booking-chat", bookingId] });

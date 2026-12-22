@@ -1,5 +1,6 @@
 "use client";
 
+import { errorText } from "@/lib/api/error-text";
 import { useQuery } from "@tanstack/react-query";
 import { bookingOpeningsQuery } from "@/lib/services/booking-service";
 import { useRouter } from "next/navigation";
@@ -585,7 +586,7 @@ export function BookingNewScreen({
           showStage(2);
           return;
         }
-        setSubmitError(e instanceof Error ? e.message : bookingLabels.createFailed);
+        setSubmitError(errorText(e, bookingLabels.createFailed));
       }
     };
 

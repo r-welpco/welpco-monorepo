@@ -398,7 +398,8 @@ export function EmptyState({
 }: {
   illustration?: "bookings" | "history" | "search" | "favorites" | "messages" | "notifications" | "earnings" | "jobs" | "requests";
   icon?: ReactNode;
-  title: ReactNode;
+  /** Leave out when the page heading already says it. */
+  title?: ReactNode;
   children?: ReactNode;
   action?: ReactNode;
 }) {
@@ -411,7 +412,7 @@ export function EmptyState({
           {icon}
         </span>
       ) : null}
-      <h2 className="nx-h2">{title}</h2>
+      {title ? <h2 className="nx-h2">{title}</h2> : null}
       {children ? <p className="nx-muted" style={{ margin: 0 }}>{children}</p> : null}
       {action}
     </div>

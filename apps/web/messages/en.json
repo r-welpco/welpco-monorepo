@@ -1949,7 +1949,7 @@
       "modifyBooking": "Modify",
       "viewDetails": "View details",
       "customerFallback": "Customer",
-      "pendingWaitCustomer": "Waiting for your welper to accept. You'll get a notification — and no hold is placed on your card until they do.",
+      "pendingWaitCustomer": "Waiting for your Welper to accept. You'll get a notification — and no hold is placed on your card until they do.",
       "pageOf": "Page {page} of {total}",
       "prevPage": "Previous page",
       "nextPage": "Next page",
@@ -1985,7 +1985,7 @@
         "acceptConfirm": "Accept booking",
         "acceptCancel": "Not now",
         "declineTitle": "Decline this booking?",
-        "declineDescription": "Tell the customer why so they can find another welper quickly.",
+        "declineDescription": "Tell the customer why so they can find another Welper quickly.",
         "declineConfirm": "Decline",
         "declineCancel": "Keep pending",
         "declineReasonLabel": "Reason (optional)",
@@ -1996,7 +1996,7 @@
         "cancelConfirm": "Cancel booking",
         "cancelCancel": "Keep booking",
         "cancelReasonLabel": "Reason for cancellation",
-        "cancelReasonPlaceholder": "e.g. Plans changed, found another welper",
+        "cancelReasonPlaceholder": "e.g. Plans changed, found another Welper",
         "modifyTitle": "How to modify a booking",
         "modifyDescription": "Bookings can't be edited for now. Message the customer on the platform to agree on a new time or details, then cancel this booking and have them rebook. The usual cancellation fee still applies if you cancel within 24 hours of the start time.",
         "modifyDescriptionCustomer": "Bookings can't be edited for now. Message your Welper on the platform to agree on a new time or details, then cancel this booking and create a new one. The usual cancellation fee still applies if you cancel within 24 hours of the start time.",
@@ -2009,7 +2009,7 @@
       "unknownName": "Member",
       "statsHeading": "On WELPCO",
       "loadFailed": "Could not load customer details. Try again later.",
-      "noReviews": "No reviews from welpers yet",
+      "noReviews": "No reviews from Welpers yet",
       "ratingLine": "{rating} · {count, plural, one {# review} other {# reviews}}",
       "completedBookings": "Completed bookings",
       "jobPosts": "Job posts on platform",
@@ -2022,14 +2022,14 @@
       "list": {
         "titleCustomer": "My job posts",
         "titleWelper": "Marketplace",
-        "subtitleCustomer": "Post a job when you can't find the right welper through search, then review who applies.",
+        "subtitleCustomer": "Post a job when you can't find the right Welper through search, then review who applies.",
         "subtitleWelper": "Browse open jobs from customers nearby. You need a matching service offering to apply.",
         "postJob": "Post a job",
         "loadFailed": "Could not load jobs. Please try again.",
         "jobPostCount": "{count, plural, one {# job post} other {# job posts}}",
         "empty": {
           "customerTitle": "No job posts yet",
-          "customerDescription": "When you post a job, it'll appear here so you can track applications and pick a welper.",
+          "customerDescription": "When you post a job, it'll appear here so you can track applications and pick a Welper.",
           "customerCta": "Post your first job",
           "welperNoFiltersTitle": "No open jobs right now",
           "welperNoFiltersDescription": "Check back soon, or adjust your service offerings so more jobs become available to you.",
@@ -2582,7 +2582,7 @@
     "bookingNew": {
       "title": "New booking",
       "scheduleWith": "Schedule a booking with {name}",
-      "profileLoadFailed": "We couldn't load this welper's profile. Try again, or pick another welper.",
+      "profileLoadFailed": "We couldn't load this Welper's profile. Try again, or pick another Welper.",
       "backToSearch": "Back to search",
       "submitConfirming": "Confirming…",
       "submitRequest": "Request booking",
@@ -2816,8 +2816,8 @@
       "receiptDraftLoadFailed": "We couldn't load the receipt draft. Try again, or contact support if it keeps happening.",
       "customer": {
         "notFoundTitle": "Booking not found",
-        "actionsHint": "Message your welper, leave a review, or report a problem if something is wrong.",
-        "messageWelper": "Message welper",
+        "actionsHint": "Message your Welper, leave a review, or report a problem if something is wrong.",
+        "messageWelper": "Message Welper",
         "reviewWelper": "Leave a review",
         "downloadReceipt": "Download receipt",
         "receiptWrongAmountCallout": "If this amount or the times look wrong, use Report a problem in Actions above.",
@@ -2829,7 +2829,7 @@
         "payment": {
           "sectionTitle": "Payment & authorization",
           "cardOnFile": "Card on file",
-          "authorizeHint": "Complete payment authorization on your saved card (one-hour hold — not a charge until the service is completed). If you see this after the welper accepted, the automatic hold may have failed; try again or update your card in Settings.",
+          "authorizeHint": "Complete payment authorization on your saved card (one-hour hold — not a charge until the service is completed). If you see this after the Welper accepted, the automatic hold may have failed; try again or update your card in Settings.",
           "scheduledHint": "Your saved card will receive a one-hour authorization hold three days before service,",
           "deadlineHint": " Fix any payment issue before {date} or the booking will be cancelled without a fee.",
           "failedHint": "The automatic card authorization failed. Try again using your saved card, or update your card in Settings.",
@@ -2857,13 +2857,13 @@
           "newTitle": "Review your Welper",
           "editDescription": "Update your rating or comment if you need to fix a mistake.",
           "newDescription": "Share your experience with this Welper.",
-          "newSubtext": "Your review helps other families find great welpers.",
+          "newSubtext": "Your review helps other families find great Welpers.",
           "saveChanges": "Save changes",
           "skip": "Skip for now"
         },
         "receiptAlreadyConfirmed": "This booking already has a confirmed receipt.",
         "pendingWhatNext": "Waiting for {name} to accept. You'll get a notification — and no hold is placed on your card until they do.",
-        "yourWelper": "your welper"
+        "yourWelper": "your Welper"
       }
     },
     "paymentReceipt": {
@@ -2941,7 +2941,7 @@
         "useMyLocation": "Use my location",
         "browseByCategory": "Browse by category",
         "searchInCategoryAria": "Search in {category} category",
-        "welpersCountAria": "{count} welpers"
+        "welpersCountAria": "{count} Welpers"
       },
       "filters": {
         "title": "Filters",
@@ -3262,7 +3262,7 @@
   },
   "publicSearch": {
     "pageTitle": "Find local Welpers",
-    "pageSubtitle": "Browse welpers offering services near you — no account needed.",
+    "pageSubtitle": "Browse Welpers offering services near you — no account needed.",
     "dashboardSearchCta": "Go to your dashboard search",
     "createAccountCallout": "Create a free account to book — you're only charged after the job is done.",
     "createAccountCta": "Create a free account",

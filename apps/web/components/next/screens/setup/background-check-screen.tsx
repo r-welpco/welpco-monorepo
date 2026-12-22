@@ -1,5 +1,6 @@
 "use client";
 
+import { errorText } from "@/lib/api/error-text";
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
@@ -93,7 +94,7 @@ export function BackgroundCheckSetupScreen() {
       } catch (err) {
         setReturnResult({
           sessionId: checkoutSessionId,
-          error: err instanceof Error ? err.message : fallbackError,
+          error: errorText(err, fallbackError),
         });
       }
     })();
@@ -114,7 +115,7 @@ export function BackgroundCheckSetupScreen() {
       } catch (err) {
         setReturnResult({
           sessionId: checkoutSessionId,
-          error: err instanceof Error ? err.message : fallbackError,
+          error: errorText(err, fallbackError),
         });
       }
     })();
@@ -129,7 +130,6 @@ export function BackgroundCheckSetupScreen() {
     bg?.pricing.promoPriceCents ?? filledBg?.promoPriceCents ?? DEFAULT_PRICE_CENTS;
   const promoEnabled = bg?.pricing.promoEnabled ?? filledBg?.promoEnabled ?? true;
   const chargeCents = promoEnabled ? promoPriceCents : listPriceCents;
-  const pricingLoading = bgCheckStatus.isPending && !filledBg;
 
   const paid = bg?.paymentStatus === "paid" || filledBg?.paid === true;
   const signupStepComplete = bg?.signupStepComplete ?? false;
@@ -137,16 +137,11 @@ export function BackgroundCheckSetupScreen() {
     createBgCheckout.isPending ||
     confirmingReturn ||
     completeStep.isPending ||
-    resendInviteEmail.isPending ||
-    pricingLoading;
+    resendInviteEmail.isPending;
 
-  const error =
-    returnError ??
-    bgCheckStatus.error?.message ??
-    createBgCheckout.error?.message ??
-    completeStep.error?.message ??
-    resendInviteEmail.error?.message ??
-    null;
+  const failure =
+    bgCheckStatus.error ?? createBgCheckout.error ?? completeStep.error ?? resendInviteEmail.error;
+  const error = returnError ?? (failure ? errorText(failure, fallbackError) : null);
 
   const handleContinue = () => {
     void completeStep.mutateAsync().then(() => {
@@ -178,8 +173,12 @@ export function BackgroundCheckSetupScreen() {
           tone="red"
           role="alert"
           action={
-            returnError ? (
-              <Btn variant="secondary" size="sm" onClick={retryConfirmReturn}>
+            returnError || bgCheckStatus.isError ? (
+              <Btn
+                variant="secondary"
+                size="sm"
+                onClick={returnError ? retryConfirmReturn : () => void refetchStatus()}
+              >
                 {tc("retry")}
               </Btn>
             ) : undefined
@@ -208,13 +207,16 @@ export function BackgroundCheckSetupScreen() {
         </Section>
       ) : (
         <>
-          <Section title={approved ? undefined : labels.title} className={approved ? "nx-setup-approved" : undefined}>
-            {!approved && <p className="nx-muted" style={{ margin: 0 }}>{labels.description}</p>}
-            {pricingLoading ? (
-              <div role="status" aria-label={tc("loading")}>
+          {/* An approved check has nothing left to buy, and until the status arrives we can't tell. */}
+          {!approved && (
+          <Section title={labels.title}>
+            <p className="nx-muted" style={{ margin: 0 }}>{labels.description}</p>
+            {bgCheckStatus.isPending ? (
+              <div role="status" aria-label={tc("loading")} className="nx-setup-actions">
                 <Skeleton width={220} height={36} />
+                <Skeleton width={180} height={48} />
               </div>
-            ) : (
+            ) : bg ? (
               <p className="nx-setup-price" style={{ margin: 0 }}>
                 {promoEnabled ? (
                   <>
@@ -230,11 +232,10 @@ export function BackgroundCheckSetupScreen() {
                   </>
                 )}
               </p>
-            )}
-            {!paid ? (
+            ) : null}
+            {bg && !paid ? (
               <div className="nx-setup-actions">
                 <Btn
-                  variant={approved ? "secondary" : "primary"}
                   onClick={handlePay}
                   disabled={busy}
                   loading={createBgCheckout.isPending || confirmingReturn}
@@ -246,9 +247,11 @@ export function BackgroundCheckSetupScreen() {
               </div>
             ) : null}
           </Section>
+          )}
 
           {paid ? (
             <>
+              {!approved && <>
               <Callout tone="green" role="status">
                 {labels.paymentReceivedPrefix}
               </Callout>
@@ -277,6 +280,7 @@ export function BackgroundCheckSetupScreen() {
                   {labels.failureMissingProfile}
                 </Callout>
               ) : null}
+              </>}
               <div className="nx-setup-actions">
                 <Btn
                   onClick={handleContinue}

@@ -1,5 +1,6 @@
 "use client";
 
+import { scrollBehavior } from "@/components/next/lib/scroll-behavior";
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { AlertTriangle, ArrowRight, ArrowUp, ChevronDown, Lightbulb, Mail } from "lucide-react";
 
@@ -35,10 +36,6 @@ function toInAppHref(href: string): string {
   const mapped = IN_APP_HREF[path ?? href];
   if (!mapped) return href;
   return query ? `${mapped}?${query}` : mapped;
-}
-
-function scrollBehavior(): ScrollBehavior {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
 }
 
 function isPlainClick(event: MouseEvent): boolean {

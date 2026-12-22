@@ -335,7 +335,6 @@ button.nx-booking-detail-person:hover .nx-booking-detail-person-name {
 .nx-booking-detail-directions {
   display: flex;
   width: fit-content;
-  padding: 6px 0 0;
 }
 
 /* Promo code on the booking. */
@@ -525,6 +524,9 @@ button.nx-booking-detail-person:hover .nx-booking-detail-person-name {
 }
 
 .nx-visit-meta .nx-visit-calendar { margin-inline-start: auto; }
+
+/* A chip, not a bar across the card. */
+.nx-booking-hero > .nx-badge { align-self: flex-start; }
 
 .nx-visit-price {
   border-top: 1px solid var(--nx-divider);

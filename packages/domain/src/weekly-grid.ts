@@ -24,6 +24,15 @@ export function gridDate(column: number, clock = "00:00") {
   return new Date(2024, 0, 1 + column, 0, toMinutes(clock) ?? 0);
 }
 
+/** "09:00" as the grid shows it: "9 AM", "9:30 AM"; French keeps the 24-hour clock. */
+export function gridClock(value: string, locale: string): string {
+  const minutes = toMinutes(value);
+  if (minutes === null || locale.startsWith("fr")) return value;
+  const hour = Math.floor(minutes / 60) % 24;
+  const rest = minutes % 60;
+  return `${hour % 12 || 12}${rest ? `:${String(rest).padStart(2, "0")}` : ""}\u00a0${hour < 12 ? "AM" : "PM"}`;
+}
+
 export function gridRange(slot: ApiTimeSlot) {
   const column = apiDayToUi(slot.dayOfWeek);
   return { start: gridDate(column, slot.startTime), end: gridDate(column, slot.endTime) };

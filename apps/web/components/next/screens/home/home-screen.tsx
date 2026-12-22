@@ -1,10 +1,10 @@
 "use client";
 
 import { useMemo, useSyncExternalStore } from "react";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useSession } from "next-auth/react";
 
-import { Page } from "@/components/next/ui";
+import { Page, Skeleton } from "@/components/next/ui";
 import { normalizeCustomerSetupChecklist } from "@/lib/dashboard/normalize-customer-setup-checklist";
 import { normalizeWelperSetupChecklist } from "@/lib/dashboard/normalize-welper-setup-checklist";
 import { buildCustomerSetupGroupedView } from "@/lib/dashboard/customer-setup-groups";
@@ -15,6 +15,7 @@ import {
   type DashboardStatItem,
 } from "@/lib/dashboard/booking-dashboard";
 import { useBookings } from "@/lib/hooks/use-bookings";
+import { useDiscoveryCategories } from "@/lib/hooks/use-service-discovery";
 import { useDashboardUser, type DashboardServerUser } from "@/lib/hooks/use-dashboard-user";
 import { useSearchArea } from "@/lib/hooks/use-search-area";
 import { useCustomerProfile, useFavoriteWelpers, useWelperProfile } from "@/lib/hooks/use-profile";
@@ -22,18 +23,16 @@ import { useCustomerSetupChecklist, useWelperSetupChecklist } from "@/lib/hooks/
 import { useCustomerHomeLabels, useWelperHomeLabels } from "@/lib/i18n/use-dashboard-labels";
 
 import { CustomerHome } from "./customer-home";
+import { HomeSkeleton } from "./home-parts";
 import { WelperHome } from "./welper-home";
 import "./home.css";
 
 /** Same window the classic dashboard uses for its counts and stats. */
 const BOOKINGS_DASHBOARD_LIMIT = 50;
 
-/** Pull "Sam Carter" -> "Sam"; falls back to email local-part; never empty. */
-function firstNameOf(name: string | null | undefined, email: string | undefined): string {
-  const n = (name ?? "").trim();
-  if (n) return n.split(/\s+/)[0]!;
-  if (email) return email.split("@")[0]!;
-  return "there";
+/** "Sam Carter" -> "Sam"; null without a name. */
+function firstNameOf(name: string | null | undefined): string | null {
+  return name?.trim().split(/\s+/)[0] || null;
 }
 
 const noopSubscribe = () => () => {};
@@ -61,7 +60,8 @@ function useTodayLabel(): string {
 export function HomeScreen({ user: serverUser }: { user: DashboardServerUser }) {
   const todayLabel = useTodayLabel();
   const { user } = useDashboardUser(serverUser);
-  const { data: session } = useSession();
+  const { data: session, status: sessionStatus } = useSession();
+  const t = useTranslations("next");
   const welperHome = useWelperHomeLabels();
   const customerHome = useCustomerHomeLabels();
 
@@ -73,7 +73,7 @@ export function HomeScreen({ user: serverUser }: { user: DashboardServerUser }) 
 
   /* ----- setup checklists: same visibility rules as the classic home ----- */
 
-  const { data: welperSetup, isPending: welperSetupPending } = useWelperSetupChecklist(isWelper);
+  const { data: welperSetup, isPending: welperSetupPending, isLoading: welperSetupLoading } = useWelperSetupChecklist(isWelper);
   const normalizedWelperSetup = useMemo(
     () => (welperSetup ? normalizeWelperSetupChecklist(welperSetup, emailVerified) : undefined),
     [welperSetup, emailVerified],
@@ -86,7 +86,7 @@ export function HomeScreen({ user: serverUser }: { user: DashboardServerUser }) 
     [normalizedWelperSetup],
   );
 
-  const { data: customerSetup, isPending: customerSetupPending } =
+  const { data: customerSetup, isPending: customerSetupPending, isLoading: customerSetupLoading } =
     useCustomerSetupChecklist(isCustomer);
   const normalizedCustomerSetup = useMemo(
     () =>
@@ -139,8 +139,11 @@ export function HomeScreen({ user: serverUser }: { user: DashboardServerUser }) 
   const bookings = useMemo(() => bookingsResponse?.data ?? [], [bookingsResponse?.data]);
 
   const chosenArea = useSearchArea(isCustomer ? user.id : undefined);
-  const { data: customerProfile } = useCustomerProfile(user.id, isCustomer);
-  const { data: welperProfile } = useWelperProfile(user.id, isWelper);
+  const { data: customerProfile, isLoading: customerProfileLoading } = useCustomerProfile(
+    user.id,
+    isCustomer,
+  );
+  const { data: welperProfile, isLoading: welperProfileLoading } = useWelperProfile(user.id, isWelper);
   const favoritesQuery = useFavoriteWelpers(isCustomer ? user.id : "");
   const favoriteTotal = favoritesQuery.data?.total ?? 0;
 
@@ -199,10 +202,22 @@ export function HomeScreen({ user: serverUser }: { user: DashboardServerUser }) 
     }
     if (isWelper) {
       const fromProfile = welperProfile?.firstName?.trim() || welperProfile?.displayName?.trim();
-      if (fromProfile) return firstNameOf(fromProfile, user.email);
+      if (fromProfile) return firstNameOf(fromProfile);
     }
-    return firstNameOf(user.name ?? null, user.email);
+    return firstNameOf(user.name);
   })();
+
+  // What decides which sections the page has, and how tall the first ones are. Shown
+  // together once known, so nothing jumps while the rest of the page fills in.
+  const profileLoading = customerProfileLoading || welperProfileLoading;
+  const { isLoading: categoriesLoading } = useDiscoveryCategories(false);
+  const loading =
+    sessionStatus === "loading" ||
+    welperSetupLoading ||
+    customerSetupLoading ||
+    profileLoading ||
+    bookingsLoading ||
+    (isCustomer && categoriesLoading);
 
   const numbers = {
     stats,
@@ -223,11 +238,24 @@ export function HomeScreen({ user: serverUser }: { user: DashboardServerUser }) 
       <header className="nx-home-head">
         <p className="nx-home-date">{todayLabel || "\u00a0"}</p>
         <h1 className="nx-h1 nx-home-h1">
-          {isWelper ? welperHome.greeting(greetingName) : customerHome.greeting(greetingName)}
+          {!greetingName && profileLoading ? (
+            <>
+              <span className="nx-sr">{t("home.greeting")}</span>
+              <Skeleton width={260} height="1lh" />
+            </>
+          ) : !greetingName ? (
+            t("home.greeting")
+          ) : isWelper ? (
+            welperHome.greeting(greetingName)
+          ) : (
+            customerHome.greeting(greetingName)
+          )}
         </h1>
       </header>
 
-      {isWelper ? (
+      {loading ? (
+        <HomeSkeleton label={t("shell.common.loading")} />
+      ) : isWelper ? (
         <WelperHome
           showChecklist={welperShowSetupChecklist}
           hideExtras={hideExtras}

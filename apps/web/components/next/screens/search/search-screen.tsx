@@ -83,7 +83,7 @@ import {
 import { localizeWelperDialogProfile } from "@/lib/utils/localize-welper-dialog-profile";
 import type { SearchResultItem } from "@/types";
 import { SearchResultCard, type SearchResultCardItem } from "./search-result-card";
-import { SearchResultsSkeleton } from "./search-skeleton";
+import { SearchResultsSkeleton, SearchScreenSkeleton } from "./search-skeleton";
 import "./search.css";
 
 const WelperPreviewDialog = dynamic(
@@ -231,7 +231,7 @@ export function SearchScreen() {
   const searchLat = validLat ? latitude : undefined;
   const searchLng = validLng ? longitude : undefined;
   const areaScope = session?.user?.id;
-  const { data: customer } = useCustomerProfile(areaScope ?? "", !!areaScope && searchAllowed);
+  const { data: customer, isLoading: customerLoading } = useCustomerProfile(areaScope ?? "", !!areaScope && searchAllowed);
   const knownArea = useSearchArea(areaScope) ?? normalizePostalCode(customer?.address?.zipPostalCode);
   const postalCode = searchParams.get("postalCode") ?? (validLat && validLng ? undefined : knownArea ?? undefined);
   const minPriceParam = searchParams.get("minPrice");
@@ -729,6 +729,10 @@ export function SearchScreen() {
     searchMinRating !== undefined ||
     !!postalCode?.trim();
 
+  // Until we know who is searching and where, the page would flash the "verify your email" and
+  // "enter your postal code" steps at people who are past both.
+  if (session === undefined || (customerLoading && !hasSearchCenter)) return <SearchScreenSkeleton />;
+
   return (
     <ErrorBoundary>
       <Page>
@@ -1098,7 +1102,7 @@ export function SearchScreen() {
             }
           >
             {searchLabels.loadError}{" "}
-            {error instanceof Error && error.message ? error.message : searchLabels.genericError}{" "}
+            {searchLabels.genericError}{" "}
             {searchLabels.tryAgain},{" "}
             <a className="nx-link" href="mailto:support@welpco.com">
               {searchLabels.contactSupport}

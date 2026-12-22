@@ -1,5 +1,6 @@
 "use client";
 
+import { errorText } from "@/lib/api/error-text";
 import { useEffect, useId, useRef, useState } from "react";
 import { Camera, Minus, Plus } from "lucide-react";
 import type { ProfilePhotoUploadLabels } from "@welpco/ui/platform/profile-management";
@@ -371,7 +372,7 @@ export function ProfilePhoto({
       await onUpload(file);
       closeCrop();
     } catch (err) {
-      setCropError(err instanceof Error && err.message ? err.message : labels.errors.uploadFailed);
+      setCropError(errorText(err, labels.errors.uploadFailed));
     } finally {
       setBusy(null);
     }
@@ -384,7 +385,7 @@ export function ProfilePhoto({
     try {
       await onRemove();
     } catch (err) {
-      setError(err instanceof Error && err.message ? err.message : labels.errors.removeFailed);
+      setError(errorText(err, labels.errors.removeFailed));
     } finally {
       setBusy(null);
     }

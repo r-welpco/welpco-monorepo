@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { openVisitSections, bookingWindowEnded, isServiceToday, upcomingAppointments } from "./booking-window";
+import { openVisitSections, requestStarted, bookingWindowEnded, isServiceToday, upcomingAppointments } from "./booking-window";
 
 const slot = {
   status: "accepted",
@@ -25,6 +25,15 @@ describe("customer schedule", () => {
     expect(bookingWindowEnded(noEnd, midnight - 1)).toBe(false);
     expect(bookingWindowEnded(noEnd, midnight)).toBe(true);
     expect(bookingWindowEnded({ ...slot, scheduledDate: "2026-02-30" }, end)).toBe(false);
+  });
+
+  it("closes a request to accepting from its start time, and only while it is pending", () => {
+    const start = Date.parse("2026-03-08T14:00Z");
+    const pending = { ...slot, status: "pending" };
+    expect(requestStarted(pending, start - 1)).toBe(false);
+    expect(requestStarted(pending, start)).toBe(true);
+    expect(requestStarted(slot, start)).toBe(false);
+    expect(requestStarted({ ...pending, scheduledDate: null }, start)).toBe(false);
   });
 
   it("prioritizes live work, then real start times across zones, excluding elapsed requests", () => {

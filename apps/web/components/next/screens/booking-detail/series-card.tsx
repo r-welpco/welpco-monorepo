@@ -1,5 +1,6 @@
 "use client";
 
+import { errorText } from "@/lib/api/error-text";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
@@ -89,7 +90,7 @@ export function SeriesCard({
   const toggle = (date: string) =>
     setLeftOut(excluded.includes(date) ? excluded.filter((item) => item !== date) : [...excluded, date]);
 
-  const fail = (cause: unknown) => setError(cause instanceof Error ? cause.message : t("failed"));
+  const fail = (cause: unknown) => setError(errorText(cause, t("failed")));
   const kept = stop.data?.keptBookingIds?.length ?? 0;
 
   const endedText =

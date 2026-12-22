@@ -130,6 +130,10 @@
       "title": "{name} veut vous réserver",
       "body": "Acceptez pour l’ajouter à votre horaire, ou refusez pour que le client trouve quelqu’un d’autre."
     },
+    "tooLate": {
+      "title": "Il est trop tard pour accepter",
+      "body": "L’heure de début est passée. Refusez la demande pour en aviser {name}."
+    },
     "holdIssue": {
       "title": "En attente de la carte du client",
       "body": "{name} doit approuver ou mettre à jour la retenue de paiement. Vous le verrez ici une fois que ce sera fait."

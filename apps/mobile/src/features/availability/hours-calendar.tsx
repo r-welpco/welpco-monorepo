@@ -11,7 +11,7 @@ import { CalendarBody, CalendarContainer, CalendarHeader } from "@howljs/calenda
 import {
   calendarColors, calendarKinds, paletteName, type CalendarPalette,
   moveDay, parseDateOnly, previewPage, previewWeek, timeOffAction, todayLocalIso, weekDates, type PreviewBlock,
-  apiDayToUi, gridBounds, gridDate, gridError, gridInterval, gridRange,
+  apiDayToUi, gridBounds, gridClock, gridDate, gridError, gridInterval, gridRange,
   type ApiTimeSlot, type IntervalSelection, type WeeklyGridProps,
 } from "@welpco/domain";
 import { Button, IconButton, PAGE_GUTTER, RADIUS, Sheet, SPACE, Text, TimeField, useTheme } from "@welpco/ui-native";
@@ -47,10 +47,10 @@ export function HoursCalendar({ welperId, editor, disabled: blocked, onChange, o
   const intervals = plan?.blocks ?? editor.intervals;
   const { start, end } = plan?.bounds ?? gridBounds(intervals, expanded);
   const dateLabel = (date: string) => parseDateOnly(date)!.toLocaleDateString(locale, { month: "short", day: "numeric" });
-  const range = dateLabel(dates[0]!) + " – " + dateLabel(dates[6]!) + ", " + dates[6]!.slice(0, 4);
+  const range = dateLabel(firstVisible) + " – " + dateLabel(dates[page * 2 + 2]!) + ", " + dates[page * 2 + 2]!.slice(0, 4);
   const warningDate = plan?.conflict ?? plan?.outside;
   const blockTime = (block: PreviewBlock) => block.untimed
-    ? t(block.kind === "off" ? "grid.allDay" : "grid.unknown") : block.startTime + " – " + block.endTime;
+    ? t(block.kind === "off" ? "grid.allDay" : "grid.unknown") : gridClock(block.startTime, locale) + " – " + gridClock(block.endTime, locale);
   const failed = visits.isError || timeOff.isError;
   const loading = visits.isPending || timeOff.isPending;
   function openPreview(block?: PreviewBlock) {
@@ -60,10 +60,17 @@ export function HoursCalendar({ welperId, editor, disabled: blocked, onChange, o
     else setDetail(block);
   }
 
-  function navigate(next: number) {
+  function navigate(next: number, nextPage: number) {
     setWeek(next);
-    setPage(next === 0 ? previewPage(today) : 0);
+    setPage(nextPage);
     setDetail(null);
+  }
+  // One pair of arrows walks through the days, then the weeks.
+  function step(by: 1 | -1) {
+    const next = page + by;
+    if (next < 0) navigate(week - 1, 2);
+    else if (next > 2) navigate(week + 1, 0);
+    else navigate(week, next);
   }
   const result = selection && editor.changeInterval(selection.original, selection.value);
   const issue = gridError(result?.error ?? null);
@@ -100,49 +107,46 @@ export function HoursCalendar({ welperId, editor, disabled: blocked, onChange, o
     <View style={styles.section}>
       {plan && <>
         <View style={styles.nav}>
-          <IconButton icon="chevron-back" accessibilityLabel={t("grid.previousWeek")} disabled={week === 0}
-            onPress={() => navigate(week - 1)} />
+          <IconButton icon="chevron-back" accessibilityLabel={t("grid.previous")} disabled={week === 0 && page === 0}
+            onPress={() => step(-1)} />
           <Text weight="semibold" accessibilityLiveRegion="polite">{range}</Text>
-          <IconButton icon="chevron-forward" accessibilityLabel={t("grid.nextWeek")} onPress={() => navigate(week + 1)} />
-        </View>
-        <View style={styles.nav}>
-          <Button size="2" variant="soft" disabled={blocked || failed || loading}
-            onPress={() => onTimeOff({ date: firstVisible < today ? today : firstVisible })}>
-            {t("grid.block")}
-          </Button>
-          {week > 0 && <Button size="2" variant="ghost" onPress={() => navigate(0)}>{t("grid.current")}</Button>}
+          <IconButton icon="chevron-forward" accessibilityLabel={t("grid.next")} onPress={() => step(1)} />
         </View>
         {failed ? <>
           <Text color="danger" accessibilityRole="alert">{t("grid.failed")}</Text>
           <Button variant="outline" onPress={() => { void visits.refetch(); void timeOff.refetch(); }}>{t("grid.retry")}</Button>
-        </> : loading ? <Text color="muted">{t("grid.load")}</Text> : <>
-          <View style={styles.legend}>
-            {calendarKinds.map(kind =>
-              <View key={kind} style={styles.key}>
-                <View style={[styles.dot, { backgroundColor: palette[kind].accent }]} />
-                <Text size="1" weight="semibold">{t(`grid.${kind}`)}</Text>
-              </View>)}
-          </View>
-          {warningDate && <Text color="muted" size="2">
-            {dateLabel(warningDate)} · {t(plan.conflict ? "grid.conflict" : "grid.outside")}
-          </Text>}
-        </>}
+        </> : loading ? <Text color="muted">{t("grid.load")}</Text> : null}
       </>}
       {(!plan || (!failed && !loading)) && <>
-        <Text color="muted" size="2">{t(plan ? editor.dirty ? "grid.draft" : "grid.read" : "grid.hint")}</Text>
         <View style={styles.actions}>
+          {plan && <Button size="2" variant="soft" disabled={blocked}
+            onPress={() => onTimeOff({ date: firstVisible < today ? today : firstVisible })}>
+            {t("grid.block")}
+          </Button>}
           <CalendarColors saved={saved} draft={draft} setDraft={setDraft} queryKey={preference.queryKey} />
           <Button size="2" variant="ghost" onPress={() => setExpanded(!expanded)}>
             {t(expanded ? "grid.compact" : "grid.fullDay")}
           </Button>
+          {week > 0 && <Button size="2" variant="ghost" onPress={() => navigate(0, previewPage(today))}>{t("grid.current")}</Button>}
         </View>
-        <View style={styles.nav}>
+        {plan && <View style={styles.legend}>
+          {calendarKinds.map(kind =>
+            <View key={kind} style={styles.key}>
+              <View style={[styles.dot, { backgroundColor: palette[kind].accent }]} />
+              <Text size="1" weight="semibold">{t(`grid.${kind}`)}</Text>
+            </View>)}
+        </View>}
+        {plan && warningDate && <Text color="muted" size="2">
+          {dateLabel(warningDate)} · {t(plan.conflict ? "grid.conflict" : "grid.outside")}
+        </Text>}
+        <Text color="muted" size="2">{t(plan ? editor.dirty ? "grid.draft" : "grid.read" : "grid.hint")}</Text>
+        {!plan && <View style={styles.nav}>
           <IconButton icon="chevron-back" accessibilityLabel={t("grid.previous")} disabled={page === 0}
             onPress={() => setPage(page - 1)} />
           <Text weight="semibold" accessibilityLiveRegion="polite">{short[page * 2]} – {short[page * 2 + 2]}</Text>
           <IconButton icon="chevron-forward" accessibilityLabel={t("grid.next")} disabled={page === 2}
             onPress={() => setPage(page + 1)} />
-        </View>
+        </View>}
         {notice ? <Text color="danger" accessibilityRole="alert">{notice}</Text> : null}
         <View accessibilityLabel={t("grid.busy")} style={[styles.frame, { borderColor: colors.borderStrong, backgroundColor: colors.surface }]}
           onLayout={(e) => setWidth(e.nativeEvent.layout.width - 2)}>
@@ -187,7 +191,7 @@ export function HoursCalendar({ welperId, editor, disabled: blocked, onChange, o
                     {short[index]}{plan ? " " + Number(dates[index]!.slice(-2)) : ""}
                   </Text>;
                 }} />
-                <CalendarBody hourFormat="HH:mm" showNowIndicator={false}
+                <CalendarBody hourFormat={locale.startsWith("fr") ? "HH:mm" : "h A"} showNowIndicator={false}
                   renderEvent={(event) => {
                     const slot: ApiTimeSlot = event.slot;
                     const block = plan?.blocks[Number(event.id)];
@@ -199,7 +203,7 @@ export function HoursCalendar({ welperId, editor, disabled: blocked, onChange, o
                           {t(`grid.${block.kind}`)}
                         </Text>}
                         <Text weight="semibold" size="1" style={{ color: tone.text }} numberOfLines={narrow ? 2 : 1} adjustsFontSizeToFit>
-                          {block?.untimed ? blockTime(block) : slot.startTime + (narrow ? "\n" : " – ") + slot.endTime}
+                          {block?.untimed ? blockTime(block) : gridClock(slot.startTime, locale) + (narrow ? "\n" : " – ") + gridClock(slot.endTime, locale)}
                         </Text>
                       </View>
                     );

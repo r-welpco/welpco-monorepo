@@ -1,5 +1,6 @@
 "use client";
 
+import { errorText, isMissing } from "@/lib/api/error-text";
 import { Reschedule } from "./reschedule";
 
 /**
@@ -19,7 +20,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { loadStripe } from "@stripe/stripe-js";
 import { ChevronDown, Eye, MessageCircle } from "lucide-react";
 import { useNow, useTranslations } from "next-intl";
-import { bookingWindowEnded } from "@welpco/domain";
+import { bookingWindowEnded, requestStarted } from "@welpco/domain";
 import { ConfirmDialog } from "@/components/next/ui/dialog";
 import { ApiClientError, EmailVerificationRequiredError } from "@/lib/api/client";
 import {
@@ -86,6 +87,7 @@ import {
   KeyValue,
   LinkBtn,
   Page,
+  PageHeader,
   Section,
   Skeleton,
 } from "@/components/next/ui";
@@ -195,7 +197,7 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
         bookable.setDialogOpen(true);
         return null;
       }
-      return err instanceof Error ? err.message : fallback;
+      return errorText(err, fallback);
     },
     [bookable],
   );
@@ -339,7 +341,7 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
         return;
       }
       setPaymentActionError(
-        e instanceof Error ? e.message : customerDetail.payment.authorizeFailed,
+        errorText(e, customerDetail.payment.authorizeFailed),
       );
     }
   }, [bookingId, bookingPayIntentMutation, bookable, customerDetail.payment, refetchBooking]);
@@ -357,7 +359,7 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
       if (stripeError) throw new Error(stripeError.message ?? customerDetail.payment.paymentFailed);
       await queryClient.invalidateQueries({ queryKey: ["booking", bookingId] });
     } catch (e) {
-      setPaymentActionError(e instanceof Error ? e.message : customerDetail.payment.paymentFailed);
+      setPaymentActionError(errorText(e, customerDetail.payment.paymentFailed));
     }
   }, [bookingId, paymentClientSecret, queryClient, customerDetail.payment]);
 
@@ -441,16 +443,17 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
   // ── Error / not found ──────────────────────────────────────────────────
 
   if (isError || !booking) {
+    const missing = !isError || isMissing(error);
     return (
       <Page>
         <BackLink href={bookingsHref}>{backLabel}</BackLink>
+        <PageHeader title={missing ? customerDetail.notFoundTitle : welperDetail.loadFailed} />
         <Card as="div">
           <div role="alert">
             <EmptyState
-              title={isError ? welperDetail.loadFailed : customerDetail.notFoundTitle}
               action={
                 <div className="nx-row nx-gap-2" style={{ justifyContent: "center" }}>
-                  {isError ? (
+                  {!missing ? (
                     <Btn onClick={() => void refetchBooking()}>{tCommon("retry")}</Btn>
                   ) : null}
                   <LinkBtn href={bookingsHref} variant="secondary">
@@ -459,7 +462,7 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
                 </div>
               }
             >
-              {error instanceof Error ? error.message : welperDetail.notFoundHint}
+              {missing ? t("notFoundHint") : tCommon("loadError")}
             </EmptyState>
           </div>
         </Card>
@@ -492,10 +495,9 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
   };
 
   const reviewMutationError =
-    (createReviewMutation.error instanceof Error
-      ? createReviewMutation.error.message
-      : undefined) ??
-    (updateReviewMutation.error instanceof Error ? updateReviewMutation.error.message : undefined);
+    createReviewMutation.error || updateReviewMutation.error
+      ? errorText(createReviewMutation.error ?? updateReviewMutation.error, tCommon("saveError"))
+      : undefined;
   const reviewMutationPending = createReviewMutation.isPending || updateReviewMutation.isPending;
 
   // ── Confirm dialog config (same copy and handlers as classic) ──────────
@@ -575,6 +577,8 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
       title: welperBookings.confirm.cancelTitle,
       description: isWelper ? (
         welperBookings.confirm.cancelDescription
+      ) : booking.status === "pending" ? (
+        t("cancelPending")
       ) : cancelIsLate ? (
         <>
           <strong className="nx-booking-detail-warn">{t("lateCancelWarning")}</strong>
@@ -675,7 +679,9 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
   const customerName = customerDisplayFirstName ?? t("yourCustomer");
   const welperName = welperDisplayName ?? t("yourWelper");
 
-  const welperCanAccept = isWelper && actions.includes("accept");
+  // The API refuses a request whose start time has passed: only declining is left.
+  const tooLate = isWelper && requestStarted(booking, now);
+  const welperCanAccept = isWelper && !tooLate && actions.includes("accept");
   const welperCanDecline = isWelper && actions.includes("decline");
   const welperCanCheckOut = isWelper && actions.includes("check-out");
   const showWelperStep = welperCanAccept || welperCanDecline || showCheckIn || welperCanCheckOut;
@@ -795,7 +801,7 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
             <strong>{welperDetail.formatCurrency(earningsCents / 100)}</strong>
           </div>
         ) : null}
-        {bookingWindowEnded(booking, now) ? (
+        {bookingWindowEnded(booking, now) || requestStarted(booking, now) ? (
           <Badge tone="amber">{tBookings("elapsed")}</Badge>
         ) : null}
         {expired ? (
@@ -932,7 +938,7 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
               ? t("step.checkInTitle")
               : welperCanCheckOut
                 ? t("step.checkOutTitle")
-                : t("step.requestTitle")
+                : t(tooLate ? "step.lateTitle" : "step.requestTitle")
           }
         >
           <p id="check-in-availability-hint" className="nx-muted nx-booking-detail-p">
@@ -940,7 +946,7 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
               ? checkInHint
               : welperCanCheckOut
                 ? t("step.checkOutHint")
-                : t("step.requestHint")}
+                : t(tooLate ? "step.lateHint" : "step.requestHint")}
           </p>
           {welperCanAccept ? <RequestAmount booking={booking} /> : null}
           <div className="nx-row nx-gap-2 nx-booking-detail-btns">
@@ -1246,7 +1252,7 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
               },
               onError: (err) =>
                 setMutationError(
-                  err instanceof Error ? err.message : welperDetail.receiptDialog.failed,
+                  errorText(err, welperDetail.receiptDialog.failed),
                 ),
             },
           );
@@ -1334,7 +1340,7 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
         pending={createDisputeMutation.isPending}
         uploadEvidence={uploadDisputeEvidence}
         error={
-          createDisputeMutation.error instanceof Error ? createDisputeMutation.error.message : undefined
+          createDisputeMutation.error ? errorText(createDisputeMutation.error, tCommon("saveError")) : undefined
         }
         onSubmit={async (values) => {
           try {

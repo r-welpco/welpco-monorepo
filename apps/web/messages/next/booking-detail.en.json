@@ -38,6 +38,8 @@
   "moreDetails": "More details",
   "moreActions": "More actions",
   "reference": "Booking reference: {id}",
+  "notFoundHint": "It doesn’t exist, or it belongs to another account.",
+  "cancelPending": "Your Welper hasn’t accepted yet, so nothing is charged and there is no fee. Tell them why if you’d like.",
   "lateCancelWarning": "The service starts in less than 24 hours, so your one-hour card hold may be charged as a cancellation fee.",
   "payment": {
     "title": "Payment",
@@ -62,6 +64,8 @@
   "step": {
     "requestTitle": "New booking request",
     "requestHint": "Check the details below, then accept or decline. The customer is notified right away.",
+    "lateTitle": "It’s too late to accept",
+    "lateHint": "The start time has passed, so this request can no longer be accepted. Decline it to let the customer know.",
     "checkInTitle": "Ready to start?",
     "checkOutTitle": "Job in progress",
     "checkOutHint": "Check out when the work is done to confirm the billed time and send the receipt.",

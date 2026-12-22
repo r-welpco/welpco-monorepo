@@ -79,6 +79,23 @@
   font-size: 16px;
 }
 
+/* The eye beside a password and the language switch are easy to hit with a thumb. */
+.nx-auth .rt-TextFieldSlot .rt-IconButton {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  margin: 0 -8px 0 0;
+}
+
+.nx-auth-top [role="group"] {
+  padding: 0 !important;
+}
+
+.nx-auth-top [role="group"] button {
+  min-width: 44px;
+  min-height: 44px;
+}
+
 /* Buttons: the main actions are as tall as the fields. */
 .nx-auth .rt-Button:where(.rt-variant-solid, .rt-variant-soft, .rt-variant-outline, .rt-variant-surface) {
   --base-button-height: 46px;

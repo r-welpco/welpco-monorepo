@@ -1,11 +1,12 @@
 "use client";
 
+import { errorText } from "@/lib/api/error-text";
 import { WelperCalendar } from "./welper-calendar";
 import { formatClockRange, formatDay, formatMoment } from "@/components/next/lib/clock";
 import { GROUPS, replaceBookingList, useBookingListLocation, type Group } from "@/components/next/lib/booking-navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { todayLocalIso, customerBookingAmount, canMessageBookingParticipant, openVisitSections } from "@welpco/domain";
+import { todayLocalIso, customerBookingAmount, canMessageBookingParticipant, openVisitSections, requestStarted } from "@welpco/domain";
 import { useNow, useTranslations } from "next-intl";
 import { JobContext } from "@/components/next/ui/job-context";
 import { PastDate } from "@/components/next/ui/past-date";
@@ -79,7 +80,7 @@ export function BookingsScreen() {
   const { group, page, query, calendar } = useBookingListLocation();
   // The server filters, sorts and counts the groups; this screen only pages.
   const params = useMemo(() => ({ group, page, limit: PAGE_SIZE, order: group === "upcoming" ? "visit" as const : undefined }), [group, page]);
-  const { data, isLoading, isPlaceholderData, isError, error, refetch } = useBookings(params, {
+  const { data, isLoading, isPlaceholderData, isError, refetch } = useBookings(params, {
     enabled: !calendar || user?.role !== "welper",
     keepPrevious: true,
   });
@@ -146,7 +147,7 @@ export function BookingsScreen() {
         if (err instanceof ApiClientError && err.code === "PAYOUT_ACCOUNT_REQUIRED") {
           setPayoutRequired(true);
         } else {
-          setMutationError(err instanceof Error ? err.message : labels.acceptFailed);
+          setMutationError(errorText(err, labels.acceptFailed));
         }
         setPendingConfirm(null);
       },
@@ -159,7 +160,7 @@ export function BookingsScreen() {
       {
         onSuccess: () => setPendingConfirm(null),
         onError: (err) => {
-          setMutationError(err instanceof Error ? err.message : labels.declineFailed);
+          setMutationError(errorText(err, labels.declineFailed));
           setPendingConfirm(null);
         },
       },
@@ -225,12 +226,7 @@ export function BookingsScreen() {
 
       {isError ? (
         <ErrorState
-          message={
-            <>
-              <span className="nx-strong">{labels.loadFailed}</span>{" "}
-              {error instanceof Error ? error.message : labels.genericError}
-            </>
-          }
+          message={tCommon("loadError")}
           retryLabel={tCommon("retry")}
           onRetry={() => void refetch()}
         />
@@ -265,7 +261,7 @@ export function BookingsScreen() {
                       detailHref={`/dashboard/bookings/${booking.id}${query}`}
                       booking={booking}
                       isWelper={isWelper}
-                      elapsed={elapsed.has(booking.id)}
+                      elapsed={elapsed.has(booking.id) || requestStarted(booking, now)}
                       isCustomer={isCustomer}
                       labels={labels}
                       selected={booking.id === selected?.id}
@@ -292,7 +288,7 @@ export function BookingsScreen() {
             <BookingPreview
               detailHref={`/dashboard/bookings/${selected.id}${query}`}
               booking={selected}
-              elapsed={elapsed.has(selected.id)}
+              elapsed={elapsed.has(selected.id) || requestStarted(selected, now)}
               isWelper={isWelper}
               labels={labels}
             />
@@ -314,7 +310,7 @@ export function BookingsScreen() {
         />
       ) : null}
 
-      {isCustomer ? (
+      {isCustomer && !isLoading ? (
         <p className="nx-muted nx-bookings-foot">
           <span>{t("reportsPrompt")}</span>
           <TextLink href="/dashboard/disputes">{t("reportsLink")}</TextLink>

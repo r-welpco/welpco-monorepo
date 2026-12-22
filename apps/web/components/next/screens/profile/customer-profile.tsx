@@ -95,7 +95,7 @@ export function CustomerProfile({ userId }: { userId: string }) {
 
   const canEdit = !loadError || !!profile;
   const errorText =
-    loadError instanceof Error ? apiErrorMessage(loadError) : loadError ? labels.loadError : undefined;
+    loadError ? labels.loadError : undefined;
 
   const fullName = [profile?.firstName, profile?.lastName].filter(Boolean).join(" ");
 

@@ -189,7 +189,7 @@ export function WelperProfile({ userId }: { userId: string }) {
 
   const canEdit = !loadError || !!profile;
   const errorText =
-    loadError instanceof Error ? apiErrorMessage(loadError) : loadError ? profileLabels.loadError : undefined;
+    loadError ? profileLabels.loadError : undefined;
 
   if (isLoading) {
     return (

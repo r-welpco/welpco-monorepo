@@ -1,5 +1,6 @@
 "use client";
 
+import { errorText } from "@/lib/api/error-text";
 import { useState } from "react";
 import { useSession } from "next-auth/react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -29,9 +30,6 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CODE_PATTERN = /^\d{6}$/;
 const PASSWORD_MIN = 8;
 
-function messageOf(error: unknown, fallback: string): string {
-  return error instanceof Error && error.message ? error.message : fallback;
-}
 
 /**
  * The sign-in address: where it stands, and a form to change it. A change
@@ -94,7 +92,7 @@ export function EmailPanel({ email }: { email: string }) {
         bookable.setDialogOpen(true);
         return;
       }
-      setSaveError(messageOf(err, settingsLabels.genericError));
+      setSaveError(errorText(err, settingsLabels.genericError));
     }
   }
 
@@ -118,7 +116,7 @@ export function EmailPanel({ email }: { email: string }) {
       // An argument is required: without one the session is re-read, not refreshed.
       void updateSession({}).catch(() => undefined);
     } catch (err) {
-      setSaveError(messageOf(err, settingsLabels.genericError));
+      setSaveError(errorText(err, settingsLabels.genericError));
     }
   }
 
@@ -335,7 +333,7 @@ export function PasswordPanel() {
       setValues({ current: "", next: "", confirm: "" });
       setJustSaved(true);
     } catch (err) {
-      setSaveError(messageOf(err, settingsLabels.genericError));
+      setSaveError(errorText(err, settingsLabels.genericError));
     }
   }
 
@@ -473,7 +471,7 @@ export function DeleteAccountPanel() {
     } catch (err) {
       const lines = deletionBlockerLines(err, formLabels.deleteBlockers);
       if (lines) setBlockers(lines);
-      else setError(messageOf(err, settingsLabels.genericError));
+      else setError(errorText(err, settingsLabels.genericError));
     }
   }
 

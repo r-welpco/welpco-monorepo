@@ -246,7 +246,7 @@ export function WelperPreviewDialog({
 
 function formatReviewDate(value: string, locale: ReturnType<typeof useDateFnsLocale>): string {
   try {
-    return format(new Date(value), "MMM d, yyyy", { locale });
+    return format(new Date(value), "PP", { locale });
   } catch {
     return value;
   }

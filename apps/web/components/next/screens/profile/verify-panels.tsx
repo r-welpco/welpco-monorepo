@@ -5,6 +5,7 @@
  * calls and return handling as the classic panels.
  */
 
+import { errorText } from "@/lib/api/error-text";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { PAYOUT_TONE, payoutState } from "../earnings/helpers";
@@ -102,7 +103,7 @@ export function PayoutPanel() {
       refreshSetup();
       setSyncResult({ error: null });
     } catch (err) {
-      setSyncResult({ error: err instanceof Error ? err.message : fallbackError });
+      setSyncResult({ error: errorText(err, fallbackError) });
     }
   }, [syncAccount, refetch, refreshSetup, fallbackError]);
   useEffect(() => {
@@ -115,7 +116,7 @@ export function PayoutPanel() {
         refreshSetup();
         setSyncResult({ error: null });
       } catch (err) {
-        setSyncResult({ error: err instanceof Error ? err.message : fallbackError });
+        setSyncResult({ error: errorText(err, fallbackError) });
       }
     })();
   }, [isReturn, syncAccount, refetch, refreshSetup, fallbackError]);
@@ -126,7 +127,8 @@ export function PayoutPanel() {
   const connected =
     status.data?.onboardingComplete === true || filled?.stripeOnboardingCompleted === true;
   const loading = status.isLoading && !connected;
-  const error = syncError ?? status.error?.message ?? createLink.error?.message ?? null;
+  const failure = status.error ?? createLink.error;
+  const error = syncError ?? (failure ? errorText(failure, fallbackError) : null);
 
   const displayState = status.data && !status.isError ? payoutState(status.data) : null;
   const pill: PanelStatus | null = displayState
@@ -260,7 +262,7 @@ export function BackgroundCheckPanel() {
         refreshSetup();
         setReturnResult({ sessionId: id, error: null });
       } catch (err) {
-        setReturnResult({ sessionId: id, error: err instanceof Error ? err.message : fallbackError });
+        setReturnResult({ sessionId: id, error: errorText(err, fallbackError) });
       }
     },
     [confirmReturn, refetch, refreshSetup, fallbackError],
@@ -276,7 +278,7 @@ export function BackgroundCheckPanel() {
         refreshSetup();
         setReturnResult({ sessionId, error: null });
       } catch (err) {
-        setReturnResult({ sessionId, error: err instanceof Error ? err.message : fallbackError });
+        setReturnResult({ sessionId, error: errorText(err, fallbackError) });
       }
     })();
   }, [pendingReturn, sessionId, confirmReturn, refetch, refreshSetup, fallbackError]);
@@ -291,12 +293,11 @@ export function BackgroundCheckPanel() {
   const promoPrice = bg?.pricing.promoPriceCents ?? filled?.promoPriceCents ?? DEFAULT_PRICE_CENTS;
   const promo = bg?.pricing.promoEnabled ?? filled?.promoEnabled ?? true;
   const charge = promo ? promoPrice : listPrice;
-  const pricingLoading = status.isPending && !filled;
   const paid = bg?.paymentStatus === "paid" || filled?.paid === true;
   const approved = bg?.backgroundCheckStatus?.toLowerCase() === "passed";
-  const busy = checkout.isPending || confirming || resend.isPending || pricingLoading;
-  const error =
-    returnError ?? status.error?.message ?? checkout.error?.message ?? resend.error?.message ?? null;
+  const busy = checkout.isPending || confirming || resend.isPending;
+  const failure = status.error ?? checkout.error ?? resend.error;
+  const error = returnError ?? (failure ? errorText(failure, fallbackError) : null);
 
   const pill: PanelStatus = approved
     ? { tone: "green", label: t("verified") }
@@ -311,11 +312,12 @@ export function BackgroundCheckPanel() {
           tone="red"
           role="alert"
           action={
-            returnError && sessionId ? (
+            (returnError && sessionId) || status.isError ? (
               <Btn
                 variant="secondary"
                 size="sm"
                 onClick={() => {
+                  if (!returnError || !sessionId) return void refetch();
                   setReturnResult(null);
                   void runConfirm(sessionId);
                 }}
@@ -376,19 +378,20 @@ export function BackgroundCheckPanel() {
       ) : (
         <>
           <Facts items={[t("fact1"), t("fact2"), t("fact3")]} />
+          {/* No price or Pay button until we know the check isn't paid or approved already. */}
+          {status.isPending ? (
+            <div role="status" aria-label={tc("loading")} className="nx-panel-buy">
+              <Skeleton width={200} height={36} />
+              <Skeleton width={180} height={48} />
+            </div>
+          ) : bg ? (
           <div className="nx-panel-buy">
-            {pricingLoading ? (
-              <div role="status" aria-label={tc("loading")}>
-                <Skeleton width={200} height={36} />
-              </div>
-            ) : (
               <p className="nx-setup-price" style={{ margin: 0 }}>
                 {promo ? <s className="nx-setup-price-list">{formatCad(listPrice)}</s> : null}
                 <span className="nx-setup-price-now">{formatCad(charge)}</span>
                 <span className="nx-muted">{labels.pricePlusTax}</span>
                 {promo ? <span className="nx-setup-promo">{labels.limitedTimeRate}</span> : null}
               </p>
-            )}
             <Btn
               disabled={busy}
               loading={checkout.isPending || confirming}
@@ -401,6 +404,7 @@ export function BackgroundCheckPanel() {
               {t("pay", { amount: formatCad(charge) })}
             </Btn>
           </div>
+          ) : null}
           <p className="nx-small" style={{ margin: 0 }}>
             {t("payNote")}
           </p>
@@ -502,7 +506,7 @@ export function GuardianPanel() {
                       },
                       (err: unknown) =>
                         setSubmitError(
-                          err instanceof Error ? err.message : tAuth("somethingWentWrong"),
+                          errorText(err, tAuth("somethingWentWrong")),
                         ),
                     );
                   }}
@@ -555,7 +559,7 @@ export function GuardianPanel() {
                     refreshSetup();
                   })
                   .catch((err: unknown) =>
-                    setSubmitError(err instanceof Error ? err.message : tAuth("somethingWentWrong")),
+                    setSubmitError(errorText(err, tAuth("somethingWentWrong"))),
                   );
               }}
             >

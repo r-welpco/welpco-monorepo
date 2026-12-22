@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { groupedHours } from "./grouped-hours";
-import { gridBounds, gridDate, gridInterval, gridRange } from "./weekly-grid";
+import { gridBounds, gridClock, gridDate, gridInterval, gridRange } from "./weekly-grid";
 import type { ApiTimeSlot } from "./week-draft";
 
 const shift = (dayOfWeek: number, startTime = "08:00", endTime = "17:00") =>
@@ -10,6 +10,12 @@ const saved = {
   timeSlots: [shift(1), shift(2), shift(2, "18:00", "20:00"), shift(0, "22:05", "24:00")],
 };
 const editor = groupedHours(saved, null);
+
+it("shows grid times on the reader's clock", () => {
+  expect(["09:00", "12:30", "00:00", "24:00"].map((time) => gridClock(time, "en-CA")))
+    .toEqual(["9\u00a0AM", "12:30\u00a0PM", "12\u00a0AM", "12\u00a0AM"]);
+  expect(gridClock("09:00", "fr")).toBe("09:00");
+});
 
 describe("visual weekly calendar", () => {
   it("round-trips Monday through Sunday, odd minutes and end-of-day without UTC drift", () => {

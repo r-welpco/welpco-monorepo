@@ -1,5 +1,6 @@
 "use client";
 
+import { errorText } from "@/lib/api/error-text";
 import { useId, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { FileText, Loader2, Paperclip, ShieldAlert, X } from "lucide-react";
 import type { DisputeFormCategory, DisputeFormLabels, EvidenceUploadLabels } from "@welpco/ui";
@@ -84,7 +85,7 @@ export function EvidencePicker({
           const { key } = await upload(file);
           setRows((current) => current.map((row) => (row.id === id ? { ...row, status: "uploaded", key } : row)));
         } catch (err) {
-          const message = err instanceof Error && err.message ? err.message : labels.uploadFailed;
+          const message = errorText(err, labels.uploadFailed);
           setRows((current) =>
             current.map((row) => (row.id === id ? { ...row, status: "error", error: message } : row)),
           );

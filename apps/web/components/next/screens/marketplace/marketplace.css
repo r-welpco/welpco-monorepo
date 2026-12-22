@@ -371,6 +371,9 @@
   gap: 12px;
 }
 
+/* Leaves room for the Continue button and the phone's bottom bar. */
+.nx-marketplace-services { scroll-margin-block: 90px 150px; }
+
 .nx-marketplace-pick > legend {
   padding: 0;
   margin-bottom: 12px;

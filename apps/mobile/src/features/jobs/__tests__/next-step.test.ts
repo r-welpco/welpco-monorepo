@@ -23,6 +23,7 @@ const DURING = Date.parse("2026-11-12T18:30:00Z");
 describe("welper next step", () => {
   it.each([
     [{ status: "pending" }, BEFORE, "respond", "warning"],
+    [{ status: "pending", scheduledStartTime: "05:00" }, BEFORE, "tooLate", "warning"],
     [{}, BEFORE, "checkInLater", "info"],
     [{}, DURING, "checkInOpen", "success"],
     [{ paymentPhase: "scheduled" }, BEFORE, "checkInLater", "info"],

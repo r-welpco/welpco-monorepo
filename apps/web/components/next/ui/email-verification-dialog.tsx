@@ -1,5 +1,6 @@
 "use client";
 
+import { errorText } from "@/lib/api/error-text";
 import { useState } from "react";
 import { MailCheck } from "lucide-react";
 
@@ -70,7 +71,7 @@ export function EmailVerificationDialog({
     } catch (err) {
       setTurnstileResetKey((key) => key + 1);
       setTurnstileToken(null);
-      setSendError(err instanceof Error ? err.message : labels.sendFailed);
+      setSendError(errorText(err, labels.sendFailed));
     }
   }
 

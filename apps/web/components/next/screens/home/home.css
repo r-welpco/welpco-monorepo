@@ -93,6 +93,9 @@
 }
 
 .nx-home-search-field label {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -107,7 +110,9 @@
   color: var(--nx-text);
   font: inherit;
   font-size: 17px;
-  padding: 4px 0;
+  /* Reaches up under its label, so the whole field takes the tap. */
+  margin-top: -24px;
+  padding: 26px 0 4px;
   min-width: 0;
   width: 100%;
   border-radius: 4px;
@@ -833,7 +838,8 @@
 
   .nx-home-hero .nx-home-search-field input {
     font-size: 16px;
-    padding: 2px 0;
+    margin-top: -20px;
+    padding: 22px 0 2px;
   }
 
   .nx-home-hero .nx-home-search-field-sep {
@@ -947,3 +953,7 @@
   font-weight: 600;
   overflow-wrap: anywhere;
 }
+
+/* Placeholder rows, shaped like the lists they stand in for. */
+.nx-home-loading .nx-list-row > .nx-skeleton { flex-shrink: 0; border-radius: 12px; }
+.nx-home-loading .nx-list-row-text { gap: 8px; }

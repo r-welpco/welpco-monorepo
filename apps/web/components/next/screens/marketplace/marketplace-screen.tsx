@@ -280,7 +280,7 @@ export function MarketplaceScreen() {
 
       {isError ? (
         <ErrorState
-          message={query.error instanceof Error ? query.error.message : labels.list.loadFailed}
+          message={tCommon("loadError")}
           retryLabel={tCommon("retry")}
           onRetry={() => void query.refetch()}
         />

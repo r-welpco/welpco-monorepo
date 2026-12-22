@@ -1,5 +1,8 @@
 import { requireRole } from "@/lib/auth/server-auth";
 import { BookingNewScreen } from "@/components/next/screens/booking-new/booking-new-screen";
+import { pageTitle } from "@/lib/i18n/page-title";
+
+export const generateMetadata = pageTitle("newBooking");
 
 export default async function NextNewBookingPage({
   searchParams,
